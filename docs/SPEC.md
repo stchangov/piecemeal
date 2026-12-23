@@ -1,8 +1,8 @@
-# Lane war game: spec
+# Piecemeal: spec
 
 An original browser lane strategy game, inspired by the style of play of Warfare 1944. It uses its own name, art and levels.
 
-The game will grow to cover many maps and settings, eventually up to modern warfare. WW2 is the first setting and D-Day is its first map. Only that map is being built now. The name of the game is not decided.
+The game will grow to cover many maps and settings, eventually up to modern warfare. WW2 is the first setting and D-Day is its first map. Only that map is being built now. The game is called Piecemeal.
 
 Items marked (proposed) are starting points that have not been playtested or confirmed. Ask before treating them as final.
 
@@ -10,6 +10,9 @@ Items marked (proposed) are starting points that have not been playtested or con
 * Side view with three lanes. The player deploys on the left and pushes right. Enemies come from the right.
 * A bar at the bottom shows the units. The player picks a unit, then a lane.
 * Units advance on their own, stop to fight, and use cover.
+* A unit can fire at enemies in its own lane and in a neighboring lane. Top and middle can hit each other, and bottom and middle can hit each other. Top and bottom cannot. This applies to both sides.
+* Units pick targets in their own lane first. (proposed)
+* Shots into a neighboring lane are a little less accurate. (proposed)
 * Deploy points refill over time. Each unit has a cooldown. (proposed)
 * The player wins by breaking through on the right.
 * The camera is distant. Soldiers are about 30 to 40 pixels tall. (proposed)
@@ -109,7 +112,7 @@ WW2 setting, D-Day map only. Three lanes, rifleman, machine gunner, mortar team,
 Build in this order and stop after each step so it can be played:
 1. One rifleman walks down one lane.
 2. One enemy. They stop, shoot, chip and die.
-3. Three lanes and the unit bar.
+3. Three lanes, the unit bar, and firing into neighboring lanes.
 4. Machine gunner and cover.
 5. Mortar team.
 6. Gun run with section select and delay.
@@ -119,6 +122,11 @@ Build in this order and stop after each step so it can be played:
 More WW2 maps, then other settings up to modern warfare. Do not build these or menus for them yet.
 First: the bazooka team together with the strongpoint, then the tank. Never add a tank or strongpoint without the bazooka team.
 Then: sniper, artillery, assault unit, smoke, medic, cover that breaks.
+Lanes, once the basic fights work:
+* Lanes on a map differ in cover and openness.
+* Lanes are split into sections that can be taken and held.
+* Destruction can open or block paths between lanes, such as a broken wall making a way through or a wrecked tank blocking a lane and acting as cover.
+
 Flamethrower: bunker and trench levels only. Very short range, slow, one or two targets, needs about a second of flame to ignite, ignores cover.
 
 ## Left out on purpose
