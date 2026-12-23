@@ -23,6 +23,7 @@ button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 <h1>Shape soldier takedowns</h1>
 <p id="desc" aria-live="polite">Pick an animation.</p>
 <canvas id="c" width="780" height="360" role="img" aria-label="A soldier made of colored shapes"></canvas>
+<h2>Movement</h2><div class="row" id="moves"></div>
 <h2>By weapon</h2><div class="row" id="weapons"></div>
 <h2>Rifle death variations</h2><div class="row" id="extras"></div>
 <h2>Unit and speed</h2>
@@ -34,8 +35,10 @@ const cv=document.getElementById('c'),g=cv.getContext('2d'),G=310,X=330;
 const R=(a,b)=>a+Math.random()*(b-a);
 const UNITS={Rifleman:['#639922','#3b6d11',[[2,-84,78,9,'#854f0b'],[78,-83,22,4,'#878787']]],Assault:['#378add','#185fa5',[[6,-84,48,13,'#666'],[28,-71,11,24,'#666']]],'Machine gunner':['#ba7517','#633806',[[0,-82,84,17,'#555'],[68,-65,8,26,'#555']]]};
 let unit='Rifleman',p=[],bits=[],grp,t=0,cur=null,shake=0,flash=0,ring=null,slow=false,last,ev={},fx={smoke:[],dots:[],pops:[],shots:[],say:[],gey:[],fire:[],craters:[],bombs:[]};
-function make(){const [c,d,gun]=UNITS[unit];const a=[['boot',-22,-12,20,12,'#444'],['boot',5,-12,20,12,'#444'],['leg',-20,-46,16,35,d],['leg',5,-46,16,35,d],['body',-24,-104,48,58,c],['vest',-16,-94,32,28,d],['arm',-36,-102,13,42,c],['head',-15,-134,30,30,'#ef9f27'],['helmet',-22,-147,44,17,d],...gun.map(q=>['gun',...q])];
-p=a.map(q=>({k:q[0],x:X-q[1]-q[3]/2,y:G+q[2]+q[4]/2,w:q[3],h:q[4],c:q[5],a:0,free:false,vx:0,vy:0,va:0}));bits=[];grp={x:0,y:0,a:0,py:G};t=0;shake=flash=0;ring=null;ev={};fx={smoke:[],dots:[],pops:[],shots:[],say:[],gey:[],fire:[],craters:[],bombs:[]}}
+// the arm rests on the gun at this angle. pose() swings it back to hanging before it reaches up or flails
+const HOLDA=1.18;
+function make(){const [c,d,gun]=UNITS[unit];const a=[['boot',-22,-12,20,12,'#444'],['boot',5,-12,20,12,'#444'],['leg',-20,-46,16,35,d],['leg',5,-46,16,35,d],['body',-24,-104,48,58,c],['vest',-16,-94,32,28,d],['head',-15,-134,30,30,'#ef9f27'],['helmet',-22,-147,44,17,d],...gun.map(q=>['gun',...q]),['arm',-1.4,-102,13,42,tint(c,-.17)]];
+p=a.map(q=>({k:q[0],x:X-q[1]-q[3]/2,y:G+q[2]+q[4]/2,w:q[3],h:q[4],c:q[5],a:q[0]==='arm'?HOLDA:0,free:false,vx:0,vy:0,va:0}));bits=[];grp={x:0,y:0,a:0,py:G};t=0;shake=flash=0;ring=null;ev={};fx={smoke:[],dots:[],pops:[],shots:[],say:[],gey:[],fire:[],craters:[],bombs:[]}}
 function world(q){if(q.free)return{x:q.x,y:q.y,a:q.a};const m=fx.men&&fx.men[q.n],o=m||grp,cx=m?m.cx:X,py=m?m.py:grp.py,f=o.flip?-1:1,c=Math.cos(o.a),s=Math.sin(o.a),dx=(q.x+(q.ox||0)-cx)*f,dy=q.y+(q.oy||0)-py;return{x:cx+o.x+dx*c-dy*s,y:py+o.y+dx*s+dy*c,a:(q.a+(q.oa||0))*f+o.a}}
 const ease=(a,b)=>{const k=Math.max(0,Math.min(1,(t-a)/(b-a)));return k*k*(3-2*k)};
 // Poses one standing soldier: look up, crouch, hand on helmet, stride, lean back (+) or forward (-)
@@ -44,6 +47,7 @@ if(hand>0&&!fx['arm'+n]){fx['arm'+n]=1;const a=mine.find(q=>q.k==='arm');if(a){p
 mine.forEach(q=>{let x=q.x,y=q.y,a=0;const rot=(px,py,r)=>{const c=Math.cos(r),s=Math.sin(r),dx=x-px,dy=y-py;x=px+dx*c-dy*s;y=py+dx*s+dy*c;a+=r};
 if(q.k==='leg'||q.k==='boot'){const front=q.x<cx;rot(cx+(front?-13:12),G-46,(front?1:-1)*stride)}
 else{if(q.k==='head'||q.k==='helmet'){rot(cx,G-112,look*.5);y+=hand*5}
+if(q.k==='arm'){const b=cur&&cur[0]==='Bazooka'?1:Math.min(1,Math.max(hand,Math.abs(flail))*2.5);if(b<1)rot(cx,G-78,aim*(1-b));x+=34.6*b;a-=HOLDA*b}
 if(q.k==='arm'&&flail)rot(cx+28,G-98,flail);
 if(q.k==='arm'){x+=-11.5*hand;y-=39*hand;a-=.38*hand}
 if(q.k==='gun')rot(cx,G-78,-.48*hand+aim);
@@ -416,10 +420,49 @@ dropGun(2,-90,-60,4);const f=fallOver(2.02,.4,-1);if(f>=1)popHelmet(2.42,-160,-2
 const k=Math.max(0,Math.min(1,(t-H)/.62));if(t<1.2)pose(null,{look:.4*k,stride:Math.sin(t*24)*.3*k,flail:1.9*k});grp.x=175*k;grp.a=1.5*Math.min(1,k*1.35);grp.y=-95*Math.sin(Math.PI*k)-31*k;
 once('thud',H+.62,()=>{shake=12;chips(X+grp.x+70,G-6,'#a8a294',16)});popHelmet(H+.62,210,-330);
 if(t>2.1)p.filter(q=>q.k==='boot').slice(0,1).forEach(q=>{if(!fx.tip){fx.tip=1;q.vy=-90;q.va=4;q.vx=20}})}]];
+// Walking. The same plain blocks as make(): one rectangle per leg, no knees, and one arm resting on the gun. Gun low is moving, gun at the shoulder is shooting.
+// drawWalker works in normal space facing right: x is forward, y is down, 0 is the ground.
+// how hard each gun shoves the man holding it
+const RECOIL={Rifleman:1,Assault:.5,'Machine gunner':.65};
+const WALK={reach:42,lift:6,planted:.54,speed:100,carry:.24,bob:.35,tilt:.42},STEP=WALK.reach/WALK.planted;
+const tint=(c,k)=>'#'+[1,3,5].map(i=>Math.min(255,Math.round(parseInt(c.slice(i,i+2),16)*(1+k))).toString(16).padStart(2,'0')).join('');
+// one foot: planted feet slide back under him, lifted feet swing forward. The boot peels up heel first and lands heel first
+function footAt(ph){const c=ph-Math.floor(ph),P=WALK.planted;if(c<P){const e=Math.max(0,(c/P-.72)/.28);return{x:WALK.reach*(.5-c/P),lift:0,tilt:WALK.tilt*e*e}}
+const k=(c-P)/(1-P);return{x:WALK.reach*(k*k*(3-2*k)-.5),lift:WALK.lift*Math.sin(Math.PI*k),tilt:k<.75?WALK.tilt*Math.cos(k/.75*Math.PI/2)-.16*(k/.75):-.16*(1-(k-.75)/.25)}}
+// aim: 0 walking, 1 standing with the gun level. fire: seconds since the last shot
+function drawWalker(u,x,ph,aim=0,fire=9){const [c,d,gun]=UNITS[u],LEG=46,carry=WALK.carry*(1-aim),kick=6*Math.exp(-fire*14),
+rec=RECOIL[u]*Math.exp(-fire*7.5); // recoil: hits at once, then he settles back over about a third of a second
+const still=(o,at)=>({x:o.x+(at-o.x)*aim,lift:o.lift*(1-aim),tilt:o.tilt*(1-aim)}),near=still(footAt(ph),9),far=still(footAt(ph+.5),-8);
+const box=(k,a,b,w,h)=>{g.fillStyle=k;g.fillRect(a,b,w,h)};
+const drop=WALK.bob*(1-aim)*Math.min(...[near,far].filter(o=>o.lift<.01).map(o=>LEG-Math.sqrt(LEG*LEG-o.x*o.x)));
+// the boot turns on its toe while the heel is up, and on its heel while the toe is up
+const leg=(o,hip,k,boot)=>{const px=o.tilt>0?11:-9,ca=Math.cos(o.tilt),sa=Math.sin(o.tilt),fx=hip+o.x+px,ax=fx-px*ca+9*sa,ay=-o.lift-px*sa-9*ca,ty=-LEG+drop,L=Math.hypot(ax-hip,ay-ty);
+g.save();g.translate(hip,ty);g.rotate(-Math.atan2(ax-hip,ay-ty));box(k,-8,-4,16,L+4);g.restore();
+g.save();g.translate(fx,-o.lift);g.rotate(o.tilt);box(boot,-9-px,-12,20,12);g.restore()};
+g.save();g.translate(780-x,G);g.scale(-1,1);
+leg(far,-5,tint(d,-.18),'#363636');leg(near,5,d,'#444');
+// the shot rocks his upper body back from the hips
+g.translate(-4*rec,drop-46);g.rotate(-.15*rec);g.translate(0,46);
+box(c,-24,-104,48,58);box(d,-16,-94,32,28);box('#ef9f27',-15,-134,30,30);box(d,-22-2*rec,-147-4*rec,44,17);
+// lowered while moving, level (0) when he stops to aim
+// aiming lifts the gun to his shoulder, the way the bazooka is held
+const up=-13*aim;
+g.save();g.translate(4-kick-8*aim,-78+up);g.rotate(carry-.1*rec);g.translate(-4,78);gun.forEach(q=>box(q[4],q[0],q[1],q[2],q[3]));
+if(fire<.06){const m=Math.max(...gun.map(q=>q[0]+q[2]));box('#ef9f27',m,-91,14,22);box('#ffd56b',m+8,-86,16,12);box('#fff3c4',m+2,-84,12,8)}g.restore();
+// one arm block a little darker than the torso, 13 wide, from the shoulder to the middle of the gun
+{const hx=27-kick,hy=-68-14*aim,sx=-12,sy=-88+4*aim;g.save();g.translate(sx,sy);g.rotate(Math.atan2(hy-sy,hx-sx));box(tint(c,-.17),-5,-6.5,47,13);g.restore()}g.restore()}
+// walks to x 280 by S, shoots, then moves on at E and starts over after T seconds
+function stopFire(S,E,T){const u=t%T,x=u<S?280-WALK.speed*(S-u):u<E?280:280+WALK.speed*(u-E),dist=u<E?Math.min(u,S)*WALK.speed:(S+u-E)*WALK.speed,e=(a,b)=>{const k=Math.max(0,Math.min(1,(u-a)/(b-a)));return k*k*(3-2*k)};
+const at=(unit==='Rifleman'?[.9,2.1,3.3]:[.9,2.3].flatMap(v=>(unit==='Assault'?[0,1,2]:[0,1,2,3,4,5]).map(i=>v+i*.11))).map(v=>v+S),since=Math.min(...at.map(v=>u>=v?u-v:9));
+return[x,dist/STEP,e(S-.1,S+.4)*(1-e(E-.4,E+.1)),since]}
+const M0=[
+['Walking','He crosses with his gun lowered a little, so he reads as moving and not aiming.',()=>{p=[];const d=(WALK.speed*t+130)%920;fx.walk=[[d-70,d/STEP]]}],
+['Stop and fire','He walks in, stops, and brings his gun up level. He fires, lowers it and moves on.',()=>{p=[];fx.walk=[stopFire(3.4,8,13)]}],
+['Squad walking','Five men, each a little out of step so they never march in time.',()=>{p=[];const d=(WALK.speed*t+430)%1300;fx.walk=[0,1,2,3,4].map(n=>[d-70-n*105+[0,9,-7,5,-4][n],d/STEP+[0,.37,.71,.18,.55][n]])}]];
 const btns=[];let shots='',passes=0,bursts=0,rockets=0;
 function play(a,b){cur=a;make();btns.forEach(x=>x.setAttribute('aria-pressed',x===b));document.getElementById('desc').textContent=a[1];last=null}
 function add(id,list){list.forEach(a=>{const b=document.createElement('button');b.textContent=a[0];b.setAttribute('aria-pressed','false');b.onclick=()=>play(a,b);btns.push(b);document.getElementById(id).append(b)})}
-add('weapons',W);add('extras',E);
+add('weapons',W);add('extras',E);add('moves',M0);
 const sb=document.createElement('button');sb.textContent='Surprise me';let lastX=-1;sb.onclick=()=>{let i;do i=Math.floor(R(0,E.length));while(i===lastX);lastX=i;play(E[i],btns[W.length+i]);document.getElementById('desc').textContent=E[i][0]+': '+E[i][1]};document.getElementById('extras').append(sb);
 Object.keys(UNITS).forEach(n=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',n===unit);b.onclick=()=>{unit=n;[...b.parentNode.children].forEach(x=>x.setAttribute('aria-pressed',x===b));make()};document.getElementById('units').append(b)});
 document.getElementById('slow').onclick=e=>{slow=!slow;e.target.setAttribute('aria-pressed',slow)};
@@ -442,6 +485,7 @@ fx.gey.forEach(e=>{e.k+=dt/(e.d||.55);const h=e.h*Math.sin(Math.PI*Math.min(1,Ma
 if(fx.tank){const {x,aim,recoil,rock}=fx.tank,B=x-20,cell=c=>{g.fillStyle=c.c;g.fillRect(c.u*PK-c.w/2,-c.v*PK-c.h/2,c.w,c.h)};
 g.save();g.translate(B-90,G);g.rotate(rock||0);g.translate(90,0);g.save();g.translate(90,-133);g.rotate(aim);g.translate(-90-recoil,133);PANZER.forEach(c=>c.n===7&&cell(c));g.restore();PANZER.forEach(c=>c.n!==7&&cell(c));g.restore()}
 fx.fire.forEach(f=>{if(f.b){const z=f.s*Math.sin(Math.PI*Math.min(1,.25+f.k*.75));g.fillStyle=f.c;g.fillRect(f.x-z/2,f.y-z/2,z,z)}});
+(fx.walk||[]).forEach(a=>drawWalker(unit,...a));
 p=p.filter(q=>q.fade==null||(q.fade-=dt)>0);
 p.forEach(q=>{const w=q.free?q:world(q);g.save();if(q.fade!=null)g.globalAlpha=Math.min(1,q.fade*2.5);g.translate(w.x,w.y);g.rotate(w.a);if(q.hot>0){q.hot-=dt;const z=1+Math.max(0,q.hot)*4;g.scale(z,z)}g.fillStyle=sil&&!q.free?'#ffe08a':q.hot>0?(q.hot>.08?'#ffd56b':'#ef9f27'):q.c;g.fillRect(-q.w/2,-q.h/2,q.w,q.h);if(q.hole){g.fillStyle=getComputedStyle(cv).backgroundColor;g.fillRect(-9,9,18,18)}if(burn){g.globalAlpha=burn*.85;g.fillStyle='#222';g.fillRect(-q.w/2,-q.h/2,q.w,q.h)}g.restore()});
 if(fx.shell){const {x,y}=fx.shell;g.save();g.translate(x,y);g.rotate(-.2);g.fillStyle='#999';g.globalAlpha=.4;g.fillRect(-3,-56,6,44);g.globalAlpha=1;g.fillStyle='#555';g.fillRect(-6,-14,12,24);g.fillRect(-10,-18,20,6);g.restore()}

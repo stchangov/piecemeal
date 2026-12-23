@@ -1,0 +1,89 @@
+// Shapes of the data files. Sizes are screen pixels and speeds are pixels per
+// second unless a comment says otherwise.
+
+export type PartKind = 'boot' | 'leg' | 'body' | 'vest' | 'arm' | 'head' | 'helmet' | 'gun'
+
+/**
+ * One colored rectangle of a figure, in figure units.
+ * x is measured forward from the middle of the figure to the part's rear edge.
+ * y is measured down from the ground to the part's top edge, so it is negative.
+ */
+export interface FigurePart {
+  kind: PartKind
+  x: number
+  y: number
+  w: number
+  h: number
+  color: string
+}
+
+export interface Figure {
+  /** Height of the figure in figure units. Drawing scales this to the unit's height. */
+  height: number
+  /**
+   * Listed back to front. Parts left of the middle are the far leg and boot.
+   * Boots are placed right under their hip. The arm is laid out level, with the shoulder at its
+   * rear end, and drawing turns it to rest on the weapon.
+   */
+  parts: FigurePart[]
+}
+
+/** Distances are in figure units, angles in radians. */
+export interface WalkStyle {
+  /** Distance a planted foot travels from front to back under the body. */
+  reach: number
+  /** Share of the walk cycle each foot spends on the ground. Over half, so one foot is always down. */
+  planted: number
+  /** Point in a foot's time on the ground when the heel starts to come up, from 0 to 1. */
+  heelUpAt: number
+  /** Point in a foot's swing when it stops reaching and comes down, from 0 to 1. */
+  comeDownAt: number
+  /** How high a foot lifts as it swings forward. */
+  footLift: number
+  /** How far the boot tips as the heel comes up. */
+  footTilt: number
+  /** How far the toe points up as the heel lands. */
+  toeUp: number
+  /** Share of the natural up and down movement that is kept. 0 glides, 1 is the full amount. */
+  bob: number
+  /** Seconds to go from walking to standing with the weapon up, or back. */
+  settleTime: number
+}
+
+export interface UnitDef {
+  id: string
+  name: string
+  /** Soldiers deployed by one card. */
+  squadSize: number
+  height: number
+  walkSpeed: number
+  figure: Figure
+  walk: WalkStyle
+  /** How far the weapon points below level while moving, in radians. It comes up level when he stops. */
+  carryAngle: number
+}
+
+export interface LaneDef {
+  /** Height on screen of the line soldiers stand on. */
+  groundY: number
+}
+
+export interface MapDef {
+  id: string
+  name: string
+  /** May be wider than the screen. */
+  width: number
+  /** Where units moving right enter, and where units moving left stop. */
+  leftEnd: number
+  /** Where units moving right stop, and where units moving left enter. */
+  rightEnd: number
+  /** Top to bottom. Later lanes are drawn in front. */
+  lanes: LaneDef[]
+  /** Where the sky meets the ground. */
+  horizonY: number
+  /** Bottom of the battlefield. The unit bar goes below it. */
+  bottomY: number
+  colors: { sky: string; ground: string; lane: string; laneEdge: string; bar: string }
+  /** Height of the strip drawn for each lane. */
+  laneThickness: number
+}

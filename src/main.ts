@@ -1,60 +1,50 @@
 import './style.css'
-import heroImg from './assets/hero.png'
-import typescriptLogo from './assets/typescript.svg'
-import viteLogo from './assets/vite.svg'
-import { setupCounter } from './counter.ts'
+import { testMap } from './data/ww2/maps/test.ts'
+import { rifleman } from './data/ww2/units.ts'
+import { createClock } from './game/clock.ts'
+import { addSoldier, createWorld, stepWorld } from './game/world.ts'
+import { drawBarSpace, drawMap } from './render/map.ts'
+import { createSoldierRenderer } from './render/soldiers.ts'
+import { clampCamera, fitCanvas, type Camera } from './render/view.ts'
 
-document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
-<section id="center">
-  <div class="hero">
-    <img src="${heroImg}" class="base" width="170" height="179">
-    <img src="${typescriptLogo}" class="framework" alt="TypeScript logo"/>
-    <img src="${viteLogo}" class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/main.ts</code> and save to test <code>HMR</code></p>
-  </div>
-  <button id="counter" type="button" class="counter"></button>
-</section>
+const MIDDLE_LANE = 1
 
-<div class="ticks"></div>
+const canvas = document.querySelector<HTMLCanvasElement>('#game')!
+const ctx = canvas.getContext('2d')!
+const world = createWorld(testMap)
+const camera: Camera = { x: clampCamera(0, testMap.width) }
+const drawSoldiers = createSoldierRenderer()
+const runClock = createClock((dt) => stepWorld(world, dt))
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#documentation-icon"></use></svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank">
-          <img class="logo" src="${viteLogo}" alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://www.typescriptlang.org" target="_blank">
-          <img class="button-icon" src="${typescriptLogo}" alt="">
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#social-icon"></use></svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li><a href="https://github.com/vitejs/vite" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#github-icon"></use></svg>GitHub</a></li>
-      <li><a href="https://chat.vite.dev/" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#discord-icon"></use></svg>Discord</a></li>
-      <li><a href="https://x.com/vite_js" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#x-icon"></use></svg>X.com</a></li>
-      <li><a href="https://bsky.app/profile/vite.dev" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#bluesky-icon"></use></svg>Bluesky</a></li>
-    </ul>
-  </div>
-</section>
+function restart(): void {
+  world.soldiers = []
+  addSoldier(world, rifleman, MIDDLE_LANE, 1)
+}
 
-<div class="ticks"></div>
-<section id="spacer"></section>
-`
+window.addEventListener('pointerdown', restart)
+window.addEventListener('keydown', (event) => {
+  if (event.code !== 'Space') return
+  event.preventDefault()
+  if (!event.repeat) restart()
+})
 
-setupCounter(document.querySelector<HTMLButtonElement>('#counter')!)
+let last = performance.now()
+function frame(now: number): void {
+  const elapsed = (now - last) / 1000
+  last = now
+  runClock(elapsed)
+
+  const scale = fitCanvas(canvas)
+  ctx.setTransform(scale, 0, 0, scale, 0, 0)
+  ctx.save()
+  ctx.translate(-camera.x, 0)
+  drawMap(ctx, world.map)
+  drawSoldiers(ctx, world, elapsed)
+  ctx.restore()
+  drawBarSpace(ctx, world.map)
+
+  requestAnimationFrame(frame)
+}
+
+restart()
+requestAnimationFrame(frame)

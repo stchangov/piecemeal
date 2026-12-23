@@ -10,6 +10,14 @@ Browser game in TypeScript, HTML canvas and Vite. No game engine and no image fi
 * Shared game code must not mention D-Day, WW2 or a specific weapon by name. Adding a map or unit should mostly mean adding data.
 * Do not build for later settings yet: no setting picker, no modern units, no plugin system. Just keep names and data out of the shared code.
 
+## Commits
+* Never add a Co-Authored-By line or mention Claude in commits.
+
+## Agents
+* After finishing each build step, use the Code Reviewer agent to check the work against this file and docs/SPEC.md. Show me its findings before changing anything.
+* Before settling any game design question (win conditions, unit balance, map layout, costs), use the Game Designer agent and show me its suggestions.
+* Do small fixes and visual tweaks yourself, without an agent.
+
 ## Animations
 docs/animation-reference.html is an approved prototype. Open it in a browser to see each effect. Match its look and timing, but do not paste it in whole.
 
@@ -17,4 +25,5 @@ docs/animation-reference.html is an approved prototype. Open it in a browser to 
 * It draws a mirrored scene: inside its code, larger x means further left on screen. Remove that when porting and give every effect a direction instead.
 * Soldiers there are about 147 pixels tall. Scale sizes, speeds and gravity together.
 * It creates about 90 cubes per soldier. In the game use about 15 to 20 larger ones, reuse them from a pool, and cap the total.
-* Useful parts: pose() for stances, shatter() for cubes, tear() for .50 cal slabs, wreck() for mortar, relic() for leftovers, blast() and quake() for explosions, and the W and E lists for each scene.
+* That page is the final word on how things look. Match its shapes, proportions and colors. Do not add joints, hands or extra detail to make things more realistic. If something can't work in that style, show me options before changing it.
+* Useful parts: pose() for stances, drawWalker() for walking, shatter() for cubes, tear() for .50 cal slabs, wreck() for mortar, relic() for leftovers, blast() and quake() for explosions, and the W and E lists for each scene.

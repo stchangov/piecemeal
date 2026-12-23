@@ -10,13 +10,27 @@ Items marked (proposed) are starting points that have not been playtested or con
 * Side view with three lanes. The player deploys on the left and pushes right. Enemies come from the right.
 * A bar at the bottom shows the units. The player picks a unit, then a lane.
 * Units advance on their own, stop to fight, and use cover.
+* A soldier stops when an enemy is in range, fights, then moves on when it is clear. Rifle range is about 300 pixels. (proposed)
+* A rifleman walks at 24.5 pixels per second. (proposed)
+* Enemies walk left by default. Later, map data can mark some as defenders who hold a position.
+* One card deploys a squad. Stronger units come in smaller numbers (proposed): rifleman 5, assault 4, machine gunner 1, sniper 1, mortar 1, tank 1. The bazooka is a two man team. Sizes live in unit data.
 * A unit can fire at enemies in its own lane and in a neighboring lane. Top and middle can hit each other, and bottom and middle can hit each other. Top and bottom cannot. This applies to both sides.
 * Units pick targets in their own lane first. (proposed)
 * Shots into a neighboring lane are a little less accurate. (proposed)
 * Deploy points refill over time. Each unit has a cooldown. (proposed)
-* The player wins by breaking through on the right.
-* The camera is distant. Soldiers are about 30 to 40 pixels tall. (proposed)
+* Each side has morale. A side loses when its morale reaches zero. See Winning and losing.
+* The camera is distant and there is no zoom. Soldiers are 36 pixels tall. (proposed)
 * The game never pauses or slows down for an effect.
+
+## Winning and losing
+Decided: zones plus losses. All numbers are (proposed).
+* Each side starts with 100 morale. It never recovers.
+* There is a zone near each end of every lane. Holding a zone at the enemy's end, with no enemies inside, drains enemy morale. The enemy can do the same at the player's end.
+* Holding more lanes drains faster: one zone 0.5 per second, two 1.25, three 2.5.
+* If both sides are in a zone, that zone drains nothing.
+* Losing soldiers also costs morale, priced per squad and split between its men. A rifle squad costs 2, so 0.4 per man. A machine gunner, sniper or mortar costs 2, and a tank 6.
+* After 8 minutes all morale loss doubles, so a match cannot stall.
+* A match should last 6 to 8 minutes, with about 10 as the limit.
 
 ## Settings and maps
 * A setting (such as WW2 or modern) decides which units, weapons and supports exist and how they look.
@@ -24,19 +38,36 @@ Items marked (proposed) are starting points that have not been playtested or con
 * The lane rules, damage rules and block breaking effects are shared by every setting.
 * Effects belong to a kind of damage, not to a named weapon. A later modern rifle can reuse the small arms effect, and a later jet can reuse the strafing effect.
 
+## Screen and test map
+* The game is drawn at a fixed size of 960 by 540 and scaled to fit the window.
+* The first map is one fixed screen. Map width lives in the map data and everything is drawn through a camera offset, so a wider scrolling map can come later.
+* Test map (proposed numbers): 960 wide, three flat lanes with ground lines at 290, 360 and 430. Units enter at 40 and the lane ends at 920. The sky is above 250 and the unit bar goes below 470.
+* Soldiers are the same size in every lane. Lower lanes are drawn in front.
+* Cover is shared. Either side can use any piece.
+* Test map cover, added in step 4 (proposed): two low sandbag walls per lane, 40 wide and 14 tall. Top at 320 and 640, middle at 380 and 580, bottom at 290 and 670.
+
 ## Look and feel
 * Everything is drawn in code from simple colored shapes. No image files.
 * Soldiers are built from parts: helmet, head, torso, vest, arm, legs, boots, weapon.
 * Damage is shown by blocks breaking off. No blood.
 * Arcade and satisfying, not grim. No numbers or words pop up when soldiers are hit.
-* Tanks and strongpoints are the exception: short plain text fades out above them when a part is knocked out, such as Tracks disabled, Main gun disabled, Hull machine gun grazed, Tank destroyed.
+* Tanks and strongpoints are the exception: short plain text fades out above them when a part is knocked out, such as Tracks disabled, Main gun disabled, Hull machine gun grazed, Tank destroyed. Bazooka crew messages are also allowed, such as Loader down.
 * Each unit type needs its own silhouette and weapon.
+* The first enemy has the rifleman's body and rifle in the gray the animation page uses for the pillbox crew.
+* Soldiers use the plain block style in docs/animation-reference.html: one rectangle per leg and one arm, with no knees, elbows or hands. They stand upright.
+* Every soldier has one arm block, a little darker than his torso, and it is always visible. It rests on the weapon and leaves it only to do something, such as covering his helmet, holding his chest, flailing or loading. It can break off when he is hit.
+* If a detail can't be seen at game size, leave it out. Put the detail into how things break.
+* The weapon is lowered slightly while moving. When they stop to aim it comes up level at the shoulder, with the arm supporting it from below.
+* Each shot rocks the whole upper body back from the hips. The barrel jumps, the helmet hops, and the feet stay planted. Rifles kick hardest per shot. Automatic weapons shake in smaller, faster kicks.
+* The walk is plain and grounded, not cartoony.
 
 ## Damage
 * Small arms take several hits to kill.
-* A hit that does not kill chips off one or two blocks and causes a short flinch. Lost blocks stay gone, so they act as the health bar.
+* A hit that does not kill chips off one or two blocks and causes a short flinch. Lost blocks stay gone, so they act as the health bar. Health itself is a number in the rules. The lost blocks are only drawing, picked near the hit, and are separate from the 15 to 20 cubes of a death that bursts him apart. A rifle death loses a few cubes and he falls in one piece.
 * A death animation plays only on the killing hit.
 * Cover makes shots miss more often. It does not add health. (proposed)
+* A rifleman has 100 health. (proposed)
+* Rifle (proposed): 25 to 35 damage per hit, so 3 to 4 hits to kill. One shot about every 1.2 seconds, varied by up to 0.2 so soldiers do not fire in sync. 55 percent chance to hit at full range. About half a second to raise the gun before the first shot.
 * Hits to kill a basic rifleman in the open (proposed): rifle 3 to 4, machine gun 6 to 8 rounds, sniper 1 to head or chest and 2 to a limb, .50 cal and explosives 1 near the center.
 
 ## How each weapon breaks a soldier
@@ -50,7 +81,7 @@ Items marked (proposed) are starting points that have not been playtested or con
 | Bazooka on a tank | Three hits. The part hit is random. The last one destroys it, with the turret thrown up and breaking apart when it lands |
 | Bazooka on a strongpoint | Three hits on random parts. Anything left without support falls. The last one brings it all down |
 | Mortar | Bursts into chunky cubes. Helmet, boots and an arm are left |
-| Artillery | Thrown up out of view, rains back down in pieces |
+| Artillery | Thrown very high, rains back down in pieces. He does not have to leave the screen |
 | Flamethrower | Burn spreads across him, then he pours into ash |
 
 Rules for all of them:
@@ -78,8 +109,8 @@ Only soldiers who are not firing react.
 * Strongpoints and tanks lose blocks as they take damage, like soldiers do.
 * The German tank is a Panzer IV: boxy, small wheels, long gun with a muzzle brake, plates around the turret, dark yellow with green and brown camo, a machine gun in the hull and one on top. No real insignia.
 * A tank is a big power swing, since maps are not large. The whole screen should feel it: a low rumble while it rolls, a slight screen shake and shove on every shot, the hull rocking back, and a heavier shake where the shell lands with the ground erupting and a ring of dust.
-* Keep each shake short and offer a setting to turn screen shake down. (proposed)
-* The tank stands about one and a half times as tall as a soldier. It must loom over them at every zoom level.
+* Keep each shake short and offer a key that turns screen shake down. No settings menu for now.
+* The tank stands about one and a half times as tall as a soldier. It must loom over them at the normal camera distance. The tank in the animation reference is a little shorter than this, so scale it up.
 * Where a rocket lands is random and depends on the lane. From the same lane it hits the front: tracks and hull machine gun, or turret and main gun. From a neighboring lane it can also hit the side or rear.
 * What each hit does (proposed). Front: tracks disabled, hull machine gun grazed or disabled. Turret: main gun disabled. Side: armor breached, turret jammed. Rear: engine disabled, it burns and cannot move. A grazed part still works, and the tank keeps fighting with whatever is left. All its working guns take turns firing.
 * Fire and smoke burn on real blocks. If the block is gone, so is its fire.
@@ -110,9 +141,16 @@ Only soldiers who are not firing react.
 WW2 setting, D-Day map only. Three lanes, rifleman, machine gunner, mortar team, one enemy type, and the gun run.
 
 Build in this order and stop after each step so it can be played:
-1. One rifleman walks down one lane.
-2. One enemy. They stop, shoot, chip and die.
+1. One rifleman walks down one lane and stops at the end.
+2. One enemy, walking left. Single soldiers, no squads yet. They stop, shoot, chip and die. Build these in from the start:
+   * Fighting is its own state, separate from reaching the end of the lane, so a soldier moves on when it is clear. The gun only comes up when there is an enemy to shoot. At the end of the lane with no enemy it stays lowered.
+   * When it is clear he lowers his gun first, then walks, so his feet do not slide.
+   * Shots that land in the same moment both count. Neither side wins ties, and two soldiers can kill each other.
+   * The rules report each shot, hit and death as an event, so the drawing never misses one and a dead soldier stays on screen for his death animation.
+   * A soldier can be drawn with blocks missing.
 3. Three lanes, the unit bar, and firing into neighboring lanes.
+   * Squad members start at different points in their walk, so they never march in time.
+   * Use the Game Designer agent on the combat numbers before starting this step.
 4. Machine gunner and cover.
 5. Mortar team.
 6. Gun run with section select and delay.
