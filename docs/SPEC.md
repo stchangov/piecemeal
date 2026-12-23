@@ -65,15 +65,18 @@ Decided: zones plus losses. All numbers are (proposed).
 * Small arms take several hits to kill.
 * A hit that does not kill chips off one or two blocks and causes a short flinch. Lost blocks stay gone, so they act as the health bar. Health itself is a number in the rules. The lost blocks are only drawing, picked near the hit, and are separate from the 15 to 20 cubes of a death that bursts him apart. A rifle death loses a few cubes and he falls in one piece.
 * A death animation plays only on the killing hit.
+* Bodies and broken blocks stay on the ground for about 6 seconds, then fade. (proposed)
 * Cover makes shots miss more often. It does not add health. (proposed)
 * A rifleman has 100 health. (proposed)
-* Rifle (proposed): 25 to 35 damage per hit, so 3 to 4 hits to kill. One shot about every 1.2 seconds, varied by up to 0.2 so soldiers do not fire in sync. 55 percent chance to hit at full range. About half a second to raise the gun before the first shot.
+* Rifle (proposed): 28 to 38 damage per hit, so 3 to 4 hits to kill. One shot about every 1.2 seconds, varied by up to 0.2 so soldiers do not fire in sync. 55 percent chance to hit at every distance for now. Look at accuracy up close again in step 4 with cover. About half a second to raise the gun before the first shot.
+* Headshots: about 5 percent of rifle hits kill right away, whatever health is left. Both sides can get them. Each weapon has its own chance in its data. Keep it rare on rifles so the sniper feels special. (proposed)
 * Hits to kill a basic rifleman in the open (proposed): rifle 3 to 4, machine gun 6 to 8 rounds, sniper 1 to head or chest and 2 to a limb, .50 cal and explosives 1 near the center.
 
 ## How each weapon breaks a soldier
 | Weapon | Result |
 |---|---|
 | Rifle | A few cubes chip off, he falls in one piece |
+| Rifle headshot | His helmet pops off high, a few blocks chip off his head, and he drops straight down. His head stays on. The head coming off is saved for the sniper |
 | Machine gun | Fires in bursts. Each burst takes more blocks and slows him. He ends as a heap |
 | Sniper | One big hit to a random spot that blows a hole or removes a part. Random extra blocks and loose parts break off, so no two look the same |
 | Gun run (.50 cal) | Torn into large slabs, thrown down the lane |
@@ -109,6 +112,7 @@ Only soldiers who are not firing react.
 * Strongpoints and tanks lose blocks as they take damage, like soldiers do.
 * The German tank is a Panzer IV: boxy, small wheels, long gun with a muzzle brake, plates around the turret, dark yellow with green and brown camo, a machine gun in the hull and one on top. No real insignia.
 * A tank is a big power swing, since maps are not large. The whole screen should feel it: a low rumble while it rolls, a slight screen shake and shove on every shot, the hull rocking back, and a heavier shake where the shell lands with the ground erupting and a ring of dust.
+* Screen shake is saved for explosions and heavy weapons. The bigger the blast, the bigger the shake. Rifles and machine guns never shake the screen. If several blasts happen at once the shake has a limit and does not keep adding up.
 * Keep each shake short and offer a key that turns screen shake down. No settings menu for now.
 * The tank stands about one and a half times as tall as a soldier. It must loom over them at the normal camera distance. The tank in the animation reference is a little shorter than this, so scale it up.
 * Where a rocket lands is random and depends on the lane. From the same lane it hits the front: tracks and hull machine gun, or turret and main gun. From a neighboring lane it can also hit the side or rear.
@@ -150,7 +154,9 @@ Build in this order and stop after each step so it can be played:
    * A soldier can be drawn with blocks missing.
 3. Three lanes, the unit bar, and firing into neighboring lanes.
    * Squad members start at different points in their walk, so they never march in time.
-   * Use the Game Designer agent on the combat numbers before starting this step.
+   * Use the Game Designer agent before starting this step. It should settle the combat numbers and these two points:
+     * Squad members need spacing when they stop to fight and at the end of the lane, so they do not stand inside each other.
+     * A squad should not all shoot the same man.
 4. Machine gunner and cover.
 5. Mortar team.
 6. Gun run with section select and delay.

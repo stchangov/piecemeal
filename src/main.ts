@@ -1,24 +1,29 @@
 import './style.css'
 import { testMap } from './data/ww2/maps/test.ts'
-import { rifleman } from './data/ww2/units.ts'
+import { enemyRifleman, rifleman } from './data/ww2/units.ts'
 import { createClock } from './game/clock.ts'
 import { addSoldier, createWorld, stepWorld } from './game/world.ts'
 import { drawBarSpace, drawMap } from './render/map.ts'
-import { createSoldierRenderer } from './render/soldiers.ts'
+import { createSoldierView } from './render/soldiers.ts'
 import { clampCamera, fitCanvas, type Camera } from './render/view.ts'
 
 const MIDDLE_LANE = 1
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!
 const ctx = canvas.getContext('2d')!
-const world = createWorld(testMap)
 const camera: Camera = { x: clampCamera(0, testMap.width) }
-const drawSoldiers = createSoldierRenderer()
-const runClock = createClock((dt) => stepWorld(world, dt))
+let world = createWorld(testMap)
+let soldiers = createSoldierView()
+const runClock = createClock((dt) => {
+  stepWorld(world, dt)
+  soldiers.step(world, dt)
+})
 
 function restart(): void {
-  world.soldiers = []
+  world = createWorld(testMap)
+  soldiers = createSoldierView()
   addSoldier(world, rifleman, MIDDLE_LANE, 1)
+  addSoldier(world, enemyRifleman, MIDDLE_LANE, -1)
 }
 
 window.addEventListener('pointerdown', restart)
@@ -39,7 +44,7 @@ function frame(now: number): void {
   ctx.save()
   ctx.translate(-camera.x, 0)
   drawMap(ctx, world.map)
-  drawSoldiers(ctx, world, elapsed)
+  soldiers.draw(ctx, world)
   ctx.restore()
   drawBarSpace(ctx, world.map)
 

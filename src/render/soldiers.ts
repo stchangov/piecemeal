@@ -1,42 +1,147 @@
-import type { Soldier, World } from '../game/world.ts'
-import { drawFigure, type Pose } from './figure.ts'
+import { fallDeath, headshotDeath, smallArms, type Death, type Range } from '../data/effects.ts'
+import { takeEvents, type GameEvent, type Soldier, type World } from '../game/world.ts'
+import { nearestBlocks, type HitArea } from './blocks.ts'
+import { createDebris } from './debris.ts'
+import { drawFallen, isGone, stepFallen, type Fallen } from './fallen.ts'
+import { drawFigure, locate, STANDING, type Place, type Pose } from './figure.ts'
+import { between, ease, wholeBetween } from './random.ts'
 import { cycleLength } from './walk.ts'
 
-interface WalkState {
+/** What the drawing remembers about one soldier. The rules know nothing of this. */
+interface Look {
   lastX: number
   /** Position in the walk cycle, counted in whole cycles. */
   phase: number
-  /** 0 walking, 1 settled with the weapon up. Changes at a steady rate. */
+  /** 0 feet walking, 1 feet settled. Changes at a steady rate. */
   settled: number
+  sinceShot: number
+  /** 1 right after a hit, fading to 0. */
+  flinch: number
+  /** Seconds left of the flash from a hit. */
+  flash: number
+  /** Blocks he has lost. They stay lost. */
+  missing: Set<number>
 }
 
-/** Draws every soldier and remembers where each one is in his walk. */
-export function createSoldierRenderer() {
-  const walks = new Map<number, WalkState>()
+/** Shows all soldiers, living and dead, and the pieces that break off them. */
+export function createSoldierView() {
+  const looks = new Map<number, Look>()
+  let fallen: { body: Fallen; look: Look }[] = []
+  const debris = createDebris()
 
-  function advance(soldier: Soldier, dt: number): Pose {
-    let walk = walks.get(soldier.id)
-    if (!walk) {
-      walk = { lastX: soldier.x, phase: 0, settled: 0 }
-      walks.set(soldier.id, walk)
+  function lookOf(soldier: Soldier): Look {
+    let look = looks.get(soldier.id)
+    if (!look) {
+      look = {
+        lastX: soldier.x, phase: 0, settled: 0, sinceShot: Infinity, flinch: 0, flash: 0, missing: new Set(),
+      }
+      looks.set(soldier.id, look)
     }
-    walk.phase += Math.abs(soldier.x - walk.lastX) / cycleLength(soldier.unit)
-    walk.lastX = soldier.x
-    const change = dt / soldier.unit.walk.settleTime
-    const target = walk.settled + (soldier.state === 'walking' ? -change : change)
-    walk.settled = Math.min(1, Math.max(0, target))
-    return { phase: walk.phase, aim: walk.settled ** 2 * (3 - 2 * walk.settled) }
+    return look
   }
 
-  return function drawSoldiers(ctx: CanvasRenderingContext2D, world: World, dt: number): void {
-    const alive = new Set(world.soldiers.map((soldier) => soldier.id))
-    for (const id of walks.keys()) if (!alive.has(id)) walks.delete(id)
+  /** Call once after every rules step. */
+  function step(world: World, dt: number): void {
+    for (const soldier of world.soldiers) {
+      const look = lookOf(soldier)
+      age(look, dt)
+      look.phase += Math.abs(soldier.x - look.lastX) / cycleLength(soldier.unit)
+      look.lastX = soldier.x
+      const settling = soldier.state === 'fighting' || soldier.state === 'arrived'
+      const change = dt / soldier.unit.walk.settleTime
+      look.settled = Math.min(1, Math.max(0, look.settled + (settling ? change : -change)))
+    }
+    for (const { body, look } of fallen) {
+      age(look, dt)
+      stepFallen(body, livingPose(body.soldier, look), debris, dt)
+    }
+    fallen = fallen.filter(({ body }) => !isGone(body))
+    debris.step(dt)
+    for (const event of takeEvents(world)) show(event, world)
+  }
 
-    world.map.lanes.forEach((lane, index) => {
+  function show(event: GameEvent, world: World): void {
+    const { soldier } = event
+    const look = lookOf(soldier)
+    if (event.type === 'shot') look.sinceShot = 0
+    if (event.type === 'hit') {
+      look.flinch = 1
+      look.flash = smallArms.flashTime
+      // The death decides what the killing hit breaks off.
+      if (!event.fatal) breakOff(soldier, look, world, 'torso', smallArms.blocksPerHit, smallArms.hitHeight)
+    }
+    if (event.type === 'died') die(soldier, look, world, event.headshot ? headshotDeath : fallDeath)
+  }
+
+  function die(soldier: Soldier, look: Look, world: World, death: Death): void {
+    look.flinch = death.flinch
+    breakOff(soldier, look, world, death.blocksFrom, death.blocks, death.hitHeight)
+    looks.delete(soldier.id)
+    const body: Fallen = {
+      soldier, death, place: placeOf(soldier, world), pose: livingPose(soldier, look), missing: look.missing,
+      age: 0, droppedWeapon: false, lostHelmet: false, landed: false,
+    }
+    fallen.push({ body, look })
+  }
+
+  function breakOff(soldier: Soldier, look: Look, world: World, area: HitArea, count: Range, height: Range): void {
+    const { unit } = soldier
+    const place = placeOf(soldier, world)
+    const pose = livingPose(soldier, look)
+    const hit = -between(height)
+    for (const block of nearestBlocks(unit.figure, area, look.missing, smallArms.hitX, hit, wholeBetween(count))) {
+      look.missing.add(block.id)
+      debris.add({
+        ...locate(unit, place, pose, block.part, block.x + block.w / 2, block.y + block.h / 2),
+        lane: soldier.lane,
+        groundY: place.groundY,
+        scale: unit.height / unit.figure.height,
+        vx: -soldier.direction * between(smallArms.blockSpeed),
+        vy: -between(smallArms.blockRise),
+        spin: between([-smallArms.blockSpin, smallArms.blockSpin]),
+        w: block.w,
+        h: block.h,
+        color: block.part.color,
+        hot: smallArms.blockHot,
+      })
+    }
+  }
+
+  function draw(ctx: CanvasRenderingContext2D, world: World): void {
+    world.map.lanes.forEach((_, lane) => {
+      for (const { body } of fallen) if (body.soldier.lane === lane) drawFallen(ctx, body)
       for (const soldier of world.soldiers) {
-        if (soldier.lane !== index) continue
-        drawFigure(ctx, soldier.unit, soldier.x, lane.groundY, soldier.direction, advance(soldier, dt))
+        if (soldier.lane !== lane) continue
+        const look = lookOf(soldier)
+        drawFigure(ctx, soldier.unit, placeOf(soldier, world), livingPose(soldier, look), look.missing)
       }
+      debris.draw(ctx, lane)
     })
+  }
+
+  return { step, draw }
+}
+
+function age(look: Look, dt: number): void {
+  look.sinceShot += dt
+  look.flash -= dt
+  look.flinch *= smallArms.flinchDecay ** dt
+}
+
+const placeOf = (soldier: Soldier, world: World): Place => ({
+  x: soldier.x,
+  groundY: world.map.lanes[soldier.lane].groundY,
+  direction: soldier.direction,
+})
+
+function livingPose(soldier: Soldier, look: Look): Pose {
+  return {
+    ...STANDING,
+    phase: look.phase,
+    stand: ease(look.settled, 0, 1),
+    aim: ease(soldier.raised, 0, 1),
+    sinceShot: look.sinceShot,
+    lean: look.flinch * smallArms.flinchAngle,
+    flash: look.flash > 0,
   }
 }

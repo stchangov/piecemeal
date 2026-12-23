@@ -46,8 +46,27 @@ export interface WalkStyle {
   toeUp: number
   /** Share of the natural up and down movement that is kept. 0 glides, 1 is the full amount. */
   bob: number
-  /** Seconds to go from walking to standing with the weapon up, or back. */
+  /** Seconds for the feet to settle from walking to standing, or back. */
   settleTime: number
+}
+
+export interface WeaponDef {
+  id: string
+  range: number
+  /** Damage of one hit, picked evenly between these. */
+  damageMin: number
+  damageMax: number
+  /** Chance that a shot hits, from 0 to 1. */
+  hitChance: number
+  /** Chance that a hit is a headshot, which kills right away, from 0 to 1. */
+  headshotChance: number
+  /** Seconds between shots, longer or shorter by up to the spread. */
+  interval: number
+  intervalSpread: number
+  /** Seconds to bring the weapon up level, or to lower it again. */
+  raiseTime: number
+  /** How hard a shot rocks the man firing. 1 is the hardest hand held kick. */
+  recoil: number
 }
 
 export interface UnitDef {
@@ -56,10 +75,12 @@ export interface UnitDef {
   /** Soldiers deployed by one card. */
   squadSize: number
   height: number
+  health: number
+  weapon: WeaponDef
   walkSpeed: number
   figure: Figure
   walk: WalkStyle
-  /** How far the weapon points below level while moving, in radians. It comes up level when he stops. */
+  /** How far the weapon points below level unless he is aiming, in radians. */
   carryAngle: number
 }
 
