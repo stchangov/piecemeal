@@ -122,7 +122,7 @@ export function nextClimb(world: World, man: Soldier): { wall: Wall; start: numb
  * Where a man in a row stands across the lane. If the squad was stopped just past a wall, men come
  * down side by side, so he takes the nearest spot where none of the men before him stands.
  */
-function spotInRow({ rules, map }: World, man: Soldier): number {
+export function spotInRow({ rules, map }: World, man: Soldier): number {
   const before = man.squad.men.slice(0, man.squad.men.indexOf(man)).filter((mate) => Math.abs(mate.x - man.x) < rules.gap / 2)
   const isFree = (spot: number) => before.every((mate) => Math.abs((mate.shift?.to ?? mate.across) - spot) >= rules.sideBySide)
   const row = rowOf(man)

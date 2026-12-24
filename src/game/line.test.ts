@@ -4,7 +4,7 @@ import { testUnit } from '../data/testUnit.ts'
 import type { MapDef, UnitDef } from '../data/types.ts'
 import { testMap } from '../data/ww2/maps/test.ts'
 import { STEP } from './clock.ts'
-import { climbing, rowOf } from './line.ts'
+import { climbing, rowOf, spotInRow } from './line.ts'
 import { canOrder, isLaneFull, orderAdvance, squadsToSend } from './orders.ts'
 import { fakeMap, fakeRules, garrison } from './testMap.ts'
 import { addSquad, createWorld, stepWorld, takeEvents, type Direction, type Squad, type World } from './world.ts'
@@ -129,6 +129,16 @@ it('has cover end up close even when the men in front are dead', () => {
   expect(squad.faced.has(enemy)).toBe(true)
 })
 
+it('does not count as face to face with the line before the squad has got there', () => {
+  const world = newWorld()
+  const squad = place(world, { ...five, squadSize: 1, walkSpeed: 0 }, 1, 141)
+  stepWorld(world, STEP)
+  const enemy = place(world, still, -1, 157.5)
+  run(world, 0.1)
+  expect(squad).toMatchObject({ wall: { x: 150 }, settled: false })
+  expect(squad.faced.has(enemy)).toBe(false)
+})
+
 it('keeps enemies away from the front of the line while nobody stands there yet', () => {
   const world = newWorld()
   const squad = place(world, { ...five, squadSize: 1, walkSpeed: 0 }, 1, 141)
@@ -246,6 +256,23 @@ describe('climbing over', () => {
     run(world, 0.1, () => expect(squad.halted).toBe(false))
   })
 
+  it('moves a man aside only for one right next to him, and to where nobody is going', () => {
+    const world = newWorld()
+    const squad = place(world, five, 1, 154)
+    const [first, second, third] = squad.men
+    // The first has to step over to where the second stands now, and the second is on his way out of it.
+    Object.assign(first, { x: 160, across: 0, shift: { from: 0, to: rowOf(second), time: 0, over: 1 } })
+    Object.assign(second, { x: 159 })
+    Object.assign(third, { x: 157 })
+    expect(spotInRow(world, second)).not.toBe(rowOf(second))
+    // 3 is more than half a gap behind the first, so only the second counts.
+    second.shift = { from: 0, to: rowOf(third), time: 0, over: 1 }
+    expect(spotInRow(world, third)).not.toBe(rowOf(third))
+    second.shift.to = rowOf(third) + 20
+    first.shift!.to = rowOf(third)
+    expect(spotInRow(world, third)).toBe(rowOf(third))
+  })
+
   it('has men stand side by side when they come down too close to each other', () => {
     const world = newWorld()
     const squad = place(world, five, 1, 154)
@@ -283,6 +310,21 @@ describe('climbing over', () => {
     friend.halted = true
     expect(canOrder(world, squad)).toBe(false)
     friend.halted = false
+    expect(canOrder(world, squad)).toBe(true)
+  })
+
+  it('is refused when a friend past the wall only stands there, until he walks on', () => {
+    const world = newWorld()
+    const squad = garrison(world, five, 0, 1)
+    const friend = place(world, { ...five, walkSpeed: 0 }, 1, 176)
+    friend.ordered = true
+    run(world, 0.3)
+    expect(canOrder(world, squad)).toBe(true)
+    run(world, 0.5)
+    expect(friend).toMatchObject({ halted: false, settled: false })
+    expect(canOrder(world, squad)).toBe(false)
+    for (const man of friend.men) man.unit = five
+    run(world, 0.1)
     expect(canOrder(world, squad)).toBe(true)
   })
 

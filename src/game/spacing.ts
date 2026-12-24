@@ -71,15 +71,20 @@ export function lookAhead(world: World, squad: Squad, distance: number): 'clear'
 
 /**
  * Whether a squad on a wall, or waiting behind one, would have room to land on the far side if it
- * were sent on. A friend who is walking on ahead is soon out of the way, so he does not count.
+ * were sent on. A friend who is walking on ahead is soon out of the way, so he does not count, but
+ * one who only stands there does.
  */
 export function hasRoomOver(world: World, squad: Squad): boolean {
   const wall = squad.wall ?? wallsAhead(world, squad)[0]
   if (!wall) return true
-  const sent: Squad = { ...squad, wall: undefined, leaving: squad.wall, ordered: true, settled: false }
+  const sent: Squad = { ...squad, wall: undefined, leaving: squad.wall, ordered: true }
   const others = { ...world, squads: world.squads.filter((other) => other !== squad) }
+  const front = frontOf(squad)
   const landing = wall.x * squad.direction + world.map.cover.climb.to
-  return lookAhead(others, sent, landing - frontOf(squad)) !== 'blocked'
+  const ahead = lookAhead(others, sent, landing - front)
+  if (ahead !== 'wait') return ahead !== 'blocked'
+  const stretch = { rear: front, front: landing }
+  return !friendsOf(world, squad).some((other) => other.stoodFor >= world.rules.patience && overlaps(world, stretch, spanOf(other)))
 }
 
 /** How far the front man's next step takes him. He only starts climbing a wall if there is room on the far side. */
