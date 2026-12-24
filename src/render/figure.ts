@@ -2,7 +2,7 @@ import { climbing, crouching, kneeling, shot, smallArms } from '../data/effects.
 import type { FigurePart, ReloadBlock, UnitDef } from '../data/types.ts'
 import type { Direction } from '../game/world.ts'
 import { blocksOf, hasBlocks } from './blocks.ts'
-import { boltAt, handAt, tipAt } from './reload.ts'
+import { boltAt, handAt, slapAt, tipAt } from './reload.ts'
 import { footAt, type Foot } from './walk.ts'
 
 // Measurements in figure units, from drawWalker() in docs/animation-reference.html.
@@ -125,9 +125,10 @@ function solve(unit: UnitDef, pose: Pose) {
   near.x += spread
   far.x -= spread
   const whole: Frame = { x: -pose.back, y: -pose.up, angle: -pose.tip }
+  const slap = slapAt(unit.weapon, pose.reload)
   // A shot or a hit rocks the upper body back from the hips.
   const upper = turnAround(
-    shift(whole, -4 * recoil, drop), 0, -LEG_LENGTH, -shot.rockAngle * recoil - pose.lean + kneeling.lean * pose.kneel + climbing.lean * pose.climb + crouching.lean * pose.crouch,
+    shift(whole, -4 * recoil, drop), 0, -LEG_LENGTH, -shot.rockAngle * recoil - pose.lean + kneeling.lean * pose.kneel + climbing.lean * pose.climb + crouching.lean * pose.crouch + slap.lean,
   )
   const tip = tipAt(unit.weapon, pose.reload)
   const head = turnAround(
@@ -135,8 +136,8 @@ function solve(unit: UnitDef, pose: Pose) {
   )
   // Where the weapon is held, inside the upper body.
   const grip: Frame = {
-    x: mix(GRIP.x - kick + GRIP.aimX * pose.aim, tip.x, tip.share),
-    y: mix(GRIP.y + GRIP.aimY * pose.aim, tip.y, tip.share) + tip.push + crouching.weaponDrop * pose.crouch,
+    x: mix(GRIP.x - kick + GRIP.aimX * pose.aim, tip.x, tip.share) + slap.x,
+    y: mix(GRIP.y + GRIP.aimY * pose.aim, tip.y, tip.share) + slap.y + crouching.weaponDrop * pose.crouch,
     angle:
       mix(unit.carryAngle * (1 - pose.aim) + pose.laneAim * pose.aim - 0.1 * recoil, tip.angle, tip.share) -
       kneeling.lean * pose.kneel - climbing.weaponUp * pose.climb + (crouching.weaponDown - crouching.lean) * pose.crouch,
@@ -148,8 +149,8 @@ function solve(unit: UnitDef, pose: Pose) {
   const planted = Math.min(1, pose.climb * climbing.handFirst)
   const onWall = pose.climb > 0 ? inside(upper, shift(whole, pose.hold.x, pose.hold.y)) : holding
   const hand = { x: mix(holding.x, onWall.x, planted), y: mix(holding.y, onWall.y, planted) }
-  const boltBack = boltAt(unit.weapon, pose.sinceShot)
-  return { recoil, near, far, drop, whole, upper, head, weapon, hand, planted, boltBack }
+  const boltBack = boltAt(unit.weapon, pose.sinceShot, pose.reload)
+  return { slap, recoil, near, far, drop, whole, upper, head, weapon, hand, planted, boltBack }
 }
 
 type Solved = ReturnType<typeof solve>
@@ -170,7 +171,7 @@ function framePart(part: FigurePart, pose: Pose, solved: Solved): { frame: Frame
       frame = head
       break
     case 'helmet':
-      frame = shift(head, -2 * recoil, -4 * recoil)
+      frame = shift(head, -2 * recoil, -4 * recoil - solved.slap.helmet)
       break
     case 'gun':
       frame = shift(within(upper, solved.weapon), part.bolt ? -solved.boltBack : 0, 0)
@@ -286,6 +287,7 @@ export function drawFigure(
     }
     ctx.restore()
   }
+  drawSlapDust(ctx, unit, pose, solved)
   drawEmptyRounds(ctx, unit, pose, solved)
   ctx.restore()
 }
@@ -295,6 +297,27 @@ function drawFreshRounds(ctx: CanvasRenderingContext2D, { weapon }: UnitDef, { r
   const fresh = weapon.reloadLook?.fresh
   if (!fresh || reload === undefined || letGo > 0 || climb > 0 || reload <= fresh.from || reload >= fresh.until) return
   drawLoose(ctx, within(upper, { x: hand.x + fresh.x, y: hand.y + fresh.y, angle: 0 }), fresh)
+}
+
+/** A puff of dust off the weapon as he slaps it shut. */
+function drawSlapDust(ctx: CanvasRenderingContext2D, { weapon }: UnitDef, { reload, letGo }: Pose, { upper, weapon: held }: Solved): void {
+  const slap = weapon.reloadLook?.slap
+  if (!slap || reload === undefined || letGo > 0) return
+  const { dust } = slap
+  const time = (reload - slap.at) * weapon.reloadTime
+  if (time <= 0 || time >= dust.time) return
+  ctx.save()
+  ctx.globalAlpha *= 1 - time / dust.time
+  dust.up.forEach((up, index) => {
+    const start = shift(held, dust.x + index * dust.apart, dust.y)
+    const spot = {
+      x: start.x + (index - 1) * dust.spread * time,
+      y: start.y - up * time + (dust.gravity * time * time) / 2,
+      angle: index + time * dust.spin,
+    }
+    drawLoose(ctx, within(upper, spot), { w: dust.size, h: dust.size, color: dust.colors[index % 2] })
+  })
+  ctx.restore()
 }
 
 /** The empty clip or magazine on its way out. */

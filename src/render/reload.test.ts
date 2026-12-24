@@ -3,7 +3,7 @@ import { rifleman } from '../data/ww2/units.ts'
 import { machineGun, rifleGun } from '../data/ww2/guns.ts'
 import { rifle } from '../data/ww2/weapons.ts'
 import { drawFigure, locate, looseEmpty, STANDING, type Pose } from './figure.ts'
-import { handAt, tipAt } from './reload.ts'
+import { boltAt, handAt, slapAt, tipAt } from './reload.ts'
 
 const place = { x: 0, groundY: 0, direction: 1 } as const
 const barrel = rifleman.figure.parts.filter((part) => part.kind === 'gun').at(-1)!
@@ -21,7 +21,7 @@ it('tips the barrel up for a reload, and brings it back level', () => {
 
 it('hands over the empty clip only while it is in the air, so it falls on if he dies', () => {
   const at = (reload?: number) => looseEmpty(rifleman, place, { ...STANDING, aim: 1, reload })
-  expect([at(), at(0.01), at(0.4)]).toEqual([undefined, undefined, undefined])
+  expect([at(), at(0.01), at(0.33)]).toEqual([undefined, undefined, undefined])
   const early = at(0.05)!
   const late = at(0.3)!
   expect(early.vy).toBeLessThan(0)
@@ -34,7 +34,7 @@ it('starts and ends with the hand where it holds the weapon', () => {
   const hand = (reload?: number) => handAt(rifle, reload, rest, (x, y) => ({ x, y }))
   expect(hand()).toEqual(rest)
   expect(hand(0)).toEqual(rest)
-  expect(hand(0.4)).toEqual({ x: 4, y: -54 })
+  expect(hand(0.3)).toEqual({ x: 4, y: -54 })
   expect(hand(0.9999).x).toBeCloseTo(rest.x, 1)
   expect(tipAt(rifle, undefined).share).toBe(0)
 })
@@ -104,4 +104,21 @@ it('turns a tilted block around the middle of its top edge', () => {
   expect(spot(leg, leg.y).x).toBeCloseTo(spot(straight, leg.y).x)
   // The bottom swings back toward him.
   expect(spot(leg, leg.y + leg.h).x).toBeLessThan(spot(straight, leg.y + leg.h).x - 1)
+})
+
+it('keeps the bolt open while he is empty, until he slaps it shut', () => {
+  const { travel } = rifle.action!
+  const { at } = rifle.reloadLook!.slap
+  const bolt = (reload?: number) => boltAt(rifle, 1, reload)
+  expect(bolt()).toBe(0)
+  for (const reload of [0.05, 0.3, 0.6, at - 0.02]) expect(bolt(reload)).toBeCloseTo(travel)
+  expect(bolt(at)).toBeCloseTo(0)
+  expect(bolt(0.99)).toBeCloseTo(0)
+  expect(slapAt(rifle, at - 0.05).lean).toBeLessThan(0)
+  expect(slapAt(rifle, at + 0.001).lean).toBeGreaterThan(0.08)
+  expect(slapAt(rifle, 1).lean).toBeCloseTo(0, 2)
+  // His hand is on the bolt at that moment.
+  const hand = handAt(rifle, at, { x: 0, y: 0 }, (x, y) => ({ x, y }))
+  const handle = rifleGun.find((part) => part.bolt)!
+  expect(Math.hypot(hand.x - handle.x - handle.w / 2, hand.y - handle.y - handle.h / 2)).toBeLessThan(10)
 })

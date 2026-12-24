@@ -124,7 +124,7 @@ Built in step 4b. All of it is (proposed).
 ## Firing and reloading
 * Machine gunner (proposed): bursts of 4 to 8 rounds with random pauses of 0.7 to 1.5 seconds, always shorter than a pin. He reloads after about 50 rounds, for longer than a pin. See The machine gun team.
 * The machine gunner stops firing down his own lane when friends get close to the target. He can keep firing from the next lane.
-* Riflemen reload after 8 shots, for about 2 seconds, each on his own timing. Built in step 4b. (proposed)
+* Riflemen reload after 8 shots, for about 2.4 seconds, each on his own timing. The bolt stays open while the rifle is empty, and at the end he winds up and slaps it shut. (proposed)
   * The barrel tips up, the empty clip hops out and a new one goes in the top. See Reloads on the animation page.
   * So a squad does not reload all at once, each man starts with 3 to 8 shots in his first clip, at random. (proposed)
   * If his squad moves, he finishes the reload while walking.

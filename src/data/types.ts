@@ -85,8 +85,40 @@ export interface ReloadLook {
   tip: { angle: number; x: number; y: number; doneAt: number; backFrom: number; backAt: number }
   /** How far the head turns to follow. */
   look: number
-  /** The weapon is knocked down a little as the fresh rounds go in. */
-  push: { at: number; time: number; depth: number }
+  /** The bolt flies back as the weapon runs empty, and stays open until he shuts it. It takes this long to open and to close. */
+  open: { from: number; to: number; shutAt: number; shutTime: number }
+  /** He winds up and slaps the bolt shut. The jolt is strongest at that moment and then dies out. */
+  slap: {
+    at: number
+    windFrom: number
+    windTo: number
+    /** How long the swing takes. */
+    swing: number
+    decay: number
+    /** How far he leans back to wind up, and forward with the hit. */
+    windLean: number
+    lean: number
+    /** Where the weapon goes while he winds up, and with the hit. */
+    wind: { x: number; y: number }
+    hit: { x: number; y: number }
+    /** How far his helmet hops. */
+    helmet: number
+    dust: {
+      /** Seconds until it is gone. */
+      time: number
+      /** The first piece starts here on the weapon, and the others this far apart. */
+      x: number
+      y: number
+      apart: number
+      size: number
+      /** Speeds per second. Each piece has its own upward speed. */
+      spread: number
+      up: readonly number[]
+      gravity: number
+      spin: number
+      colors: readonly [string, string]
+    }
+  }
   /** Where the hand goes, in order. */
   hand: readonly (readonly [time: number, spot: HandSpot])[]
   /** The fresh rounds in his hand. x and y are from the hand to their middle. */

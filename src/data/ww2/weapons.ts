@@ -13,7 +13,7 @@ export const rifle: WeaponDef = {
   intervalSpread: 0.2,
   raiseTime: 0.5,
   magazine: 8,
-  reloadTime: 2,
+  reloadTime: 2.4,
   firstMagazine: 3,
   reloadLook: clipReload,
   action: rifleAction,
