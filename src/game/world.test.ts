@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { testUnit as unit } from '../data/testUnit.ts'
-import type { MapDef } from '../data/types.ts'
+import type { MapDef, UnitDef } from '../data/types.ts'
 import { createClock, STEP } from './clock.ts'
-import { addSoldier, createWorld, stepWorld, takeEvents, type World } from './world.ts'
+import { fakeMap as map, fakeRules } from './testMap.ts'
+import { addSquad, createWorld as newWorld, stepWorld, takeEvents, type Direction, type World } from './world.ts'
 
-// Made up numbers, so tuning the real data never breaks these tests.
-const map: MapDef = {
-  id: 'fake', name: 'Fake', width: 200, leftEnd: 10, rightEnd: 110,
-  lanes: [{ groundY: 0 }, { groundY: 50 }], laneThickness: 10, horizonY: 0, bottomY: 100,
-  colors: { sky: '', ground: '', lane: '', laneEdge: '', bar: '' },
-}
+const createWorld = (on: MapDef, random?: () => number) => newWorld(on, random, fakeRules)
+const addSoldier = (world: World, one: UnitDef, lane: number, direction: Direction) =>
+  addSquad(world, { ...one, squadSize: 1 }, lane, direction).men[0]
 
 describe('walking', () => {
   it('starts at the entry end and moves at the unit speed', () => {
@@ -29,7 +27,7 @@ describe('walking', () => {
     stepWorld(world, 1)
     stepWorld(world, 1)
     expect(soldier.x).toBe(110)
-    expect(soldier.state).toBe('arrived')
+    expect(soldier.state).toBe('standing')
   })
 
   it('works the same way going left', () => {
@@ -39,12 +37,13 @@ describe('walking', () => {
     stepWorld(world, 1)
     expect(soldier.x).toBe(90)
     stepWorld(world, 10)
+    stepWorld(world, 1)
     expect(soldier.x).toBe(10)
-    expect(soldier.state).toBe('arrived')
+    expect(soldier.state).toBe('standing')
   })
 
   it('refuses a lane the map does not have', () => {
-    expect(() => addSoldier(createWorld(map), unit, 2, 1)).toThrow()
+    expect(() => addSoldier(createWorld(map), unit, 3, 1)).toThrow()
   })
 })
 
@@ -75,10 +74,10 @@ describe('fighting', () => {
     expect(gray.x - green.x).toBeGreaterThan(38)
   })
 
-  it('ignores enemies in another lane', () => {
+  it('ignores enemies two lanes away', () => {
     const world = createWorld(map)
     const green = addSoldier(world, unit, 0, 1)
-    addSoldier(world, unit, 1, -1)
+    addSoldier(world, unit, 2, -1)
     run(world, 3)
     expect(green.state).toBe('walking')
   })
@@ -125,24 +124,25 @@ describe('fighting', () => {
       if (green.state === 'walking') expect(green.raised).toBe(0)
     })
     expect(world.soldiers).toEqual([green])
-    expect(green).toMatchObject({ x: 110, state: 'arrived', raised: 0 })
+    expect(green).toMatchObject({ state: 'standing', raised: 0 })
+    expect(green.x).toBeCloseTo(110)
   })
 
   it('fights an enemy who turns up while he waits at the end of the lane', () => {
     const world = createWorld(map, () => 0.5)
     const green = addSoldier(world, unit, 0, 1)
     run(world, 6)
-    expect(green.state).toBe('arrived')
+    expect(green.state).toBe('standing')
     addSoldier(world, harmless, 0, -1)
     run(world, 3)
     expect(world.soldiers).toEqual([green])
-    expect(green.state).toBe('arrived')
+    expect(green.state).toBe('standing')
   })
 })
 
 /** A soldier facing one enemy who is already in range. The enemy never hits back. */
 function range(weapon: Partial<typeof unit.weapon>, random: () => number) {
-  const world = createWorld({ ...map, rightEnd: 40 }, random)
+  const world = createWorld({ ...map, enemy: { enter: 40, stop: 10 } }, random)
   return { world, shooter: addSoldier(world, armed(weapon), 0, 1), target: addSoldier(world, harmless, 0, -1) }
 }
 
@@ -204,7 +204,7 @@ describe('chance', () => {
 
 describe('several soldiers', () => {
   it('shoots the nearest enemy', () => {
-    const world = createWorld({ ...map, rightEnd: 40 }, () => 0.5)
+    const world = createWorld({ ...map, enemy: { enter: 40, stop: 10 } }, () => 0.5)
     const green = addSoldier(world, unit, 0, 1)
     const far = addSoldier(world, harmless, 0, -1)
     const near = addSoldier(world, harmless, 0, -1)
@@ -215,9 +215,10 @@ describe('several soldiers', () => {
   })
 
   it('counts only one of several hits as the one that killed him', () => {
-    const world = createWorld({ ...map, rightEnd: 40 }, () => 0.5)
+    const world = createWorld({ ...map, enemy: { enter: 40, stop: 10 } }, () => 0.5)
     const deadly = armed({ damageMin: 100, damageMax: 100, headshotChance: 1 })
-    for (let i = 0; i < 4; i++) addSoldier(world, deadly, 0, 1)
+    addSquad(world, { ...deadly, squadSize: 4 }, 0, 1)
+    for (const man of world.soldiers) man.x = 10
     addSoldier(world, harmless, 0, -1)
     const fatal: boolean[] = []
     let deaths = 0

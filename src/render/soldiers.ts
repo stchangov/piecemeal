@@ -1,4 +1,5 @@
 import { fallDeath, headshotDeath, smallArms, type Death, type Range } from '../data/effects.ts'
+import { squadRows } from '../data/rules.ts'
 import { takeEvents, type GameEvent, type Soldier, type World } from '../game/world.ts'
 import { nearestBlocks, type HitArea } from './blocks.ts'
 import { createDebris } from './debris.ts'
@@ -33,7 +34,7 @@ export function createSoldierView() {
     let look = looks.get(soldier.id)
     if (!look) {
       look = {
-        lastX: soldier.x, phase: 0, settled: 0, sinceShot: Infinity, flinch: 0, flash: 0, missing: new Set(),
+        lastX: soldier.x, phase: startingPhase(soldier), settled: 0, sinceShot: Infinity, flinch: 0, flash: 0, missing: new Set(),
       }
       looks.set(soldier.id, look)
     }
@@ -47,7 +48,7 @@ export function createSoldierView() {
       age(look, dt)
       look.phase += Math.abs(soldier.x - look.lastX) / cycleLength(soldier.unit)
       look.lastX = soldier.x
-      const settling = soldier.state === 'fighting' || soldier.state === 'arrived'
+      const settling = soldier.state === 'fighting' || soldier.state === 'standing'
       const change = dt / soldier.unit.walk.settleTime
       look.settled = Math.min(1, Math.max(0, look.settled + (settling ? change : -change)))
     }
@@ -110,8 +111,10 @@ export function createSoldierView() {
   function draw(ctx: CanvasRenderingContext2D, world: World): void {
     world.map.lanes.forEach((_, lane) => {
       for (const { body } of fallen) if (body.soldier.lane === lane) drawFallen(ctx, body)
-      for (const soldier of world.soldiers) {
-        if (soldier.lane !== lane) continue
+      const men = world.soldiers.filter((soldier) => soldier.lane === lane)
+      // Lower rows are drawn in front.
+      men.sort((a, b) => rowOf(a) - rowOf(b))
+      for (const soldier of men) {
         const look = lookOf(soldier)
         drawFigure(ctx, soldier.unit, placeOf(soldier, world), livingPose(soldier, look), look.missing)
       }
@@ -122,6 +125,11 @@ export function createSoldierView() {
   return { step, draw }
 }
 
+/** A different point in the walk for each man of a squad, so they never march in time. */
+const startingPhase = ({ rank }: Soldier): number => rank * 0.38 + Math.random() * 0.15
+
+const rowOf = ({ rank }: Soldier): number => squadRows[rank % squadRows.length]
+
 function age(look: Look, dt: number): void {
   look.sinceShot += dt
   look.flash -= dt
@@ -130,7 +138,7 @@ function age(look: Look, dt: number): void {
 
 const placeOf = (soldier: Soldier, world: World): Place => ({
   x: soldier.x,
-  groundY: world.map.lanes[soldier.lane].groundY,
+  groundY: world.map.lanes[soldier.lane].groundY + rowOf(soldier),
   direction: soldier.direction,
 })
 

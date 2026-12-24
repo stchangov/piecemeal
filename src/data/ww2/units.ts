@@ -43,6 +43,7 @@ export const rifleman: UnitDef = {
   id: 'rifleman',
   name: 'Rifleman',
   squadSize: 5,
+  cooldown: 10,
   height: 36,
   health: 100,
   weapon: rifle,

@@ -5,6 +5,7 @@ export const testUnit: UnitDef = {
   id: 'fake',
   name: 'Fake',
   squadSize: 1,
+  cooldown: 5,
   height: 10,
   walkSpeed: 20,
   health: 100,

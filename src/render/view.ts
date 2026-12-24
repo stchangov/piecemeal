@@ -27,3 +27,12 @@ export function fitCanvas(canvas: HTMLCanvasElement): number {
   canvas.style.height = `${VIEW_HEIGHT * fit}px`
   return scale
 }
+
+/** Turns a pointer position into a point on the view. */
+export function toView(canvas: HTMLCanvasElement, event: { clientX: number; clientY: number }): { x: number; y: number } {
+  const box = canvas.getBoundingClientRect()
+  return {
+    x: ((event.clientX - box.left) / box.width) * VIEW_WIDTH,
+    y: ((event.clientY - box.top) / box.height) * VIEW_HEIGHT,
+  }
+}

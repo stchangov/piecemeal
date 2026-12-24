@@ -6,21 +6,64 @@ The game will grow to cover many maps and settings, eventually up to modern warf
 
 Items marked (proposed) are starting points that have not been playtested or confirmed. Ask before treating them as final.
 
+## Core idea: pin and close
+Pin them, then finish them up close or from a neighboring lane.
+* Heavy fire makes men duck, stop and barely shoot.
+* Ducking men are hard to hit from far away in front, but not up close or from the side.
+* A pin ends about 3 seconds after the heavy fire stops. (proposed)
+* Both sides follow the same rules.
+* The enemy hits back quickly when it loses ground.
+
 ## Core play
 * Side view with three lanes. The player deploys on the left and pushes right. Enemies come from the right.
-* A bar at the bottom shows the units. The player picks a unit, then a lane.
-* Units advance on their own, stop to fight, and use cover.
-* A soldier stops when an enemy is in range, fights, then moves on when it is clear. Rifle range is about 300 pixels. (proposed)
+* A bar at the bottom shows the units. The player clicks a ready card, then a lane.
+* Units advance on their own, stop to fight, and use cover. The player never controls single soldiers.
 * A rifleman walks at 24.5 pixels per second. (proposed)
 * Enemies walk left by default. Later, map data can mark some as defenders who hold a position.
 * One card deploys a squad. Stronger units come in smaller numbers (proposed): rifleman 5, assault 4, machine gunner 1, sniper 1, mortar 1, tank 1. The bazooka is a two man team. Sizes live in unit data.
-* A unit can fire at enemies in its own lane and in a neighboring lane. Top and middle can hit each other, and bottom and middle can hit each other. Top and bottom cannot. This applies to both sides.
-* Units pick targets in their own lane first. (proposed)
-* Shots into a neighboring lane are a little less accurate. (proposed)
-* Deploy points refill over time. Each unit has a cooldown. (proposed)
 * Each side has morale. A side loses when its morale reaches zero. See Winning and losing.
 * The camera is distant and there is no zoom. Soldiers are 36 pixels tall. (proposed)
 * The game never pauses or slows down for an effect.
+
+## Squads
+* Squad members walk in already spread out, 14 pixels apart. Each is drawn on one of three ground lines: 6 pixels up, middle, or 6 pixels down. This is only drawing. (proposed)
+* A squad stops together when its front man has an enemy within 300 pixels. The men behind can shoot up to 360, so the rear men are not left out. (proposed) The 14 and the 360 go together: change one, change both.
+* When it is clear, the squad moves on.
+* A second squad walks past a squad that is fighting and stops on the first free spot ahead, at least 14 pixels clear of it. (proposed)
+* At the end of the lane the front man stops and the rest queue 14 pixels apart behind him. A later squad queues behind them. (proposed)
+* Each side stops 60 pixels short of where the other enters, so nobody appears inside an enemy. (proposed)
+
+## Targets
+* A unit can fire at enemies in its own lane and in a neighboring lane. Top and middle can hit each other, and bottom and middle can hit each other. Top and bottom cannot. This applies to both sides.
+* At most two men of a squad shoot at the same enemy. Each takes the nearest one in range with fewer than two squadmates on him. If all are taken, he picks the one with the fewest. (proposed)
+* He keeps his target until it dies or leaves range, then picks again with his gun still up. An enemy in his own lane always comes before one in a neighboring lane. (proposed)
+* Shots into a neighboring lane hit 70 percent as often, so a rifle's 55 percent becomes about 39. (proposed)
+* Soldiers stop for an enemy ahead of them in a neighboring lane. They do not turn around for one who has passed them. (proposed)
+
+## Cover and orders
+* A squad stops when it reaches free cover and waits. An arrow shows above it, and clicking it sends the squad forward.
+* Cover protects a lot from the front and a little from a neighboring lane.
+* Chance to hit with a rifle (proposed):
+
+| Target | From the front | From a neighboring lane |
+|---|---|---|
+| In the open | 55 percent | 39 percent |
+| Behind cover | about 22 percent | about 29 percent |
+| Ducking behind cover | about 11 percent | about 29 percent |
+
+* So flanking is always the better way to break pinned men in cover.
+* Either side can use a cover, but not while the other side is in it.
+* Not decided: how much fits behind one cover.
+
+## Firing and reloading
+* Machine gunner (proposed): bursts of 4 to 8 rounds with random pauses of 0.7 to 1.5 seconds, always shorter than a pin. He reloads after about 50 rounds, for about 5 seconds, which is longer than a pin.
+* The machine gunner stops firing down his own lane when friends get close to the target. He can keep firing from the next lane.
+* Riflemen reload after 8 shots, for about 2 seconds, each on his own timing. (proposed)
+* Long reloads must be easy to see on both sides.
+
+## Deploying
+* There are no points and no transports. Each unit card has its own cooldown, 10 seconds for the rifle squad. (proposed)
+* Enemy squads arrive about every 10 seconds, the first at 6 seconds, spread across the lanes. (proposed)
 
 ## Winning and losing
 Decided: zones plus losses. All numbers are (proposed).
@@ -30,7 +73,7 @@ Decided: zones plus losses. All numbers are (proposed).
 * If both sides are in a zone, that zone drains nothing.
 * Losing soldiers also costs morale, priced per squad and split between its men. A rifle squad costs 2, so 0.4 per man. A machine gunner, sniper or mortar costs 2, and a tank 6.
 * After 8 minutes all morale loss doubles, so a match cannot stall.
-* A match should last 6 to 8 minutes, with about 10 as the limit.
+* A match lasts at least 10 minutes. The morale numbers above were set for shorter matches and get retuned at the win and lose step.
 
 ## Settings and maps
 * A setting (such as WW2 or modern) decides which units, weapons and supports exist and how they look.
@@ -41,7 +84,7 @@ Decided: zones plus losses. All numbers are (proposed).
 ## Screen and test map
 * The game is drawn at a fixed size of 960 by 540 and scaled to fit the window.
 * The first map is one fixed screen. Map width lives in the map data and everything is drawn through a camera offset, so a wider scrolling map can come later.
-* Test map (proposed numbers): 960 wide, three flat lanes with ground lines at 290, 360 and 430. Units enter at 40 and the lane ends at 920. The sky is above 250 and the unit bar goes below 470.
+* Test map (proposed numbers): 960 wide, three flat lanes with ground lines at 290, 360 and 430. The player enters at 40 and stops at 860. The enemy enters at 920 and stops at 100. The sky is above 250 and the unit bar goes below 470.
 * Soldiers are the same size in every lane. Lower lanes are drawn in front.
 * Cover is shared. Either side can use any piece.
 * Test map cover, added in step 4 (proposed): two low sandbag walls per lane, 40 wide and 14 tall. Top at 320 and 640, middle at 380 and 580, bottom at 290 and 670.
@@ -66,7 +109,7 @@ Decided: zones plus losses. All numbers are (proposed).
 * A hit that does not kill chips off one or two blocks and causes a short flinch. Lost blocks stay gone, so they act as the health bar. Health itself is a number in the rules. The lost blocks are only drawing, picked near the hit, and are separate from the 15 to 20 cubes of a death that bursts him apart. A rifle death loses a few cubes and he falls in one piece.
 * A death animation plays only on the killing hit.
 * Bodies and broken blocks stay on the ground for about 6 seconds, then fade. (proposed)
-* Cover makes shots miss more often. It does not add health. (proposed)
+* Cover makes shots miss more often. It does not add health. See Cover and orders. (proposed)
 * A rifleman has 100 health. (proposed)
 * Rifle (proposed): 28 to 38 damage per hit, so 3 to 4 hits to kill. One shot about every 1.2 seconds, varied by up to 0.2 so soldiers do not fire in sync. 55 percent chance to hit at every distance for now. Look at accuracy up close again in step 4 with cover. About half a second to raise the gun before the first shot.
 * Headshots: about 5 percent of rifle hits kill right away, whatever health is left. Both sides can get them. Each weapon has its own chance in its data. Keep it rare on rifles so the sniper feels special. (proposed)
@@ -142,7 +185,7 @@ Only soldiers who are not firing react.
 * Artillery: wide area, scattered shells.
 
 ## Version 1 (proposed scope)
-WW2 setting, D-Day map only. Three lanes, rifleman, machine gunner, mortar team, one enemy type, and the gun run.
+WW2 setting, D-Day map only. Three lanes, rifleman, machine gunner, assault squad, mortar team and the gun run. The enemy follows the same rules as the player.
 
 Build in this order and stop after each step so it can be played:
 1. One rifleman walks down one lane and stops at the end.
@@ -152,24 +195,37 @@ Build in this order and stop after each step so it can be played:
    * Shots that land in the same moment both count. Neither side wins ties, and two soldiers can kill each other.
    * The rules report each shot, hit and death as an event, so the drawing never misses one and a dead soldier stays on screen for his death animation.
    * A soldier can be drawn with blocks missing.
-3. Three lanes, the unit bar, and firing into neighboring lanes.
+3. Three lanes, squads and the unit bar, with firing into neighboring lanes. Riflemen only, no cover or pinning yet.
    * Squad members start at different points in their walk, so they never march in time.
-   * Use the Game Designer agent before starting this step. It should settle the combat numbers and these two points:
-     * Squad members need spacing when they stop to fight and at the end of the lane, so they do not stand inside each other.
-     * A squad should not all shoot the same man.
-4. Machine gunner and cover.
-5. Mortar team.
-6. Gun run with section select and delay.
-7. Win and lose.
+   * R restarts.
+   * There is no win or lose yet. Men who reach the end stand there and fight until a restart.
+4. Cover and the advance order, plus rifle reloads.
+5. Machine gunner, assault squad and pinning.
+   * Before this step, use the Game Designer agent on two points: how to keep pin and close from becoming a recipe, and how to avoid both sides being stuck pinned.
+   * Compare piling into one lane with pin and close. If piling wins about as often, change or drop the idea.
+   * Signs it is not working:
+     * Players send the same two units in the same order every time.
+     * They never use the neighboring lane to help.
+     * Two rifle squads in one lane still win as easily as a proper pin and attack.
+     * Players can't tell at a glance who is pinned, or blame the soldiers for being stupid.
+     * Fights drag on with everyone ducking.
+6. Mortar team.
+7. Gun run with section select and delay.
+8. Win and lose.
 
 ## Later
 More WW2 maps, then other settings up to modern warfare. Do not build these or menus for them yet.
 First: the bazooka team together with the strongpoint, then the tank. Never add a tank or strongpoint without the bazooka team.
-Then: sniper, artillery, assault unit, smoke, medic, cover that breaks.
+Then: sniper, artillery, smoke, medic, cover that breaks.
 Lanes, once the basic fights work:
 * Lanes on a map differ in cover and openness.
 * Lanes are split into sections that can be taken and held.
 * Destruction can open or block paths between lanes, such as a broken wall making a way through or a wrecked tank blocking a lane and acting as cover.
+
+Ideas I like. Not decided, so do not build them:
+* What Falls Stays: wrecks and rubble from tanks, walls and strongpoints stay for the whole match. Low piles are cover, high ones block tanks. Soldiers' blocks still fade.
+* The Big Reserve: the enemy keeps a large force waiting in plain sight that marches toward the loudest lane and is slow to switch. Maybe for one map.
+* Combat engineers: a small, cheap squad that barely fights and can clear a pile or stack it into cover.
 
 Flamethrower: bunker and trench levels only. Very short range, slow, one or two targets, needs about a second of flame to ignite, ignores cover.
 

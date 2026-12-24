@@ -1,36 +1,49 @@
 import './style.css'
 import { testMap } from './data/ww2/maps/test.ts'
-import { enemyRifleman, rifleman } from './data/ww2/units.ts'
+import { createBattle, deploy, stepBattle, type Card } from './game/battle.ts'
 import { createClock } from './game/clock.ts'
-import { addSoldier, createWorld, stepWorld } from './game/world.ts'
-import { drawBarSpace, drawMap } from './render/map.ts'
+import { cardAt, drawCards } from './render/bar.ts'
+import { drawBarSpace, drawLaneMark, drawMap, laneAt } from './render/map.ts'
 import { createSoldierView } from './render/soldiers.ts'
-import { clampCamera, fitCanvas, type Camera } from './render/view.ts'
+import { clampCamera, fitCanvas, toView, type Camera } from './render/view.ts'
 
-const MIDDLE_LANE = 1
-
+const map = testMap
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!
 const ctx = canvas.getContext('2d')!
-const camera: Camera = { x: clampCamera(0, testMap.width) }
-let world = createWorld(testMap)
+const camera: Camera = { x: clampCamera(0, map.width) }
+let battle = createBattle(map)
 let soldiers = createSoldierView()
+let selected: Card | undefined
+let hoveredLane: number | undefined
 const runClock = createClock((dt) => {
-  stepWorld(world, dt)
-  soldiers.step(world, dt)
+  stepBattle(battle, dt)
+  soldiers.step(battle.world, dt)
 })
 
 function restart(): void {
-  world = createWorld(testMap)
+  battle = createBattle(map)
   soldiers = createSoldierView()
-  addSoldier(world, rifleman, MIDDLE_LANE, 1)
-  addSoldier(world, enemyRifleman, MIDDLE_LANE, -1)
+  selected = undefined
 }
 
-window.addEventListener('pointerdown', restart)
+/** Click a ready card, then a lane. Clicking the card again puts it back. */
+canvas.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0) return
+  const { x, y } = toView(canvas, event)
+  hoveredLane = laneAt(map, y)
+  const index = cardAt(map, battle.cards.length, x, y)
+  if (index !== undefined) {
+    const card = battle.cards[index]
+    selected = card === selected || card.wait > 0 ? undefined : card
+  } else if (selected && hoveredLane !== undefined && deploy(battle, selected, hoveredLane)) {
+    selected = undefined
+  }
+})
+canvas.addEventListener('pointermove', (event) => (hoveredLane = laneAt(map, toView(canvas, event).y)))
+canvas.addEventListener('pointerleave', () => (hoveredLane = undefined))
 window.addEventListener('keydown', (event) => {
-  if (event.code !== 'Space') return
-  event.preventDefault()
-  if (!event.repeat) restart()
+  // Leaves browser shortcuts such as reload alone.
+  if (event.code === 'KeyR' && !event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey) restart()
 })
 
 let last = performance.now()
@@ -43,13 +56,14 @@ function frame(now: number): void {
   ctx.setTransform(scale, 0, 0, scale, 0, 0)
   ctx.save()
   ctx.translate(-camera.x, 0)
-  drawMap(ctx, world.map)
-  soldiers.draw(ctx, world)
+  drawMap(ctx, map)
+  if (selected && hoveredLane !== undefined) drawLaneMark(ctx, map, hoveredLane)
+  soldiers.draw(ctx, battle.world)
   ctx.restore()
-  drawBarSpace(ctx, world.map)
+  drawBarSpace(ctx, map)
+  drawCards(ctx, map, battle.cards, selected)
 
   requestAnimationFrame(frame)
 }
 
-restart()
 requestAnimationFrame(frame)

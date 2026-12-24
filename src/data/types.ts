@@ -74,6 +74,8 @@ export interface UnitDef {
   name: string
   /** Soldiers deployed by one card. */
   squadSize: number
+  /** Seconds before the same card can be used again. */
+  cooldown: number
   height: number
   health: number
   weapon: WeaponDef
@@ -89,15 +91,26 @@ export interface LaneDef {
   groundY: number
 }
 
+/** When enemy squads arrive. Times are seconds. */
+export interface WaveDef {
+  unit: UnitDef
+  first: number
+  /** Time between squads, longer or shorter by up to the spread. */
+  interval: number
+  intervalSpread: number
+}
+
 export interface MapDef {
   id: string
   name: string
   /** May be wider than the screen. */
   width: number
-  /** Where units moving right enter, and where units moving left stop. */
-  leftEnd: number
-  /** Where units moving right stop, and where units moving left enter. */
-  rightEnd: number
+  /** Where the front man of a squad enters and where he stops. The player moves right, the enemy left. */
+  player: { enter: number; stop: number }
+  enemy: { enter: number; stop: number }
+  /** Units on the player's bar, left to right. */
+  cards: UnitDef[]
+  waves: WaveDef
   /** Top to bottom. Later lanes are drawn in front. */
   lanes: LaneDef[]
   /** Where the sky meets the ground. */

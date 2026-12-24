@@ -1,11 +1,14 @@
 import type { MapDef } from '../../types.ts'
+import { enemyRifleman, rifleman } from '../units.ts'
 
 export const testMap: MapDef = {
   id: 'test',
   name: 'Test map',
   width: 960,
-  leftEnd: 40,
-  rightEnd: 920,
+  player: { enter: 40, stop: 860 },
+  enemy: { enter: 920, stop: 100 },
+  cards: [rifleman],
+  waves: { unit: enemyRifleman, first: 6, interval: 10, intervalSpread: 1 },
   lanes: [{ groundY: 290 }, { groundY: 360 }, { groundY: 430 }],
   laneThickness: 26,
   horizonY: 250,
