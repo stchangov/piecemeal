@@ -25,10 +25,12 @@ export const laneArrow = {
   glow: 3,
   /** How far in front of where the squad enters the arrow starts. */
   start: 20,
-  /** Flat tiles leading up to the head. The first has the faintest share of the head's strength. */
+  /** Flat tiles leading up to the head, as many as fit. The first has the faintest share of the head's strength. */
   trail: { tiles: 3, length: 20, height: 6, gap: 8, faintest: 0.45 },
   /** Upright blocks side by side, getting shorter toward the tip. */
   head: { block: 5, heights: [22, 16, 10, 4] },
+  /** Its tip stops this far before the middle of the wall the squad will take, or this far past the one it will climb over. */
+  tip: { before: 24, past: 66 },
   /** Above the line soldiers stand on. */
   raise: 4,
   /** A slow, slight dimming. Depth is the share of brightness it loses. */

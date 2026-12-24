@@ -1,9 +1,10 @@
 import './style.css'
+import { laneArrow } from './data/bar.ts'
 import { testMap } from './data/ww2/maps/test.ts'
 import { createBattle, deploy, stepBattle, type Card } from './game/battle.ts'
 import { createClock } from './game/clock.ts'
 import { isLaneFull, orderAdvance } from './game/orders.ts'
-import { firstWall } from './game/walls.ts'
+import { firstWall, routeOf, type Route } from './game/walls.ts'
 import type { Squad } from './game/world.ts'
 import { cardAt, drawCards } from './render/bar.ts'
 import { createLaneArrow } from './render/laneArrow.ts'
@@ -74,6 +75,13 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'KeyR' && !event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey) restart()
 })
 
+/** Where the tip of the lane arrow goes: up to the first wall, or past it if the squad would climb over. */
+function tipOf(lane: number, route?: Route): number | undefined {
+  const wall = firstWall(battle.world, lane, 1)
+  if (route?.over) return route.over.x + laneArrow.tip.past
+  return wall && wall.x - laneArrow.tip.before
+}
+
 let last = performance.now()
 function frame(now: number): void {
   const elapsed = (now - last) / 1000
@@ -81,7 +89,8 @@ function frame(now: number): void {
   runClock(elapsed)
   const target = selected && hoveredLane
   const full = target !== undefined && isLaneFull(battle.world, target, 1)
-  arrow.step(target, elapsed, full)
+  const route = target === undefined ? undefined : routeOf(battle.world, target, 1)
+  arrow.step(target, elapsed, full, target === undefined ? undefined : tipOf(target, full ? undefined : route))
 
   const scale = fitCanvas(canvas)
   ctx.setTransform(scale, 0, 0, scale, 0, 0)
@@ -90,11 +99,7 @@ function frame(now: number): void {
   drawMap(ctx, map)
   arrow.draw(ctx, map)
   soldiers.draw(ctx, battle.world)
-  if (target !== undefined && !full) {
-    const wall = firstWall(battle.world, target, 1)
-    // An enemy on it means the squad will stop and fight before it gets there.
-    if (wall && wall.holder?.direction !== -1) markWall(ctx, map, target, wall.x)
-  }
+  if (target !== undefined && !full && route?.to) markWall(ctx, map, target, route.to.x)
   drawOrderSigns(ctx, battle.world, hoveredSquad())
   ctx.restore()
   drawBarSpace(ctx, map)
