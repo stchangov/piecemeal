@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { rifleman } from '../data/ww2/units.ts'
 import { machineGun, rifleGun, submachineGun } from '../data/ww2/guns.ts'
 import { rifle } from '../data/ww2/weapons.ts'
-import { locate, looseEmpty, STANDING, type Pose } from './figure.ts'
+import { drawFigure, locate, looseEmpty, STANDING, type Pose } from './figure.ts'
 import { handAt, tipAt } from './reload.ts'
 
 const place = { x: 0, groundY: 0, direction: 1 } as const
@@ -60,4 +60,23 @@ it('builds every gun from blocks, with the tip of the barrel last', () => {
     expect(gun.length).toBeGreaterThan(5)
     expect(gun.at(-1)!.x + gun.at(-1)!.w).toBe(end)
   }
+})
+
+it('has no fresh clip in his hand while he climbs, as he needs that hand', () => {
+  const fresh = rifle.reloadLook!.fresh
+  const isDrawn = (climb: number) => {
+    const colors: string[] = []
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (_, name) => (name === 'fillStyle' ? undefined : () => undefined),
+      set: (_, name, value) => {
+        if (name === 'fillStyle') colors.push(value)
+        return true
+      },
+    }) as unknown as CanvasRenderingContext2D
+    const reload = (fresh.from + fresh.until) / 2
+    drawFigure(ctx, rifleman, place, { ...STANDING, aim: 1, reload, climb }, new Set())
+    return colors.includes(fresh.color)
+  }
+  expect(isDrawn(0)).toBe(true)
+  expect(isDrawn(0.5)).toBe(false)
 })
