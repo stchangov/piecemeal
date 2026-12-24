@@ -17,8 +17,6 @@ interface Piece {
   color: string
   /** Seconds it still glows. */
   hot: number
-  /** Light pieces bounce more. */
-  light: boolean
   age: number
   stay: number
   fade: number
@@ -38,7 +36,6 @@ export interface NewPiece {
   h: number
   color: string
   hot?: number
-  light?: boolean
   stay?: number
   fade?: number
 }
@@ -53,7 +50,7 @@ export function createDebris(limit: number = debris.limit) {
     const slot = (pieces[next] ??= {} as Piece)
     next = (next + 1) % limit
     Object.assign(slot, {
-      angle: 0, spin: 0, hot: 0, light: true, stay: debris.stay, fade: debris.fade,
+      angle: 0, spin: 0, hot: 0, stay: debris.stay, fade: debris.fade,
       ...piece,
       alive: true, age: 0,
       vx: piece.vx * scale, vy: piece.vy * scale, w: piece.w * scale, h: piece.h * scale,
@@ -74,7 +71,16 @@ export function createDebris(limit: number = debris.limit) {
   const layers = () =>
     pieces.filter((piece) => piece.alive).map((piece) => ({ y: piece.groundY, draw: (ctx: CanvasRenderingContext2D) => drawPiece(ctx, piece) }))
 
-  return { add, step, layers, count: () => pieces.filter((piece) => piece.alive).length }
+  /** The lowest ground on the screen, from a line down, that any piece near a spot belongs to. */
+  function lowestNear(x: number, groundY: number, reach: number): number {
+    let lowest = groundY
+    for (const piece of pieces) {
+      if (piece.alive && Math.abs(piece.x - x) < reach && piece.groundY - groundY < reach) lowest = Math.max(lowest, piece.groundY)
+    }
+    return lowest
+  }
+
+  return { add, step, layers, lowestNear, count: () => pieces.filter((piece) => piece.alive).length }
 }
 
 function drawPiece(ctx: CanvasRenderingContext2D, piece: Piece): void {
@@ -100,10 +106,10 @@ function move(piece: Piece, dt: number): void {
   const halfHeight = (Math.abs(Math.sin(piece.angle)) * piece.w + Math.abs(Math.cos(piece.angle)) * piece.h) / 2
   if (piece.y <= piece.groundY - halfHeight) return
   piece.y = piece.groundY - halfHeight
-  if (piece.vy > (piece.light ? 80 : 120) * piece.scale) {
-    piece.vy *= piece.light ? -0.62 : -0.35
-    piece.vx *= piece.light ? 0.8 : 0.65
-    piece.spin *= piece.light ? 0.8 : 0.5
+  if (piece.vy > 80 * piece.scale) {
+    piece.vy *= -0.62
+    piece.vx *= 0.8
+    piece.spin *= 0.8
   } else {
     piece.vy = 0
     piece.vx *= 0.85

@@ -3,6 +3,7 @@ import { climbing } from '../game/line.ts'
 import { takeEvents, type GameEvent, type Soldier, type World } from '../game/world.ts'
 import { nearestBlocks, type HitArea } from './blocks.ts'
 import { createDebris } from './debris.ts'
+import { createDroppedGuns } from './droppedGuns.ts'
 import { drawFallen, isGone, stepFallen, type Fallen } from './fallen.ts'
 import { drawFigure, locate, looseEmpty, STANDING, type Place, type Pose } from './figure.ts'
 import { between, ease, wholeBetween } from './random.ts'
@@ -41,6 +42,7 @@ export function createSoldierView() {
   const looks = new Map<number, Look>()
   let fallen: { body: Fallen; look: Look }[] = []
   const debris = createDebris()
+  const guns = createDroppedGuns()
 
   function lookOf(soldier: Soldier): Look {
     let look = looks.get(soldier.id)
@@ -70,10 +72,11 @@ export function createSoldierView() {
     }
     for (const { body, look } of fallen) {
       age(look, dt)
-      stepFallen(body, livingPose(body.soldier, look), debris, dt)
+      stepFallen(body, livingPose(body.soldier, look), debris, guns, dt)
     }
     fallen = fallen.filter(({ body }) => !isGone(body))
     debris.step(dt)
+    guns.step(dt)
     for (const event of takeEvents(world)) show(event, world)
   }
 
@@ -138,6 +141,7 @@ export function createSoldierView() {
       ...men,
       ...world.map.lanes.flatMap((_, lane) => wallPieces(world.map, lane)),
       ...debris.layers(),
+      ...guns.layers(debris.lowestNear),
     ]
     for (const { draw } of layers.sort((a, b) => a.y - b.y)) draw(ctx)
   }

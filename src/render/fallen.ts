@@ -2,6 +2,7 @@ import { body as bodyEffect, type Death, type Throw } from '../data/effects.ts'
 import type { FigurePart, PartKind } from '../data/types.ts'
 import type { Soldier } from '../game/world.ts'
 import type { createDebris } from './debris.ts'
+import type { createDroppedGuns } from './droppedGuns.ts'
 import { drawFigure, locate, type Place, type Pose } from './figure.ts'
 import { between, ease } from './random.ts'
 
@@ -20,21 +21,22 @@ export interface Fallen {
 }
 
 type Debris = ReturnType<typeof createDebris>
+type DroppedGuns = ReturnType<typeof createDroppedGuns>
 
 const LIFETIME = bodyEffect.stay + bodyEffect.fade
 export const isGone = (body: Fallen): boolean => body.age >= LIFETIME
 
 /** Pose is the living pose, still settling from the hit, that the fall is added to. */
-export function stepFallen(body: Fallen, pose: Pose, debris: Debris, dt: number): void {
+export function stepFallen(body: Fallen, pose: Pose, debris: Debris, guns: DroppedGuns, dt: number): void {
   const { death } = body
   body.age += dt
   body.pose = pose
   if (!body.lostHelmet && body.age >= death.helmetAt) {
-    release(body, 'helmet', death.helmet, true, debris)
+    dropHelmet(body, death.helmet, debris)
     body.lostHelmet = true
   }
   if (!body.droppedWeapon && body.age >= death.weaponAt) {
-    release(body, 'gun', death.weapon, false, debris)
+    dropGun(body, death.weapon, guns)
     body.droppedWeapon = true
   }
   if (!body.landed && body.age >= death.fallAt + death.fallTime) {
@@ -43,29 +45,28 @@ export function stepFallen(body: Fallen, pose: Pose, debris: Debris, dt: number)
   }
 }
 
-/** Lets go of every part of one kind. Each flies a little apart from the last. */
-function release(body: Fallen, kind: PartKind, thrown: Throw, light: boolean, debris: Debris): void {
-  const { unit } = body.soldier
-  const back = -body.place.direction
-  const pose = fallingPose(body)
-  const middle = (part: FigurePart) => locate(unit, body.place, pose, part, part.x + part.w / 2, part.y + part.h / 2)
-  unit.figure.parts
-    .filter((part) => part.kind === kind)
-    .forEach((part, index) =>
-      debris.add({
-        ...middle(part),
-        ...home(body),
-        vx: (thrown.back + index * 8) * back,
-        vy: -thrown.up,
-        spin: thrown.spin * back,
-        w: part.w,
-        h: part.h,
-        color: part.color,
-        light,
-        // Fades together with the body.
-        stay: bodyEffect.stay - body.age,
-      }),
-    )
+/** Where the middle of a part is now, on the map. */
+const middleOf = (body: Fallen, part: FigurePart) =>
+  locate(body.soldier.unit, body.place, fallingPose(body), part, part.x + part.w / 2, part.y + part.h / 2)
+
+const partsOf = ({ soldier }: Fallen, kind: PartKind) => soldier.unit.figure.parts.filter((part) => part.kind === kind)
+
+/** Speeds of something he lets go of, and how long it lies there. It fades together with the body. */
+function thrownFrom({ place, age }: Fallen, { back, up, spin }: Throw) {
+  const away = -place.direction
+  return { vx: back * away, vy: -up, spin: spin * away, stay: bodyEffect.stay - age }
+}
+
+function dropHelmet(body: Fallen, thrown: Throw, debris: Debris): void {
+  for (const part of partsOf(body, 'helmet')) {
+    debris.add({ ...middleOf(body, part), ...home(body), ...thrownFrom(body, thrown), w: part.w, h: part.h, color: part.color })
+  }
+}
+
+/** A gun falls in one piece. */
+function dropGun(body: Fallen, thrown: Throw, guns: DroppedGuns): void {
+  const pieces = partsOf(body, 'gun').map((part) => ({ ...middleOf(body, part), w: part.w, h: part.h, color: part.color }))
+  guns.add({ pieces, ...home(body), ...thrownFrom(body, thrown), fade: bodyEffect.fade })
 }
 
 function addDust(body: Fallen, debris: Debris): void {

@@ -15,6 +15,27 @@ export const debris = {
   hotColors: ['#ffd56b', '#ef9f27'],
 } as const
 
+/** A gun that falls in one piece, as it does in every death but a shell or bomb right on the man. */
+export const droppedGun = {
+  gravity: 1100,
+  /** Most guns on the ground at once. The oldest goes first. */
+  limit: 60,
+  /** It bounces if it lands faster than this, and keeps these shares of its speed and spin. */
+  bounceAbove: 110,
+  bounce: { up: 0.3, along: 0.6, spin: 0.45 },
+  /** Share of its speed left after each step on the ground. */
+  slide: 0.85,
+  /** Share of the turn to lying flat that is left after a second. */
+  settle: 0.0001,
+  /** It lies on two corners at least this share of its length apart, and give or take this many units flat. */
+  footing: 0.33,
+  slack: 0.5,
+  /** Of the ways it can lie, only those at most this much taller than the lowest. */
+  lowEnough: 1.3,
+  /** It is drawn on top of pieces lying this close by, so they never bury it. */
+  cover: 60,
+} as const
+
 /** How a weapon points into a neighboring lane. */
 export const laneAim = {
   /** Up or down from level, in radians. About seven degrees. */
@@ -178,7 +199,7 @@ export const fallDeath: Death = {
   slide: 0,
   lieHeight: 22,
   weaponAt: 0.45,
-  weapon: { back: -30, up: 150, spin: -4 },
+  weapon: { back: -10, up: 150, spin: -4 },
   letGoTime: 0.3,
   helmetAt: 0.92,
   helmet: { back: 170, up: 260, spin: 12 },
@@ -205,7 +226,7 @@ export const headshotDeath: Death = {
   slide: 70,
   lieHeight: 22,
   weaponAt: 0.08,
-  weapon: { back: -40, up: 60, spin: -3 },
+  weapon: { back: -20, up: 60, spin: -3 },
   letGoTime: 0.15,
   helmetAt: 0,
   helmet: { back: 150, up: 520, spin: 16 },
