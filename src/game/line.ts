@@ -78,6 +78,7 @@ export function breakLine(world: World, { men }: Squad): void {
     man.place = undefined
     man.inLine = false
     man.setOff = index * world.rules.setOffGap
+    man.pace = 0
     man.fallingIn = index > 0
   })
 }

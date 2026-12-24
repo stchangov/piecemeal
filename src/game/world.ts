@@ -37,6 +37,8 @@ export interface Soldier {
   inLine: boolean
   /** Seconds until it is his turn to climb over the wall. */
   setOff: number
+  /** How fast he is walking as a share of his full speed. He gets going slowly when he leaves a wall. */
+  pace: number
   /** Not yet back in the row behind the man in front of him after leaving a wall. */
   fallingIn: boolean
   state: SoldierState
@@ -148,6 +150,7 @@ export function addSquad(world: World, unit: UnitDef, lane: number, direction: D
       across: rowOf({ rank, id }),
       inLine: false,
       setOff: 0,
+      pace: 1,
       fallingIn: false,
       state: 'walking',
       health: unit.health,
@@ -292,8 +295,9 @@ function roomAhead(world: World, squad: Squad, place: number, advancing: boolean
   let room = lead - world.rules.gap
   if (man.fallingIn) {
     if (room >= -TINY) man.fallingIn = false
-    // Just off the wall the men are too close together. He walks slower than the man in front until they are not.
-    else room = advancing ? lead : 0
+    // Just off the wall the men are too close together. He walks slower than the man in front until they are
+    // not, and lets him go first if they are almost in the same spot.
+    else room = advancing && lead >= world.rules.gap / 2 ? lead : 0
   }
   const climb = nextClimb(world, man)
   // Nobody climbs before the man in front of him, who may have no room on the far side.
@@ -364,8 +368,9 @@ function advance(soldier: Soldier, room: number, rules: SquadRules, dt: number):
 }
 
 /** Closing up behind a wall can take him back a little, so room can be negative. */
-function walk(soldier: Soldier, room: number, { fallInSpeed }: SquadRules, dt: number): void {
-  const step = soldier.unit.walkSpeed * (soldier.fallingIn ? fallInSpeed : 1) * dt
+function walk(soldier: Soldier, room: number, { fallInSpeed, getGoing }: SquadRules, dt: number): void {
+  if (room !== 0) soldier.pace = Math.min(1, soldier.pace + dt / getGoing)
+  const step = soldier.unit.walkSpeed * soldier.pace * (soldier.fallingIn ? fallInSpeed : 1) * dt
   soldier.x += soldier.direction * Math.sign(room) * Math.min(Math.abs(room), step)
   stepShift(soldier, dt)
 }

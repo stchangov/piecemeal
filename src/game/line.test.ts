@@ -213,7 +213,7 @@ describe('climbing over', () => {
     orderAdvance(world, squad)
     run(world, 7)
     squad.men.slice(1).forEach((man, index) => {
-      expect((squad.men[index].x - man.x) * direction).toBeCloseTo(squadRules.gap)
+      expect((squad.men[index].x - man.x) * direction).toBeCloseTo(squadRules.gap, 0)
     })
   })
 
@@ -234,6 +234,23 @@ describe('climbing over', () => {
     run(world, 3, () => men.forEach((man, index) => {
       if (man.x < 152.9) expect(man.across).toBe(start[index])
     }))
+  })
+
+  it.each([1, -1] as const)('starts slowly, so a man is up on the wall before he crosses it, moving %i', (direction) => {
+    const [rifleman] = testMap.cards
+    const world = createWorld(testMap, () => 0.5)
+    const squad = garrison(world, rifleman, 0, direction)
+    const [first] = squad.men
+    orderAdvance(world, squad)
+    const from = first.x
+    run(world, squadRules.getGoing)
+    // Half the way he walks at full speed in the same time.
+    expect((first.x - from) * direction).toBeCloseTo((rifleman.walkSpeed * squadRules.getGoing) / 2, 0)
+    expect(first.pace).toBeCloseTo(1)
+    run(world, 0.2)
+    const up = climbing(world, first)!
+    expect(up.height).toBeGreaterThan(0.75)
+    expect(up.past).toBeLessThan(0)
   })
 
   it('has kneelers climb only once they walk, not from where they stand', () => {

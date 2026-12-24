@@ -33,6 +33,8 @@ export interface SquadRules {
   sideBySide: number
   /** Seconds between one man and the next setting off over their wall. */
   setOffGap: number
+  /** Seconds he takes to get up to walking speed then, so he is up on the wall before he moves across it. */
+  getGoing: number
   /** Speed of a man who is still falling in behind the man in front of him, as a share of his walking speed. */
   fallInSpeed: number
   /** Whether a squad waiting behind a friend's wall holds its fire until an enemy is close. Turn it off to play without. */
@@ -63,6 +65,7 @@ export const squadRules: SquadRules = {
   regroupTime: 1.7,
   sideBySide: 9,
   setOffGap: 0.38,
+  getGoing: 0.5,
   fallInSpeed: 0.6,
   waitingHoldsFire: true,
   waitingRange: 150,

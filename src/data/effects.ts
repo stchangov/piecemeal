@@ -40,6 +40,8 @@ export const kneeling = {
 export const climbing = {
   /** On top he stands this far down in the bags, in screen pixels. */
   sinkIn: 1.5,
+  /** Setting off from behind a wall, he is up on it by the time he walks at this share of his full speed. */
+  upBy: 0.8,
   /** How far his hips sink toward his legs. */
   drop: 16,
   /** Where his feet are tucked to. */

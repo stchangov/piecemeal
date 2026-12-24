@@ -165,8 +165,8 @@ function crouch(look: Look, { squad, state, rank }: Soldier, dt: number): void {
 
 function climb(look: Look, soldier: Soldier, world: World): void {
   const spot = climbing(world, soldier)
-  look.climb = spot ? ease(spot.height, 0, 1) : 0
-  const { hand, sinkIn } = climbLook
+  const { hand, sinkIn, upBy } = climbLook
+  look.climb = spot ? ease(spot.height, 0, 1) * ease(soldier.pace, 0, upBy) : 0
   const scale = soldier.unit.figure.height / soldier.unit.height
   const { height } = world.map.cover
   look.up = (height - sinkIn) * scale * look.climb
