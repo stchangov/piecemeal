@@ -137,7 +137,7 @@ Built in step 5. The look is on the animation page under Gunner and loader.
 * The machine gunner is a team of two, a gunner and a loader.
 * The loader kneels behind the gunner with the ammo can in front of him and holds the belt while the gun fires. He wears an ammo belt around his shoulders and carries spare cans on his back.
 * When the belt runs out, the loader tosses the empty can, takes a new one from his back, hands over the belt and pats the gunner when he is ready.
-* Together a reload takes 4 seconds. Alone, the gunner does it all himself in 8. (proposed)
+* Together a reload takes 5.5 seconds. Alone, the gunner does it all himself in 8. (proposed)
 * If the gunner dies, the loader takes over the gun.
 * Whichever man dies, the empty spot is filled the same way as in the bazooka team: a nearby rifleman runs over and takes it. See When a bazooka team member dies.
 
