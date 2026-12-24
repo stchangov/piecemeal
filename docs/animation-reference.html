@@ -41,16 +41,22 @@ const row=(x,y,w,h,n,a,b)=>Array.from({length:n},(_,i)=>[x+i*w,y,w,h,i%2?b:a]);
 // not used yet: an M3 grease gun for tank crews later. It works in place of the Thompson, the first block is its magazine too
 const M3=[[29,-76,10,30,'#34332f'],[-14,-89,4,17,'#4a4945'],[-10,-86,19,3,'#4a4945'],[11,-76,7,13,'#4a4945'],...row(9,-89,11,14,3,'#66655f','#7a7972'),[27,-77,14,5,'#504f4a'],...row(42,-84.5,8,5,3,'#55544f','#66655f')];
 const UNITS={Rifleman:['#639922','#3b6d11',[[-10,-88,13,16,'#6b3f07'],[3,-86,12,12,'#854f0b'],[15,-82,18,8,'#854f0b'],[14,-88,19,6,'#696969'],[33,-87,19,12,'#9a5f14'],[52,-86,20,9,'#854f0b'],[72,-86,12,8,'#6f6f6f'],[27,-91,5,4.5,'#a3a3a3','bolt'],[79,-90,4,4,'#6f6f6f'],[84,-86,9,5,'#878787']]], // a Garand: stock, wood, the metal the clip goes into, the thick front end with its sight, the barrel
-Assault:['#378add','#185fa5',[[28,-80,8,31,'#34332f'],[-14,-86,13,14,'#6b3f07'],[-1,-86,8,9,'#854f0b'],[10,-79,7,15,'#854f0b'],...row(7,-88,12,11,3,'#4a4a4a','#5c5c5c'),[16,-85.5,23,2.5,'#2c2c2c'],[34,-86.5,5,4.5,'#a3a3a3','bolt'],[43,-85,12,9,'#9a5f14'],...row(55,-85.5,5,6,3,'#5c5c5c','#444444')]], // a Thompson. gun[0] is the magazine, drawn first so the gun covers its top
+Assault:['#378add','#185fa5',[[33,-79,8,29,'#2f2e2b'],[-11,-78,70,20,'#86702f','hang'],[-15,-87,11,17,'#6b3812'],[-4,-86,11,11,'#824517'],[13,-79,7,15,'#94501c'],[6,-91,7,4,'#3a3a3a'],[4,-88,42,10,'#4f4f4f'],[14,-80,20,4,'#3f3f3f'],[17,-85.5,22,2.5,'#2c2c2c'],[37,-86.5,5,5,'#a8a8a8','bolt'],[45,-86,21,10,'#94501c'],[49,-82.5,13,2.5,'#6b3812'],[66,-85,8,5,'#5c5c5c'],[70,-89,3,5,'#444444'],[73,-85.5,4,6,'#444444']]], // a Thompson M1A1. gun[0] is the magazine, drawn first so the gun covers its top. 'hang' is the sling
 'Machine gunner':['#ba7517','#633806',[[12,-93,32,6,'#363636'],[-13,-84,8,20,'#363636'],[-8,-85,11,7,'#4f4f4f'],[95,-78,6,29,'#363636',-.36],[2,-88,21,17,'#4f4f4f'],[23,-88,21,17,'#585858'],[8,-82,32,4,'#363636'],[36,-84,7,8,'#a3a3a3','bolt'],[44,-88,6,15,'#3f3f3f'],[50,-86,45,11,'#707070'],[62,-97,6,24,'#363636'],[47,-101,19,6,'#854f0b'],...[54,71,78.5,86].map(x=>[x,-83,5,5,'#2f2f2f']),[95,-78,6,31,'#4f4f4f',.36],[93,-88,7,14,'#3f3f3f'],[100,-86,13,11,'#7c7c7c']]]}; // a Browning M1919A6. gun[0] is the top cover
 // one gun block. A number after the color tips it around the middle of its top edge, + swings the bottom back toward him (the Browning's legs).
 // 'bolt' marks the handle that slides back. fold: 0 to 1, tipped blocks swing up flat under the barrel. pull: how far back the bolt is
-const gunBlock=(v,fold=0,pull=0)=>{g.save();g.fillStyle=v[4];g.translate(v[0]+v[2]/2-(v[5]==='bolt'?pull:0),v[1]);if(v[5]<9)g.rotate(lerp(v[5],1.5,fold));g.fillRect(-v[2]/2,0,v[2],v[3]);g.restore()};
+const gunBlock=(v,fold=0,pull=0)=>{if(v[5]==='hang'||v[5]==='worn')return;g.save();g.fillStyle=v[4];g.translate(v[0]+v[2]/2-(v[5]==='bolt'?pull:0),v[1]);if(v[5]<9)g.rotate(lerp(v[5],1.5,fold));g.fillRect(-v[2]/2,0,v[2],v[3]);g.restore()};
+// the sling, made of straight straps in the same format as the gun's blocks. Its entry in a gun list: x of the back end, y, length, how far it
+// hangs, color, and 'hang' (straight down from the gun, whatever way the gun points) or 'worn' (up over his shoulder, a spot on his body)
+const slingOf=(gun,fold=0,sway=0,down=[0,1],shoulder=[4,-103])=>gun.filter(v=>v[5]==='hang'||v[5]==='worn').flatMap(([x,y,w,h,c,how])=>{const sag=lerp(h,5,fold),low=(k,n)=>[x+w*k+down[0]*sag*n+sway,y+down[1]*sag*n];
+const P=[[x+w,y],...(how==='worn'?[shoulder]:[low(.72,1),low(.3,.9)]),[x,y]];return P.slice(1).map(([a,b],i)=>{const [e,f]=P[i];return[e-2.5,f,5,Math.hypot(a-e,b-f)+1,c,Math.atan2(e-a,b-f)]})});
+// draws it behind the gun. body: the transform of his upper body
+const drawSling=(gun,fold,sway,body)=>{if(!gun.some(v=>v[5]==='hang'||v[5]==='worn'))return;const m=g.getTransform(),n=Math.hypot(m.a,m.c)*Math.sign(m.a*m.d-m.b*m.c),q=m.inverse().multiply(body).transformPoint({x:4,y:-103});slingOf(gun,fold,sway,[-m.c/n,m.a/n],[q.x,q.y]).forEach(v=>gunBlock(v))};
 const BOLT={Rifleman:[13,.13],Assault:[13,.08],'Machine gunner':[22,.095]},boltBack=(u,fire)=>BOLT[u][0]*Math.max(0,1-fire/BOLT[u][1]); // how far it travels, and how many seconds until it is home again
 let unit='Rifleman',p=[],bits=[],grp,t=0,cur=null,shake=0,flash=0,ring=null,slow=false,last,ev={},fx={smoke:[],dots:[],pops:[],shots:[],say:[],gey:[],fire:[],craters:[],bombs:[]};
 // the arm rests on the gun at this angle. pose() swings it back to hanging before it reaches up or flails
 const HOLDA=1.18;
-function make(){const [c,d,gun]=UNITS[unit];const a=[['boot',-22,-12,20,12,'#444'],['boot',5,-12,20,12,'#444'],['leg',-20,-46,16,35,d],['leg',5,-46,16,35,d],['body',-24,-104,48,58,c],['vest',-16,-94,32,28,d],['head',-15,-134,30,30,'#ef9f27'],['helmet',-22,-147,44,17,d],...gun.map(q=>['gun',...q]),['arm',-1.4,-102,13,42,tint(c,-.17)]];
+function make(){const [c,d,gun]=UNITS[unit];const a=[['boot',-22,-12,20,12,'#444'],['boot',5,-12,20,12,'#444'],['leg',-20,-46,16,35,d],['leg',5,-46,16,35,d],['body',-24,-104,48,58,c],['vest',-16,-94,32,28,d],['head',-15,-134,30,30,'#ef9f27'],['helmet',-22,-147,44,17,d],...[...slingOf(gun),...gun.filter(q=>q[5]!=='hang'&&q[5]!=='worn')].map(q=>['gun',...q]),['arm',-1.4,-102,13,42,tint(c,-.17)]];
 p=a.map(q=>[q,q[6]<9?q[6]:0]).map(([q,r])=>({k:q[0],x:X-q[1]-q[3]/2+Math.sin(r)*q[4]/2,y:G+q[2]+Math.cos(r)*q[4]/2,w:q[3],h:q[4],c:q[5],a:q[0]==='arm'?HOLDA:-r,free:false,vx:0,vy:0,va:0}));bits=[];grp={x:0,y:0,a:0,py:G};t=0;shake=flash=0;ring=null;ev={};fx={smoke:[],dots:[],pops:[],shots:[],say:[],gey:[],fire:[],craters:[],bombs:[]}}
 function world(q){if(q.free)return{x:q.x,y:q.y,a:q.a};const m=fx.men&&fx.men[q.n],o=m||grp,cx=m?m.cx:X,py=m?m.py:grp.py,f=o.flip?-1:1,c=Math.cos(o.a),s=Math.sin(o.a),dx=(q.x+(q.ox||0)-cx)*f,dy=q.y+(q.oy||0)-py;return{x:cx+o.x+dx*c-dy*s,y:py+o.y+dx*s+dy*c,a:(q.a+(q.oa||0))*f+o.a}}
 const ease=(a,b)=>{const k=Math.max(0,Math.min(1,(t-a)/(b-a)));return k*k*(3-2*k)};
@@ -460,8 +466,8 @@ g.translate(-4*rec,drop-46);g.rotate(-.15*rec+.3*climb);g.translate(0,46);
 box(c,-24,-104,48,58);box(d,-16,-94,32,28);box('#ef9f27',-15,-134,30,30);box(d,-22-2*rec,-147-4*rec,44,17);
 // lowered while moving, level (0) when he stops to aim
 // aiming lifts the gun to his shoulder, the way the bazooka is held
-const up=-13*aim;
-g.save();g.translate(4-kick-8*aim,-78+up);g.rotate(carry-.1*rec-.75*climb);g.translate(-4,78);if(!climb)eject(u,fire,feet,BRASS[u].where);gun.forEach(q=>gunBlock(q,0,boltBack(u,fire)));
+const up=-13*aim,body=g.getTransform();
+g.save();g.translate(4-kick-8*aim,-78+up);g.rotate(carry-.1*rec-.75*climb);g.translate(-4,78);if(!climb)eject(u,fire,feet,BRASS[u].where);drawSling(gun,0,3*Math.sin(ph*Math.PI*4)*(1-aim)-2.5*rec,body);gun.forEach(q=>gunBlock(q,0,boltBack(u,fire)));
 if(fire<.06){const m=Math.max(...gun.map(q=>q[0]+q[2]));box('#ef9f27',m,-91,14,22);box('#ffd56b',m+8,-86,16,12);box('#fff3c4',m+2,-84,12,8)}g.restore();
 // one arm block a little darker than the torso, 13 wide, from the shoulder to the middle of the gun
 {let hx=27-kick,hy=-68-14*aim;const sx=-12+8*climb,sy=-88+4*aim;let len=47;
@@ -494,7 +500,11 @@ const ARM=54; // no arm is ever drawn longer than this
 const HELPX=-72,HELPY=-5,CREW={hold:[-45,-70],can:-50,sag:15,keys:[[0,null],[.05,null],[.09,[-50,-58]],[.105,[-50,-58]],[.165,[-98,-62]],[.19,[-98,-62]],[.27,[-103,-106]],[.31,[-103,-106]],[.43,[-50,-60]],[.47,[-50,-60]],[.555,[-36,-77]],[.6,[-36,-77]],[.68,null],[.775,null],[.8,[-36,-98]],[.818,[-46,-105]],[.836,[-36,-98]],[.92,null],[1,null]]};
 const teamHand=(q,fire=9)=>{const tug=4*Math.exp(-fire*22),H=[CREW.hold[0]+tug,CREW.hold[1]-tug*.4];return path(q,CREW.keys.map(([t0,at])=>[t0,at||H]))};
 // gunner and loader together. The loader is drawn first, a little further away
-function drawTeam(o){const z=o.size||1;drawPose({...o,x:o.x+HELPX*z,y:(o.y??G)+HELPY*z,helper:true,feed:'team',label:'',fire:9,tug:o.fire});drawPose({...o,feed:'team'});
+// the team's reload takes 5.5 seconds. The poses were timed for 4, so this says which moment of those belongs to each second. Handing over the belt,
+// laying it in and reaching for the cover are slow and careful, the slam itself stays fast
+const TEAMTIME=5.5,PACE=[[0,0],[1.88,.47],[2.5,.585],[3.5,.65],[3.9,.675],[4.06,.689],[4.1,.7],[4.18,.72],[4.36,.738],[4.56,.762],[4.63,.774],[4.67,.786],[5.5,1]];
+const pace=q=>{const t=q*TEAMTIME;let i=0;while(i<PACE.length-2&&t>=PACE[i+1][0])i++;const [a,A]=PACE[i],[b,B]=PACE[i+1];return lerp(A,B,Math.min(1,(t-a)/(b-a)))};
+function drawTeam(o){const z=o.size||1;o={...o,secs:4,reload:o.reload==null?null:pace(o.reload)};drawPose({...o,x:o.x+HELPX*z,y:(o.y??G)+HELPY*z,helper:true,feed:'team',label:'',fire:9,tug:o.fire});drawPose({...o,feed:'team'});
 const q=o.reload; // the loader's hand once more, over the belt, whenever he is holding it
 if(q==null||q>TEAM.lift&&q<.785||q>.9)drawPose({...o,x:o.x+HELPX*z,y:(o.y??G)+HELPY*z,helper:true,fist:true,feed:'team',label:'',fire:9,tug:o.fire})}
 // empty casings. Each shot throws one out: up and forward from the Garand, up and back from the Thompson, down out of the bottom of the Browning.
@@ -540,7 +550,7 @@ const at=(px,py)=>{const a=px-4,b=py+78,ca=Math.cos(ga),sa=Math.sin(ga);return[g
 if(!helper)eject(u,fire,feet,at(...BRASS[u].where));
 // clip: a spot this far below the middle of the Thompson's magazine, where his hand holds it
 const clip=n=>at(gun[0][0]+gun[0][2]/2,gun[0][1]+gun[0][3]/2+n),magOut=smg&&reload!=null&&q>.14&&q<.62,lid=mg?smooth(q,.1,Q.open)*(1-Math.min(1,Math.max(0,(q-Q.shut+.011)/.011))**2)+(q>Q.shut?.13*slam*Math.max(0,Math.sin((q-Q.shut)*160)):0):0;
-g.save();g.translate(gx,gy);g.rotate(ga);g.translate(-4,78);gun.forEach(v=>{if(!(magOut&&v===gun[0])&&!(mg&&v===gun[0]))gunBlock(v,pin,pull)});
+const body=g.getTransform();g.save();g.translate(gx,gy);g.rotate(ga);g.translate(-4,78);drawSling(gun,pin,-2.5*rec,body);gun.forEach(v=>{if(!(magOut&&v===gun[0])&&!(mg&&v===gun[0]))gunBlock(v,pin,pull)});
 // the Garand is empty: the bolt flies back and stays there, leaving a dark opening on top. The new clip goes in, he winds up and slaps the
 // handle forward to slam it shut
 if(u==='Rifleman'&&pull>0)box('#26241f',30-pull,-88.4,pull,6.4);
@@ -590,7 +600,7 @@ function classes(only){p=[];const T=only?14.4:15,v=t%T,from=only?4.4:4,pre=only?
 fx.pose=Object.keys(SHOTS).flatMap((u,i)=>{const R=RELOAD[u],q=v>from&&v<from+R?(v-from)/R:null,o={u,kneel:u==='Assault'?0:k,reload:q,x:105+i*240,ammo:v>=from?1:Math.max(0,1-pre.reduce((m,a)=>m+Math.max(0,Math.min(1,(v-a)/.66)),0)/pre.length),fire:since(v,[...pre,...(only?[]:[14.2]),from+R+.4,...(R<3?[from+R+1.7]:[])].flatMap(a=>Array.from({length:SHOTS[u]},(_,j)=>a+j*SHOTGAP)))};
 return[{...o,label:u},{...o,y:G-205,size:36/147}]})}
 function crewScene(){p=[];const v=t%14.4,pre=[.4,1.5,2.6,3.5],from=4.4,one=(R,after)=>({u:'Machine gunner',kneel:1,secs:R,reload:v>from&&v<from+R?(v-from)/R:null,ammo:v>=from?1:Math.max(0,1-pre.reduce((m,a)=>m+Math.max(0,Math.min(1,(v-a)/.66)),0)/4),fire:since(v,[...pre,...after].flatMap(a=>[0,1,2,3,4,5].map(j=>a+j*.11)))});
-const A={...one(4,[8.6,9.7,10.8,11.9,13]),team:true},B=one(8,[12.7,13.6]);fx.pose=([{...A,x:215,label:'With loader'},{...B,x:570,label:'Alone'}]).flatMap(o=>[o,{...o,label:'',y:G-205,size:36/147}])}
+const A={...one(TEAMTIME,[10.3,11.4,12.5,13.6]),team:true},B=one(8,[12.7,13.6]);fx.pose=([{...A,x:215,label:'With loader'},{...B,x:570,label:'Alone'}]).flatMap(o=>[o,{...o,label:'',y:G-205,size:36/147}])}
 // a wall runs across the lane, top to bottom, and the squad lines up behind it. Everything here is in game pixels.
 // The first man takes the middle, the next two go either side of him, the last two take the ends. The two beside the middle kneel
 const WALL={near:38,tall:16,slant:.16,rows:[0,-13.5,13.5,-27,27],back:20,front:12,gap:15};
@@ -630,7 +640,7 @@ view(300,226,2.7,0,560);view(668,226,1,566,780)}}
 const P0=[
 ['Sandbag walls','Every wall is piled a little differently, so no two look copied. Three rows of straight blocks: the bottom bags are dark and pressed flat, the top ones pale and thick. The small ones are the size you will see in the game.',()=>bagScene()],
 ['Behind a wall','The wall runs across the lane. The squad walks up in a row, spreads out into a line behind it, fires and reloads, then climbs over with one hand on the bags when you send it forward. On the right is the size you will see in the game.',()=>coverScene()],
-['Gunner and loader','Together, the loader holds the belt while it fires. When it runs out he tosses the can, pulls a new one from his pack, hands the gunner the belt and pats him when he is ready: 4 seconds. Alone, the gunner does it all himself: 8 seconds.',()=>crewScene()],
+['Gunner and loader','Together, the loader holds the belt while it fires. When it runs out he tosses the can, pulls a new one from his pack, hands the gunner the belt and pats him when he is ready: 5.5 seconds. Alone, the gunner does it all himself: 8 seconds.',()=>crewScene()],
 ['Reloads','Garand: the empty clip hops out and a new one goes in the top. Thompson: the magazine drops and a new one goes in from below. Browning, with the gunner alone: the cover opens, he shoves the empty can away hard, sets down a new one, feeds the belt, closes the cover and pulls the bolt.',()=>classes(true)],
 ['All classes','Each class fires, kneels, fires, reloads his own way and stands back up. Assault troops never kneel.',()=>classes()],
 ['Firing line','A squad that has stopped to fight: two kneel in front, three stand and fire over them. Each man reloads on his own time.',()=>{p=[];fx.pose=[[170,0,.9,3.1],[235,0,.1,5.2],[300,0,.55,1.2],[375,1,.3,5.4],[440,1,.75,4.2]].map(([x,k,o,at])=>{const v=t%8,q=v>at&&v<at+2.4?(v-at)/2.4:null,w=(t+o)%1.2;return{x,kneel:k,reload:q,fire:q==null&&!(v>at-.2&&v<at+2.7)?w:9,label:''}})}],
