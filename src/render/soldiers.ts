@@ -2,10 +2,11 @@ import { climbing as climbLook, crouching, fallDeath, headshotDeath, laneAim, sm
 import { climbing } from '../game/line.ts'
 import { takeEvents, type GameEvent, type Soldier, type World } from '../game/world.ts'
 import { nearestBlocks, type HitArea } from './blocks.ts'
+import { createCasings } from './casings.ts'
 import { createDebris } from './debris.ts'
 import { createDroppedGuns } from './droppedGuns.ts'
 import { drawFallen, isGone, stepFallen, type Fallen } from './fallen.ts'
-import { drawFigure, locate, looseEmpty, STANDING, type Place, type Pose } from './figure.ts'
+import { drawFigure, locate, looseEmpty, onWeapon, STANDING, type Place, type Pose } from './figure.ts'
 import { between, ease, wholeBetween } from './random.ts'
 import { cycleLength } from './walk.ts'
 import { wallPieces } from './walls.ts'
@@ -43,6 +44,7 @@ export function createSoldierView() {
   let fallen: { body: Fallen; look: Look }[] = []
   const debris = createDebris()
   const guns = createDroppedGuns()
+  const casings = createCasings()
 
   function lookOf(soldier: Soldier): Look {
     let look = looks.get(soldier.id)
@@ -77,13 +79,17 @@ export function createSoldierView() {
     fallen = fallen.filter(({ body }) => !isGone(body))
     debris.step(dt)
     guns.step(dt)
+    casings.step(dt)
     for (const event of takeEvents(world)) show(event, world)
   }
 
   function show(event: GameEvent, world: World): void {
     const { soldier } = event
     const look = lookOf(soldier)
-    if (event.type === 'shot') look.sinceShot = 0
+    if (event.type === 'shot') {
+      look.sinceShot = 0
+      throwCasing(soldier, look, world)
+    }
     if (event.type === 'hit') {
       look.flinch = 1
       look.flash = smallArms.flashTime
@@ -91,6 +97,20 @@ export function createSoldierView() {
       if (!event.fatal) breakOff(soldier, look, world, 'torso', smallArms.blocksPerHit, smallArms.hitHeight)
     }
     if (event.type === 'died') die(soldier, look, world, event.headshot ? headshotDeath : fallDeath)
+  }
+
+  function throwCasing(soldier: Soldier, look: Look, world: World): void {
+    const { unit, direction } = soldier
+    const { casing } = unit.weapon
+    if (!casing) return
+    const place = placeOf(soldier, world)
+    const { x, y } = onWeapon(unit, place, livingPose(soldier, look), casing.x, casing.y)
+    const around = (speed: number, spread: number) => speed + between([-spread / 2, spread / 2])
+    casings.add({
+      x, y, groundY: place.groundY, scale: unit.height / unit.figure.height, w: casing.w, h: casing.h,
+      vx: around(casing.ahead, casing.aheadSpread) * direction,
+      vy: -around(casing.up, casing.upSpread),
+    })
   }
 
   function die(soldier: Soldier, look: Look, world: World, death: Death): void {
@@ -142,11 +162,12 @@ export function createSoldierView() {
       ...world.map.lanes.flatMap((_, lane) => wallPieces(world.map, lane)),
       ...debris.layers(),
       ...guns.layers(debris.lowestNear),
+      ...casings.layers(),
     ]
     for (const { draw } of layers.sort((a, b) => a.y - b.y)) draw(ctx)
   }
 
-  return { step, draw }
+  return { step, draw, casings: () => casings.all().length }
 }
 
 /** A different point in the walk for each man of a squad, so they never march in time. */

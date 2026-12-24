@@ -1,4 +1,4 @@
-import type { FigurePart, GunAction } from '../types.ts'
+import type { CasingLook, FigurePart, GunAction } from '../types.ts'
 
 // Shapes and colors match the guns in UNITS in docs/animation-reference.html. Each is cut into
 // chunky blocks, which fly apart when the man holding it dies. The tip of the barrel comes last.
@@ -31,6 +31,9 @@ export const rifleGun: FigurePart[] = [
 
 export const rifleAction: GunAction = { travel: 13, time: 0.13, opening: { x: 30, y: -88.4, h: 6.4, color: '#26241f' } }
 
+/** Up and forward. */
+export const rifleCasing: CasingLook = { x: 25, y: -90, w: 10, h: 4.5, up: 300, ahead: 70, upSpread: 80, aheadSpread: 50 }
+
 /** For the assault troops. The fourth block is the magazine. */
 export const submachineGun: FigurePart[] = [
   ...row(2, -87, 13, 14, 3, '#5f5e5a', '#73726d'),
@@ -39,6 +42,9 @@ export const submachineGun: FigurePart[] = [
 ]
 
 export const submachineAction: GunAction = { travel: 13, time: 0.08 }
+
+/** Up and back. */
+export const submachineCasing: CasingLook = { x: 24, y: -90, w: 6.5, h: 4.5, up: 230, ahead: -45, upSpread: 80, aheadSpread: 70 }
 
 /** For the machine gun team, a Browning M1919A6. The first block is the top cover. The two tilted ones are its legs. */
 export const machineGun: FigurePart[] = [
@@ -61,3 +67,6 @@ export const machineGun: FigurePart[] = [
 ]
 
 export const machineGunAction: GunAction = { travel: 22, time: 0.095 }
+
+/** Down, out of the bottom. */
+export const machineGunCasing: CasingLook = { x: 30, y: -71, w: 10, h: 4.5, up: -30, ahead: 15, upSpread: 80, aheadSpread: 75 }

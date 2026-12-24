@@ -30,6 +30,21 @@ export interface GunAction {
   opening?: { x: number; y: number; h: number; color: string }
 }
 
+/** How an empty casing leaves a gun. Distances are in figure units, speeds per second. */
+export interface CasingLook {
+  /** Where it comes out, on the gun. */
+  x: number
+  y: number
+  w: number
+  h: number
+  /** Speeds. Below 0 is down, or back past the man. */
+  up: number
+  ahead: number
+  /** How much those differ from shot to shot, both ways together. */
+  upSpread: number
+  aheadSpread: number
+}
+
 export interface Figure {
   /** Height of the figure in figure units. Drawing scales this to the unit's height. */
   height: number
@@ -161,6 +176,7 @@ export interface WeaponDef {
   firstMagazine: number
   reloadLook?: ReloadLook
   action?: GunAction
+  casing?: CasingLook
   /** How hard a shot rocks the man firing. 1 is the hardest hand held kick. */
   recoil: number
 }

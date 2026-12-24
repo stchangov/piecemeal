@@ -1,5 +1,5 @@
 import type { WeaponDef } from '../types.ts'
-import { rifleAction } from './guns.ts'
+import { rifleAction, rifleCasing } from './guns.ts'
 import { clipReload } from './reloads.ts'
 
 export const rifle: WeaponDef = {
@@ -17,5 +17,6 @@ export const rifle: WeaponDef = {
   firstMagazine: 3,
   reloadLook: clipReload,
   action: rifleAction,
+  casing: rifleCasing,
   recoil: 1,
 }

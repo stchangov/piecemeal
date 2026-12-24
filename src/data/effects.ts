@@ -36,6 +36,22 @@ export const droppedGun = {
   cover: 60,
 } as const
 
+/** The empty casing every shot throws out. It bounces once. How it leaves the gun depends on the weapon. */
+export const casing = {
+  gravity: 1000,
+  /** Most casings on screen at once. The oldest are reused first. */
+  limit: 160,
+  /** Seconds until it starts to fade, counted from the shot, then seconds it takes to fade. */
+  stay: 2.1,
+  fade: 0.5,
+  bounce: { up: 0.32, along: 0.5, spin: 0.6 },
+  angle: [0, 3] as Range,
+  spin: [-16, 16] as Range,
+  /** It comes to rest this far above or below the man's feet. */
+  scatter: [-3, 3] as Range,
+  colors: ['#d9a63a', '#b98a2c'],
+} as const
+
 /** How a weapon points into a neighboring lane. */
 export const laneAim = {
   /** Up or down from level, in radians. About seven degrees. */

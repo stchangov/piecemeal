@@ -387,6 +387,12 @@ export function locate(
   return onScreen(unit, place, shift(framePart(part, pose, solve(unit, pose)).frame, x, y))
 }
 
+/** Where a point on the weapon is on the screen. Given in the same numbers as the blocks of the gun. */
+export const onWeapon = (unit: UnitDef, place: Place, pose: Pose, x: number, y: number) => {
+  const { upper, weapon } = solve(unit, pose)
+  return onScreen(unit, place, within(upper, shift(weapon, x, y)))
+}
+
 function onScreen(unit: UnitDef, place: Place, point: Frame): { x: number; y: number; angle: number } {
   const scale = unit.height / unit.figure.height
   return {
