@@ -74,9 +74,24 @@ rot(cx,G-46,lean);y+=crouch*24}
 q.ox=x-q.x;q.oy=y-q.y;q.oa=a})}
 function cells(k){p=p.flatMap(q=>{if(q.k!==k||q.free)return[q];const nx=Math.round(q.w/11),ny=Math.round(q.h/11),o=[];for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)o.push({...q,k:'cell',x:q.x-q.w/2+q.w/nx*(i+.5),y:q.y-q.h/2+q.h/ny*(j+.5),w:q.w/nx+.6,h:q.h/ny+.6});return o})}
 function free(q,vx,vy,va){if(q.free)return;Object.assign(q,world(q),{free:true,vx,vy,va,ox:0,oy:0,oa:0})}
+// drops a gun in one piece. Every death does this, unless a shell or bomb lands right on the man: only that breaks a gun into its blocks. It tumbles, bounces and settles the way it can really lie:
+// rests holds every angle at which two corners far enough apart touch the ground with its weight between them, so it never stands on end
+function dropWhole(list,vx,vy,va){list=list.filter(q=>!q.free);if(!list.length)return;const W=list.map(world),size=list.map(q=>q.w*q.h),sum=size.reduce((a,b)=>a+b),
+x=W.reduce((n,w,i)=>n+w.x*size[i],0)/sum,y=W.reduce((n,w,i)=>n+w.y*size[i],0)/sum,
+strap=q=>q.c==='#86702f',pts=W.flatMap((w,i)=>strap(list[i])?[]:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{const u=a*list[i].w/2,v=b*list[i].h/2,c=Math.cos(w.a),n=Math.sin(w.a);return[w.x-x+u*c-v*n,w.y-y+u*n+v*c]})),wide=.33*Math.max(...pts.flatMap(A=>pts.map(B=>Math.hypot(A[0]-B[0],A[1]-B[1])))),rests=[];
+pts.forEach((A,i)=>pts.forEach((B,j)=>{if(j<=i||Math.hypot(B[0]-A[0],B[1]-A[1])<wide)return;[0,Math.PI].forEach(half=>{const a=half-Math.atan2(B[1]-A[1],B[0]-A[0]),c=Math.cos(a),n=Math.sin(a),low=A[0]*n+A[1]*c,l=A[0]*c-A[1]*n,m=B[0]*c-B[1]*n;
+if(Math.min(l,m)<0&&Math.max(l,m)>0&&pts.every(([u,v])=>u*n+v*c<low+.5))rests.push([a,low-Math.min(...pts.map(([u,v])=>u*n+v*c))])})}));
+const flat=Math.min(...rests.map(r=>r[1]))*1.3; // of those, only the ones where it lies low
+const rig={x,y,a:0,vx,vy,va,pts,rests:rests.filter(r=>r[1]<=flat).map(r=>r[0]),parts:list.map((q,i)=>[q,W[i].x-x,W[i].y-y,W[i].a,strap(q)])};list.forEach(q=>{free(q,0,0,0);q.rig=1});(fx.rigs||(fx.rigs=[])).push(rig)}
+function moveWhole(r,dt){r.vy+=1100*dt;r.x+=r.vx*dt;r.y+=r.vy*dt;r.a+=r.va*dt;if(r.x<30||r.x>750){r.x=Math.max(30,Math.min(750,r.x));r.vx*=-.5}
+const low=()=>Math.max(...r.pts.map(([u,v])=>u*Math.sin(r.a)+v*Math.cos(r.a)));
+if(r.y+low()>G){if(r.vy>110){r.vy*=-.3;r.vx*=.6;r.va*=.45}else{r.vy=0;r.vx*=.85;r.va=0;const T=2*Math.PI,off=r.rests.map(a=>{const d=((a-r.a)%T+T)%T;return d>Math.PI?d-T:d}).sort((a,b)=>Math.abs(a)-Math.abs(b))[0]||0;r.a+=off*(1-Math.pow(.0001,dt))}r.y=G-low()}
+const c=Math.cos(r.a),n=Math.sin(r.a);r.parts.forEach(([q,u,v,a,soft])=>{q.x=r.x+u*c-v*n;q.y=r.y+u*n+v*c;q.a=a+r.a;
+if(soft){const k=r.slack||0,P=Math.PI,flat=Math.round((q.a-P/2)/P)*P+P/2;q.a=lerp(q.a,flat,k);q.y=lerp(Math.min(q.y,G-3),G-3,k)}}); // the sling goes slack and drops flat once the gun is down
+if(!r.vy)r.slack=Math.min(1,(r.slack||0)+dt*4)}
 const all=f=>p.forEach(q=>!q.free&&free(q,...f(q)));
 const burst=(sp=1)=>all(()=>[R(-260,260)*sp,R(-520,-120)*sp,R(-10,10)]);
-const drop=()=>all(()=>[R(-60,60),R(-60,20),R(-3,3)]);
+const drop=()=>{dropWhole(get('gun'),R(20,60),-90,R(-2,2));all(()=>[R(-60,60),R(-60,20),R(-3,3)])};
 const get=k=>p.filter(q=>q.k===k);
 function chips(x,y,c,n){for(let i=0;i<n;i++)bits.push({x,y,vx:R(-220,220),vy:R(-320,-40),s:R(5,11),c,l:1})}
 const TOY=['#ef9f27','#d4537e','#378add','#7f77dd','#1d9e75'];
@@ -89,14 +104,17 @@ for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const u=-q.w/2+cw*(i+.5),v=-q.h/2+ch*
 p.push({k:'chunk',n:q.n,x,y,w:cw,h:ch,c:q.c,a:w.a,free:true,b:1,hot:R(.07,.2),vx:dx/L*sp+R(-90,90),vy:dy/L*sp*.85-R(60,240),va:R(-20,20),
 ...(o.v?o.v():{}),...(o.char?{c:['#2b2b2b','#4a4a4a','#6b6b6b',q.c][Math.floor(R(0,4))],hot:R(.15,.5),fade:R(.7,2)}:{})})}}
 // .50 cal: big torn slabs thrown the way the plane is flying
-function tear(list,x,pow=1){list.forEach(q=>shatter(q,x,G,1,25,{v:()=>({vx:R(180,760)*pow,vy:R(-560,-120)*pow,va:R(-9,9)})}));for(let i=0;i<16;i++)bits.push({x,y:G-R(30,120),vx:R(100,640),vy:R(-360,60),s:R(5,9),c:i%2?'#639922':'#ef9f27',l:.8})}
+function tear(list,x,pow=1){dropWhole(list.filter(q=>q.k==='gun'),R(140,260)*pow,R(-560,-420)*pow,R(5,10));list=list.filter(q=>q.k!=='gun');list.forEach(q=>shatter(q,x,G,1,25,{v:()=>({vx:R(180,760)*pow,vy:R(-560,-120)*pow,va:R(-9,9)})}));for(let i=0;i<16;i++)bits.push({x,y:G-R(30,120),vx:R(100,640),vy:R(-360,60),s:R(5,9),c:i%2?'#639922':'#ef9f27',l:.8})}
 // bombs: burned to fine black cubes that fade to nothing
-function vapor(list,x,pow){const keep=['helmet','boot','gun'][list.length?list[0].n%3:0];list.forEach(q=>{if(q.k===keep)relic(q,keep==='helmet'?R(-80,80):R(-140,140),keep==='helmet'?-900:R(-420,-300),{helmet:'#23330f',boot:'#222',gun:'#3d2a12'}[keep]);else shatter(q,x,G,pow,8,{char:1})})}
+function vapor(list,x,pow){const keep=['helmet','boot','gun'][list.length?list[0].n%3:0];if(keep==='gun'){const gun=list.filter(q=>q.k==='gun');dropWhole(gun,R(-120,120),-480,R(-9,9));
+gun.forEach(q=>{q.hot=.3;q.c=tint(q.c.replace(/^#(.)(.)(.)$/,'#$1$1$2$2$3$3'),-.6)});list=list.filter(q=>q.k!=='gun')} // the one rifle that is left stays in one piece, scorched
+list.forEach(q=>{if(q.k===keep)relic(q,keep==='helmet'?R(-80,80):R(-140,140),keep==='helmet'?-900:R(-420,-300),{helmet:'#23330f',boot:'#222',gun:'#3d2a12'}[keep]);else shatter(q,x,G,pow,8,{char:1})})}
 // one recognizable thing survives the blast and stays on the ground
 function relic(q,vx,vy,c){q.b=1;q.hot=.3;free(q,vx,vy,R(-9,9));q.k='relic';if(c)q.c=c}
 function wreck(list,ox,oy,pow){const arm=list.find(q=>q.k==='arm');list.forEach(q=>{if(q.k==='helmet'){q.b=1;q.hot=.1;free(q,R(-60,160),-1050*pow,R(16,24))}else if(q.k==='boot'||q===arm)relic(q,q===arm?R(180,300):(q.x<X?-R(60,110):R(40,90)),q===arm?-620:-R(180,260));else shatter(q,ox,oy,pow)})}
 function blast(x,z){fx.craters.push([x,z]);shake=Math.max(shake,30*z);fx.kick=16*z;ring={x,y:G-25,r:20,l:1};
-p.filter(q=>q.free&&q.k!=='chunk'&&q.k!=='relic'&&q.k!=='helmet'&&Math.hypot(q.x-x,q.y-G)<150).forEach(q=>shatter(q,x,G,.75));
+(fx.rigs||[]).forEach(o=>{const d=o.x-x;if(Math.abs(d)<180&&o.y>G-150){o.vx+=Math.sign(d||1)*(180-Math.abs(d))*2;o.vy=-(200-Math.abs(d))*2.6;o.va=R(-9,9);o.slack=0}}); // a gun lying nearby is thrown, not broken
+p.filter(q=>q.free&&!q.rig&&q.k!=='chunk'&&q.k!=='relic'&&q.k!=='helmet'&&Math.hypot(q.x-x,q.y-G)<150).forEach(q=>shatter(q,x,G,.75));
 p.forEach(q=>{const d=q.x-x;if(q.free&&!(q.hot>0)&&Math.abs(d)<180&&q.y>G-150){q.vx+=Math.sign(d||1)*(180-Math.abs(d))*3;q.vy-=(200-Math.abs(d))*3.4;q.va+=R(-14,14)}});
 fx.gey.push({x:x-38*z,k:.1,h:130*z},{x,k:.1,h:210*z},{x:x+38*z,k:.1,h:130*z});
 for(let i=0;i<16;i++)fx.fire.push({x:x+R(-16,16),y:G-R(8,36),vx:R(-620,620)*z,vy:R(-760,-40)*z,s:R(22,50)*z,k:R(.1,.4),c:['#fff3c4','#ffd56b','#ef9f27','#d85a30'][i%4]});
@@ -160,7 +178,7 @@ once(1,H,()=>{fx.jolt=1;fx.hitf=.05;shake=6;const hy=G-R(68,92);
 p.filter(q=>q.k==='cell').map(q=>[Math.hypot(q.x-(X-16),q.y-hy),q]).sort((a,b)=>a[0]-b[0]).slice(0,4).forEach(([,q])=>{q.b=1;q.hot=.1;free(q,R(60,300),R(-420,-160),R(-14,14))})});
 const f=Math.max(0,Math.min(1,(t-.85)/.42)),k=f*f;
 if(t<1.27){pose(null,{lean:fx.jolt*.3+.12*ease(.5,.85),look:-.5*ease(.4,.7),stride:.3*ease(.4,.6),hand:0});grp.x=22*ease(H,.7);grp.a=k*1.5;grp.y=-32*k}
-once(2,.8,()=>get('gun').forEach((q,i)=>free(q,-30+i*8,-150,-4)));
+once(2,.8,()=>dropWhole(get('gun'),-10,-150,-4));
 once(3,1.27,()=>{shake=7;const h=get('helmet')[0];h.b=1;free(h,170,-260,12);chips(X+grp.x+80,G-6,'#a8a294',10)})}],
 ['Machine gun','Three bursts, each taking more of him.',()=>{
 once('c',0,()=>{cells('body');cells('vest');grp.x=290;fx.vx=290;fx.ph=0;fx.jolt=0;fx.knee=0;fx.back=0;fx.v=bursts++%3;
@@ -184,7 +202,7 @@ c.forEach(([,q])=>{q.b=1;q.hot=R(.05,.14);free(q,R(120,520),R(-480,-80),R(-18,18
 for(let j=0;j<(last?12:6);j++)bits.push({x:hx+20,y:hy,vx:R(60,520),vy:R(-300,120),s:R(5,10),c:j%3?'#639922':'#ffd56b',l:.8});
 if(bi===0&&last){const h=get('helmet')[0];h.b=1;free(h,150,-620,15)}
 if(bi===1&&i===1&&V!==1)get('arm').forEach(q=>shatter(q,hx-30,hy,.55));
-if(bi===1&&last&&V===0||bi===2&&i===1&&V===1||bi===2&&last&&V===2)get('gun').forEach((q,j)=>{q.b=1;free(q,V===2?R(-300,-200):R(-40,120),-430-j%3*20,R(6,11))});
+if(bi===1&&last&&V===0||bi===2&&i===1&&V===1||bi===2&&last&&V===2)dropWhole(get('gun'),V===2?R(-300,-200):R(-40,120),-440,R(6,11));
 if(bi===2&&last&&V!==1){shake=14;p.filter(q=>!q.free).forEach(q=>shatter(q,X,G,1,11,{v:()=>V===2?({vx:R(-430,-60),vy:R(-250,30),va:R(-12,4)}):({vx:R(-10,150),vy:R(-190,20),va:R(-7,7)})}))}})}})}],
 ['Mortar','High explosive at his feet: he bursts into chunky cubes thrown up and out. His helmet, boots and an arm are left behind.',()=>{const H=1.05,D=.22;if(t<H)pose(null,{look:ease(.2,.45),lean:.1*ease(.3,.6),crouch:.25*ease(.85,1.03)});
 if(t>H-D&&t<H){const k=(t-H+D)/D;fx.shell={x:X-84+66*k,y:-30+(G+22)*k*k}}
@@ -320,7 +338,7 @@ once('b2',Z(2),()=>{const l=men(1);blast(E[2],1.45);vapor(l,E[2],1.25)});
 if(t>2.25&&t<Z(4)){M[2].x=78*(t-2.25)/(Z(4)-2.25);M[2].y=-Math.abs(Math.cos(t*17))*4}
 once('b3',Z(3),()=>blast(E[3],1.3));
 once('b4',Z(4),()=>{const l=men(2);blast(E[4],1.55);vapor(l,E[4],1.3)})}],
-['Gun run','.50 cal: too big to chip. It tears each soldier into large slabs and throws them down the lane.',()=>{const S=.7,I=.16,V=45/I;
+['Gun run','.50 cal: too big to chip. It tears each soldier into large slabs and throws them down the lane. Their guns are thrown whole.',()=>{const S=.7,I=.16,V=45/I;
 once('x',0,()=>{fx.exit=passes++%5;document.getElementById('desc').textContent=".50 cal tears them into slabs. Exit "+(fx.exit+1)+' of 5: '+EXITS[fx.exit]+'. Press again for the next one.'});
 once(1,0,()=>{fx.men=[-180,0,180].map(d=>({cx:X+d,x:0,y:0,a:0,py:G}));p=[-180,0,180].flatMap((dx,n)=>p.map(q=>({...q,x:q.x+dx,n})))});
 const M=fx.men,men=n=>p.filter(q=>q.n===n&&!q.free),ex=fx.exit,U=v=>Math.max(0,v-2.05),px=v=>-65+V*(v-S)+[260,-40,420,130,330][ex]*U(v)**2,py=v=>v<1.3?100-150*((v-1.3)/.9)**2:100-[230,640,-6,85,45][ex]*U(v)**2;
@@ -354,7 +372,7 @@ p.forEach(q=>{if(q.k==='gun'||q.n==null)return;if(!q.bt&&t>q.burnAt){q.bt=1;q.ho
 fx.men.forEach((m,n)=>{const u=t-m.H,T=m.F-m.H,up=p.filter(q=>q.n===n&&!q.free);if(u<0){pose(n,{lean:.1*ease(m.H-.25,m.H),flail:n>1?1.9*ease(.5,.75):0,crouch:n>1?.25*ease(.5,.75):0});return}
 const E=(a,b)=>ease(m.H+a,m.H+b);
 if(!m.lit){m.lit=1;shake=Math.max(shake,9);for(let i=0;i<20;i++)fx.fire.push({b:i%3>0,x:m.cx+R(-24,30),y:G-R(5,140),vx:R(-120,240),vy:R(-640,-160),s:R(22,50),k:R(0,.3),c:['#fff3c4','#ffd56b','#ef9f27','#d85a30'][i%4]})}
-if(!m.dis&&u>.25){m.dis=1;up.filter(q=>q.k==='gun').forEach((q,i)=>free(q,R(-130,-20),-240-i*5,R(-7,7)))}
+if(!m.dis&&u>.25){m.dis=1;dropWhole(up.filter(q=>q.k==='gun'),R(-130,-20),-260,R(-7,7))}
 const pan=E(.05,.3)*(1-E(T-.75,T-.35)),sn=Math.sin(t*15+m.ph),old=m.x;
 if(m.kind==='run'){const kn=E(T-.7,T-.3);m.x=34*E(0,.6)+110*E(.55,1.3)-60*E(1.4,2);m.flip=u>.6&&u<1.35;m.y=-Math.abs(Math.cos(t*15))*5*pan;
 pose(n,{lean:.28*E(0,.15)*(1-E(.4,.6))-.24*pan*E(.55,.7)+Math.sin(t*12)*.08*pan-.14*kn,look:Math.sin(t*9)*.5*pan-kn,crouch:.15*pan+.95*kn,stride:sn*.55*pan+.5*kn,flail:pan*(1.7+Math.sin(t*19)*.75)})}
@@ -376,14 +394,15 @@ for(let i=0;i<22;i++)bits.push({x:X+18,y:y+R(-7,7),vx:R(160,640),vy:R(-180,90),s
 if(sp==='Chest'){cells('body');cells('vest');p.filter(q=>q.k==='cell'&&Math.abs(q.y-y)<17&&q.x>X-10&&(q.x>X+4||Math.abs(q.y-y)<8)).forEach(q=>{q.b=1;q.hot=R(.06,.16);free(q,R(420,1000),R(-260,40),R(-18,18))});fx.kick=6}
 if(sp==='Head'){free(get('helmet')[0],150,-520,16);p=p.filter(q=>q!==hit);chips(X,y,hit.c,16)}
 if(sp==='Leg'){free(hit,420,-260,14);free(get('boot')[0],300,-180,10)}
-if(sp==='Arm'){free(hit,360,-340,13);get('gun').forEach((q,i)=>free(q,200+i*10,-420,9))}
+if(sp==='Arm'){free(hit,360,-340,13);dropWhole(get('gun'),230,-420,9)}
 // random extra damage: a cluster of blocks near the hit, plus one or two loose parts
 cells('body');cells('vest');const cy=G-Math.max(74,Math.min(98,dy+R(-14,14))),cxx=X+R(-20,22),n=Math.round(sp==='Chest'?R(2,4):R(4,8));
 p.filter(q=>q.k==='cell'&&!q.free).map(q=>[Math.hypot(q.x-cxx,q.y-cy)+R(0,9),q]).sort((a,b)=>a[0]-b[0]).slice(0,n).forEach(([,q])=>{q.b=1;q.hot=R(.05,.15);free(q,R(180,760),R(-420,20),R(-18,18))});
-mix(['helmet','arm','gun','boot']).slice(0,Math.random()<.45?2:1).forEach(k=>{const v=[R(80,320),R(-560,-240),R(-14,14)];(k==='boot'?get(k).filter(q=>!q.free).slice(0,1):get(k).filter(q=>!q.free)).forEach((q,i)=>{q.b=1;free(q,v[0]+i*20,v[1]-i*15,v[2])})})});
+mix(['helmet','arm','gun','boot']).slice(0,Math.random()<.45?2:1).forEach(k=>{const v=[R(80,320),R(-560,-240),R(-14,14)];if(k==='gun')return dropWhole(get(k),v[0],v[1],v[2]*.7);(k==='boot'?get(k).filter(q=>!q.free).slice(0,1):get(k).filter(q=>!q.free)).forEach((q,i)=>{q.b=1;free(q,v[0]+i*20,v[1]-i*15,v[2])})})});
 if(sp==='Chest')once(2,H+.18,()=>free(get('helmet')[0],230,-430,13));
 if(sp==='Leg'){if(t>H&&t<H+.55){const k=(t-H)/.55;grp.y=k*k*30;grp.a=k*k*1.35}once(3,H+.55,()=>{drop();chips(X+70,G-6,'#878787',8)})}
-else{const F=sp==='Head'?.6:.66;if(t>H)grp.x=60*(1-Math.exp(-(t-H)*6));
+else{const F=sp==='Head'?.6:.66;once(4,F+.12,()=>dropWhole(get('gun'),R(40,110),-190,R(-4,-2))); // he lets go of his gun as he falls
+if(t>H)grp.x=60*(1-Math.exp(-(t-H)*6));
 if(t>F){const k=Math.min(1,(t-F)/.36);grp.a=k*k*1.5;grp.y=(sp==='Arm'?-22:-32)*k*k}once(3,F+.36,()=>{shake=9;chips(X+grp.x+80,G-6,'#a8a294',12)})}}],
 ['Tank shell','The gun swings onto the squad, they get one beat to react, then it fires. Five different deaths, reshuffled each time.',()=>{const H=1.62;
 once('c',0,()=>{squad(376,67);fx.kinds=[...mix(['legs','half','thrown']),...mix(['spin','swept'])];fx.re=mix([0,1,2,3,4])});
@@ -400,22 +419,24 @@ once('fire',H-.06,()=>{tankFire(262,G-110);fx.shots.push({x:262,y:G-110,tx:O,ty:
 once(1,H,()=>{fx.hitf=.07;shellHit(O,G-64)});
 [0,1,2,3,4].forEach(n=>{const u=t-H-n*.06;if(u<0)return;const m=M[n];if(!ev['bake'+n]){ev['bake'+n]=1;p.forEach(q=>{if(q.n===n&&!q.free)q.x+=m.flip?-m.x:m.x});if(m.flip)p.forEach(q=>{if(q.n===n&&!q.free)q.x+=2*m.x});m.cx+=m.x;m.x=0}const d=1,kind=fx.kinds[n],room=d<0?m.cx-60:720-m.cx,go=(id,f)=>{if(!ev[id+n]){ev[id+n]=1;f()}};
 const burst=(l,z,v)=>l.forEach(q=>shatter(q,m.cx-d*50,G-70,1,z,v?{v}:{}));
+// the shell hits the first man, so his gun is blown apart. The others are only caught in the blast, and theirs are thrown whole
+go('gun',()=>{const gun=men(n).filter(q=>q.k==='gun');if(n)dropWhole(gun,d*R(90,300),R(-600,-380),R(-11,11));else burst(gun,12,()=>({vx:d*R(200,900),vy:R(-520,-60),va:R(-20,20)}))});
 if(kind==='legs'){go('a',()=>burst(men(n).filter(q=>!leg(q)),12,()=>({vx:d*R(300,1300),vy:R(-420,130),va:R(-22,22)})));
 if(u<1.2)m.a=d*(Math.sin(u*13)*.07*Math.exp(-u*1.5)+Math.max(0,u-.9)*.6);else go('b',()=>men(n).forEach(q=>free(q,d*(q.k==='leg'?95:35),-30,d*(q.k==='leg'?3.6:1.5))))}
-if(kind==='half'){const T=.89;go('a',()=>{M[n+5]={cx:m.cx,x:0,y:0,a:0,py:G-90};chips(m.cx,G-48,'#639922',12);men(n).forEach(q=>{if(q.k==='gun'){q.b=1;free(q,d*R(60,260),R(-620,-420),R(-14,14))}else if(!leg(q))q.n=n+5})});
+if(kind==='half'){const T=.89;go('a',()=>{M[n+5]={cx:m.cx,x:0,y:0,a:0,py:G-90};chips(m.cx,G-48,'#639922',12);men(n).forEach(q=>{if(!leg(q))q.n=n+5})});
 const w=Math.min(u,T),h=M[n+5];h.x=d*Math.min(420,room*.6/T)*w;h.y=-433*w+550*w*w;h.a=d*7.78*w/T;if(u>=T)go('l',()=>{shake=Math.max(shake,8);chips(m.cx+h.x,G-6,'#a8a294',10);const hm=men(n+5).find(q=>q.k==='helmet');if(hm){hm.b=1;free(hm,d*180,-280,d*12)}});
 if(u>.45)go('b',()=>men(n).forEach(q=>free(q,R(-50,50),-40,d*R(1,4))))}
 if(kind==='thrown'){const T=.98;if(u<T){go('a',()=>{m.py=G-75;const hm=men(n).find(q=>q.k==='helmet');hm.b=1;free(hm,d*120,-760,d*18)});m.x=d*Math.min(330,room/T)*u;m.y=-640*u+700*u*u;m.a=d*9*u/T}
 else go('l',()=>{shake=Math.max(shake,12);men(n).forEach(q=>shatter(q,m.cx+m.x,G+30,.5,15))})}
-if(kind==='spin'){go('a',()=>men(n).forEach(q=>{if(q.k==='arm'||q.k==='gun'||q.k==='helmet'){q.b=1;free(q,d*R(180,480),R(-560,-260),R(-16,16))}}));
+if(kind==='spin'){go('a',()=>men(n).forEach(q=>{if(q.k==='arm'||q.k==='helmet'){q.b=1;free(q,d*R(180,480),R(-560,-260),R(-16,16))}}));
 const st=Math.min(1,u/.55),f=Math.max(0,Math.min(1,(u-.55)/.4));m.x=d*44*st;m.y=-Math.abs(Math.sin(st*Math.PI*2))*9-26*f*f;m.a=d*(.22*Math.sin(st*Math.PI)+1.5*f*f);if(f>=1)go('l',()=>{shake=Math.max(shake,6);chips(m.cx+m.x+d*80,G-6,'#a8a294',8)})}
-if(kind==='swept'){go('a',()=>{m.py=G-46;men(n).filter(q=>q.k==='gun').forEach(q=>{q.b=1;free(q,d*R(40,140),R(-520,-380),d*R(5,10))});burst(men(n).filter(leg),11,()=>({vx:d*R(200,760),vy:R(-380,-40),va:R(-18,18)}))});
+if(kind==='swept'){go('a',()=>{m.py=G-46;burst(men(n).filter(leg),11,()=>({vx:d*R(200,760),vy:R(-380,-40),va:R(-18,18)}))});
 const k=Math.min(1,u/.2),f=Math.max(0,Math.min(1,(u-.6)/.45));m.y=46*k*k-32*f*f;m.a=d*(1.5*f*f+(f?0:Math.sin(u*16)*.06));if(f>=1)go('l',()=>chips(m.cx+d*60,G-6,'#a8a294',8))}})}]];
 // shared rifle hit, and a fall backward (1) or forward (-1)
 function rifleHit(H,big){once('c',0,()=>{cells('body');cells('vest');fx.jolt=0});fx.jolt*=Math.pow(.004,fx.dt||0);
 once('hit',H,()=>{fx.jolt=1;fx.hitf=.05;shake=big?12:6;const hy=G-R(68,92);p.filter(q=>q.k==='cell').map(q=>[Math.hypot(q.x-(X-16),q.y-hy),q]).sort((a,b)=>a[0]-b[0]).slice(0,big?6:4).forEach(([,q])=>{q.b=1;q.hot=.1;free(q,R(60,300),R(-420,-160),R(-14,14))})})}
 function fallOver(t0,d,dir){const k=Math.max(0,Math.min(1,(t-t0)/d)),f=k*k;grp.a=dir*1.49*f;grp.y=-31*f;once('thud',t0+d,()=>{shake=8;chips(X+grp.x+dir*80,G-6,'#a8a294',12)});return f}
-const dropGun=(at,vx,vy,va)=>once('gun',at,()=>get('gun').forEach((q,i)=>free(q,vx+i*8,vy,va)));
+const dropGun=(at,vx,vy,va)=>once('gun',at,()=>dropWhole(get('gun'),vx+20,vy,va));
 const popHelmet=(at,vx,vy)=>once('hel',at,()=>{const h=get('helmet')[0];h.b=1;free(h,vx,vy,10)});
 const E=[
 ['Rolling helmet','He drops, and his helmet rolls away on its rim and wobbles to a stop.',()=>{const H=.35;rifleHit(H);
@@ -656,7 +677,8 @@ document.getElementById('slow').onclick=e=>{slow=!slow;e.target.setAttribute('ar
 document.getElementById('again').onclick=()=>{make()};
 function frame(now){let dt=Math.min((now-(last||now))/1000,.033)*(slow?.3:1);last=now;
 fx.dt=dt;if(cur){cur[2]();t+=dt}
-p.forEach(q=>{if(!q.free)return;q.vy+=1100*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.a+=q.va*dt;
+(fx.rigs||[]).forEach(o=>moveWhole(o,dt));
+p.forEach(q=>{if(!q.free||q.rig)return;q.vy+=1100*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.a+=q.va*dt;
 const h=(Math.abs(Math.sin(q.a))*q.w+Math.abs(Math.cos(q.a))*q.h)/2;
 if(q.x<10||q.x>770){q.x=Math.max(10,Math.min(770,q.x));q.vx*=-.5}
 if(q.y>(q.g||G)-h){q.y=(q.g||G)-h;if(q.vy>(q.b?80:120)){q.vy*=q.b?-.62:-.35;q.vx*=q.b?.8:.65;q.va*=q.b?.8:.5}else{q.vy=0;q.vx*=.85;q.va=0;const P=Math.PI,s=q.h>q.w*1.5?Math.round(q.a/P-.5)*P+P/2:q.w>q.h*1.5?Math.round(q.a/P)*P:Math.round(q.a/(P/2))*(P/2);q.a+=(s-q.a)*.16}}});
@@ -674,7 +696,8 @@ g.save();g.translate(B-90,G);g.rotate(rock||0);g.translate(90,0);g.save();g.tran
 fx.fire.forEach(f=>{if(f.b){const z=f.s*Math.sin(Math.PI*Math.min(1,.25+f.k*.75));g.fillStyle=f.c;g.fillRect(f.x-z/2,f.y-z/2,z,z)}});
 fx.draw&&fx.draw();(fx.walk||[]).forEach(a=>drawWalker(unit,...a));(fx.pose||[]).forEach(o=>o.team?drawTeam(o):drawPose(o));drawBrass();
 p=p.filter(q=>q.fade==null||(q.fade-=dt)>0);
-p.forEach(q=>{const w=q.free?q:world(q);g.save();if(q.fade!=null)g.globalAlpha=Math.min(1,q.fade*2.5);g.translate(w.x,w.y);g.rotate(w.a);if(q.hot>0){q.hot-=dt;const z=1+Math.max(0,q.hot)*4;g.scale(z,z)}g.fillStyle=sil&&!q.free?'#ffe08a':q.hot>0?(q.hot>.08?'#ffd56b':'#ef9f27'):q.c;g.fillRect(-q.w/2,-q.h/2,q.w,q.h);if(q.hole){g.fillStyle=getComputedStyle(cv).backgroundColor;g.fillRect(-9,9,18,18)}if(burn){g.globalAlpha=burn*.85;g.fillStyle='#222';g.fillRect(-q.w/2,-q.h/2,q.w,q.h)}g.restore()});
+// a fallen gun is drawn last, so it is never buried under the cubes
+[...p.filter(q=>!q.rig),...p.filter(q=>q.rig)].forEach(q=>{const w=q.free?q:world(q);g.save();if(q.fade!=null)g.globalAlpha=Math.min(1,q.fade*2.5);g.translate(w.x,w.y);g.rotate(w.a);if(q.hot>0){q.hot-=dt;const z=1+Math.max(0,q.hot)*4;g.scale(z,z)}g.fillStyle=sil&&!q.free?'#ffe08a':q.hot>0?(q.hot>.08?'#ffd56b':'#ef9f27'):q.c;g.fillRect(-q.w/2,-q.h/2,q.w,q.h);if(q.hole){g.fillStyle=getComputedStyle(cv).backgroundColor;g.fillRect(-9,9,18,18)}if(burn){g.globalAlpha=burn*.85;g.fillStyle='#222';g.fillRect(-q.w/2,-q.h/2,q.w,q.h)}g.restore()});
 if(fx.shell){const {x,y}=fx.shell;g.save();g.translate(x,y);g.rotate(-.2);g.fillStyle='#999';g.globalAlpha=.4;g.fillRect(-3,-56,6,44);g.globalAlpha=1;g.fillStyle='#555';g.fillRect(-6,-14,12,24);g.fillRect(-10,-18,20,6);g.restore()}
 if(fx.slug!=null){g.fillStyle='#ef9f27';g.globalAlpha=.45;g.fillRect(fx.slug-64,fx.slugY-1,56,2);g.globalAlpha=1;g.fillStyle='#854f0b';g.fillRect(fx.slug-8,fx.slugY-3,14,6)}
 if(fx.plane){const {x,y,a}=fx.plane;g.globalAlpha=.18*Math.max(0,Math.min(1,(y+60)/160));g.fillStyle='#000';g.beginPath();g.ellipse(x,G+2,90,7,0,0,7);g.fill();g.globalAlpha=1;
