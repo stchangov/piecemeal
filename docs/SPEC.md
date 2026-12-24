@@ -316,6 +316,20 @@ Lanes, once the basic fights work:
 * Lanes are split into sections that can be taken and held.
 * Destruction can open or block paths between lanes, such as a broken wall making a way through or a wrecked tank blocking a lane and acting as cover.
 
+Rifle reloads, to add later. Do not build these yet:
+* Three different looks for the empty Garand reload, so a squad does not repeat the same one. Each man picks one at random. The one with the slap is the first. They all take the same time, so the look never changes a fight.
+* Topping up: when a soldier has had nothing to shoot at for a while, about 4 seconds, he reloads if some of his rounds are gone. This is for every class and both sides. It replaces the rule that nobody reloads a half used clip.
+  * It looks different from an empty reload. For the Garand: he pulls the bolt back himself, takes the half used clip out, puts a full one in and lets the bolt go. The clip does not fly out.
+  * Find the waiting time with simulations. Too short, and squads get caught reloading. Too long, and it never happens.
+  * Each man starts at his own random moment, so a squad never tops up all at once.
+  * Watch out: once everyone is topped up, the whole squad has 8 shots and may run empty together in the next fight. Settle how to keep them apart.
+  * Settle what a man does if an enemy shows up while he is topping up.
+
+Bullet casings: every shot throws one out, the way the animation page shows. For now they lie there for about 2 seconds and fade.
+* Ask the Game Designer later how long they should stay. One idea: a man's casings stay until he reloads, so the pile grows while he fires and is gone when he starts fresh. Check that it does not get too busy or slow in a big battle.
+
+Different guns on different maps, to add later: the assault troops carry a Thompson on D-Day and an M3 on some later maps. The M3 is already drawn in the code of docs/animation-reference.html.
+
 Ideas I like. Not decided, so do not build them:
 * What Falls Stays: wrecks and rubble from tanks, walls and strongpoints stay for the whole match. Low piles are cover, high ones block tanks. Soldiers' blocks still fade.
 * The Big Reserve: the enemy keeps a large force waiting in plain sight that marches toward the loudest lane and is slow to switch. Maybe for one map.
