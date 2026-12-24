@@ -12,10 +12,13 @@ export function clampCamera(x: number, mapWidth: number): number {
   return Math.min(Math.max(x, 0), Math.max(0, mapWidth - VIEW_WIDTH))
 }
 
-/** Sizes the canvas to the window and returns how many real pixels one view pixel covers. */
+/**
+ * Sizes the canvas to the window and returns how many real pixels one view pixel covers. One canvas
+ * pixel is exactly one screen pixel, in size and place, or the browser would blur the edges.
+ */
 export function fitCanvas(canvas: HTMLCanvasElement): number {
-  const fit = Math.min(window.innerWidth / VIEW_WIDTH, window.innerHeight / VIEW_HEIGHT)
-  const scale = fit * window.devicePixelRatio
+  const { innerWidth, innerHeight, devicePixelRatio } = window
+  const scale = Math.min(innerWidth / VIEW_WIDTH, innerHeight / VIEW_HEIGHT) * devicePixelRatio
   const width = Math.max(1, Math.round(VIEW_WIDTH * scale))
   const height = Math.max(1, Math.round(VIEW_HEIGHT * scale))
   if (canvas.width !== width || canvas.height !== height) {
@@ -23,8 +26,11 @@ export function fitCanvas(canvas: HTMLCanvasElement): number {
     canvas.height = height
   }
   // Browser zoom changes these without changing the real pixel size, so set them every time.
-  canvas.style.width = `${VIEW_WIDTH * fit}px`
-  canvas.style.height = `${VIEW_HEIGHT * fit}px`
+  canvas.style.width = `${width / devicePixelRatio}px`
+  canvas.style.height = `${height / devicePixelRatio}px`
+  const middle = (space: number, size: number) => Math.max(0, Math.floor((space * devicePixelRatio - size) / 2)) / devicePixelRatio
+  canvas.style.left = `${middle(innerWidth, width)}px`
+  canvas.style.top = `${middle(innerHeight, height)}px`
   return scale
 }
 

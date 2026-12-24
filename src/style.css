@@ -6,12 +6,8 @@ body {
   background: #171813;
 }
 
-body {
-  display: grid;
-  place-items: center;
-}
-
 canvas {
+  position: absolute;
   display: block;
   touch-action: none;
 }
