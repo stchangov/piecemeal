@@ -195,6 +195,7 @@ Decided: zones plus losses. All numbers are (proposed).
 * Small arms take several hits to kill.
 * A hit that does not kill chips off one or two blocks and causes a short flinch. Lost blocks stay gone, so they act as the health bar. Health itself is a number in the rules. The lost blocks are only drawing, picked near the hit, and are separate from the 15 to 20 cubes of a death that bursts him apart. A rifle death loses a few cubes and he falls in one piece.
 * A death animation plays only on the killing hit.
+* A gun only breaks into blocks when a shell or bomb lands right on the man holding it. In every other death (all bullets, a plane's guns, fire, or being near a blast) it falls in one piece: it tumbles, bounces once and settles lying down. Fallen guns are drawn on top of the cubes so they don't get buried.
 * Bodies and broken blocks stay on the ground for about 6 seconds, then fade. (proposed)
 * Cover makes shots miss more often. It does not add health. See Cover and orders. (proposed)
 * A rifleman has 100 health. (proposed)
