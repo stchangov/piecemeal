@@ -14,9 +14,10 @@ Browser game in TypeScript, HTML canvas and Vite. No game engine and no image fi
 * Never add a Co-Authored-By line or mention Claude in commits.
 
 ## Agents
-* After finishing each build step, use the Code Reviewer agent to check the work against this file and docs/SPEC.md. Show me its findings before changing anything.
+* After finishing each build step, and after any change to the rules or movement, use the Code Reviewer agent to check the work against this file and docs/SPEC.md. Show me its findings before changing anything.
 * Before settling any game design question (win conditions, unit balance, map layout, costs), use the Game Designer agent and show me its suggestions.
 * Do small fixes and visual tweaks yourself, without an agent.
+* When running simulations, use at most 6 processes at once.
 
 ## Animations
 docs/animation-reference.html is an approved prototype. Open it in a browser to see each effect. Match its look and timing, but do not paste it in whole.

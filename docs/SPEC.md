@@ -26,22 +26,43 @@ Pin them, then finish them up close or from a neighboring lane.
 * The game never pauses or slows down for an effect.
 
 ## Squads
-* Squad members walk in already spread out, 14 pixels apart. Each is drawn on one of three ground lines: 6 pixels up, middle, or 6 pixels down. This is only drawing. (proposed)
-* A squad stops together when its front man has an enemy within 300 pixels. The men behind can shoot up to 360, so the rear men are not left out. (proposed) The 14 and the 360 go together: change one, change both.
+* Squad members walk in already spread out, 14 pixels apart. Each is drawn at a slightly different height within his lane, up to about 10 pixels up or down, so they don't look lined up on rails. This is only drawing, and it must stay easy to tell which lane a man is in. (proposed)
+* A squad stops together when its front man has an enemy within 300 pixels. Once stopped, every man can shoot up to 360, the front man too. (proposed) The 14 and the 360 go together: change one, change both.
+* When men in a stopped squad have nobody in reach, but would if they were closer, the whole squad steps forward until they do, if there is room. They keep their guns up and hold their fire while stepping. (proposed)
+* A squad walks fully onto the map before it fights. Nobody can shoot it until it is fully on and, if there is an enemy in range, has its guns up. Same for both sides. (proposed)
+* Men already there stop and raise their guns once a new squad's front man is on the map, but cannot fire until it can be shot. Each then waits a fresh random moment, up to 0.2 seconds, so they do not all fire at once. A squad still waiting off the map stops nobody. (proposed)
+* A squad keeps 60 pixels from an enemy ahead in its lane, or 14 while it is still entering or already walking past a friend. Enemy squads can never walk through each other. (proposed)
 * When it is clear, the squad moves on.
-* A second squad walks past a squad that is fighting and stops on the first free spot ahead, at least 14 pixels clear of it. (proposed)
+* In the open, a second squad walks past a squad that is fighting and stops on the first free spot ahead, at least 14 pixels clear of it. If there is no free spot before the enemy or the end of the lane, it waits behind. At walls, see Cover and orders. (proposed)
 * At the end of the lane the front man stops and the rest queue 14 pixels apart behind him. A later squad queues behind them. (proposed)
 * Each side stops 60 pixels short of where the other enters, so nobody appears inside an enemy. (proposed)
 
 ## Targets
 * A unit can fire at enemies in its own lane and in a neighboring lane. Top and middle can hit each other, and bottom and middle can hit each other. Top and bottom cannot. This applies to both sides.
-* At most two men of a squad shoot at the same enemy. Each takes the nearest one in range with fewer than two squadmates on him. If all are taken, he picks the one with the fewest. (proposed)
-* He keeps his target until it dies or leaves range, then picks again with his gun still up. An enemy in his own lane always comes before one in a neighboring lane. (proposed)
+* At most two men of a squad shoot at the same enemy. Each man shoots the closest enemy he can reach, in any lane, with fewer than two squadmates on him. On an exact tie he picks his own lane. If all are taken, he picks the one with the fewest. (proposed)
+* He keeps his target until it dies or leaves reach, then picks again with his gun still up. (proposed)
+* When he fires into a neighboring lane, his gun tilts a few degrees toward it. (proposed)
 * Shots into a neighboring lane hit 70 percent as often, so a rifle's 55 percent becomes about 39. (proposed)
 * Soldiers stop for an enemy ahead of them in a neighboring lane. They do not turn around for one who has passed them. (proposed)
 
 ## Cover and orders
-* A squad stops when it reaches free cover and waits. An arrow shows above it, and clicking it sends the squad forward.
+Built in step 4. All of it is (proposed).
+* A squad stops when it reaches a free wall and waits for an order.
+* A new squad keeps walking to its first wall if that wall is free, even with an enemy in range, so it is not stopped just short of it in the open.
+* Squads on or waiting behind a wall fight whenever any man has an enemy within 360. They never step forward off the wall to reach someone.
+* One unit fits behind a wall, whatever its size. There is one wall size, 72 wide, and two walls per lane.
+* Advance is the only order. It means go without stopping, past any wall a friend holds, until they reach the next free wall or get within 60 pixels of an enemy, where they fight.
+* When a friend already has the wall, a new squad waits behind it. The player can order it past while the front squad stays. If the wall frees up, the waiting squad takes it by itself. A squad that was ordered forward never waits behind another friend's wall.
+* A waiting squad gets no protection from the wall in front of it.
+* Only one squad can wait in a lane, behind its side's first wall. The lane is full when that wall is taken and another squad is waiting or on its way there. This limit is also what stops a huge reserve.
+* When a lane is full, its arrow turns gray, stops pulsing and has a bar across the tip. Clicking the lane does nothing and the card stays picked and unspent.
+* The lane arrow also softly marks the wall the squad is heading for.
+* Giving the order: the player clicks the squad itself. Its click area is its whole patch of lane, at least 44 wide and the full lane height. If two overlap, the nearest squad wins.
+* An arrow above the squad is only a sign. It is small and dim above squads holding or waiting at a wall, and brightens under the mouse. Squads fighting in the open show it only under the mouse. Moving squads show nothing and ignore clicks.
+* While a card is picked, a click on a lane always deploys. Otherwise a click on a squad is an order.
+* The enemy uses the same order and the same lane limit. It advances when the next wall is empty. When a second squad is waiting, it sends that one past while the squad on the wall keeps firing. If a lane is full, a new enemy squad picks another lane, or waits off the map if all are full, never more than one.
+* A free wall goes to whoever touches it first. On an exact tie, neither enters until one side is dead.
+* Cover does nothing once the front men of two enemy squads are within 60 pixels of each other. This counts for both whole squads, not man by man.
 * Cover protects a lot from the front and a little from a neighboring lane.
 * Chance to hit with a rifle (proposed):
 
@@ -51,9 +72,17 @@ Pin them, then finish them up close or from a neighboring lane.
 | Behind cover | about 22 percent | about 29 percent |
 | Ducking behind cover | about 11 percent | about 29 percent |
 
-* So flanking is always the better way to break pinned men in cover.
-* Either side can use a cover, but not while the other side is in it.
-* Not decided: how much fits behind one cover.
+* To test: squads at walls may get free fire at attackers walking up. Walls should be strong but not unbeatable.
+* Flanking from a wall is the better way to break pinned men in cover.
+* Either side can use a wall, but not while the other side is in it.
+
+## Kneeling
+Built in step 4. All of it is (proposed).
+* When a squad stops to shoot, the front men kneel and the men behind stand and fire over them. Behind cover, they kneel too.
+* Kneeling raises the chance to hit from 55 to about 60 percent.
+* It takes about half a second to kneel or stand up.
+* Assault troops never kneel.
+* Kneeling must look clearly different from being pinned: gun up and steady when kneeling, curled low with the gun down when pinned.
 
 ## Firing and reloading
 * Machine gunner (proposed): bursts of 4 to 8 rounds with random pauses of 0.7 to 1.5 seconds, always shorter than a pin. He reloads after about 50 rounds, for about 5 seconds, which is longer than a pin.
@@ -62,6 +91,7 @@ Pin them, then finish them up close or from a neighboring lane.
 * Long reloads must be easy to see on both sides.
 
 ## Deploying
+* Lanes are invisible during play, so the ground looks like one open battlefield. When the player has picked a ready card, a faint, pale blue white arrow lies on the ground of the lane under the mouse, pointing the way the squad will go: three small flat tiles that get stronger toward a small blocky head, with a very faint pulse. It switches lanes at once, and only fades after deploying, canceling or leaving the lanes. The whole lane area is clickable.
 * There are no points and no transports. Each unit card has its own cooldown, 10 seconds for the rifle squad. (proposed)
 * Enemy squads arrive about every 10 seconds, the first at 6 seconds, spread across the lanes. (proposed)
 
@@ -87,7 +117,7 @@ Decided: zones plus losses. All numbers are (proposed).
 * Test map (proposed numbers): 960 wide, three flat lanes with ground lines at 290, 360 and 430. The player enters at 40 and stops at 860. The enemy enters at 920 and stops at 100. The sky is above 250 and the unit bar goes below 470.
 * Soldiers are the same size in every lane. Lower lanes are drawn in front.
 * Cover is shared. Either side can use any piece.
-* Test map cover, added in step 4 (proposed): two low sandbag walls per lane, 40 wide and 14 tall. Top at 320 and 640, middle at 380 and 580, bottom at 290 and 670.
+* Test map cover, added in step 4 (proposed): two low sandbag walls per lane, 72 wide and 14 tall. Top at 320 and 640, middle at 380 and 580, bottom at 290 and 670.
 
 ## Look and feel
 * Everything is drawn in code from simple colored shapes. No image files.
@@ -97,7 +127,7 @@ Decided: zones plus losses. All numbers are (proposed).
 * Tanks and strongpoints are the exception: short plain text fades out above them when a part is knocked out, such as Tracks disabled, Main gun disabled, Hull machine gun grazed, Tank destroyed. Bazooka crew messages are also allowed, such as Loader down.
 * Each unit type needs its own silhouette and weapon.
 * The first enemy has the rifleman's body and rifle in the gray the animation page uses for the pillbox crew.
-* Soldiers use the plain block style in docs/animation-reference.html: one rectangle per leg and one arm, with no knees, elbows or hands. They stand upright.
+* Soldiers use the plain block style in docs/animation-reference.html: one rectangle per leg and one arm, with no knees, elbows or hands. They stand upright, except when kneeling or pinned.
 * Every soldier has one arm block, a little darker than his torso, and it is always visible. It rests on the weapon and leaves it only to do something, such as covering his helmet, holding his chest, flailing or loading. It can break off when he is hit.
 * If a detail can't be seen at game size, leave it out. Put the detail into how things break.
 * The weapon is lowered slightly while moving. When they stop to aim it comes up level at the shoulder, with the arm supporting it from below.
@@ -199,9 +229,12 @@ Build in this order and stop after each step so it can be played:
    * Squad members start at different points in their walk, so they never march in time.
    * R restarts.
    * There is no win or lose yet. Men who reach the end stand there and fight until a restart.
-4. Cover and the advance order, plus rifle reloads.
+4. Cover, orders and kneeling, plus rifle reloads. See Cover and orders, and Kneeling.
 5. Machine gunner, assault squad and pinning.
    * Before this step, use the Game Designer agent on two points: how to keep pin and close from becoming a recipe, and how to avoid both sides being stuck pinned.
+   * Settle this before building it: there has to be a right moment to charge. In simulations, charging at once works best and waiting only hurts. Two ideas to test (proposed):
+     * The enemy machine gunner's reload is the opening. Charging while he is firing should usually fail, and charging while he reloads should usually work.
+     * Pinning builds up over a few seconds of fire, so charging too early gets punished.
    * Compare piling into one lane with pin and close. If piling wins about as often, change or drop the idea.
    * Signs it is not working:
      * Players send the same two units in the same order every time.
@@ -226,6 +259,9 @@ Ideas I like. Not decided, so do not build them:
 * What Falls Stays: wrecks and rubble from tanks, walls and strongpoints stay for the whole match. Low piles are cover, high ones block tanks. Soldiers' blocks still fade.
 * The Big Reserve: the enemy keeps a large force waiting in plain sight that marches toward the loudest lane and is slow to switch. Maybe for one map.
 * Combat engineers: a small, cheap squad that barely fights and can clear a pile or stack it into cover.
+* Ready stance: a waiting squad leans forward when the enemy ahead is pinned, so the player can spot the moment.
+* Covering volley: when a squad is sent past, riflemen on the wall fire fast for about 3 seconds, then must reload.
+* Assault grenade: assault troops throw one when they get close to a wall, driving the men out of it.
 
 Flamethrower: bunker and trench levels only. Very short range, slow, one or two targets, needs about a second of flame to ignite, ignores cover.
 

@@ -2,11 +2,25 @@ import { onMap } from './spacing.ts'
 import type { Soldier, Squad, World } from './world.ts'
 
 /** Whether an enemy is ahead, in this lane or a neighboring one, and close enough to shoot. */
-export function canReach(world: World, man: Soldier, other: Soldier, extra: number): boolean {
+function isNear(man: Soldier, other: Soldier, extra: number): boolean {
   if (other.direction === man.direction || Math.abs(other.lane - man.lane) > 1) return false
-  const distance = (other.x - man.x) * man.direction
-  return distance >= 0 && distance <= man.unit.weapon.range + extra && onMap(world, other)
+  return isAhead(man, other) && Math.abs(other.x - man.x) <= man.unit.weapon.range + extra
 }
+
+/** Whether a man can shoot an enemy now. */
+const canReach = (man: Soldier, other: Soldier, extra: number): boolean =>
+  !other.squad.entering && isNear(man, other, extra)
+
+/**
+ * Whether an enemy is worth stopping and raising weapons for. That includes a squad still walking
+ * onto the map, so it does not get the first shots, but not one still waiting off screen.
+ */
+export function isThreat(world: World, man: Soldier, other: Soldier, extra: number): boolean {
+  if (other.squad.entering && (man.squad.entering || !onMap(world, other.squad.men[0]))) return false
+  return isNear(man, other, extra)
+}
+
+export const isAhead = (man: Soldier, other: Soldier): boolean => (other.x - man.x) * man.direction >= 0
 
 /** Each man keeps his target while he can. The rest then spread over the enemies in reach. */
 export function chooseTargets(world: World, squad: Squad): void {
@@ -21,10 +35,7 @@ export function chooseTargets(world: World, squad: Squad): void {
   }
   const choosing: { man: Soldier; choices: Soldier[] }[] = []
   for (const man of squad.men) {
-    const reachable = world.soldiers.filter((other) => canReach(world, man, other, world.rules.extraReach))
-    const sameLane = reachable.filter((other) => other.lane === man.lane)
-    // Enemies in his own lane always come first.
-    const choices = sameLane.length > 0 ? sameLane : reachable
+    const choices = world.soldiers.filter((other) => canReach(man, other, world.rules.extraReach))
     if (man.target && choices.includes(man.target)) aim(man, man.target)
     else choosing.push({ man, choices })
   }
@@ -35,7 +46,7 @@ export function chooseTargets(world: World, squad: Squad): void {
   }
 }
 
-/** The nearest enemy who still has room for another shooter, or else the one with the fewest. */
+/** The nearest enemy who still has room for another shooter, or else the one with the fewest. His own lane wins a tie. */
 function pick(
   world: World,
   man: Soldier,
@@ -47,10 +58,9 @@ function pick(
     return count < world.rules.menPerTarget ? 0 : count
   }
   const distance = (other: Soldier) => Math.abs(other.x - man.x)
-  let best: Soldier | undefined
-  for (const other of choices) {
-    const better = best && (crowd(other) - crowd(best) || distance(other) - distance(best))
-    if (better === undefined || better < 0) best = other
-  }
+  const lanesAway = (other: Soldier) => Math.abs(other.lane - man.lane)
+  const [best] = choices.toSorted(
+    (a, b) => crowd(a) - crowd(b) || distance(a) - distance(b) || lanesAway(a) - lanesAway(b),
+  )
   return best
 }

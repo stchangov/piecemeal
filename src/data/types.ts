@@ -117,7 +117,5 @@ export interface MapDef {
   horizonY: number
   /** Bottom of the battlefield. The unit bar goes below it. */
   bottomY: number
-  colors: { sky: string; ground: string; lane: string; laneEdge: string; bar: string }
-  /** Height of the strip drawn for each lane. */
-  laneThickness: number
+  colors: { sky: string; ground: string; bar: string }
 }

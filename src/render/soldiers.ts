@@ -1,5 +1,5 @@
-import { fallDeath, headshotDeath, smallArms, type Death, type Range } from '../data/effects.ts'
-import { squadRows } from '../data/rules.ts'
+import { fallDeath, headshotDeath, laneAim, smallArms, type Death, type Range } from '../data/effects.ts'
+import { lineUp } from '../data/rules.ts'
 import { takeEvents, type GameEvent, type Soldier, type World } from '../game/world.ts'
 import { nearestBlocks, type HitArea } from './blocks.ts'
 import { createDebris } from './debris.ts'
@@ -16,6 +16,8 @@ interface Look {
   /** 0 feet walking, 1 feet settled. Changes at a steady rate. */
   settled: number
   sinceShot: number
+  /** How far the weapon is turned toward a neighboring lane. -1 up, 1 down. */
+  laneAim: number
   /** 1 right after a hit, fading to 0. */
   flinch: number
   /** Seconds left of the flash from a hit. */
@@ -34,7 +36,8 @@ export function createSoldierView() {
     let look = looks.get(soldier.id)
     if (!look) {
       look = {
-        lastX: soldier.x, phase: startingPhase(soldier), settled: 0, sinceShot: Infinity, flinch: 0, flash: 0, missing: new Set(),
+        lastX: soldier.x, phase: startingPhase(soldier), settled: 0,
+        sinceShot: Infinity, laneAim: 0, flinch: 0, flash: 0, missing: new Set(),
       }
       looks.set(soldier.id, look)
     }
@@ -48,9 +51,9 @@ export function createSoldierView() {
       age(look, dt)
       look.phase += Math.abs(soldier.x - look.lastX) / cycleLength(soldier.unit)
       look.lastX = soldier.x
-      const settling = soldier.state === 'fighting' || soldier.state === 'standing'
-      const change = dt / soldier.unit.walk.settleTime
-      look.settled = Math.min(1, Math.max(0, look.settled + (settling ? change : -change)))
+      look.laneAim = toward(look.laneAim, laneSide(soldier), dt / laneAim.time)
+      const settling = (soldier.state === 'fighting' && !soldier.stepping) || soldier.state === 'standing'
+      look.settled = toward(look.settled, settling ? 1 : 0, dt / soldier.unit.walk.settleTime)
     }
     for (const { body, look } of fallen) {
       age(look, dt)
@@ -128,7 +131,18 @@ export function createSoldierView() {
 /** A different point in the walk for each man of a squad, so they never march in time. */
 const startingPhase = ({ rank }: Soldier): number => rank * 0.38 + Math.random() * 0.15
 
-const rowOf = ({ rank }: Soldier): number => squadRows[rank % squadRows.length]
+/** How far below his lane's line a soldier is drawn. The same man always gets the same place. */
+export function rowOf({ rank, id }: Pick<Soldier, 'rank' | 'id'>): number {
+  const spread = ((id * 0.618) % 1) * 2 - 1
+  return lineUp.rows[rank % lineUp.rows.length] + spread * lineUp.jitter
+}
+
+/** Which way his target's lane is drawn from his own. -1 above, 0 the same, 1 below. */
+const laneSide = ({ lane, target }: Soldier): number => (target ? Math.sign(target.lane - lane) : 0)
+
+/** Moves a value toward a goal by at most one step. */
+const toward = (value: number, goal: number, step: number): number =>
+  value + Math.min(step, Math.max(-step, goal - value))
 
 function age(look: Look, dt: number): void {
   look.sinceShot += dt
@@ -148,6 +162,7 @@ function livingPose(soldier: Soldier, look: Look): Pose {
     phase: look.phase,
     stand: ease(look.settled, 0, 1),
     aim: ease(soldier.raised, 0, 1),
+    laneAim: look.laneAim * laneAim.angle,
     sinceShot: look.sinceShot,
     lean: look.flinch * smallArms.flinchAngle,
     flash: look.flash > 0,

@@ -30,6 +30,8 @@ export interface Pose {
   stand: number
   /** 0 weapon lowered, 1 level at the shoulder. */
   aim: number
+  /** How far the weapon points below level to reach a neighboring lane, in radians. Above is negative. */
+  laneAim: number
   /** Seconds since his last shot. */
   sinceShot: number
   /** Backward lean of the upper body and extra backward tilt of the head, in radians. */
@@ -51,7 +53,7 @@ export interface Pose {
 }
 
 export const STANDING: Readonly<Pose> = {
-  phase: 0, stand: 1, aim: 0, sinceShot: Infinity, lean: 0, look: 0, spread: 0, sink: 0, letGo: 0,
+  phase: 0, stand: 1, aim: 0, laneAim: 0, sinceShot: Infinity, lean: 0, look: 0, spread: 0, sink: 0, letGo: 0,
   back: 0, up: 0, tip: 0, flash: false, hideWeapon: false, hideHelmet: false,
 }
 
@@ -120,7 +122,7 @@ function framePart(part: FigurePart, unit: UnitDef, pose: Pose, solved: Solved):
       break
     case 'gun': {
       const grip = shift(upper, GRIP.x - kick + GRIP.aimX * pose.aim, GRIP.y + GRIP.aimY * pose.aim)
-      frame = shift(turn(grip, unit.carryAngle * (1 - pose.aim) - 0.1 * recoil), -GRIP.x, -GRIP.y)
+      frame = shift(turn(grip, unit.carryAngle * (1 - pose.aim) + pose.laneAim * pose.aim - 0.1 * recoil), -GRIP.x, -GRIP.y)
       break
     }
     case 'arm': {

@@ -1,0 +1,58 @@
+import { laneArrow } from '../data/bar.ts'
+import type { MapDef } from '../data/types.ts'
+
+/** A see-through arrow on the ground, showing where a picked squad would go. */
+export function createLaneArrow() {
+  /** The lane it is on, or was last on while it fades. */
+  let lane = 0
+  /** How visible it is, from 0 to 1. */
+  let strength = 0
+  /** Seconds into the pulse. It runs on whatever the mouse does. */
+  let time = 0
+
+  /** Target is the lane to show it on, if any. It appears and switches at once, and only fades when there is none. */
+  function step(target: number | undefined, dt: number): void {
+    time = (time + dt) % laneArrow.pulse.seconds
+    if (target === undefined) strength = Math.max(0, strength - dt / laneArrow.fade)
+    else {
+      lane = target
+      strength = 1
+    }
+  }
+
+  /** How bright the pulse is now, from 1 down to 1 minus its depth. */
+  function pulse(): number {
+    const { seconds, depth } = laneArrow.pulse
+    return 1 - (depth * (1 - Math.cos((time / seconds) * Math.PI * 2))) / 2
+  }
+
+  function draw(ctx: CanvasRenderingContext2D, map: MapDef): void {
+    if (strength > 0) drawArrow(ctx, map, map.lanes[lane].groundY - laneArrow.raise, strength * pulse())
+  }
+
+  return { step, draw, pulse, shown: (index: number) => (index === lane ? strength : 0) }
+}
+
+function drawArrow(ctx: CanvasRenderingContext2D, { player }: MapDef, y: number, strength: number): void {
+  const { trail, head, start, opacity } = laneArrow
+  const direction = Math.sign(player.stop - player.enter)
+  ctx.save()
+  ctx.translate(player.enter + start * direction, y)
+  ctx.scale(direction, 1)
+  ctx.fillStyle = laneArrow.color
+  ctx.shadowColor = laneArrow.color
+  // Shadows ignore the canvas scale, so match it here.
+  ctx.shadowBlur = laneArrow.glow * Math.abs(ctx.getTransform().a)
+  for (let tile = 0; tile < trail.tiles; tile++) {
+    const share = trail.faintest + (1 - trail.faintest) * (tile / trail.tiles)
+    ctx.globalAlpha = opacity * strength * share
+    ctx.fillRect(tile * (trail.length + trail.gap), -trail.height / 2, trail.length, trail.height)
+  }
+  // One shape, so the glow of one block does not show on the next.
+  const from = trail.tiles * (trail.length + trail.gap)
+  ctx.globalAlpha = opacity * strength
+  ctx.beginPath()
+  head.heights.forEach((height, index) => ctx.rect(from + index * head.block, -height / 2, head.block, height))
+  ctx.fill()
+  ctx.restore()
+}

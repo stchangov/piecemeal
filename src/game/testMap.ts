@@ -9,8 +9,8 @@ export const fakeMap: MapDef = {
   enemy: { enter: 110, stop: 10 },
   cards: [testUnit],
   waves: { unit: testUnit, first: 2, interval: 3, intervalSpread: 0 },
-  lanes: [{ groundY: 0 }, { groundY: 50 }, { groundY: 100 }], laneThickness: 10, horizonY: 0, bottomY: 150,
-  colors: { sky: '', ground: '', lane: '', laneEdge: '', bar: '' },
+  lanes: [{ groundY: 0 }, { groundY: 50 }, { groundY: 100 }], horizonY: 0, bottomY: 150,
+  colors: { sky: '', ground: '', bar: '' },
 }
 
-export const fakeRules: SquadRules = { gap: 5, extraReach: 20, menPerTarget: 2, neighborAccuracy: 0.5, closest: 10 }
+export const fakeRules: SquadRules = { gap: 5, extraReach: 20, menPerTarget: 2, neighborAccuracy: 0.5, closest: 10, closestEntering: 5 }

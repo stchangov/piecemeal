@@ -15,6 +15,14 @@ export const debris = {
   hotColors: ['#ffd56b', '#ef9f27'],
 } as const
 
+/** How a weapon points into a neighboring lane. */
+export const laneAim = {
+  /** Up or down from level, in radians. About seven degrees. */
+  angle: 0.12,
+  /** Seconds to swing from level to the full angle. */
+  time: 0.2,
+} as const
+
 /** The kick and flash of one shot. */
 export const shot = {
   kick: 6,

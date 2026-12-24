@@ -1,7 +1,7 @@
 import { squadRules, type SquadRules } from '../data/rules.ts'
 import type { MapDef, UnitDef } from '../data/types.ts'
-import { mayAdvance, onMap } from './spacing.ts'
-import { canReach, chooseTargets } from './targets.ts'
+import { finishPassing, mayAdvance, onMap } from './spacing.ts'
+import { chooseTargets, isAhead, isThreat } from './targets.ts'
 
 // Game rules only. Nothing in this folder may draw or read the screen.
 
@@ -32,6 +32,10 @@ export interface Soldier {
   /** Seconds until he can fire again. */
   cooldown: number
   target?: Soldier
+  /** Stepping forward with his weapon up, so he holds his fire. */
+  stepping: boolean
+  /** Holding his weapon up with nobody to shoot yet. */
+  idle: boolean
 }
 
 /** Soldiers sent in together. They stop and move on as one. */
@@ -42,8 +46,10 @@ export interface Squad {
   men: Soldier[]
   /** Stopped to fight. */
   halted: boolean
-  /** On the way past a squad that is fighting. */
-  passing: boolean
+  /** Still coming onto the map. Nobody can shoot him until he could shoot back. */
+  entering: boolean
+  /** Where the front man is heading on his way past a friendly squad, measured in his direction. */
+  passingTo?: number
 }
 
 /** Things that happened in the rules, for the drawing to show. */
@@ -86,7 +92,7 @@ export function addSquad(world: World, unit: UnitDef, lane: number, direction: D
     const behind = x - direction * rules.gap
     if ((behind - front) * direction < 0) front = behind
   }
-  const squad: Squad = { lane, direction, men: [], halted: false, passing: false }
+  const squad: Squad = { lane, direction, men: [], halted: false, entering: true }
   for (let rank = 0; rank < unit.squadSize; rank++) {
     squad.men.push({
       id: world.nextId++,
@@ -100,6 +106,8 @@ export function addSquad(world: World, unit: UnitDef, lane: number, direction: D
       health: unit.health,
       raised: 0,
       cooldown: 0,
+      stepping: false,
+      idle: false,
     })
   }
   world.squads.push(squad)
@@ -126,17 +134,22 @@ interface Shot {
  * anyone moves, and all shots land before anyone is removed, so list order never decides a fight.
  */
 export function stepWorld(world: World, dt: number): void {
-  for (const squad of world.squads) squad.halted = shouldHalt(world, squad)
+  for (const squad of world.squads) finishPassing(world, squad)
+  const halts = world.squads.map((squad) => shouldHalt(world, squad))
+  world.squads.forEach((squad, index) => {
+    squad.halted = halts[index]
+    if (squad.entering) squad.entering = !hasEntered(world, squad)
+  })
   for (const squad of world.squads) chooseTargets(world, squad)
-  const advancing = world.squads.map((squad) => !squad.halted && mayAdvance(world, squad, dt))
+  const moving = world.squads.map((squad) => !squad.halted || isLeftOut(squad))
+  const advancing = world.squads.map((squad, index) => moving[index] && mayAdvance(world, squad, dt))
   const shots: Shot[] = []
   world.squads.forEach((squad, index) => {
     squad.men.forEach((man, place) => {
       man.cooldown = Math.max(0, man.cooldown - dt)
-      const room = roomAhead(world, squad, place, advancing[index])
-      // A man with nobody in reach closes up on the man in front, but keeps his gun up if there is no gap.
-      if (!squad.halted || (!man.target && (room > 0 || man.state !== 'fighting'))) advance(man, room, dt)
-      else if (fight(man, world, dt) && man.target) shots.push({ shooter: man, target: man.target })
+      const room = moving[index] ? roomAhead(world, squad, place, advancing[index]) : 0
+      if (!squad.halted) advance(man, room, dt)
+      else if (fight(man, room, world, dt) && man.target) shots.push({ shooter: man, target: man.target })
     })
   })
   const headshots = new Set<Soldier>()
@@ -152,10 +165,22 @@ export function stepWorld(world: World, dt: number): void {
 function shouldHalt(world: World, squad: Squad): boolean {
   const { rules, soldiers } = world
   if (squad.halted) {
-    return squad.men.some((man) => soldiers.some((other) => canReach(world, man, other, rules.extraReach)))
+    return squad.men.some((man) => soldiers.some((other) => isThreat(world, man, other, rules.extraReach)))
   }
-  if (squad.passing || !squad.men.every((man) => onMap(world, man))) return false
-  return soldiers.some((other) => canReach(world, squad.men[0], other, 0))
+  if (squad.passingTo !== undefined || !squad.men.every((man) => onMap(world, man))) return false
+  const [front] = squad.men
+  return soldiers.some((other) => isThreat(world, front, other, 0))
+}
+
+/** A squad is in once all its men are on the map and it can fight back, with its weapons up if it has to. */
+function hasEntered(world: World, squad: Squad): boolean {
+  if (squad.passingTo !== undefined || !squad.men.every((man) => onMap(world, man))) return false
+  return !squad.halted || squad.men[0].raised === 1
+}
+
+/** Whether a man has nobody in reach, but would if the squad stepped closer to those his squadmates are shooting at. */
+function isLeftOut({ men }: Squad): boolean {
+  return men.some((man) => !man.target && men.some((mate) => mate.target && isAhead(man, mate.target)))
 }
 
 /** Rounding errors smaller than this are no room at all. */
@@ -172,8 +197,8 @@ function roomAhead(world: World, squad: Squad, place: number, advancing: boolean
   return room > TINY ? room : 0
 }
 
-/** Raises the weapon and holds it up. Returns true when he is ready to fire at his target. */
-function fight(soldier: Soldier, world: World, dt: number): boolean {
+/** Raises the weapon and holds it up, stepping forward if there is room. Returns true when he fires at his target. */
+function fight(soldier: Soldier, room: number, world: World, dt: number): boolean {
   const { weapon } = soldier.unit
   if (soldier.state !== 'fighting') {
     soldier.state = 'fighting'
@@ -181,19 +206,31 @@ function fight(soldier: Soldier, world: World, dt: number): boolean {
     const ready = (1 - soldier.raised) * weapon.raiseTime + world.random() * weapon.intervalSpread
     soldier.cooldown = Math.max(soldier.cooldown, ready)
   }
+  // The same wait when somebody turns up in front of raised weapons, so they do not all fire at once.
+  if (soldier.idle && soldier.target) {
+    soldier.cooldown = Math.max(soldier.cooldown, world.random() * weapon.intervalSpread)
+  }
+  soldier.idle = !soldier.target
   soldier.raised = Math.min(1, soldier.raised + dt / weapon.raiseTime)
-  if (!soldier.target || soldier.raised < 1 || soldier.cooldown > 0) return false
+  soldier.stepping = room > 0
+  if (room > 0) walk(soldier, room, dt)
+  if (soldier.stepping || !soldier.target || soldier.raised < 1 || soldier.cooldown > 0) return false
   soldier.cooldown = weapon.interval + (world.random() * 2 - 1) * weapon.intervalSpread
   return true
 }
 
 /** Lowers the weapon if it is up, then walks on as far as there is room. */
 function advance(soldier: Soldier, room: number, dt: number): void {
+  soldier.stepping = false
   if (soldier.state === 'fighting') soldier.state = 'lowering'
   soldier.raised = Math.max(0, soldier.raised - dt / soldier.unit.weapon.raiseTime)
   if (soldier.state === 'lowering' && soldier.raised > 0) return
 
   soldier.state = room > 0 ? 'walking' : 'standing'
+  walk(soldier, room, dt)
+}
+
+function walk(soldier: Soldier, room: number, dt: number): void {
   soldier.x += soldier.direction * Math.min(room, soldier.unit.walkSpeed * dt)
 }
 

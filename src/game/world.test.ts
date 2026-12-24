@@ -3,11 +3,15 @@ import { testUnit as unit } from '../data/testUnit.ts'
 import type { MapDef, UnitDef } from '../data/types.ts'
 import { createClock, STEP } from './clock.ts'
 import { fakeMap as map, fakeRules } from './testMap.ts'
-import { addSquad, createWorld as newWorld, stepWorld, takeEvents, type Direction, type World } from './world.ts'
+import { addSquad, createWorld as newWorld, stepWorld, takeEvents, type Direction, type Soldier, type World } from './world.ts'
 
 const createWorld = (on: MapDef, random?: () => number) => newWorld(on, random, fakeRules)
-const addSoldier = (world: World, one: UnitDef, lane: number, direction: Direction) =>
-  addSquad(world, { ...one, squadSize: 1 }, lane, direction).men[0]
+/** One soldier who is already past the entrance. */
+function addSoldier(world: World, one: UnitDef, lane: number, direction: Direction): Soldier {
+  const squad = addSquad(world, { ...one, squadSize: 1 }, lane, direction)
+  squad.entering = false
+  return squad.men[0]
+}
 
 describe('walking', () => {
   it('starts at the entry end and moves at the unit speed', () => {

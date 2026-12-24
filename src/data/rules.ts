@@ -9,8 +9,10 @@ export interface SquadRules {
   menPerTarget: number
   /** How often a shot into a neighboring lane hits, compared with one down the same lane. */
   neighborAccuracy: number
-  /** A squad walking past another comes no closer than this to an enemy ahead in its lane. */
+  /** A squad comes no closer than this to an enemy ahead in its lane. */
   closest: number
+  /** The same, while the squad is still walking onto the map. */
+  closestEntering: number
 }
 
 export const squadRules: SquadRules = {
@@ -19,7 +21,13 @@ export const squadRules: SquadRules = {
   menPerTarget: 2,
   neighborAccuracy: 0.7,
   closest: 60,
+  closestEntering: 14,
 }
 
-/** How far up or down each squad member is drawn, front man first, then repeating. Only for looks. */
-export const squadRows: readonly number[] = [0, -6, 6]
+/** How far up or down soldiers are drawn within their lane. Only for looks. */
+export const lineUp = {
+  /** One for each squad member, front man first, then repeating. */
+  rows: [1, -7, 6, -3, 9],
+  /** Each man also differs by up to this much, so no two squads look alike. */
+  jitter: 2,
+} as const
