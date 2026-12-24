@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { rifleman } from '../data/ww2/units.ts'
-import { machineGun, rifleGun, submachineGun } from '../data/ww2/guns.ts'
+import { machineGun, rifleGun } from '../data/ww2/guns.ts'
 import { rifle } from '../data/ww2/weapons.ts'
 import { drawFigure, locate, looseEmpty, STANDING, type Pose } from './figure.ts'
 import { handAt, tipAt } from './reload.ts'
@@ -55,7 +55,8 @@ it('keeps both boots on the ground on one knee', () => {
 })
 
 it('builds every gun from blocks, with the tip of the barrel last', () => {
-  for (const gun of [rifleGun, submachineGun, machineGun]) {
+  for (const gun of [rifleGun, machineGun]) {
+    expect(gun.filter((block) => block.bolt)).toHaveLength(1)
     const end = Math.max(...gun.map((block) => block.x + block.w))
     expect(gun.length).toBeGreaterThan(5)
     expect(gun.at(-1)!.x + gun.at(-1)!.w).toBe(end)
@@ -79,4 +80,28 @@ it('has no fresh clip in his hand while he climbs, as he needs that hand', () =>
   }
   expect(isDrawn(0)).toBe(true)
   expect(isDrawn(0.5)).toBe(false)
+})
+
+it('throws the bolt back with every shot, and has it home before the next', () => {
+  const bolt = rifleGun.find((part) => part.bolt)!
+  const at = (part: typeof bolt, sinceShot: number) => locate(rifleman, place, { ...STANDING, aim: 1, sinceShot }, part, part.x, part.y)
+  const scale = rifleman.height / rifleman.figure.height
+  // Compared with a block that stays put, as the whole gun kicks too.
+  const back = (sinceShot: number) => {
+    const moved = at(bolt, sinceShot)
+    const fixed = at({ ...bolt, bolt: false }, sinceShot)
+    return Math.hypot(moved.x - fixed.x, moved.y - fixed.y)
+  }
+  expect(back(0) / scale).toBeCloseTo(rifle.action!.travel, 0)
+  expect(back(rifle.action!.time)).toBeCloseTo(0, 1)
+  expect(rifle.action!.time).toBeLessThan(rifle.interval - rifle.intervalSpread)
+})
+
+it('turns a tilted block around the middle of its top edge', () => {
+  const leg = { ...machineGun.find((part) => part.tilt! > 0)!, kind: 'gun' as const }
+  const straight = { ...leg, tilt: 0 }
+  const spot = (part: typeof leg, y: number) => locate(rifleman, place, { ...STANDING, aim: 1 }, part, part.x + part.w / 2, y)
+  expect(spot(leg, leg.y).x).toBeCloseTo(spot(straight, leg.y).x)
+  // The bottom swings back toward him.
+  expect(spot(leg, leg.y + leg.h).x).toBeLessThan(spot(straight, leg.y + leg.h).x - 1)
 })

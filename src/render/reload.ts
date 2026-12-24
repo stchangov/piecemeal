@@ -21,6 +21,10 @@ export function tipAt({ reloadLook }: WeaponDef, reload: number | undefined) {
   }
 }
 
+/** How far back the bolt of a weapon is, in figure units. Every shot throws it back, and it is home again before the next one. */
+export const boltAt = ({ action }: WeaponDef, sinceShot: number): number =>
+  action ? action.travel * Math.max(0, 1 - sinceShot / action.time) : 0
+
 /** Where his hand is, inside the upper body. Rest is where it holds the weapon. */
 export function handAt(
   { reloadLook }: WeaponDef,

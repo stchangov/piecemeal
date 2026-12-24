@@ -15,6 +15,19 @@ export interface FigurePart {
   w: number
   h: number
   color: string
+  /** Turned around the middle of its top edge, in radians. Above 0 swings the bottom backward. Only for guns. */
+  tilt?: number
+  /** Slides back and forward with every shot. Only for guns. */
+  bolt?: boolean
+}
+
+/** How the bolt of a gun moves. Distances are in figure units. */
+export interface GunAction {
+  /** How far a shot throws it back, and the seconds until it is home again. */
+  travel: number
+  time: number
+  /** The dark hole it leaves on top while it is back. X is where the bolt rests, and the hole grows backward from there. */
+  opening?: { x: number; y: number; h: number; color: string }
 }
 
 export interface Figure {
@@ -115,6 +128,7 @@ export interface WeaponDef {
    */
   firstMagazine: number
   reloadLook?: ReloadLook
+  action?: GunAction
   /** How hard a shot rocks the man firing. 1 is the hardest hand held kick. */
   recoil: number
 }

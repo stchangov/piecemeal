@@ -2,7 +2,7 @@ import { climbing, crouching, kneeling, shot, smallArms } from '../data/effects.
 import type { FigurePart, ReloadBlock, UnitDef } from '../data/types.ts'
 import type { Direction } from '../game/world.ts'
 import { blocksOf, hasBlocks } from './blocks.ts'
-import { handAt, tipAt } from './reload.ts'
+import { boltAt, handAt, tipAt } from './reload.ts'
 import { footAt, type Foot } from './walk.ts'
 
 // Measurements in figure units, from drawWalker() in docs/animation-reference.html.
@@ -148,7 +148,8 @@ function solve(unit: UnitDef, pose: Pose) {
   const planted = Math.min(1, pose.climb * climbing.handFirst)
   const onWall = pose.climb > 0 ? inside(upper, shift(whole, pose.hold.x, pose.hold.y)) : holding
   const hand = { x: mix(holding.x, onWall.x, planted), y: mix(holding.y, onWall.y, planted) }
-  return { recoil, near, far, drop, whole, upper, head, weapon, hand, planted }
+  const boltBack = boltAt(unit.weapon, pose.sinceShot)
+  return { recoil, near, far, drop, whole, upper, head, weapon, hand, planted, boltBack }
 }
 
 type Solved = ReturnType<typeof solve>
@@ -172,7 +173,8 @@ function framePart(part: FigurePart, pose: Pose, solved: Solved): { frame: Frame
       frame = shift(head, -2 * recoil, -4 * recoil)
       break
     case 'gun':
-      frame = within(upper, solved.weapon)
+      frame = shift(within(upper, solved.weapon), part.bolt ? -solved.boltBack : 0, 0)
+      if (part.tilt) frame = turnAround(frame, part.x + part.w / 2, part.y, part.tilt)
       break
     case 'arm': {
       const x = part.x + SHOULDER_INSET + climbing.shoulder * pose.climb
@@ -269,10 +271,17 @@ export function drawFigure(
     ctx.fillStyle = pose.flash ? smallArms.flashColor : part.color
     if (missing.size > 0 && hasBlocks(part)) drawBlocks(ctx, unit, part, missing)
     else ctx.fillRect(part.x, part.y, w, h)
-    if (part === guns[guns.length - 1] && pose.sinceShot < shot.flashTime) {
-      for (const box of shot.flash) {
-        ctx.fillStyle = box.color
-        ctx.fillRect(barrelEnd + box.x, box.y, box.w, box.h)
+    if (part === guns[guns.length - 1]) {
+      const opening = unit.weapon.action?.opening
+      if (opening && solved.boltBack > 0) {
+        ctx.fillStyle = opening.color
+        ctx.fillRect(opening.x - solved.boltBack, opening.y, solved.boltBack, opening.h)
+      }
+      if (pose.sinceShot < shot.flashTime) {
+        for (const box of shot.flash) {
+          ctx.fillStyle = box.color
+          ctx.fillRect(barrelEnd + box.x, box.y, box.w, box.h)
+        }
       }
     }
     ctx.restore()
