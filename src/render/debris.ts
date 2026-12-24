@@ -3,7 +3,6 @@ import { debris } from '../data/effects.ts'
 /** Pieces that fly, bounce and come to rest. Positions are map pixels. */
 interface Piece {
   alive: boolean
-  lane: number
   groundY: number
   /** Screen pixels per figure unit. Speeds and gravity shrink with the soldier. */
   scale: number
@@ -27,7 +26,6 @@ interface Piece {
 
 /** Sizes and speeds are in figure units. */
 export interface NewPiece {
-  lane: number
   groundY: number
   scale: number
   x: number
@@ -72,23 +70,24 @@ export function createDebris(limit: number = debris.limit) {
     }
   }
 
-  function draw(ctx: CanvasRenderingContext2D, lane: number): void {
-    for (const piece of pieces) {
-      if (!piece.alive || piece.lane !== lane) continue
-      const [bright, warm] = debris.hotColors
-      const grow = 1 + Math.max(0, piece.hot) * 4
-      ctx.save()
-      ctx.globalAlpha = Math.min(1, (piece.stay + piece.fade - piece.age) / piece.fade)
-      ctx.translate(piece.x, piece.y)
-      ctx.rotate(piece.angle)
-      ctx.scale(grow, grow)
-      ctx.fillStyle = piece.hot > 0.08 ? bright : piece.hot > 0 ? warm : piece.color
-      ctx.fillRect(-piece.w / 2, -piece.h / 2, piece.w, piece.h)
-      ctx.restore()
-    }
-  }
+  /** Every piece there is, each with the ground it belongs to for the order of drawing. */
+  const layers = () =>
+    pieces.filter((piece) => piece.alive).map((piece) => ({ y: piece.groundY, draw: (ctx: CanvasRenderingContext2D) => drawPiece(ctx, piece) }))
 
-  return { add, step, draw, count: () => pieces.filter((piece) => piece.alive).length }
+  return { add, step, layers, count: () => pieces.filter((piece) => piece.alive).length }
+}
+
+function drawPiece(ctx: CanvasRenderingContext2D, piece: Piece): void {
+  const [bright, warm] = debris.hotColors
+  const grow = 1 + Math.max(0, piece.hot) * 4
+  ctx.save()
+  ctx.globalAlpha = Math.min(1, (piece.stay + piece.fade - piece.age) / piece.fade)
+  ctx.translate(piece.x, piece.y)
+  ctx.rotate(piece.angle)
+  ctx.scale(grow, grow)
+  ctx.fillStyle = piece.hot > 0.08 ? bright : piece.hot > 0 ? warm : piece.color
+  ctx.fillRect(-piece.w / 2, -piece.h / 2, piece.w, piece.h)
+  ctx.restore()
 }
 
 /** Runs once per rules step, so the bounce matches the animation page. */

@@ -46,23 +46,34 @@ Pin them, then finish them up close or from a neighboring lane.
 * Soldiers stop for an enemy ahead of them in a neighboring lane. They do not turn around for one who has passed them. (proposed)
 
 ## Cover and orders
-Built in step 4a. All of it is (proposed).
+Built in steps 4a and 4c. All of it is (proposed).
+* A wall runs across the lane, from the top of it to the bottom, and leans a little: the top end is further right. See Behind a wall on the animation page.
 * A squad stops when it reaches a free wall and waits for an order.
+* The squad walks up in a row, then spreads out into a line behind the wall. The first man takes the middle, the next two go beside him and kneel close to the wall, and the last two take the ends and stand just behind.
+* When men die, the rest close up toward the middle. They hold their fire while they move.
 * A new squad keeps walking to its first wall if that wall is free, even with an enemy in range, so it is not stopped just short of it in the open.
-* Squads on or waiting behind a wall fight whenever any man has an enemy within 360. They never step forward off the wall to reach someone.
-* One unit fits behind a wall, whatever its size. There is one wall size, 72 wide, and two walls per lane.
+* A squad on a wall fights whenever any man has an enemy within 360. It never steps forward off the wall to reach someone.
+* A squad waiting behind a wall holds its fire unless an enemy is within 150 of one of its men, and then only shoots at enemies that close. This is for both sides. It is one on/off setting, `waitingHoldsFire` in the rules data. When it is off, waiting squads fight like the one on the wall.
+* Waiting men crouch low with their guns pointing at the ground, and now and then one looks up over his friends. It must look different from kneeling to fire (gun level) and from being pinned (curled up).
+* One unit fits behind a wall, whatever its size. There is one wall size, 13 thick and 66 long, and two walls per lane.
+* When the squad on the wall is sent on, its men climb over one after another, middle man first: one hand on top of the bags, gun held up in the other, legs tucked over. Then they go back to a row. Squads sent past a friend's wall climb over it the same way.
+* A man climbing over is not in cover and can't shoot. Nobody stops on top of a wall: a man only starts to climb if there is room on the far side. If the squad is stopped right after the wall, men who come down too close to each other stand side by side.
+* A squad takes no order to go over a wall when an enemy or a friend leaves no room to land on the far side. Its arrow goes away. This is for both sides.
+* Men, bodies, wall pieces and debris are drawn in order from the top of the screen to the bottom.
 * Advance is the only order. It means go without stopping, past any wall a friend holds, until they reach the next free wall or get within 60 pixels of an enemy, where they fight.
-* When a friend already has the wall, a new squad waits behind it. The player can order it past while the front squad stays. If the wall frees up, the waiting squad takes it by itself. A squad that was ordered forward never waits behind another friend's wall.
+* When a friend already has the wall, a new squad waits behind it. The player can order it past while the front squad stays. If the wall frees up, the waiting squad takes it by itself: it fires about 2 seconds after the squad in front has died, or about 3.5 seconds after that squad is sent on, because its men have to climb out first. A squad that was ordered forward never waits behind another friend's wall.
+* Filling gaps (proposed, not built yet): when a squad on a wall loses a man, a man from the friendly squad waiting behind it moves up and takes his place, so the wall stays fully manned for as long as there are men waiting. This is for both sides.
+  * Settle with the Game Designer before building: how long a replacement takes, which unit types can fill in for each other, how the lane limit counts a waiting squad that has given men away, and how to keep a wall that refills from making it even stronger to never give an order.
 * A waiting squad gets no protection from the wall in front of it.
 * Only one squad can wait in a lane, behind its side's first wall. The lane is full when two of its side's squads are at or short of that wall, standing or still on their way. This limit is also what stops a huge reserve.
 * When a lane is full, its arrow turns gray, stops pulsing and has a bar across the tip. Clicking the lane does nothing and the card stays picked and unspent.
 * The lane arrow also softly marks the wall the squad is heading for.
-* Giving the order: the player clicks the squad itself. Its click area is its whole patch of lane, at least 44 wide and the full lane height. If two overlap, the nearest squad wins.
+* Giving the order: the player clicks the squad itself. Its click area is its whole patch of lane, at least 44 wide and the full lane height. On a wall it includes the wall. Clicking on a man always means his squad, even where his head reaches into the lane above. If two overlap, the nearest squad wins.
 * An arrow above the squad is only a sign. It is small and dim above squads holding or waiting at a wall, and brightens under the mouse. Squads fighting in the open show it only under the mouse. Moving squads show nothing and ignore clicks.
 * While a card is picked, a click on a lane always deploys. Otherwise a click on a squad is an order.
 * The enemy uses the same order and the same lane limit. It advances when the next wall is empty. When a second squad is waiting, it sends that one past while the squad on the wall keeps firing. If a lane is full, a new enemy squad picks another lane, or waits off the map if all are full, never more than one.
-* A free wall goes to whoever touches it first. On an exact tie, neither enters until one side is dead.
-* Cover does nothing once the front men of two enemy squads are within 60 pixels of each other. This counts for both whole squads, not man by man.
+* A free wall goes to whoever reaches it first. On an exact tie, neither enters until one side is dead.
+* Cover does nothing once the nearest men of two enemy squads are within 60 pixels of each other. For a squad on a wall this is measured from the front of its line, even if the men there are dead. This counts for both whole squads, not man by man.
 * Cover protects a lot from the front and a little from a neighboring lane.
 * Chance to hit with a rifle (proposed):
 
@@ -74,23 +85,36 @@ Built in step 4a. All of it is (proposed).
 
 These are for standing men. Kneeling men hit about 9 percent more often, so 55 becomes about 60, 39 about 42, 22 about 24 and 29 about 31.
 
-* Two enemy squads count as within 60 pixels once their front men are 62 apart, because squads stop just before 60. From then on cover stays off between those two squads until one is dead. Shots from any other squad still meet cover.
+* Two enemy squads count as within 60 pixels once their nearest men are 62 apart, because squads stop just before 60. From then on cover stays off between those two squads until one is dead. Shots from any other squad still meet cover.
 * "Within 60 pixels of an enemy" means an enemy in the same lane.
-* A squad has reached a wall when its front man touches the near edge. It then walks on into place, centered behind the wall. Each man is covered once he is behind it.
+* A squad has reached a wall when its front man is 54 pixels from it. That is about where the men start to spread out, and far enough that an enemy squad coming second from the other side is not face to face. Every man of the squad is covered once he is in his place in the line, the ones at the ends and in the second row too.
+* A waiting squad stops 14 pixels behind the line of the squad on the wall.
 * A new squad on its way to its first wall can be shot once it is fully on the map, even though its guns are down.
 * An order lasts until the squad has a wall. If it meets an enemy it fights, and when that enemy is dead it carries on.
 * An ordered squad stuck behind friends shoots from there while it waits. If the friend is only standing there, it waits half a second first. It follows a friend who moves up with guns up for 30 pixels at most, then lowers them and walks.
 * A squad stopped by an enemy a little short of its waiting spot counts as waiting there.
 * Squads face to face with an enemy, or fighting over a wall both touched at once, take no orders.
-* A squad sent past the wall counts toward that limit until its front man is past the spot where a front man stands at the wall. A squad sent forward from the wall itself stops counting at once.
-* The enemy waits 2 seconds before each order. When the player holds the enemy's first wall and two enemy squads are held up in front of it, the front one is sent.
+* A squad sent past the wall counts toward that limit until its front man is over the wall. A squad sent forward from the wall itself stops counting at once.
+* The enemy waits 2 seconds before each order. When the player holds the enemy's first wall and two enemy squads are held up in front of it, the front one is sent and the other stays and fires. Nobody else in that lane is sent until the first one has the wall or is dead. After that it takes two held up squads again. If the front one can't take an order, nobody is sent.
 * To test: squads at walls may get free fire at attackers walking up. Walls should be strong but not unbeatable.
 * Flanking from a wall is the better way to break pinned men in cover.
 * Either side can use a wall, but not while the other side is in it.
 
+## Gathered attacks
+Next to build, step 4d. Not built yet. All of it is (proposed) and comes from the Game Designer, whose tests used the old walls. Test the numbers again when building it.
+* The enemy saves up squads at its edge of the map, in plain sight, then they step off together. It is a timer, a list and a random lane. It reads nothing about the player, and the enemy gets no more squads than the player.
+* The enemy still gets one squad about every 10 seconds. New squads walk to a gathering spot, front man at 780, and stand there with guns down. A second squad in a lane queues 14 behind. The limit of two squads per lane stays.
+* The attack sizes are a list in the map data: 1, 1, 1, 4, 1, 1, 1, 5, 1, 1, 1, 6, then every fourth attack is 6.
+* A big attack picks one random lane. Two squads go there and the next two to the lanes beside it, or both to the middle if that lane is top or bottom. The rest fill what is left. If a lane is full they use any open one.
+* Once the last squad is in place they wait 3 seconds, then all step off. From there the usual order rules apply.
+* If the player comes within range while they gather, they fight from where they stand.
+* The gathering is the warning. It builds up over 30 to 40 seconds, and the lane with two squads is the target. No arrow, text or glow.
+* To check: a new player who sees the game paused 5 seconds before a big attack should name the right lane at least 8 times in 10.
+* How often the player should win (proposed, judged with morale in step 8): at most 1 in 4 without orders, 1 in 3 to 1 in 2 with random orders, at least 3 in 4 with sensible ones.
+
 ## Kneeling
 Built in step 4b. All of it is (proposed).
-* When a squad stops to shoot, the front men kneel and the men behind stand and fire over them. The front two men kneel, and it is the same behind a wall. When one of them dies, the next man takes a knee.
+* When a squad stops to shoot, the front men kneel and the men behind stand and fire over them. In the open the front two men kneel, and when one of them dies, the next man takes a knee. Behind a wall it is the two men beside the middle one.
 * A kneeling man stands up before he steps forward or walks on.
 * Kneeling raises the chance to hit from 55 to about 60 percent.
 * It takes about half a second to kneel or stand up.
@@ -149,7 +173,7 @@ Decided: zones plus losses. All numbers are (proposed).
 * Test map (proposed numbers): 960 wide, three flat lanes with ground lines at 290, 360 and 430. The player enters at 40 and stops at 860. The enemy enters at 920 and stops at 100. The sky is above 250 and the unit bar goes below 470.
 * Soldiers are the same size in every lane. Lower lanes are drawn in front.
 * Cover is shared. Either side can use any piece.
-* Test map cover, added in step 4a (proposed): two low sandbag walls per lane, 72 wide and 14 tall. Top at 320 and 640, middle at 380 and 580, bottom at 290 and 670.
+* Test map cover, added in step 4a and turned in step 4c (proposed): two low sandbag walls across each lane, 13 thick, 66 long and 11 tall. Top at 320 and 640, middle at 380 and 580, bottom at 315 and 645.
 
 ## Look and feel
 * Everything is drawn in code from simple colored shapes. No image files.
@@ -265,6 +289,8 @@ Build in this order and stop after each step so it can be played:
 4. Built in two parts:
    * 4a: walls, waiting, the advance order and full lanes. Soldiers behind a wall stand for now. See Cover and orders.
    * 4b: kneeling and rifle reloads. See Kneeling, and Firing and reloading.
+   * 4c: walls across the lane, climbing over, and waiting squads that hold their fire. See Cover and orders. (proposed)
+   * 4d, next: gathered attacks. See Gathered attacks. Not built yet. (proposed)
 5. Machine gunner, assault squad and pinning.
    * Before this step, use the Game Designer agent on two points: how to keep pin and close from becoming a recipe, and how to avoid both sides being stuck pinned.
    * Settle this before building it: there has to be a right moment to charge. In simulations, charging at once works best and waiting only hurts. Two ideas to test (proposed):

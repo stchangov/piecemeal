@@ -3,9 +3,11 @@ import { orderSign } from '../data/bar.ts'
 import { testUnit } from '../data/testUnit.ts'
 import type { MapDef } from '../data/types.ts'
 import { STEP } from '../game/clock.ts'
-import { fakeMap, fakeRules } from '../game/testMap.ts'
+import { testMap } from '../data/ww2/maps/test.ts'
+import { fakeMap, fakeRules, garrison } from '../game/testMap.ts'
 import { addSquad, createWorld, stepWorld, type World } from '../game/world.ts'
-import { signStrength, squadAt } from './orderSign.ts'
+import { laneAt } from './map.ts'
+import { signStrength, squadAt, squadUnder } from './orderSign.ts'
 
 const map: MapDef = { ...fakeMap, width: 400, player: { enter: 50, stop: 300 }, lanes: fakeMap.lanes.map((lane) => ({ ...lane, walls: [150] })) }
 
@@ -13,7 +15,7 @@ function runFor(world: World, seconds: number): void {
   for (let i = 0; i < seconds / STEP; i++) stepWorld(world, STEP)
 }
 
-/** One squad on the wall with its man at 150, and one waiting behind it at 135. */
+/** One squad on the wall with its man at 145, and one waiting behind it at 140. */
 function twoSquads() {
   const world = createWorld(map, () => 0.5, fakeRules)
   const first = addSquad(world, testUnit, 0, 1)
@@ -25,11 +27,13 @@ function twoSquads() {
 it('finds the nearest squad under the mouse, in its own lane only', () => {
   const { world, first, second } = twoSquads()
   runFor(world, 8)
-  expect(squadAt(world, 0, 171)).toBe(first)
-  expect(squadAt(world, 0, 173)).toBeUndefined()
-  expect(squadAt(world, 0, 144)).toBe(first)
-  expect(squadAt(world, 0, 141)).toBe(second)
-  expect(squadAt(world, 0, 114)).toBe(second)
+  // The patch of the squad on the wall takes in the wall, so its middle is at 143.5.
+  expect(squadAt(world, 0, 165)).toBe(first)
+  expect(squadAt(world, 0, 168)).toBeUndefined()
+  expect(squadAt(world, 0, 143)).toBe(first)
+  expect(squadAt(world, 0, 142)).toBe(second)
+  expect(squadAt(world, 0, 119)).toBe(second)
+  expect(squadAt(world, 0, 117)).toBeUndefined()
   expect(squadAt(world, 1, 150)).toBeUndefined()
 })
 
@@ -37,15 +41,39 @@ it('ignores squads on the move', () => {
   const { world, second } = twoSquads()
   runFor(world, 1)
   expect(squadAt(world, 0, second.men[0].x)).toBeUndefined()
-  expect(signStrength(second, true)).toBe(0)
+  expect(signStrength(world, second, true)).toBe(0)
 })
 
 it('is dim at a wall, bright under the mouse, and only shows under the mouse in the open', () => {
   const { world, first } = twoSquads()
   runFor(world, 0.1)
-  expect(signStrength(first, false)).toBe(orderSign.dim)
-  expect(signStrength(first, true)).toBe(orderSign.bright)
+  expect(signStrength(world, first, false)).toBe(orderSign.dim)
+  expect(signStrength(world, first, true)).toBe(orderSign.bright)
   Object.assign(first, { settled: false, wall: undefined, halted: true })
-  expect(signStrength(first, false)).toBe(0)
-  expect(signStrength(first, true)).toBe(orderSign.bright)
+  expect(signStrength(world, first, false)).toBe(0)
+  expect(signStrength(world, first, true)).toBe(orderSign.bright)
+})
+
+it('takes in the wall a squad stands behind', () => {
+  const world = createWorld(testMap, () => 0.5)
+  const squad = garrison(world, testMap.cards[0], 0, 1)
+  const [wall] = testMap.lanes[0].walls
+  expect(squadAt(world, 0, wall + testMap.cover.width / 2)).toBe(squad)
+  expect(squadAt(world, 0, wall + 14)).toBeUndefined()
+})
+
+it('finds a squad by the head of its top man, even in the lane above', () => {
+  const world = createWorld(testMap, () => 0.5)
+  const [rifleman] = testMap.cards
+  const squad = garrison(world, rifleman, 1, 1)
+  const top = squad.men.toSorted((a, b) => a.across - b.across)[0]
+  const head = testMap.lanes[1].groundY + top.across - rifleman.height + 2
+  expect(laneAt(testMap, head)).toBe(0)
+  expect(squadUnder(world, top.x, head)).toBe(squad)
+  expect(squadUnder(world, top.x, head - 4)).toBeUndefined()
+  // The man in front hides the one behind him, whichever squad he is in.
+  const other = garrison(world, rifleman, 2, 1)
+  top.x = other.men[3].x
+  other.men[3].across = top.across + 16 + testMap.lanes[1].groundY - testMap.lanes[2].groundY
+  expect(squadUnder(world, top.x, head + 20)).toBe(other)
 })

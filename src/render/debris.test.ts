@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { createDebris } from './debris.ts'
 
-const piece = { lane: 0, groundY: 100, scale: 0.25, x: 0, y: 80, vx: 50, vy: -200, w: 10, h: 10, color: '' }
+const piece = { groundY: 100, scale: 0.25, x: 0, y: 80, vx: 50, vy: -200, w: 10, h: 10, color: '' }
 
 it('never holds more pieces than its limit', () => {
   const debris = createDebris(5)

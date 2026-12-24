@@ -92,7 +92,6 @@ function addDust(body: Fallen, debris: Debris): void {
 }
 
 const home = ({ soldier, place }: Fallen) => ({
-  lane: soldier.lane,
   groundY: place.groundY,
   scale: soldier.unit.height / soldier.unit.figure.height,
 })
@@ -112,6 +111,8 @@ function fallingPose({ death, age, pose, droppedWeapon, lostHelmet }: Fallen): P
     ...pose,
     // His knee straightens as he goes down, so he lies like anyone else.
     kneel: pose.kneel * (1 - fall),
+    crouch: pose.crouch * (1 - fall),
+    climb: pose.climb * (1 - fall),
     stand: Math.max(pose.stand, ease(age, 0, 0.2)),
     lean: pose.lean + death.lean * ease(age, death.staggerTime / 2, death.fallAt) * (1 - fall),
     look: death.nod * ease(age, 0, death.nodTime) * (1 - fall) + death.lyingNod * fall,
@@ -119,7 +120,8 @@ function fallingPose({ death, age, pose, droppedWeapon, lostHelmet }: Fallen): P
     sink: death.sink * givingWay,
     letGo: ease(age, letGoFrom, letGoFrom + death.letGoTime),
     back: death.stagger * ease(age, 0, death.staggerTime) - death.slide * fall,
-    up: death.lieHeight * fall,
+    // From on top of a wall he comes down to the ground.
+    up: pose.up * (1 - fall) + death.lieHeight * fall,
     tip: death.fallAngle * fall,
     hideWeapon: droppedWeapon,
     hideHelmet: lostHelmet,

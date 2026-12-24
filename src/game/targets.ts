@@ -1,23 +1,31 @@
 import { onMap } from './spacing.ts'
+import { isWaiting } from './walls.ts'
 import type { Soldier, Squad, World } from './world.ts'
 
 /** Whether an enemy is ahead, in this lane or a neighboring one, and close enough to shoot. */
-function isNear(man: Soldier, other: Soldier, extra: number): boolean {
+function isNear(man: Soldier, other: Soldier, reach: number): boolean {
   if (other.direction === man.direction || Math.abs(other.lane - man.lane) > 1) return false
-  return isAhead(man, other) && Math.abs(other.x - man.x) <= man.unit.weapon.range + extra
+  return isAhead(man, other) && Math.abs(other.x - man.x) <= reach
 }
 
 /** Whether a man can shoot an enemy now. */
-const canReach = (man: Soldier, other: Soldier, extra: number): boolean =>
-  !other.squad.entering && isNear(man, other, extra)
+const canReach = (man: Soldier, other: Soldier, reach: number): boolean =>
+  !other.squad.entering && isNear(man, other, reach)
+
+/** How far a squad's men shoot, with some extra once it has stopped. A waiting squad may hold its fire until an enemy is close. */
+export function reachOf(world: World, squad: Squad, extra: number): number {
+  const { waitingHoldsFire, waitingRange } = world.rules
+  const reach = squad.men[0].unit.weapon.range + extra
+  return waitingHoldsFire && isWaiting(world, squad) ? Math.min(waitingRange, reach) : reach
+}
 
 /**
  * Whether an enemy is worth stopping and raising weapons for. That includes a squad still walking
  * onto the map, so it does not get the first shots, but not one still waiting off screen.
  */
-export function isThreat(world: World, man: Soldier, other: Soldier, extra: number): boolean {
+export function isThreat(world: World, man: Soldier, other: Soldier, reach: number): boolean {
   if (other.squad.entering && (man.squad.entering || !onMap(world, other.squad.men[0]))) return false
-  return isNear(man, other, extra)
+  return isNear(man, other, reach)
 }
 
 export const isAhead = (man: Soldier, other: Soldier): boolean => (other.x - man.x) * man.direction >= 0
@@ -33,9 +41,10 @@ export function chooseTargets(world: World, squad: Squad): void {
     man.target = target
     aimedAt.set(target, (aimedAt.get(target) ?? 0) + 1)
   }
+  const reach = reachOf(world, squad, world.rules.extraReach)
   const choosing: { man: Soldier; choices: Soldier[] }[] = []
   for (const man of squad.men) {
-    const choices = world.soldiers.filter((other) => canReach(man, other, world.rules.extraReach))
+    const choices = world.soldiers.filter((other) => canReach(man, other, reach))
     if (man.target && choices.includes(man.target)) aim(man, man.target)
     else choosing.push({ man, choices })
   }

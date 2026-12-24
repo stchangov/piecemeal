@@ -80,6 +80,6 @@ function orderEnemy(battle: Battle, dt: number): void {
   for (const squad of ready) {
     const time = (waited.get(squad) ?? 0) + dt
     waited.set(squad, time)
-    if (time >= world.map.waves.orderDelay) orderAdvance(squad)
+    if (time >= world.map.waves.orderDelay) orderAdvance(world, squad)
   }
 }

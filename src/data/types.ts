@@ -138,11 +138,31 @@ export interface UnitDef {
   carryAngle: number
 }
 
-/** Something low that men stand behind. Either side can use it. */
+/** One man's place in the line behind a wall. */
+export interface LinePlace {
+  /** Below the lane's line, down the screen. Negative is above it. */
+  across: number
+  /** Back from the middle of the wall. */
+  behind: number
+  kneels: boolean
+}
+
+/** A low wall across a lane, from the top of it to the bottom, that men line up behind. Either side can use it. */
 export interface CoverDef {
   id: string
+  /** Along the lane. */
   width: number
+  /** Across the lane, half of it on each side of the lane's line. */
+  length: number
   height: number
+  /** How far it leans: the top end is further right by this much for every pixel up the screen. */
+  slant: number
+  /** A squad gets the wall once its front man is this close to the middle of it. */
+  reach: number
+  /** Places in the line, in the order they are filled. The first is the middle. */
+  line: readonly LinePlace[]
+  /** Climbing over starts and ends here, measured from the middle of the wall in walking direction. */
+  climb: { from: number; to: number }
   /** How often shots still hit a man behind it, compared with one in the open. */
   hitShare: {
     /** Shots down the same lane. */
@@ -150,13 +170,15 @@ export interface CoverDef {
     /** Shots from a neighboring lane, on top of hitting less often from there anyway. */
     side: number
   }
-  /** Drawn as rows of blocks, each row shifted by half a block. */
+  /** Drawn as rows from the top of the lane to the bottom, two blocks in each. */
   look: {
     rows: number
-    blockWidth: number
-    /** Taken in turn along each row. */
-    colors: string[]
-    /** Thin line under each block. */
+    /** Where the two blocks of a row meet, as a share of the width. Every other row is the other way around. */
+    split: number
+    /** The two colors of the tops, and of the side that shows at the near end. */
+    top: readonly [string, string]
+    side: readonly [string, string]
+    /** Thin line around each block. */
     seam: string
   }
 }

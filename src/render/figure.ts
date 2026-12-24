@@ -1,4 +1,4 @@
-import { kneeling, shot, smallArms } from '../data/effects.ts'
+import { climbing, crouching, kneeling, shot, smallArms } from '../data/effects.ts'
 import type { FigurePart, ReloadBlock, UnitDef } from '../data/types.ts'
 import type { Direction } from '../game/world.ts'
 import { blocksOf, hasBlocks } from './blocks.ts'
@@ -40,6 +40,11 @@ export interface Pose {
   aim: number
   /** 0 on his feet, 1 down on one knee. */
   kneel: number
+  /** 0 standing up, 1 crouched low with his weapon down. */
+  crouch: number
+  /** How high up he is as he goes over a wall, from 0 to 1, and the spot on it where he puts his hand, in figure units. */
+  climb: number
+  hold: { x: number; y: number }
   /** How far through a reload he is, from 0 to 1. */
   reload?: number
   /** How far the weapon points below level to reach a neighboring lane, in radians. Above is negative. */
@@ -67,7 +72,7 @@ export interface Pose {
 }
 
 export const STANDING: Readonly<Pose> = {
-  phase: 0, stand: 1, aim: 0, kneel: 0, laneAim: 0, sinceShot: Infinity, lean: 0, look: 0, spread: 0, sink: 0, letGo: 0,
+  phase: 0, stand: 1, aim: 0, kneel: 0, crouch: 0, climb: 0, hold: { x: 0, y: 0 }, laneAim: 0, sinceShot: Infinity, lean: 0, look: 0, spread: 0, sink: 0, letGo: 0,
   back: 0, up: 0, tip: 0, flash: false, hideWeapon: false, hideHelmet: false, hideEmpty: false,
 }
 
@@ -92,6 +97,12 @@ function shift(frame: Frame, x: number, y: number): Frame {
   return { x: frame.x + x * cos - y * sin, y: frame.y + x * sin + y * cos, angle: frame.angle }
 }
 
+/** Where a point is, seen from inside a frame. */
+function inside(frame: Frame, point: { x: number; y: number }): { x: number; y: number } {
+  const { x, y } = shift({ x: 0, y: 0, angle: -frame.angle }, point.x - frame.x, point.y - frame.y)
+  return { x, y }
+}
+
 /** A frame given inside another one. */
 const within = (outer: Frame, inner: Frame): Frame => turn(shift(outer, inner.x, inner.y), inner.angle)
 
@@ -106,32 +117,38 @@ const turnAround = (frame: Frame, x: number, y: number, angle: number): Frame =>
 function solve(unit: UnitDef, pose: Pose) {
   const recoil = unit.weapon.recoil * Math.exp(-pose.sinceShot * shot.rockDecay) * (1 - kneeling.steady * pose.kneel)
   const kick = shot.kick * Math.exp(-pose.sinceShot * shot.kickDecay)
-  const near = settleFoot(footAt(pose.phase, unit.walk), NEAR_STANCE, pose.stand)
-  const far = settleFoot(footAt(pose.phase + 0.5, unit.walk), FAR_STANCE, pose.stand)
-  const drop = hipDrop([near, far]) * unit.walk.bob * (1 - pose.stand) + mix(pose.sink, kneeling.drop, pose.kneel)
-  near.x += pose.spread
-  far.x -= pose.spread
+  const near = tuck(settleFoot(footAt(pose.phase, unit.walk), NEAR_STANCE, pose.stand), climbing.near, pose.climb)
+  const far = tuck(settleFoot(footAt(pose.phase + 0.5, unit.walk), FAR_STANCE, pose.stand), climbing.far, pose.climb)
+  const bob = pose.climb > 0 ? 0 : hipDrop([near, far]) * unit.walk.bob * (1 - pose.stand)
+  const drop = bob + mix(pose.sink, kneeling.drop, pose.kneel) + climbing.drop * pose.climb + crouching.drop * pose.crouch
+  const spread = pose.spread + crouching.spread * pose.crouch
+  near.x += spread
+  far.x -= spread
   const whole: Frame = { x: -pose.back, y: -pose.up, angle: -pose.tip }
   // A shot or a hit rocks the upper body back from the hips.
   const upper = turnAround(
-    shift(whole, -4 * recoil, drop), 0, -LEG_LENGTH, -shot.rockAngle * recoil - pose.lean + kneeling.lean * pose.kneel,
+    shift(whole, -4 * recoil, drop), 0, -LEG_LENGTH, -shot.rockAngle * recoil - pose.lean + kneeling.lean * pose.kneel + climbing.lean * pose.climb + crouching.lean * pose.crouch,
   )
   const tip = tipAt(unit.weapon, pose.reload)
   const head = turnAround(
-    turnAround(upper, 0, COLLAR_Y, tip.look - kneeling.lean * pose.kneel), 0, NECK_Y, -pose.look,
+    turnAround(upper, 0, COLLAR_Y, tip.look - kneeling.lean * pose.kneel - crouching.lean * pose.crouch), 0, NECK_Y, -pose.look,
   )
   // Where the weapon is held, inside the upper body.
   const grip: Frame = {
     x: mix(GRIP.x - kick + GRIP.aimX * pose.aim, tip.x, tip.share),
-    y: mix(GRIP.y + GRIP.aimY * pose.aim, tip.y, tip.share) + tip.push,
+    y: mix(GRIP.y + GRIP.aimY * pose.aim, tip.y, tip.share) + tip.push + crouching.weaponDrop * pose.crouch,
     angle:
       mix(unit.carryAngle * (1 - pose.aim) + pose.laneAim * pose.aim - 0.1 * recoil, tip.angle, tip.share) -
-      kneeling.lean * pose.kneel,
+      kneeling.lean * pose.kneel - climbing.weaponUp * pose.climb + (crouching.weaponDown - crouching.lean) * pose.crouch,
   }
   const weapon = shift(grip, -GRIP.x, -GRIP.y)
   const rest = { x: ARM_REST.x - kick, y: grip.y + mix(ARM_REST.y - GRIP.y, ARM_REST.y + ARM_REST.aimY - GRIP.y - GRIP.aimY, pose.aim) }
-  const hand = handAt(unit.weapon, pose.reload, rest, (x, y) => shift(weapon, x, y))
-  return { recoil, near, far, drop, whole, upper, head, weapon, hand }
+  const holding = handAt(unit.weapon, pose.reload, rest, (x, y) => shift(weapon, x, y))
+  // He plants his hand early on the way up.
+  const planted = Math.min(1, pose.climb * climbing.handFirst)
+  const onWall = pose.climb > 0 ? inside(upper, shift(whole, pose.hold.x, pose.hold.y)) : holding
+  const hand = { x: mix(holding.x, onWall.x, planted), y: mix(holding.y, onWall.y, planted) }
+  return { recoil, near, far, drop, whole, upper, head, weapon, hand, planted }
 }
 
 type Solved = ReturnType<typeof solve>
@@ -158,7 +175,7 @@ function framePart(part: FigurePart, pose: Pose, solved: Solved): { frame: Frame
       frame = within(upper, solved.weapon)
       break
     case 'arm': {
-      const x = part.x + SHOULDER_INSET
+      const x = part.x + SHOULDER_INSET + climbing.shoulder * pose.climb
       const y = part.y + part.h / 2
       const shoulderY = y + SHOULDER_DROP * pose.aim
       const reachX = solved.hand.x - x
@@ -166,11 +183,20 @@ function framePart(part: FigurePart, pose: Pose, solved: Solved): { frame: Frame
       const angle = mix(Math.atan2(reachY, reachX), HANGING, pose.letGo)
       const length = Math.min(LONGEST_ARM, Math.hypot(reachX, reachY) + HAND)
       if (pose.reload !== undefined) w = mix(length, part.w, pose.letGo)
-      frame = shift(turn(shift(upper, x, shoulderY), angle), -x, -y)
+      else if (pose.climb > 0) {
+        const reach = Math.min(climbing.longestArm, Math.hypot(reachX, reachY) + climbing.reach)
+        w = mix(part.w, reach, solved.planted * (1 - pose.letGo))
+      }
+      frame = shift(turn(shift(upper, x, shoulderY), angle), -part.x - SHOULDER_INSET, -y)
       break
     }
   }
   return { frame, w, h: part.h }
+}
+
+/** Blends a foot toward where it is tucked as he goes over a wall. */
+function tuck(foot: Foot, to: Foot, climb: number): Foot {
+  return { x: mix(foot.x, to.x, climb), lift: mix(foot.lift, to.lift, climb), tilt: mix(foot.tilt, to.tilt, climb) }
 }
 
 /** Blends a walking foot toward its place when standing still. */
@@ -255,10 +281,10 @@ export function drawFigure(
   ctx.restore()
 }
 
-/** The new rounds in his hand, until they are in the weapon. Gone if he has let go. */
-function drawFreshRounds(ctx: CanvasRenderingContext2D, { weapon }: UnitDef, { reload, letGo }: Pose, { upper, hand }: Solved): void {
+/** The new rounds in his hand, until they are in the weapon. Gone if he has let go, or needs the hand to climb a wall. */
+function drawFreshRounds(ctx: CanvasRenderingContext2D, { weapon }: UnitDef, { reload, letGo, climb }: Pose, { upper, hand }: Solved): void {
   const fresh = weapon.reloadLook?.fresh
-  if (!fresh || reload === undefined || letGo > 0 || reload <= fresh.from || reload >= fresh.until) return
+  if (!fresh || reload === undefined || letGo > 0 || climb > 0 || reload <= fresh.from || reload >= fresh.until) return
   drawLoose(ctx, within(upper, { x: hand.x + fresh.x, y: hand.y + fresh.y, angle: 0 }), fresh)
 }
 

@@ -8,7 +8,7 @@ import type { Squad } from './game/world.ts'
 import { cardAt, drawCards } from './render/bar.ts'
 import { createLaneArrow } from './render/laneArrow.ts'
 import { drawBarSpace, drawMap, laneAt } from './render/map.ts'
-import { drawOrderSigns, squadAt } from './render/orderSign.ts'
+import { drawOrderSigns, squadAt, squadUnder } from './render/orderSign.ts'
 import { createSoldierView } from './render/soldiers.ts'
 import { clampCamera, fitCanvas, toView, type Camera } from './render/view.ts'
 import { markWall } from './render/walls.ts'
@@ -22,8 +22,9 @@ let soldiers = createSoldierView()
 const arrow = createLaneArrow()
 let selected: Card | undefined
 let hoveredLane: number | undefined
-/** Where the mouse is along the map. */
+/** Where the mouse is on the map. */
 let mouseX = 0
+let mouseY = -1
 const runClock = createClock((dt) => {
   stepBattle(battle, dt)
   soldiers.step(battle.world, dt)
@@ -37,7 +38,9 @@ function restart(): void {
 
 /** The squad a click would send on. With a card picked, a click always deploys instead. */
 function hoveredSquad(): Squad | undefined {
-  return selected || hoveredLane === undefined ? undefined : squadAt(battle.world, hoveredLane, mouseX)
+  if (selected) return undefined
+  const { world } = battle
+  return squadUnder(world, mouseX, mouseY) ?? (hoveredLane === undefined ? undefined : squadAt(world, hoveredLane, mouseX))
 }
 
 /** Click a ready card, then a lane. Clicking the card again puts it back. With no card, click a squad to send it on. */
@@ -46,6 +49,7 @@ canvas.addEventListener('pointerdown', (event) => {
   const { x, y } = toView(canvas, event)
   hoveredLane = laneAt(map, y, hoveredLane)
   mouseX = x + camera.x
+  mouseY = y
   const index = cardAt(map, battle.cards.length, x, y)
   if (index !== undefined) {
     const card = battle.cards[index]
@@ -54,15 +58,19 @@ canvas.addEventListener('pointerdown', (event) => {
     if (hoveredLane !== undefined && deploy(battle, selected, hoveredLane)) selected = undefined
   } else {
     const squad = hoveredSquad()
-    if (squad) orderAdvance(squad)
+    if (squad) orderAdvance(battle.world, squad)
   }
 })
 canvas.addEventListener('pointermove', (event) => {
   const { x, y } = toView(canvas, event)
   hoveredLane = laneAt(map, y, hoveredLane)
   mouseX = x + camera.x
+  mouseY = y
 })
-canvas.addEventListener('pointerleave', () => (hoveredLane = undefined))
+canvas.addEventListener('pointerleave', () => {
+  hoveredLane = undefined
+  mouseY = -1
+})
 window.addEventListener('keydown', (event) => {
   // Leaves browser shortcuts such as reload alone.
   if (event.code === 'KeyR' && !event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey) restart()

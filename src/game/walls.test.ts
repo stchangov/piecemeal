@@ -8,7 +8,7 @@ import { canOrder, isLaneFull, orderAdvance, readyFor, squadsToSend } from './or
 import { fakeMap, fakeRules } from './testMap.ts'
 import { addSquad, createWorld, stepWorld, takeEvents, type Direction, type Squad, type World } from './world.ts'
 
-// Walls are 20 wide and men stand 5 apart, so three men stand from 5 before the middle to 5 past it.
+// In a line the middle man stands 5 behind the wall and the two beside him 4. A squad gets a wall from 10 away.
 const WALLS = [150, 250]
 const map: MapDef = {
   ...fakeMap, width: 400, player: { enter: 50, stop: 330 }, enemy: { enter: 350, stop: 70 },
@@ -30,10 +30,10 @@ function place(world: World, unit: UnitDef, direction: Direction, x: number, lan
 /** A squad in place on a wall. */
 function hold(world: World, unit: UnitDef, direction: Direction, wall: number, lane = 0): Squad {
   // One short of its place, so it still walks in.
-  const short = ((unit.squadSize - 1) * fakeRules.gap) / 2 - 1
-  const squad = place(world, unit, direction, wall + short * direction, lane)
-  run(world, 0.1)
+  const squad = place(world, unit, direction, wall - 6 * direction, lane)
+  for (let time = 0; time < 2 && !squad.men.every((man) => man.inLine); time += STEP) stepWorld(world, STEP)
   expect(squad).toMatchObject({ settled: true, wall: { x: wall, lane } })
+  expect(squad.men.every((man) => man.inLine)).toBe(true)
   return squad
 }
 
@@ -45,7 +45,7 @@ function run(world: World, seconds: number, each: () => void = () => {}): void {
 }
 
 describe('taking a wall', () => {
-  it.each([[1, 155], [-1, 245]] as const)('stops centered behind the first one and stays there, moving %i', (direction, x) => {
+  it.each([[1, 145], [-1, 255]] as const)('stops behind the first one and stays there, moving %i', (direction, x) => {
     const world = newWorld()
     const squad = addSquad(world, three, 0, direction)
     run(world, 20)
@@ -60,7 +60,7 @@ describe('taking a wall', () => {
     const squad = place(world, harmless, 1, 125)
     run(world, 0.7, () => expect(squad.halted).toBe(false))
     run(world, 1.5)
-    expect(front(squad)).toBeCloseTo(155)
+    expect(front(squad)).toBeCloseTo(145)
     expect(squad.halted).toBe(true)
   })
 
@@ -70,7 +70,8 @@ describe('taking a wall', () => {
     const squad = place(world, harmless, 1, 90)
     run(world, 3)
     expect(squad.halted).toBe(true)
-    expect(front(squad)).toBeLessThan(107)
+    // The nearest man on the wall is at 154, and they reach 40.
+    expect(front(squad)).toBeLessThan(115)
   })
 
   it('goes to whoever touches it first', () => {
@@ -88,8 +89,9 @@ describe('taking a wall', () => {
     const enemy = place(world, harmless, -1, 168)
     enemy.ordered = true
     run(world, 3)
-    expect(front(squad)).toBeCloseTo(155)
-    expect(front(enemy)).toBeGreaterThanOrEqual(165 - 0.001)
+    expect(front(squad)).toBeCloseTo(145)
+    // The men beside the middle stand at 146, and squads stay 10 apart.
+    expect(front(enemy)).toBeGreaterThanOrEqual(156 - 0.001)
   })
 
   it('goes to nobody on an exact tie, until one side is dead', () => {
@@ -102,7 +104,7 @@ describe('taking a wall', () => {
     expect(front(left)).toBeCloseTo(140, 0)
     expect(front(right)).toBeCloseTo(160, 0)
     expect([left.halted, right.halted]).toEqual([true, true])
-    expect([left, right].map(orderAdvance)).toEqual([false, false])
+    expect([left, right].map((squad) => orderAdvance(world, squad))).toEqual([false, false])
     right.men[0].health = 0
     run(world, 2)
     expect(world.walls[0].holder).toBeUndefined()
@@ -110,22 +112,22 @@ describe('taking a wall', () => {
     run(world, 2)
     expect(world.walls[0].holder).toBe(left)
     run(world, 2)
-    expect(canOrder(left)).toBe(true)
+    expect(canOrder(world, left)).toBe(true)
   })
 
   it('closes up on the wall, but never steps off it to reach someone', () => {
     const world = newWorld()
     const squad = hold(world, harmless, 1, 150)
-    // Only the front man can reach this far.
-    const enemy = place(world, { ...harmless, squadSize: 1 }, -1, 213)
+    // Only the two men closest to the wall can reach this far.
+    const enemy = place(world, { ...harmless, squadSize: 1 }, -1, 205.5)
     enemy.halted = true
-    run(world, 2, () => (enemy.men[0].x = 213))
+    run(world, 2, () => (enemy.men[0].x = 205.5))
     expect(squad.halted).toBe(true)
-    expect(squad.men.map((man) => man.target !== undefined)).toEqual([true, false, false])
-    expect(front(squad)).toBeCloseTo(155)
+    expect(squad.men.map((man) => man.target !== undefined)).toEqual([false, true, true])
+    expect(squad.men.map((man) => Math.round(man.x))).toEqual([145, 146, 146])
     squad.men[0].health = enemy.men[0].health = 0
     run(world, 3)
-    expect(front(squad)).toBeCloseTo(155)
+    expect(squad.men.map((man) => Math.round(man.x)).sort()).toEqual([145, 146])
   })
 })
 
@@ -135,13 +137,13 @@ describe('waiting', () => {
     const first = hold(world, three, 1, 150)
     const second = addSquad(world, three, 0, 1)
     run(world, 8)
-    // The wall starts at 140 and men stand 5 apart.
-    expect(front(second)).toBeCloseTo(135)
+    // One gap behind the line, which starts at 145.
+    expect(front(second)).toBeCloseTo(140)
     expect(second.settled).toBe(true)
     for (const man of first.men) man.health = 0
     run(world, 3)
     expect(second.wall).toBe(world.walls[0])
-    expect(front(second)).toBeCloseTo(155)
+    expect(front(second)).toBeCloseTo(145)
   })
 
   it('still counts as waiting when an enemy stops it a little short of the spot', () => {
@@ -151,7 +153,7 @@ describe('waiting', () => {
     place(world, { ...harmless, walkSpeed: 0 }, -1, 153, 1)
     run(world, 2)
     expect(second.halted).toBe(true)
-    expect(front(second)).toBeLessThan(130)
+    expect(front(second)).toBeLessThan(135)
     expect(readyFor(second)).toBe('post')
   })
 })
@@ -160,11 +162,11 @@ describe('advancing', () => {
   it('leaves the wall and stops at the next free one', () => {
     const world = newWorld()
     const squad = hold(world, three, 1, 150)
-    expect(orderAdvance(squad)).toBe(true)
+    expect(orderAdvance(world, squad)).toBe(true)
     expect(world.walls[0].holder).toBeUndefined()
-    expect(orderAdvance(squad)).toBe(false)
+    expect(orderAdvance(world, squad)).toBe(false)
     run(world, 10)
-    expect(front(squad)).toBeCloseTo(255)
+    expect(front(squad)).toBeCloseTo(245)
     expect(squad).toMatchObject({ ordered: false, settled: true })
   })
 
@@ -174,23 +176,24 @@ describe('advancing', () => {
     const second = hold(world, three, 1, 250)
     const squad = place(world, three, 1, 130)
     run(world, 1)
-    expect(orderAdvance(squad)).toBe(true)
+    expect(orderAdvance(world, squad)).toBe(true)
     run(world, 15)
     expect(front(squad)).toBeCloseTo(330)
-    expect([front(first), front(second)].map(Math.round)).toEqual([155, 255])
+    expect([front(first), front(second)].map(Math.round)).toEqual([145, 245])
   })
 
   it('does not stop to shoot until it is as close as squads get, then fights', () => {
     const world = newWorld()
     const enemy = hold(world, harmless, -1, 250)
     const squad = hold(world, harmless, 1, 150)
-    orderAdvance(squad)
-    run(world, 3.7, () => expect(squad.halted).toBe(false))
+    orderAdvance(world, squad)
+    // It has 99 to go, from 145 to 10 short of the nearest man on the other wall.
+    run(world, 4.9, () => expect(squad.halted).toBe(false))
     run(world, 2)
     expect(squad.halted).toBe(true)
     expect(front(enemy) - front(squad)).toBeGreaterThan(9)
-    expect(front(enemy) - front(squad)).toBeLessThan(11.5)
-    expect(canOrder(squad)).toBe(false)
+    expect(front(enemy) - front(squad)).toBeLessThan(12.5)
+    expect(canOrder(world, squad)).toBe(false)
   })
 
   it('carries on to the wall once the enemy on it is dead, even with others in range', () => {
@@ -204,7 +207,7 @@ describe('advancing', () => {
     for (const man of enemy.men) man.health = 0
     run(world, 3)
     expect(squad.wall).toBe(world.walls[1])
-    expect(front(squad)).toBeCloseTo(255)
+    expect(front(squad)).toBeCloseTo(245)
   })
 
   it('stays in a close fight, even when dead men in front leave room to walk', () => {
@@ -228,7 +231,7 @@ describe('advancing', () => {
     run(world, 2)
     expect(holder.faced.has(enemy)).toBe(true)
     expect(readyFor(holder)).toBe('post')
-    expect(orderAdvance(holder)).toBe(false)
+    expect(orderAdvance(world, holder)).toBe(false)
     expect(holder.wall).toBe(world.walls[0])
   })
 
@@ -314,9 +317,9 @@ describe('advancing', () => {
     const first = hold(world, three, 1, 150)
     const second = place(world, three, 1, 135)
     run(world, 0.5)
-    orderAdvance(first)
+    orderAdvance(world, first)
     run(world, 10)
-    expect([front(first), front(second)].map(Math.round)).toEqual([255, 155])
+    expect([front(first), front(second)].map(Math.round)).toEqual([245, 145])
   })
 
   it('takes orders at a wall, waiting or fighting in the open, but not on the move', () => {
@@ -325,7 +328,7 @@ describe('advancing', () => {
     walking.entering = false
     run(world, 1)
     expect(readyFor(walking)).toBeUndefined()
-    expect(orderAdvance(walking)).toBe(false)
+    expect(orderAdvance(world, walking)).toBe(false)
     const holder = hold(world, harmless, 1, 150)
     expect(readyFor(holder)).toBe('post')
 
@@ -347,7 +350,7 @@ describe('full lanes', () => {
     expect(isLaneFull(world, 0, 1)).toBe(true)
     expect(isLaneFull(world, 0, -1)).toBe(false)
     expect(isLaneFull(world, 1, 1)).toBe(false)
-    orderAdvance(first)
+    orderAdvance(world, first)
     expect(isLaneFull(world, 0, 1)).toBe(false)
   })
 
@@ -355,11 +358,11 @@ describe('full lanes', () => {
     const world = newWorld()
     const first = hold(world, three, 1, 150)
     addSquad(world, three, 0, 1)
-    orderAdvance(first)
+    orderAdvance(world, first)
     run(world, 0.1)
     first.men[0].health = 0
     stepWorld(world, STEP)
-    expect(front(first)).toBeLessThan(155)
+    expect(front(first)).toBeLessThan(150)
     expect(isLaneFull(world, 0, 1)).toBe(false)
   })
 })
@@ -381,7 +384,7 @@ describe('what the enemy sends', () => {
     const ahead = place(world, harmless, -1, 220)
     ahead.ordered = true
     stepWorld(world, STEP)
-    expect(canOrder(squad)).toBe(true)
+    expect(canOrder(world, squad)).toBe(true)
     expect(squadsToSend(world, -1)).toEqual([])
   })
 
@@ -396,10 +399,10 @@ describe('what the enemy sends', () => {
   it('is the front one when both of two in the open could go', () => {
     const world = newWorld()
     hold(world, harmless, 1, 250)
-    const near = place(world, harmless, -1, 272)
-    const far = place(world, harmless, -1, 288)
+    const near = place(world, harmless, -1, 262)
+    const far = place(world, harmless, -1, 278)
     run(world, 0.2)
-    expect([near, far].map(canOrder)).toEqual([true, true])
+    expect([near, far].map((squad) => canOrder(world, squad))).toEqual([true, true])
     expect(squadsToSend(world, -1)).toEqual([near])
   })
 
@@ -442,7 +445,7 @@ describe('cover', () => {
     expect(isHit(0.42, 1)).toBe(false)
   })
 
-  it('does nothing for a squad that does not hold the wall, or a man outside it', () => {
+  it('does nothing for a squad that does not hold the wall, or a man not in his place yet', () => {
     const away = (target: Squad, world: World) => {
       target.wall = undefined
       // Keeps the wall taken, so nobody walks off to it.
@@ -450,23 +453,29 @@ describe('cover', () => {
       target.men.forEach((man) => (man.unit = { ...man.unit, walkSpeed: 0 }))
     }
     expect(isHit(1, 0, away)).toBe(true)
-    const outside = (target: Squad) => target.men.forEach((man) => (man.x += 30))
+    const outside = (target: Squad) =>
+      target.men.forEach((man) => {
+        man.x += 30
+        man.inLine = false
+        man.unit = { ...man.unit, walkSpeed: 0 }
+      })
     expect(isHit(0.99, 0, outside, 240)).toBe(true)
   })
 
   it('does nothing between two squads who have been face to face, but still works against others', () => {
     // The front men are 11 apart, and 12 counts as face to face.
-    expect(isHit(1, 0, undefined, 234)).toBe(true)
-    expect(isHit(0.42, 1, undefined, 234)).toBe(false)
+    expect(isHit(1, 0, undefined, 243)).toBe(true)
+    expect(isHit(0.42, 1, undefined, 243)).toBe(false)
   })
 
   it('stays off after the front man falls', () => {
     const world = newWorld()
     const target = hold(world, harmless, -1, 250)
-    const shooter = place(world, harmless, 1, 234)
+    const shooter = place(world, harmless, 1, 242.5)
     run(world, 0.1)
     expect(target.faced.has(shooter)).toBe(true)
-    target.men[0].health = 0
+    target.men[1].health = target.men[2].health = 0
+    shooter.men.forEach((man) => (man.unit = { ...man.unit, walkSpeed: 0 }))
     run(world, 0.1)
     expect(front(target) - front(shooter)).toBeGreaterThan(fakeRules.faceToFace)
     expect(target.faced.has(shooter)).toBe(true)
@@ -482,7 +491,7 @@ describe('cover', () => {
   it('has room in the real data for squads that stop just short of each other', () => {
     for (const { walkSpeed, squadSize } of [...testMap.cards, testMap.waves.unit]) {
       expect(squadRules.faceToFace).toBeGreaterThan(squadRules.closest + walkSpeed * STEP * 2)
-      expect(testMap.cover.width).toBeGreaterThanOrEqual((squadSize - 1) * squadRules.gap)
+      expect(testMap.cover.line.length).toBeGreaterThanOrEqual(squadSize)
     }
   })
 })

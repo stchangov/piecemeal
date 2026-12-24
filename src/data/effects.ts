@@ -36,6 +36,45 @@ export const kneeling = {
   steady: 0.45,
 } as const
 
+/** Going over a wall with one hand on top of it. Matches "Behind a wall" on the page. */
+export const climbing = {
+  /** How high he is lifted at the top, and how far his hips sink toward his legs. */
+  rise: 32.7,
+  drop: 16,
+  /** Where his feet are tucked to. */
+  near: { x: 17, lift: 20, tilt: -0.1 },
+  far: { x: -20, lift: 8, tilt: 0.5 },
+  lean: 0.3,
+  /** How far the weapon swings up in his other hand. */
+  weaponUp: 0.75,
+  shoulder: 8,
+  /** His hand rests this far past the middle of the wall and above it, in screen pixels. */
+  hand: { past: 1, above: 2 },
+  /** His hand is down this much sooner than he is at the top. */
+  handFirst: 1.6,
+  /** The arm reaches this far past the spot, and is never longer than the limit. */
+  reach: 7,
+  longestArm: 56,
+} as const
+
+/** Waiting behind a friend's wall: both feet down, low, with the weapon pointing at the ground. */
+export const crouching = {
+  drop: 21,
+  /** How far each foot moves out. */
+  spread: 7,
+  lean: 0.34,
+  /** How far below level the weapon points, and how much lower he holds it. */
+  weaponDown: 0.62,
+  weaponDrop: 8,
+  /** Seconds to go down and to get up again. Getting up never holds him back. */
+  downTime: 0.45,
+  upTime: 0.3,
+  /** Each man goes down a little after the one in front of him. */
+  apart: 0.14,
+  /** Every so often he looks up over his friends. Seconds before the first look, between looks and for one look, and how far he comes up. */
+  peek: { after: 1, every: 4.5, time: 0.9, up: 0.3, look: 0.14 },
+} as const
+
 /** The kick and flash of one shot. */
 export const shot = {
   kick: 6,

@@ -1,5 +1,5 @@
-import { fallDeath, headshotDeath, laneAim, smallArms, type Death, type Range } from '../data/effects.ts'
-import { lineUp } from '../data/rules.ts'
+import { climbing as climbLook, crouching, fallDeath, headshotDeath, laneAim, smallArms, type Death, type Range } from '../data/effects.ts'
+import { climbing } from '../game/line.ts'
 import { takeEvents, type GameEvent, type Soldier, type World } from '../game/world.ts'
 import { nearestBlocks, type HitArea } from './blocks.ts'
 import { createDebris } from './debris.ts'
@@ -7,11 +7,18 @@ import { drawFallen, isGone, stepFallen, type Fallen } from './fallen.ts'
 import { drawFigure, locate, looseEmpty, STANDING, type Place, type Pose } from './figure.ts'
 import { between, ease, wholeBetween } from './random.ts'
 import { cycleLength } from './walk.ts'
-import { drawWalls } from './walls.ts'
+import { wallRows } from './walls.ts'
 
 /** What the drawing remembers about one soldier. The rules know nothing of this. */
 interface Look {
   lastX: number
+  lastAcross: number
+  /** How long he has been waiting behind a friend's wall, in seconds, and how low he has crouched. */
+  waiting: number
+  crouch: number
+  /** How high up on a wall he is, from 0 to 1, and where his hand goes. */
+  climb: number
+  hold: { x: number; y: number }
   /** Position in the walk cycle, counted in whole cycles. */
   phase: number
   /** 0 feet walking, 1 feet settled. Changes at a steady rate. */
@@ -37,7 +44,7 @@ export function createSoldierView() {
     let look = looks.get(soldier.id)
     if (!look) {
       look = {
-        lastX: soldier.x, phase: startingPhase(soldier), settled: 0,
+        lastX: soldier.x, lastAcross: soldier.across, waiting: 0, crouch: 0, climb: 0, hold: { x: 0, y: 0 }, phase: startingPhase(soldier), settled: 0,
         sinceShot: Infinity, laneAim: 0, flinch: 0, flash: 0, missing: new Set(),
       }
       looks.set(soldier.id, look)
@@ -50,8 +57,11 @@ export function createSoldierView() {
     for (const soldier of world.soldiers) {
       const look = lookOf(soldier)
       age(look, dt)
-      look.phase += Math.abs(soldier.x - look.lastX) / cycleLength(soldier.unit)
+      look.phase += Math.hypot(soldier.x - look.lastX, soldier.across - look.lastAcross) / cycleLength(soldier.unit)
       look.lastX = soldier.x
+      look.lastAcross = soldier.across
+      crouch(look, soldier, dt)
+      climb(look, soldier, world)
       look.laneAim = toward(look.laneAim, laneSide(soldier), dt / laneAim.time)
       const settling = (soldier.state === 'fighting' && !soldier.stepping) || soldier.state === 'standing'
       look.settled = toward(look.settled, settling ? 1 : 0, dt / soldier.unit.walk.settleTime)
@@ -84,7 +94,7 @@ export function createSoldierView() {
     looks.delete(soldier.id)
     const place = placeOf(soldier, world)
     const empty = looseEmpty(soldier.unit, place, livingPose(soldier, look))
-    if (empty) debris.add({ ...empty, lane: soldier.lane, groundY: place.groundY, scale: soldier.unit.height / soldier.unit.figure.height })
+    if (empty) debris.add({ ...empty, groundY: place.groundY, scale: soldier.unit.height / soldier.unit.figure.height })
     const body: Fallen = {
       soldier, death, place, pose: livingPose(soldier, look), missing: look.missing,
       age: 0, droppedWeapon: false, lostHelmet: false, landed: false,
@@ -101,7 +111,6 @@ export function createSoldierView() {
       look.missing.add(block.id)
       debris.add({
         ...locate(unit, place, pose, block.part, block.x + block.w / 2, block.y + block.h / 2),
-        lane: soldier.lane,
         groundY: place.groundY,
         scale: unit.height / unit.figure.height,
         vx: -soldier.direction * between(smallArms.blockSpeed),
@@ -116,18 +125,19 @@ export function createSoldierView() {
   }
 
   function draw(ctx: CanvasRenderingContext2D, world: World): void {
-    world.map.lanes.forEach((_, lane) => {
-      for (const { body } of fallen) if (body.soldier.lane === lane) drawFallen(ctx, body)
-      const men = world.soldiers.filter((soldier) => soldier.lane === lane)
-      // Lower rows are drawn in front.
-      men.sort((a, b) => rowOf(a) - rowOf(b))
-      for (const soldier of men) {
-        const look = lookOf(soldier)
-        drawFigure(ctx, soldier.unit, placeOf(soldier, world), livingPose(soldier, look), look.missing)
-      }
-      debris.draw(ctx, lane)
-      drawWalls(ctx, world.map, lane)
+    const men = world.soldiers.map((soldier) => {
+      const place = placeOf(soldier, world)
+      const look = lookOf(soldier)
+      return { y: place.groundY, draw: () => drawFigure(ctx, soldier.unit, place, livingPose(soldier, look), look.missing) }
     })
+    // Everything goes in one order, from the top of the screen to the bottom, so whatever is nearer is in front.
+    const layers = [
+      ...fallen.map(({ body }) => ({ y: body.place.groundY, draw: () => drawFallen(ctx, body) })),
+      ...men,
+      ...world.map.lanes.flatMap((_, lane) => wallRows(world.map, lane)),
+      ...debris.layers(),
+    ]
+    for (const { draw } of layers.sort((a, b) => a.y - b.y)) draw(ctx)
   }
 
   return { step, draw }
@@ -136,18 +146,37 @@ export function createSoldierView() {
 /** A different point in the walk for each man of a squad, so they never march in time. */
 const startingPhase = ({ rank }: Soldier): number => rank * 0.38 + Math.random() * 0.15
 
-/** How far below his lane's line a soldier is drawn. The same man always gets the same place. */
-export function rowOf({ rank, id }: Pick<Soldier, 'rank' | 'id'>): number {
-  const spread = ((id * 0.618) % 1) * 2 - 1
-  return lineUp.rows[rank % lineUp.rows.length] + spread * lineUp.jitter
-}
-
 /** Which way his target's lane is drawn from his own. -1 above, 0 the same, 1 below. */
 const laneSide = ({ lane, target }: Soldier): number => (target ? Math.sign(target.lane - lane) : 0)
 
 /** Moves a value toward a goal by at most one step. */
 const toward = (value: number, goal: number, step: number): number =>
   value + Math.min(step, Math.max(-step, goal - value))
+
+/** Goes low while his squad waits behind a friend's wall with nobody to fight. */
+function crouch(look: Look, { squad, state, rank }: Soldier, dt: number): void {
+  const waits = squad.settled && !squad.wall && !squad.halted && state === 'standing'
+  look.waiting = waits ? look.waiting + dt : 0
+  if (!waits) look.crouch = toward(look.crouch, 0, dt / crouching.upTime)
+  else if (look.waiting > rank * crouching.apart) look.crouch = toward(look.crouch, 1, dt / crouching.downTime)
+}
+
+function climb(look: Look, soldier: Soldier, world: World): void {
+  const spot = climbing(world, soldier)
+  look.climb = spot ? ease(spot.height, 0, 1) : 0
+  if (!spot) return
+  const { hand, rise } = climbLook
+  const scale = soldier.unit.figure.height / soldier.unit.height
+  // The wall stays where it is while he is lifted.
+  look.hold = { x: (hand.past - spot.past) * scale, y: rise * look.climb - (world.map.cover.height + hand.above) * scale }
+}
+
+/** 0 most of the time, and up to 1 while a waiting man looks up. Each man has his own moment. */
+function peekOf({ waiting }: Look, { id }: Soldier): number {
+  const { after, every, time } = crouching.peek
+  const at = (waiting + ((id * 0.618) % 1) * every) % every
+  return waiting > after && at < time ? Math.sin((at / time) * Math.PI) ** 2 : 0
+}
 
 function age(look: Look, dt: number): void {
   look.sinceShot += dt
@@ -157,17 +186,23 @@ function age(look: Look, dt: number): void {
 
 const placeOf = (soldier: Soldier, world: World): Place => ({
   x: soldier.x,
-  groundY: world.map.lanes[soldier.lane].groundY + rowOf(soldier),
+  groundY: world.map.lanes[soldier.lane].groundY + soldier.across,
   direction: soldier.direction,
 })
 
 function livingPose(soldier: Soldier, look: Look): Pose {
+  const peek = peekOf(look, soldier)
   return {
     ...STANDING,
     phase: look.phase,
     stand: ease(look.settled, 0, 1),
     aim: ease(soldier.raised, 0, 1),
     kneel: ease(soldier.kneel, 0, 1),
+    crouch: ease(look.crouch, 0, 1) * (1 - peek * crouching.peek.up),
+    look: peek * crouching.peek.look,
+    climb: look.climb,
+    hold: look.hold,
+    up: climbLook.rise * look.climb,
     reload: soldier.reload,
     laneAim: look.laneAim * laneAim.angle,
     sinceShot: look.sinceShot,

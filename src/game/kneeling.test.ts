@@ -47,13 +47,13 @@ describe('kneeling', () => {
     expect(knees(squad)).toEqual([1, 1, 0, 0, 0])
   })
 
-  it('is the same on a wall', () => {
+  it('brings down the two beside the middle man on a wall', () => {
     const world = newWorld(undefined, { ...map, lanes: map.lanes.map((lane) => ({ ...lane, walls: [150] })) })
-    const squad = place(world, armed(3), 1, 154)
-    place(world, { ...armed(1), walkSpeed: 0 }, -1, 190)
-    run(world, 1)
+    const squad = place(world, armed(5), 1, 144)
+    place(world, { ...armed(1), walkSpeed: 0 }, -1, 180)
+    run(world, 2)
     expect(squad).toMatchObject({ settled: true, halted: true })
-    expect(knees(squad)).toEqual([1, 1, 0])
+    expect(knees(squad)).toEqual([0, 1, 1, 0, 0])
   })
 
   it('brings the next man down when a front man dies', () => {
@@ -190,7 +190,7 @@ describe('reloading', () => {
     const squad = place(world, armed(1, clip), 1, 149)
     place(world, { ...armed(1), walkSpeed: 0 }, -1, 195)
     while (squad.men[0].reload === undefined) stepWorld(world, STEP)
-    expect(orderAdvance(squad)).toBe(true)
+    expect(orderAdvance(world, squad)).toBe(true)
     run(world, 0.7)
     expect(squad.men[0].state).toBe('walking')
   })

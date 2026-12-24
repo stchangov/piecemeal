@@ -25,7 +25,21 @@ export interface SquadRules {
   moveOnRoom: number
   /** Seconds a squad under orders stands behind a friend before it gives up walking and fights from there. */
   patience: number
-  /** Men at the front of a squad who kneel when it stops to shoot. The rest fire over them. */
+  /** Seconds a man takes to spread out from the row to his place behind a wall, as he walks up. */
+  spreadTime: number
+  /** Seconds he takes to get back to the row once he is over the wall. */
+  regroupTime: number
+  /** Men standing next to each other across the lane keep at least this far apart. */
+  sideBySide: number
+  /** Seconds between one man and the next setting off over their wall. */
+  setOffGap: number
+  /** Speed of a man who is still falling in behind the man in front of him, as a share of his walking speed. */
+  fallInSpeed: number
+  /** Whether a squad waiting behind a friend's wall holds its fire until an enemy is close. Turn it off to play without. */
+  waitingHoldsFire: boolean
+  /** How close that is. */
+  waitingRange: number
+  /** Men at the front of a squad in the open who kneel when it stops to shoot. The rest fire over them. */
   kneelers: number
   /** Seconds to kneel or stand up. */
   kneelTime: number
@@ -45,20 +59,24 @@ export const squadRules: SquadRules = {
   faceToFace: 62,
   moveOnRoom: 30,
   patience: 0.5,
+  spreadTime: 1.3,
+  regroupTime: 1.7,
+  sideBySide: 9,
+  setOffGap: 0.38,
+  fallInSpeed: 0.6,
+  waitingHoldsFire: true,
+  waitingRange: 150,
   kneelers: 2,
   kneelTime: 0.5,
-  // A rifle's 55 percent becomes about 60.
+  // A 55 percent chance becomes about 60.
   kneelAccuracy: 1.09,
   squadsBeforeFull: 2,
 }
 
-/** How far up or down soldiers are drawn within their lane. Only for looks. */
+/** How far up or down in their lane soldiers walk while in a row. */
 export const lineUp = {
   /** One for each squad member, front man first, then repeating. */
   rows: [1, -7, 6, -3, 9],
   /** Each man also differs by up to this much, so no two squads look alike. */
   jitter: 2,
 } as const
-
-/** How far below its lane's line the bottom of a wall is drawn, so it is in front of every man. Only for looks. */
-export const wallBase = 12
