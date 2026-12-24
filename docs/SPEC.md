@@ -286,7 +286,7 @@ Build in this order and stop after each step so it can be played:
    * Squad members start at different points in their walk, so they never march in time.
    * R restarts.
    * There is no win or lose yet. Men who reach the end stand there and fight until a restart.
-4. Built in two parts:
+4. Built in parts:
    * 4a: walls, waiting, the advance order and full lanes. Soldiers behind a wall stand for now. See Cover and orders.
    * 4b: kneeling and rifle reloads. See Kneeling, and Firing and reloading.
    * 4c: walls across the lane, climbing over, and waiting squads that hold their fire. See Cover and orders. (proposed)
