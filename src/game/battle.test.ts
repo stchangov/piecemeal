@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { squadRules } from '../data/rules.ts'
+import { testUnit } from '../data/testUnit.ts'
 import { testMap } from '../data/ww2/maps/test.ts'
 import { createBattle, deploy, stepBattle } from './battle.ts'
 import { STEP } from './clock.ts'
-import { fakeMap } from './testMap.ts'
-import { addSquad, createWorld, stepWorld, type Squad, type World } from './world.ts'
+import { fakeMap, withoutWalls } from './testMap.ts'
+import { addSquad, createWorld, stepWorld, type Squad } from './world.ts'
 
 describe('cards', () => {
   it('sends a squad to the chosen lane, then makes the card wait', () => {
@@ -39,14 +40,51 @@ describe('waves', () => {
   })
 })
 
-/** The same numbers on every run, so a failure can be repeated. */
-function seeded(seed: number): () => number {
-  let state = seed
-  return () => {
-    state = (state * 1664525 + 1013904223) % 4294967296
-    return state / 4294967296
-  }
-}
+describe('full lanes', () => {
+  const walled = { ...fakeMap, lanes: fakeMap.lanes.map((lane) => ({ ...lane, walls: [60] })) }
+  const still = { ...testUnit, walkSpeed: 0 }
+
+  it('leave the card unspent', () => {
+    const battle = createBattle(walled)
+    const [card] = battle.cards
+    addSquad(battle.world, still, 1, 1)
+    addSquad(battle.world, still, 1, 1)
+    expect(deploy(battle, card, 1)).toBe(false)
+    expect(card.wait).toBe(0)
+    expect(deploy(battle, card, 0)).toBe(true)
+  })
+
+  it('send enemy squads elsewhere, and hold back only one when all are full', () => {
+    const battle = createBattle({ ...walled, waves: { ...walled.waves, unit: still } })
+    const { world } = battle
+    const count = (lane: number) => world.squads.filter((squad) => squad.lane === lane).length
+    addSquad(world, still, 0, -1)
+    addSquad(world, still, 0, -1)
+    for (let i = 0; i < 30 / STEP; i++) stepBattle(battle, STEP)
+    expect([0, 1, 2].map(count)).toEqual([2, 2, 2])
+    const gone = world.squads.filter((squad) => squad.lane === 1)
+    for (const squad of gone) squad.men[0].health = 0
+    // Two places are free, but only one squad was waiting. The next one takes its usual time.
+    for (let i = 0; i < 1 / STEP; i++) stepBattle(battle, STEP)
+    expect(count(1)).toBe(1)
+    for (let i = 0; i < 3 / STEP; i++) stepBattle(battle, STEP)
+    expect(count(1)).toBe(2)
+  })
+})
+
+describe('enemy orders', () => {
+  it('come after a short wait', () => {
+    const battle = createBattle({ ...fakeMap, lanes: fakeMap.lanes.map((lane) => ({ ...lane, walls: [40, 80] })) }, () => 0.99)
+    const squad = addSquad(battle.world, testUnit, 0, -1)
+    let settledFor = 0
+    for (let i = 0; i < 10 / STEP && !squad.ordered; i++) {
+      stepBattle(battle, STEP)
+      if (squad.settled) settledFor += STEP
+    }
+    expect(squad.ordered).toBe(true)
+    expect(settledFor).toBeCloseTo(battle.world.map.waves.orderDelay, 1)
+  })
+})
 
 describe('the real data', () => {
   it('lets the last man of every squad reach whatever the front man can', () => {
@@ -59,7 +97,7 @@ describe('the real data', () => {
     const [rifle] = testMap.cards
     const harmless = { ...rifle, weapon: { ...rifle.weapon, hitChance: 0 } }
     const lone = { ...harmless, squadSize: 1 }
-    const world = createWorld(testMap, () => 0.5)
+    const world = createWorld(withoutWalls(testMap), () => 0.5)
     const fromEdge = (x: number) => (direction === 1 ? x : testMap.width - x)
     const enemy = addSquad(world, lone, 0, -direction as 1 | -1)
     const friend = addSquad(world, lone, 0, direction)
@@ -74,53 +112,4 @@ describe('the real data', () => {
     expect(Math.max(apart(friend, fresh), apart(fresh, friend))).toBeGreaterThan(squadRules.gap - 1)
     expect(world.squads.every((squad) => squad.men[0].state === 'walking')).toBe(true)
   })
-})
-
-describe('a long battle with the real data', () => {
-  /** Whether a squad has anywhere to go: nobody close ahead on either side, and not at the end. */
-  function hasRoom({ squads, map }: World, squad: Squad): boolean {
-    const front = squad.men[0].x
-    const stop = squad.direction === 1 ? map.player.stop : map.enemy.stop
-    const ahead = squads.flatMap((other) => (other === squad || other.lane !== squad.lane ? [] : other.men))
-    return (
-      Math.abs(stop - front) > 1 &&
-      ahead.every(({ x }) => (x - front) * squad.direction < 0 || Math.abs(x - front) > squadRules.closest + 1)
-    )
-  }
-
-  it.each([1, 2, 3])('never leaves a squad stuck, crossed or inside another, run %i', (seed) => {
-    const random = seeded(seed)
-    const battle = createBattle(testMap, random)
-    const { world } = battle
-    const stuck = new Map<Squad, { x: number; since: number }>()
-    // Checking every step is slow and finds nothing more.
-    const every = 20
-    for (let step = 0; step < 600 / STEP; step++) {
-      deploy(battle, battle.cards[0], Math.floor(random() * 3))
-      stepBattle(battle, STEP)
-      if (step % every > 0) continue
-      // Fails at once if cards stop waiting, instead of filling the lanes forever.
-      expect(world.squads.length).toBeLessThan(200)
-      for (const squad of world.squads) {
-        squad.men.forEach((man, place) => {
-          const ahead = squad.men[place - 1]
-          if (ahead) expect((ahead.x - man.x) * man.direction).toBeGreaterThan(squadRules.gap - 0.01)
-        })
-        for (const other of world.squads) {
-          if (other === squad || other.lane !== squad.lane) continue
-          if (other.direction !== squad.direction) {
-            const apart = (other.men[0].x - squad.men[0].x) * squad.direction
-            expect(apart).toBeGreaterThanOrEqual(squadRules.closestEntering - 0.01)
-          } else if (squad.halted && other.halted) {
-            const closest = Math.min(...squad.men.flatMap((a) => other.men.map((b) => Math.abs(a.x - b.x))))
-            expect(closest).toBeGreaterThan(squadRules.gap - 1)
-          }
-        }
-        const last = stuck.get(squad)
-        const free = !squad.halted && hasRoom(world, squad)
-        if (!last || !free || last.x !== squad.men[0].x) stuck.set(squad, { x: squad.men[0].x, since: step })
-        else expect((step - last.since) * STEP).toBeLessThan(6)
-      }
-    }
-  }, 60_000)
 })

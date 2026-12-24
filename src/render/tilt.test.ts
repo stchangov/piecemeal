@@ -2,6 +2,7 @@ import { expect, it } from 'vitest'
 import { testMap } from '../data/ww2/maps/test.ts'
 import { rifleman } from '../data/ww2/units.ts'
 import { STEP } from '../game/clock.ts'
+import { withoutWalls } from '../game/testMap.ts'
 import { addSquad, createWorld, stepWorld, type Direction } from '../game/world.ts'
 import { createSoldierView } from './soldiers.ts'
 
@@ -31,7 +32,7 @@ function barrelSlope(draw: (ctx: CanvasRenderingContext2D) => void): number {
 /** One soldier in the middle lane, aiming at an enemy in some lane. */
 function slopeToward(lane: number, direction: Direction): number {
   const calm = { ...rifleman, squadSize: 1, weapon: { ...rifleman.weapon, hitChance: 0, interval: 100 } }
-  const world = createWorld(testMap, () => 0.5)
+  const world = createWorld(withoutWalls(testMap), () => 0.5)
   const view = createSoldierView()
   const [man] = addSquad(world, calm, 1, direction).men
   const [enemy] = addSquad(world, calm, lane, -direction as Direction).men

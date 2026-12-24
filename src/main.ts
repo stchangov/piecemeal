@@ -2,11 +2,16 @@ import './style.css'
 import { testMap } from './data/ww2/maps/test.ts'
 import { createBattle, deploy, stepBattle, type Card } from './game/battle.ts'
 import { createClock } from './game/clock.ts'
+import { isLaneFull, orderAdvance } from './game/orders.ts'
+import { firstWall } from './game/walls.ts'
+import type { Squad } from './game/world.ts'
 import { cardAt, drawCards } from './render/bar.ts'
 import { createLaneArrow } from './render/laneArrow.ts'
 import { drawBarSpace, drawMap, laneAt } from './render/map.ts'
+import { drawOrderSigns, squadAt } from './render/orderSign.ts'
 import { createSoldierView } from './render/soldiers.ts'
 import { clampCamera, fitCanvas, toView, type Camera } from './render/view.ts'
+import { markWall } from './render/walls.ts'
 
 const map = testMap
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!
@@ -17,6 +22,8 @@ let soldiers = createSoldierView()
 const arrow = createLaneArrow()
 let selected: Card | undefined
 let hoveredLane: number | undefined
+/** Where the mouse is along the map. */
+let mouseX = 0
 const runClock = createClock((dt) => {
   stepBattle(battle, dt)
   soldiers.step(battle.world, dt)
@@ -28,21 +35,32 @@ function restart(): void {
   selected = undefined
 }
 
-/** Click a ready card, then a lane. Clicking the card again puts it back. */
+/** The squad a click would send on. With a card picked, a click always deploys instead. */
+function hoveredSquad(): Squad | undefined {
+  return selected || hoveredLane === undefined ? undefined : squadAt(battle.world, hoveredLane, mouseX)
+}
+
+/** Click a ready card, then a lane. Clicking the card again puts it back. With no card, click a squad to send it on. */
 canvas.addEventListener('pointerdown', (event) => {
   if (event.button !== 0) return
   const { x, y } = toView(canvas, event)
   hoveredLane = laneAt(map, y, hoveredLane)
+  mouseX = x + camera.x
   const index = cardAt(map, battle.cards.length, x, y)
   if (index !== undefined) {
     const card = battle.cards[index]
     selected = card === selected || card.wait > 0 ? undefined : card
-  } else if (selected && hoveredLane !== undefined && deploy(battle, selected, hoveredLane)) {
-    selected = undefined
+  } else if (selected) {
+    if (hoveredLane !== undefined && deploy(battle, selected, hoveredLane)) selected = undefined
+  } else {
+    const squad = hoveredSquad()
+    if (squad) orderAdvance(squad)
   }
 })
 canvas.addEventListener('pointermove', (event) => {
-  hoveredLane = laneAt(map, toView(canvas, event).y, hoveredLane)
+  const { x, y } = toView(canvas, event)
+  hoveredLane = laneAt(map, y, hoveredLane)
+  mouseX = x + camera.x
 })
 canvas.addEventListener('pointerleave', () => (hoveredLane = undefined))
 window.addEventListener('keydown', (event) => {
@@ -55,7 +73,9 @@ function frame(now: number): void {
   const elapsed = (now - last) / 1000
   last = now
   runClock(elapsed)
-  arrow.step(selected && hoveredLane, elapsed)
+  const target = selected && hoveredLane
+  const full = target !== undefined && isLaneFull(battle.world, target, 1)
+  arrow.step(target, elapsed, full)
 
   const scale = fitCanvas(canvas)
   ctx.setTransform(scale, 0, 0, scale, 0, 0)
@@ -64,6 +84,12 @@ function frame(now: number): void {
   drawMap(ctx, map)
   arrow.draw(ctx, map)
   soldiers.draw(ctx, battle.world)
+  if (target !== undefined && !full) {
+    const wall = firstWall(battle.world, target, 1)
+    // An enemy on it means the squad will stop and fight before it gets there.
+    if (wall && wall.holder?.direction !== -1) markWall(ctx, map, target, wall.x)
+  }
+  drawOrderSigns(ctx, battle.world, hoveredSquad())
   ctx.restore()
   drawBarSpace(ctx, map)
   drawCards(ctx, map, battle.cards, selected)

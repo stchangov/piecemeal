@@ -46,7 +46,7 @@ Pin them, then finish them up close or from a neighboring lane.
 * Soldiers stop for an enemy ahead of them in a neighboring lane. They do not turn around for one who has passed them. (proposed)
 
 ## Cover and orders
-Built in step 4. All of it is (proposed).
+Built in step 4a. All of it is (proposed).
 * A squad stops when it reaches a free wall and waits for an order.
 * A new squad keeps walking to its first wall if that wall is free, even with an enemy in range, so it is not stopped just short of it in the open.
 * Squads on or waiting behind a wall fight whenever any man has an enemy within 360. They never step forward off the wall to reach someone.
@@ -54,7 +54,7 @@ Built in step 4. All of it is (proposed).
 * Advance is the only order. It means go without stopping, past any wall a friend holds, until they reach the next free wall or get within 60 pixels of an enemy, where they fight.
 * When a friend already has the wall, a new squad waits behind it. The player can order it past while the front squad stays. If the wall frees up, the waiting squad takes it by itself. A squad that was ordered forward never waits behind another friend's wall.
 * A waiting squad gets no protection from the wall in front of it.
-* Only one squad can wait in a lane, behind its side's first wall. The lane is full when that wall is taken and another squad is waiting or on its way there. This limit is also what stops a huge reserve.
+* Only one squad can wait in a lane, behind its side's first wall. The lane is full when two of its side's squads are at or short of that wall, standing or still on their way. This limit is also what stops a huge reserve.
 * When a lane is full, its arrow turns gray, stops pulsing and has a bar across the tip. Clicking the lane does nothing and the card stays picked and unspent.
 * The lane arrow also softly marks the wall the squad is heading for.
 * Giving the order: the player clicks the squad itself. Its click area is its whole patch of lane, at least 44 wide and the full lane height. If two overlap, the nearest squad wins.
@@ -72,12 +72,22 @@ Built in step 4. All of it is (proposed).
 | Behind cover | about 22 percent | about 29 percent |
 | Ducking behind cover | about 11 percent | about 29 percent |
 
+* Two enemy squads count as within 60 pixels once their front men are 62 apart, because squads stop just before 60. From then on cover stays off between those two squads until one is dead. Shots from any other squad still meet cover.
+* "Within 60 pixels of an enemy" means an enemy in the same lane.
+* A squad has reached a wall when its front man touches the near edge. It then walks on into place, centered behind the wall. Each man is covered once he is behind it.
+* A new squad on its way to its first wall can be shot once it is fully on the map, even though its guns are down.
+* An order lasts until the squad has a wall. If it meets an enemy it fights, and when that enemy is dead it carries on.
+* An ordered squad stuck behind friends shoots from there while it waits. If the friend is only standing there, it waits half a second first. It follows a friend who moves up with guns up for 30 pixels at most, then lowers them and walks.
+* A squad stopped by an enemy a little short of its waiting spot counts as waiting there.
+* Squads face to face with an enemy, or fighting over a wall both touched at once, take no orders.
+* A squad sent past the wall counts toward that limit until its front man is past the spot where a front man stands at the wall. A squad sent forward from the wall itself stops counting at once.
+* The enemy waits 2 seconds before each order. When the player holds the enemy's first wall and two enemy squads are held up in front of it, the front one is sent.
 * To test: squads at walls may get free fire at attackers walking up. Walls should be strong but not unbeatable.
 * Flanking from a wall is the better way to break pinned men in cover.
 * Either side can use a wall, but not while the other side is in it.
 
 ## Kneeling
-Built in step 4. All of it is (proposed).
+Built in step 4b. All of it is (proposed).
 * When a squad stops to shoot, the front men kneel and the men behind stand and fire over them. Behind cover, they kneel too.
 * Kneeling raises the chance to hit from 55 to about 60 percent.
 * It takes about half a second to kneel or stand up.
@@ -87,7 +97,7 @@ Built in step 4. All of it is (proposed).
 ## Firing and reloading
 * Machine gunner (proposed): bursts of 4 to 8 rounds with random pauses of 0.7 to 1.5 seconds, always shorter than a pin. He reloads after about 50 rounds, for about 5 seconds, which is longer than a pin.
 * The machine gunner stops firing down his own lane when friends get close to the target. He can keep firing from the next lane.
-* Riflemen reload after 8 shots, for about 2 seconds, each on his own timing. (proposed)
+* Riflemen reload after 8 shots, for about 2 seconds, each on his own timing. Built in step 4b. (proposed)
 * Long reloads must be easy to see on both sides.
 
 ## Deploying
@@ -117,7 +127,7 @@ Decided: zones plus losses. All numbers are (proposed).
 * Test map (proposed numbers): 960 wide, three flat lanes with ground lines at 290, 360 and 430. The player enters at 40 and stops at 860. The enemy enters at 920 and stops at 100. The sky is above 250 and the unit bar goes below 470.
 * Soldiers are the same size in every lane. Lower lanes are drawn in front.
 * Cover is shared. Either side can use any piece.
-* Test map cover, added in step 4 (proposed): two low sandbag walls per lane, 72 wide and 14 tall. Top at 320 and 640, middle at 380 and 580, bottom at 290 and 670.
+* Test map cover, added in step 4a (proposed): two low sandbag walls per lane, 72 wide and 14 tall. Top at 320 and 640, middle at 380 and 580, bottom at 290 and 670.
 
 ## Look and feel
 * Everything is drawn in code from simple colored shapes. No image files.
@@ -141,7 +151,7 @@ Decided: zones plus losses. All numbers are (proposed).
 * Bodies and broken blocks stay on the ground for about 6 seconds, then fade. (proposed)
 * Cover makes shots miss more often. It does not add health. See Cover and orders. (proposed)
 * A rifleman has 100 health. (proposed)
-* Rifle (proposed): 28 to 38 damage per hit, so 3 to 4 hits to kill. One shot about every 1.2 seconds, varied by up to 0.2 so soldiers do not fire in sync. 55 percent chance to hit at every distance for now. Look at accuracy up close again in step 4 with cover. About half a second to raise the gun before the first shot.
+* Rifle (proposed): 28 to 38 damage per hit, so 3 to 4 hits to kill. One shot about every 1.2 seconds, varied by up to 0.2 so soldiers do not fire in sync. 55 percent chance to hit at every distance for now. Look at accuracy up close again in step 4a with cover. About half a second to raise the gun before the first shot.
 * Headshots: about 5 percent of rifle hits kill right away, whatever health is left. Both sides can get them. Each weapon has its own chance in its data. Keep it rare on rifles so the sniper feels special. (proposed)
 * Hits to kill a basic rifleman in the open (proposed): rifle 3 to 4, machine gun 6 to 8 rounds, sniper 1 to head or chest and 2 to a limb, .50 cal and explosives 1 near the center.
 
@@ -229,7 +239,9 @@ Build in this order and stop after each step so it can be played:
    * Squad members start at different points in their walk, so they never march in time.
    * R restarts.
    * There is no win or lose yet. Men who reach the end stand there and fight until a restart.
-4. Cover, orders and kneeling, plus rifle reloads. See Cover and orders, and Kneeling.
+4. Built in two parts:
+   * 4a: walls, waiting, the advance order and full lanes. Soldiers behind a wall stand for now. See Cover and orders.
+   * 4b: kneeling and rifle reloads. Do not build these until their look is designed. See Kneeling, and Firing and reloading.
 5. Machine gunner, assault squad and pinning.
    * Before this step, use the Game Designer agent on two points: how to keep pin and close from becoming a recipe, and how to avoid both sides being stuck pinned.
    * Settle this before building it: there has to be a right moment to charge. In simulations, charging at once works best and waiting only hurts. Two ideas to test (proposed):

@@ -13,6 +13,20 @@ export interface SquadRules {
   closest: number
   /** The same, while the squad is still walking onto the map. */
   closestEntering: number
+  /**
+   * Cover does nothing between two squads once their front men have been this close.
+   * A little more than closest, because squads stop just before they get there.
+   */
+  faceToFace: number
+  /**
+   * Room a squad under orders needs ahead before it stops fighting and walks on. It also walks on
+   * once it has edged forward this far, so it never follows a friend with weapons up.
+   */
+  moveOnRoom: number
+  /** Seconds a squad under orders stands behind a friend before it gives up walking and fights from there. */
+  patience: number
+  /** Squads of one side that fit in a lane up to its first wall: one on the wall and one waiting. */
+  squadsBeforeFull: number
 }
 
 export const squadRules: SquadRules = {
@@ -22,6 +36,10 @@ export const squadRules: SquadRules = {
   neighborAccuracy: 0.7,
   closest: 60,
   closestEntering: 14,
+  faceToFace: 62,
+  moveOnRoom: 30,
+  patience: 0.5,
+  squadsBeforeFull: 2,
 }
 
 /** How far up or down soldiers are drawn within their lane. Only for looks. */
@@ -31,3 +49,6 @@ export const lineUp = {
   /** Each man also differs by up to this much, so no two squads look alike. */
   jitter: 2,
 } as const
+
+/** How far below its lane's line the bottom of a wall is drawn, so it is in front of every man. Only for looks. */
+export const wallBase = 12

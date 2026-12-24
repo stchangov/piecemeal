@@ -7,6 +7,7 @@ import { drawFallen, isGone, stepFallen, type Fallen } from './fallen.ts'
 import { drawFigure, locate, STANDING, type Place, type Pose } from './figure.ts'
 import { between, ease, wholeBetween } from './random.ts'
 import { cycleLength } from './walk.ts'
+import { drawWalls } from './walls.ts'
 
 /** What the drawing remembers about one soldier. The rules know nothing of this. */
 interface Look {
@@ -122,6 +123,7 @@ export function createSoldierView() {
         drawFigure(ctx, soldier.unit, placeOf(soldier, world), livingPose(soldier, look), look.missing)
       }
       debris.draw(ctx, lane)
+      drawWalls(ctx, world.map, lane)
     })
   }
 

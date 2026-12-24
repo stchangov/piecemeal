@@ -86,9 +86,34 @@ export interface UnitDef {
   carryAngle: number
 }
 
+/** Something low that men stand behind. Either side can use it. */
+export interface CoverDef {
+  id: string
+  width: number
+  height: number
+  /** How often shots still hit a man behind it, compared with one in the open. */
+  hitShare: {
+    /** Shots down the same lane. */
+    front: number
+    /** Shots from a neighboring lane, on top of hitting less often from there anyway. */
+    side: number
+  }
+  /** Drawn as rows of blocks, each row shifted by half a block. */
+  look: {
+    rows: number
+    blockWidth: number
+    /** Taken in turn along each row. */
+    colors: string[]
+    /** Thin line under each block. */
+    seam: string
+  }
+}
+
 export interface LaneDef {
   /** Height on screen of the line soldiers stand on. */
   groundY: number
+  /** Where the middle of each piece of cover is, left to right. */
+  walls: number[]
 }
 
 /** When enemy squads arrive. Times are seconds. */
@@ -98,6 +123,8 @@ export interface WaveDef {
   /** Time between squads, longer or shorter by up to the spread. */
   interval: number
   intervalSpread: number
+  /** How long an enemy squad waits for an order before it gets one. */
+  orderDelay: number
 }
 
 export interface MapDef {
@@ -111,6 +138,8 @@ export interface MapDef {
   /** Units on the player's bar, left to right. */
   cards: UnitDef[]
   waves: WaveDef
+  /** The one kind of cover on this map. */
+  cover: CoverDef
   /** Top to bottom. Later lanes are drawn in front. */
   lanes: LaneDef[]
   /** Where the sky meets the ground. */

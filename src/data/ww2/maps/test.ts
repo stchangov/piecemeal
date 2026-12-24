@@ -1,4 +1,5 @@
 import type { MapDef } from '../../types.ts'
+import { sandbags } from '../cover.ts'
 import { enemyRifleman, rifleman } from '../units.ts'
 
 export const testMap: MapDef = {
@@ -8,8 +9,13 @@ export const testMap: MapDef = {
   player: { enter: 40, stop: 860 },
   enemy: { enter: 920, stop: 100 },
   cards: [rifleman],
-  waves: { unit: enemyRifleman, first: 6, interval: 10, intervalSpread: 1 },
-  lanes: [{ groundY: 290 }, { groundY: 360 }, { groundY: 430 }],
+  waves: { unit: enemyRifleman, first: 6, interval: 10, intervalSpread: 1, orderDelay: 2 },
+  cover: sandbags,
+  lanes: [
+    { groundY: 290, walls: [320, 640] },
+    { groundY: 360, walls: [380, 580] },
+    { groundY: 430, walls: [290, 670] },
+  ],
   horizonY: 250,
   bottomY: 470,
   colors: {

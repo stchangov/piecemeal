@@ -1,3 +1,4 @@
+import { goalOf, slotOf, TINY } from './walls.ts'
 import type { Soldier, Squad, World } from './world.ts'
 
 /** Whether a soldier has walked in from off screen. */
@@ -13,10 +14,11 @@ function spanOf({ men, direction }: Squad): Span {
   return { rear: men[men.length - 1].x * direction, front: men[0].x * direction }
 }
 
-/** The stretch a squad stands in, and also the free spot it is heading for if it is passing someone. */
+/** The stretch a squad stands in, and also the free spot it is heading for if it is passing someone or taking a wall. */
 function claimOf(squad: Squad): Span {
   const { rear, front } = spanOf(squad)
-  return { rear, front: Math.max(front, squad.passingTo ?? front) }
+  const place = squad.wall && !squad.settled ? slotOf(squad.wall, squad) : front
+  return { rear, front: Math.max(front, place, squad.passingTo ?? front) }
 }
 
 /** Lets a squad walking exactly one gap behind another keep up, despite rounding. */
@@ -38,45 +40,67 @@ export function finishPassing(world: World, squad: Squad): void {
   if (!friendsOf(world, squad).some((other) => overlaps(world, mine, spanOf(other)))) squad.passingTo = undefined
 }
 
+/** Friends a squad may walk past: those who have stopped to fight, or are in place at a wall. */
+const isStaying = (squad: Squad): boolean => squad.halted || squad.settled
+
 /**
- * Whether the front man may take his next step. Also starts walking past a squad that is
- * fighting, which needs a free spot on the far side. That spot is then kept free by both sides.
+ * What a squad finds if it goes on by some distance: nothing, a squad to walk past to a free spot
+ * on the far side, a friend who will soon be out of the way, or no way on for now.
+ */
+export function lookAhead(world: World, squad: Squad, distance: number): 'clear' | 'wait' | 'blocked' | { passTo: number } {
+  const { rear, front } = spanOf(squad)
+  const goal = goalOf(world, squad)
+  const step = Math.min(distance, goal - front)
+  if (step <= TINY) return 'blocked'
+  // A squad still coming onto the map may get closer, so its last men are not left outside.
+  const isIn = squad.men.every((man) => onMap(world, man))
+  if (front + step > furthest(world, squad, isIn ? world.rules.closest : world.rules.closestEntering)) return 'blocked'
+
+  const friends = friendsOf(world, squad)
+  const next = { rear: rear + step, front: front + step }
+  const inTheWay = friends.filter((other) => overlaps(world, next, claimOf(other)) && !leads(world, squad, other))
+  if (inTheWay.length === 0) return 'clear'
+  // Anyone who is walking past goes first.
+  if (!inTheWay.every(isStaying)) return inTheWay.some(isStaying) ? 'blocked' : 'wait'
+  const landing = nextFreeFront(world, squad, friends, step)
+  if (landing > Math.min(goal, furthest(world, squad, world.rules.closest))) return 'blocked'
+  return { passTo: landing }
+}
+
+/**
+ * Whether the front man may take his next step. Also starts walking past friends who are staying
+ * where they are, which needs a free spot on the far side. That spot is then kept free by both sides.
  */
 export function mayAdvance(world: World, squad: Squad, dt: number): boolean {
   const step = squad.men[0].unit.walkSpeed * dt
-  const { rear, front } = spanOf(squad)
   if (squad.passingTo !== undefined) {
+    const { front } = spanOf(squad)
     // The spot was far enough from the enemy when it was picked, so only a real squeeze stops him now.
-    if (front + step <= furthest(world, squad, world.rules.closestEntering)) return true
-    // The far side is no longer free. Fight from here instead of walking into the enemy.
+    const squeezed = front + step > furthest(world, squad, world.rules.closestEntering)
+    if (!squeezed && front < goalOf(world, squad) - TINY) return true
+    // The far side is no longer free, or there is a wall to stop at. Fight from here.
     squad.passingTo = undefined
     return false
   }
-  const friends = friendsOf(world, squad)
-  // A squad still coming onto the map may get closer, so its last men are not left outside.
-  const isIn = squad.men.every((man) => onMap(world, man))
-  if (front + step > furthest(world, squad, isIn ? world.rules.closest : world.rules.closestEntering)) return false
-
-  const next = { rear: rear + step, front: front + step }
-  const inTheWay = friends.filter((other) => overlaps(world, next, claimOf(other)) && !leads(world, squad, other))
-  if (inTheWay.length === 0) return true
-  // Anyone who is walking past goes first. A squad that is itself fighting only steps forward.
-  if (squad.halted || !inTheWay.every((other) => other.halted)) return false
-  const landing = nextFreeFront(world, squad, friends)
-  if (landing > Math.min(endOf(world, squad), furthest(world, squad, world.rules.closest))) return false
-  squad.passingTo = landing
+  const ahead = lookAhead(world, squad, step)
+  if (typeof ahead === 'string') return ahead === 'clear'
+  // A squad that is itself fighting only steps forward.
+  if (squad.halted) return false
+  squad.passingTo = ahead.passTo
   return true
 }
 
-/** Whether two squads stand inside each other and this is the front one. It walks on, so they never both wait. */
+/**
+ * Whether this is the front one of two squads who stand inside each other, or of two where the
+ * rear one is moving up to a wall. It walks on, so they never both wait.
+ */
 function leads(world: World, squad: Squad, other: Squad): boolean {
-  if (other.passingTo !== undefined || !overlaps(world, spanOf(squad), spanOf(other))) return false
+  if (other.passingTo !== undefined) return false
+  const movingUp = other.wall !== undefined && !other.settled
+  if (!movingUp && !overlaps(world, spanOf(squad), spanOf(other))) return false
   const lead = spanOf(squad).front - spanOf(other).front
   return lead > 0 || (lead === 0 && squad.men[0].id < other.men[0].id)
 }
-
-const endOf = ({ map }: World, { direction }: Squad): number =>
-  (direction === 1 ? map.player.stop : map.enemy.stop) * direction
 
 /** How far the front man may go and still keep his distance from every enemy squad ahead, and from the spot it is heading for. */
 function furthest(world: World, squad: Squad, distance: number): number {
@@ -90,11 +114,11 @@ function furthest(world: World, squad: Squad, distance: number): number {
   return limit
 }
 
-/** Where the front man would be once the whole squad is clear of the friends ahead. */
-function nextFreeFront(world: World, squad: Squad, friends: Squad[]): number {
+/** Where the front man would be once the whole squad is clear of the friends in the way of its next step. */
+function nextFreeFront(world: World, squad: Squad, friends: Squad[], step: number): number {
   const { rear, front } = spanOf(squad)
   const { gap } = world.rules
-  let free = front
+  let free = front + step
   const ahead = friends.map(claimOf).filter((other) => other.front >= rear).sort((a, b) => a.rear - b.rear)
   for (const other of ahead) {
     if (other.rear - free < gap) free = Math.max(free, other.front + gap + front - rear)

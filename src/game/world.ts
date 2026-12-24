@@ -1,7 +1,8 @@
 import { squadRules, type SquadRules } from '../data/rules.ts'
 import type { MapDef, UnitDef } from '../data/types.ts'
-import { finishPassing, mayAdvance, onMap } from './spacing.ts'
+import { finishPassing, lookAhead, mayAdvance, onMap } from './spacing.ts'
 import { chooseTargets, isAhead, isThreat } from './targets.ts'
+import { claimWalls, coverShare, createWalls, freeWalls, goalOf, isRushing, meetFaceToFace, settle, TINY, type Wall } from './walls.ts'
 
 // Game rules only. Nothing in this folder may draw or read the screen.
 
@@ -42,12 +43,32 @@ export interface Soldier {
 export interface Squad {
   lane: number
   direction: Direction
+  /** From the front man to the last when everybody was alive. */
+  length: number
   /** Living men, front to back. */
   men: Soldier[]
   /** Stopped to fight. */
   halted: boolean
   /** Still coming onto the map. Nobody can shoot him until he could shoot back. */
   entering: boolean
+  /** The wall it holds. It may still be walking into place behind it. */
+  wall?: Wall
+  /** In place on its wall, or waiting behind a friend's. */
+  settled: boolean
+  /** Told to advance, and not on a wall since. */
+  ordered: boolean
+  /** The wall it was told to leave, so it does not take the same one again. */
+  leaving?: Wall
+  /** The wall it touched in the same moment as an enemy squad. It can only stay and fight for it. */
+  contesting?: Wall
+  /** The furthest its front man has ever been, measured in his direction. */
+  reached: number
+  /** Seconds it has stood with weapons down and nowhere to walk. */
+  stoodFor: number
+  /** How far it has edged forward with weapons up without a break. */
+  edged: number
+  /** Enemy squads it has been face to face with. Cover does nothing between them. */
+  faced: Set<Squad>
   /** Where the front man is heading on his way past a friendly squad, measured in his direction. */
   passingTo?: number
 }
@@ -62,6 +83,7 @@ export type GameEvent =
 export interface World {
   map: MapDef
   rules: SquadRules
+  walls: Wall[]
   squads: Squad[]
   /** Living soldiers only. */
   soldiers: Soldier[]
@@ -77,7 +99,7 @@ export function createWorld(
   random: () => number = Math.random,
   rules: SquadRules = squadRules,
 ): World {
-  return { map, rules, squads: [], soldiers: [], events: [], nextId: 1, random }
+  return { map, rules, walls: createWalls(map), squads: [], soldiers: [], events: [], nextId: 1, random }
 }
 
 /**
@@ -92,7 +114,10 @@ export function addSquad(world: World, unit: UnitDef, lane: number, direction: D
     const behind = x - direction * rules.gap
     if ((behind - front) * direction < 0) front = behind
   }
-  const squad: Squad = { lane, direction, men: [], halted: false, entering: true }
+  const squad: Squad = {
+    lane, direction, length: (unit.squadSize - 1) * rules.gap, men: [],
+    halted: false, entering: true, settled: false, ordered: false, reached: -Infinity, stoodFor: 0, edged: 0, faced: new Set(),
+  }
   for (let rank = 0; rank < unit.squadSize; rank++) {
     squad.men.push({
       id: world.nextId++,
@@ -134,14 +159,20 @@ interface Shot {
  * anyone moves, and all shots land before anyone is removed, so list order never decides a fight.
  */
 export function stepWorld(world: World, dt: number): void {
-  for (const squad of world.squads) finishPassing(world, squad)
-  const halts = world.squads.map((squad) => shouldHalt(world, squad))
+  claimWalls(world)
+  meetFaceToFace(world)
+  for (const squad of world.squads) {
+    squad.reached = Math.max(squad.reached, squad.men[0].x * squad.direction)
+    finishPassing(world, squad)
+    settle(world, squad)
+  }
+  const halts = world.squads.map((squad) => shouldHalt(world, squad, dt))
   world.squads.forEach((squad, index) => {
     squad.halted = halts[index]
     if (squad.entering) squad.entering = !hasEntered(world, squad)
   })
   for (const squad of world.squads) chooseTargets(world, squad)
-  const moving = world.squads.map((squad) => !squad.halted || isLeftOut(squad))
+  const moving = world.squads.map((squad) => !squad.halted || stepsUp(world, squad))
   const advancing = world.squads.map((squad, index) => moving[index] && mayAdvance(world, squad, dt))
   const shots: Shot[] = []
   world.squads.forEach((squad, index) => {
@@ -151,6 +182,9 @@ export function stepWorld(world: World, dt: number): void {
       if (!squad.halted) advance(man, room, dt)
       else if (fight(man, room, world, dt) && man.target) shots.push({ shooter: man, target: man.target })
     })
+    const [front] = squad.men
+    squad.stoodFor = front.state === 'standing' ? squad.stoodFor + dt : 0
+    squad.edged = front.stepping ? squad.edged + front.unit.walkSpeed * dt : 0
   })
   const headshots = new Set<Soldier>()
   for (const shot of shots) if (land(world, shot) === 'headshot') headshots.add(shot.target)
@@ -160,16 +194,39 @@ export function stepWorld(world: World, dt: number): void {
 /**
  * A squad stops once its front man has an enemy in range, and stays while any of its men can
  * reach one. It first walks fully onto the map and clear of friends, so nobody fights unseen
- * or inside someone else.
+ * or inside someone else. A squad in place at a wall fights whenever any man can reach someone.
+ * One heading for a wall or under orders fights only when it cannot go on.
  */
-function shouldHalt(world: World, squad: Squad): boolean {
+function shouldHalt(world: World, squad: Squad, dt: number): boolean {
   const { rules, soldiers } = world
+  const anyReach = () =>
+    squad.men.some((man) => soldiers.some((other) => isThreat(world, man, other, rules.extraReach)))
+  const rushing = isRushing(world, squad)
   if (squad.halted) {
-    return squad.men.some((man) => soldiers.some((other) => isThreat(world, man, other, rules.extraReach)))
+    if (!anyReach()) return false
+    if (!rushing || isFacing(squad)) return true
+    if (squad.edged >= rules.moveOnRoom) return false
+    const ahead = lookAhead(world, squad, rules.moveOnRoom)
+    return ahead === 'blocked' || ahead === 'wait'
   }
   if (squad.passingTo !== undefined || !squad.men.every((man) => onMap(world, man))) return false
+  if (squad.settled) return anyReach()
+  if (rushing) {
+    const ahead = lookAhead(world, squad, squad.men[0].unit.walkSpeed * dt)
+    // A friend on the move is soon out of the way, so it only fights if he is not.
+    if (ahead !== 'blocked' && !(ahead === 'wait' && squad.stoodFor >= rules.patience)) return false
+  }
   const [front] = squad.men
   return soldiers.some((other) => isThreat(world, front, other, 0))
+}
+
+/** Whether it is still up against an enemy squad it met face to face. */
+export const isFacing = ({ faced }: Squad): boolean => [...faced].some((other) => other.men.length > 0)
+
+/** Whether a squad that has stopped to fight should still edge forward, weapons up. Never off a wall. */
+function stepsUp(world: World, squad: Squad): boolean {
+  if (squad.settled) return false
+  return isLeftOut(squad) || (isRushing(world, squad) && !isFacing(squad))
 }
 
 /** A squad is in once all its men are on the map and it can fight back, with its weapons up if it has to. */
@@ -183,15 +240,12 @@ function isLeftOut({ men }: Squad): boolean {
   return men.some((man) => !man.target && men.some((mate) => mate.target && isAhead(man, mate.target)))
 }
 
-/** Rounding errors smaller than this are no room at all. */
-const TINY = 1e-6
-
 /** How far a man can walk before he reaches his stopping point or the man in front of him. */
 function roomAhead(world: World, squad: Squad, place: number, advancing: boolean): number {
   const man = squad.men[place]
   let limit: number
   if (place > 0) limit = squad.men[place - 1].x - squad.direction * world.rules.gap
-  else if (advancing) limit = sideOf(world.map, squad.direction).stop
+  else if (advancing) limit = goalOf(world, squad) * squad.direction
   else return 0
   const room = (limit - man.x) * squad.direction
   return room > TINY ? room : 0
@@ -239,7 +293,7 @@ function land(world: World, { shooter, target }: Shot): 'headshot' | undefined {
   const { weapon } = shooter.unit
   world.events.push({ type: 'shot', soldier: shooter })
   const accuracy = shooter.lane === target.lane ? 1 : world.rules.neighborAccuracy
-  if (world.random() >= weapon.hitChance * accuracy) return
+  if (world.random() >= weapon.hitChance * accuracy * coverShare(world, shooter, target)) return
   const wasAlive = target.health > 0
   const headshot = wasAlive && world.random() < weapon.headshotChance
   const damage = weapon.damageMin + world.random() * (weapon.damageMax - weapon.damageMin)
@@ -256,4 +310,5 @@ function removeDead(world: World, headshots: ReadonlySet<Soldier>): void {
   world.soldiers = world.soldiers.filter(alive)
   for (const squad of world.squads) squad.men = squad.men.filter(alive)
   world.squads = world.squads.filter((squad) => squad.men.length > 0)
+  freeWalls(world)
 }

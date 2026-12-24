@@ -35,6 +35,10 @@ export const laneArrow = {
   pulse: { seconds: 2, depth: 0.08 },
   /** Seconds to fade out. It appears at once. */
   fade: 0.3,
+  /** When the lane is full. The bar stands across the tip. */
+  full: { color: '#8d9194', bar: { width: 5, height: 26, gap: 4 } },
+  /** How strongly it tints the wall the squad would head for. */
+  wallMark: 0.2,
 } as const
 
 /** Where the mouse counts as over a lane. Sizes are screen pixels. */
@@ -45,4 +49,25 @@ export const laneArea = {
   aboveHorizon: 14,
   /** The mouse must go this far past the border before the next lane takes over, so the arrow never flickers. */
   give: 5,
+} as const
+
+/** The small arrow above a squad that can be told to advance. Sizes are screen pixels. */
+export const orderSign = {
+  color: '#d6ecff',
+  /** Thin darker rim, so it shows against the sky too. */
+  rim: { color: '#4d6b80', width: 1 },
+  /** Above the line soldiers stand on. */
+  raise: 53,
+  tile: { length: 7, height: 4, gap: 3 },
+  /** Upright blocks side by side, getting shorter toward the tip. */
+  head: { block: 3, heights: [12, 8, 4] },
+  dim: 0.45,
+  bright: 0.95,
+} as const
+
+/** Where a click counts as on a squad. It is always the full height of the lane. Sizes are screen pixels. */
+export const squadArea = {
+  minWidth: 44,
+  /** Beyond the middle of the first and last man. */
+  margin: 9,
 } as const

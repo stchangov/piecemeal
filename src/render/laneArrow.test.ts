@@ -27,3 +27,11 @@ it('pulses slightly, and carries on when the lane changes', () => {
   arrow.step(1, pulse.seconds / 2)
   expect(arrow.pulse()).toBeCloseTo(1)
 })
+
+it('does not pulse when the lane is full', () => {
+  const arrow = createLaneArrow()
+  arrow.step(0, pulse.seconds / 2, true)
+  expect(arrow.pulse()).toBe(1)
+  arrow.step(1, 0, false)
+  expect(arrow.pulse()).toBeCloseTo(1 - pulse.depth)
+})
