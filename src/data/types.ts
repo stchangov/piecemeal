@@ -1,12 +1,13 @@
 // Shapes of the data files. Sizes are screen pixels and speeds are pixels per
 // second unless a comment says otherwise.
 
-export type PartKind = 'boot' | 'leg' | 'body' | 'vest' | 'arm' | 'head' | 'helmet' | 'gun'
+export type PartKind = 'boot' | 'leg' | 'body' | 'vest' | 'arm' | 'head' | 'helmet' | 'gun' | 'sling'
 
 /**
  * One colored rectangle of a figure, in figure units.
  * x is measured forward from the middle of the figure to the part's rear edge.
  * y is measured down from the ground to the part's top edge, so it is negative.
+ * A sling is not one rectangle: it hangs under the gun from x to x + w, and h is how far down it hangs.
  */
 export interface FigurePart {
   kind: PartKind

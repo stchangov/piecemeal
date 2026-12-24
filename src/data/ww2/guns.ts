@@ -5,10 +5,6 @@ import type { CasingLook, FigurePart, GunAction } from '../types.ts'
 
 const block = (x: number, y: number, w: number, h: number, color: string): FigurePart => ({ kind: 'gun', x, y, w, h, color })
 
-/** Blocks side by side in two colors, taking turns. */
-const row = (x: number, y: number, w: number, h: number, count: number, first: string, second: string): FigurePart[] =>
-  Array.from({ length: count }, (_, index) => block(x + index * w, y, w, h, index % 2 ? second : first))
-
 /** The handle that slides back and forward with every shot. */
 const bolt = (x: number, y: number, w: number, h: number, color: string): FigurePart => ({ ...block(x, y, w, h, color), bolt: true })
 
@@ -34,11 +30,23 @@ export const rifleAction: GunAction = { travel: 13, time: 0.13, opening: { x: 30
 /** Up and forward. */
 export const rifleCasing: CasingLook = { x: 25, y: -90, w: 10, h: 4.5, up: 300, ahead: 70, upSpread: 80, aheadSpread: 50 }
 
-/** For the assault troops. The fourth block is the magazine. */
+/** For the assault troops, a Thompson M1A1. The first block is the magazine, so the gun covers its top. */
 export const submachineGun: FigurePart[] = [
-  ...row(2, -87, 13, 14, 3, '#5f5e5a', '#73726d'),
-  block(35, -74, 11, 22, '#4a4945'),
-  ...row(41, -84, 9, 7, 2, '#73726d', '#5f5e5a'),
+  block(33, -79, 8, 29, '#2f2e2b'),
+  { kind: 'sling', x: -11, y: -78, w: 70, h: 20, color: '#86702f' },
+  block(-15, -87, 11, 17, '#6b3812'),
+  block(-4, -86, 11, 11, '#824517'),
+  block(13, -79, 7, 15, '#94501c'),
+  block(6, -91, 7, 4, '#3a3a3a'),
+  block(4, -88, 42, 10, '#4f4f4f'),
+  block(14, -80, 20, 4, '#3f3f3f'),
+  block(17, -85.5, 22, 2.5, '#2c2c2c'),
+  bolt(37, -86.5, 5, 5, '#a8a8a8'),
+  block(45, -86, 21, 10, '#94501c'),
+  block(49, -82.5, 13, 2.5, '#6b3812'),
+  block(66, -85, 8, 5, '#5c5c5c'),
+  block(70, -89, 3, 5, '#444444'),
+  block(73, -85.5, 4, 6, '#444444'),
 ]
 
 export const submachineAction: GunAction = { travel: 13, time: 0.08 }

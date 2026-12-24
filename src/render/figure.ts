@@ -1,8 +1,9 @@
-import { climbing, crouching, kneeling, shot, smallArms } from '../data/effects.ts'
+import { climbing, crouching, kneeling, shot, sling, smallArms } from '../data/effects.ts'
 import type { FigurePart, ReloadBlock, UnitDef } from '../data/types.ts'
 import type { Direction } from '../game/world.ts'
 import { blocksOf, hasBlocks } from './blocks.ts'
 import { boltAt, handAt, slapAt, tipAt } from './reload.ts'
+import { strapsOf } from './sling.ts'
 import { footAt, type Foot } from './walk.ts'
 
 // Measurements in figure units, from drawWalker() in docs/animation-reference.html.
@@ -42,6 +43,8 @@ export interface Pose {
   kneel: number
   /** 0 standing up, 1 crouched low with his weapon down. */
   crouch: number
+  /** 1 when he is pinned to the ground. So far only a sling shows it, by pulling tight. */
+  pinned: number
   /** How high up he is as he goes over a wall, from 0 to 1, and the spot on it where he puts his hand, in figure units. */
   climb: number
   hold: { x: number; y: number }
@@ -72,7 +75,7 @@ export interface Pose {
 }
 
 export const STANDING: Readonly<Pose> = {
-  phase: 0, stand: 1, aim: 0, kneel: 0, crouch: 0, climb: 0, hold: { x: 0, y: 0 }, laneAim: 0, sinceShot: Infinity, lean: 0, look: 0, spread: 0, sink: 0, letGo: 0,
+  phase: 0, stand: 1, aim: 0, kneel: 0, crouch: 0, pinned: 0, climb: 0, hold: { x: 0, y: 0 }, laneAim: 0, sinceShot: Infinity, lean: 0, look: 0, spread: 0, sink: 0, letGo: 0,
   back: 0, up: 0, tip: 0, flash: false, hideWeapon: false, hideHelmet: false, hideEmpty: false,
 }
 
@@ -263,7 +266,9 @@ export function drawFigure(
   ctx.translate(place.x, place.groundY)
   ctx.scale(scale * place.direction, scale)
   for (const part of parts) {
-    if ((part.kind === 'gun' && pose.hideWeapon) || (part.kind === 'helmet' && pose.hideHelmet)) continue
+    // The sling hangs behind the whole gun.
+    if (part === guns[0] && !pose.hideWeapon) drawSling(ctx, unit, pose, solved)
+    if (part.kind === 'sling' || (part.kind === 'gun' && pose.hideWeapon) || (part.kind === 'helmet' && pose.hideHelmet)) continue
     const { frame, w, h } = framePart(part, pose, solved)
     if (part.kind === 'arm') drawFreshRounds(ctx, unit, pose, solved)
     ctx.save()
@@ -291,6 +296,31 @@ export function drawFigure(
   drawEmptyRounds(ctx, unit, pose, solved)
   ctx.restore()
 }
+
+/** The straps of his sling, each with the frame of the middle of its top edge. */
+function slingStraps({ figure }: UnitDef, { phase, stand, aim, pinned }: Pose, { upper, weapon, recoil }: Solved) {
+  const gun = within(upper, weapon)
+  const sway = sling.sway * Math.sin(phase * Math.PI * 4) * (1 - aim) * (1 - stand) - sling.kick * recoil
+  return figure.parts
+    .filter((part) => part.kind === 'sling')
+    .flatMap((part) => strapsOf(part, gun.angle, sway, pinned).map(({ x, y, angle, length }) => ({ frame: turn(shift(gun, x, y), angle), length, color: part.color })))
+}
+
+function drawSling(ctx: CanvasRenderingContext2D, unit: UnitDef, pose: Pose, solved: Solved): void {
+  for (const { frame, length, color } of slingStraps(unit, pose, solved)) {
+    ctx.save()
+    ctx.translate(frame.x, frame.y)
+    ctx.rotate(frame.angle)
+    ctx.fillStyle = color
+    ctx.fillRect(-sling.thick / 2, 0, sling.thick, length)
+    ctx.restore()
+  }
+}
+
+/** The straps as loose pieces, for when he lets go of his gun. */
+export const looseStraps = (unit: UnitDef, place: Place, pose: Pose) =>
+  slingStraps(unit, pose, solve(unit, pose)).map(({ frame, length, color }) =>
+    ({ ...onScreen(unit, place, shift(frame, 0, length / 2)), w: sling.thick, h: length, color, soft: true }))
 
 /** The new rounds in his hand, until they are in the weapon. Gone if he has let go, or needs the hand to climb a wall. */
 function drawFreshRounds(ctx: CanvasRenderingContext2D, { weapon }: UnitDef, { reload, letGo, climb }: Pose, { upper, hand }: Solved): void {

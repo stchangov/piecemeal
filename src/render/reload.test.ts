@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { rifleman } from '../data/ww2/units.ts'
-import { machineGun, rifleGun } from '../data/ww2/guns.ts'
+import { machineGun, rifleGun, submachineGun } from '../data/ww2/guns.ts'
 import { rifle } from '../data/ww2/weapons.ts'
 import { drawFigure, locate, looseEmpty, STANDING, type Pose } from './figure.ts'
 import { boltAt, handAt, slapAt, tipAt } from './reload.ts'
@@ -55,7 +55,8 @@ it('keeps both boots on the ground on one knee', () => {
 })
 
 it('builds every gun from blocks, with the tip of the barrel last', () => {
-  for (const gun of [rifleGun, machineGun]) {
+  for (const parts of [rifleGun, submachineGun, machineGun]) {
+    const gun = parts.filter((part) => part.kind === 'gun')
     expect(gun.filter((block) => block.bolt)).toHaveLength(1)
     const end = Math.max(...gun.map((block) => block.x + block.w))
     expect(gun.length).toBeGreaterThan(5)

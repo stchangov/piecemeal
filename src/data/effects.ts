@@ -130,6 +130,21 @@ export const shot = {
   ],
 } as const
 
+/** Three straight straps hanging under a gun, straight down whatever way it points. */
+export const sling = {
+  thick: 5,
+  /** The two low corners: how far along from the back end, and what share of the full depth. */
+  corners: [{ along: 0.72, down: 1 }, { along: 0.3, down: 0.9 }],
+  /** How far it swings while he walks, and back with a shot. */
+  sway: 3,
+  kick: 2.5,
+  /** How far it still hangs when he is pinned. */
+  tight: 5,
+  /** Once the gun lies on the ground it drops flat in this many seconds, with its middle this high. */
+  slackTime: 0.25,
+  lies: 3,
+} as const
+
 /** What a small bullet does to a soldier. */
 export const smallArms = {
   /** Size of the blocks each area breaks into. Smaller on the head, so losing a few leaves it whole. */

@@ -3,7 +3,7 @@ import type { FigurePart, PartKind } from '../data/types.ts'
 import type { Soldier } from '../game/world.ts'
 import type { createDebris } from './debris.ts'
 import type { createDroppedGuns } from './droppedGuns.ts'
-import { drawFigure, locate, type Place, type Pose } from './figure.ts'
+import { drawFigure, locate, looseStraps, type Place, type Pose } from './figure.ts'
 import { between, ease } from './random.ts'
 
 /** A dead soldier, from the killing hit until he fades away. */
@@ -65,8 +65,9 @@ function dropHelmet(body: Fallen, thrown: Throw, debris: Debris): void {
 
 /** A gun falls in one piece. */
 function dropGun(body: Fallen, thrown: Throw, guns: DroppedGuns): void {
-  const pieces = partsOf(body, 'gun').map((part) => ({ ...middleOf(body, part), w: part.w, h: part.h, color: part.color }))
-  guns.add({ pieces, ...home(body), ...thrownFrom(body, thrown), fade: bodyEffect.fade })
+  const straps = looseStraps(body.soldier.unit, body.place, fallingPose(body))
+  const blocks = partsOf(body, 'gun').map((part) => ({ ...middleOf(body, part), w: part.w, h: part.h, color: part.color }))
+  guns.add({ pieces: [...straps, ...blocks], ...home(body), ...thrownFrom(body, thrown), fade: bodyEffect.fade })
 }
 
 function addDust(body: Fallen, debris: Debris): void {

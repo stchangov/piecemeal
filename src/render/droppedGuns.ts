@@ -1,4 +1,4 @@
-import { droppedGun as look } from '../data/effects.ts'
+import { droppedGun as look, sling } from '../data/effects.ts'
 
 // Guns that fall in one piece. Matches dropWhole() and moveWhole() in docs/animation-reference.html.
 
@@ -13,6 +13,8 @@ export interface GunPiece extends Point {
   w: number
   h: number
   color: string
+  /** A strap: the gun never rests on it, and it drops flat once the gun is down. */
+  soft?: boolean
 }
 
 /** Speeds are in figure units. */
@@ -37,6 +39,8 @@ interface Gun extends Omit<GunDrop, 'pieces'>, Point {
   corners: Point[]
   /** Every turn it can lie at. */
   rests: number[]
+  /** How far its straps have dropped flat, from 0 to 1. */
+  slack: number
   age: number
 }
 
@@ -51,10 +55,10 @@ export function createDroppedGuns(limit: number = look.limit) {
     const x = sized.reduce((sum, piece) => sum + piece.x * piece.w * piece.h, 0) / weight
     const y = sized.reduce((sum, piece) => sum + piece.y * piece.w * piece.h, 0) / weight
     const centered = sized.map((piece) => ({ ...piece, x: piece.x - x, y: piece.y - y }))
-    const corners = centered.flatMap(cornersOf)
+    const corners = centered.filter(({ soft }) => !soft).flatMap(cornersOf)
     guns.push({
       ...drop, x, y, angle: 0, vx: drop.vx * drop.scale, vy: drop.vy * drop.scale,
-      pieces: centered, corners, rests: restsOf(corners, look.slack * drop.scale), age: 0,
+      pieces: centered, corners, rests: restsOf(corners, look.slack * drop.scale), slack: 0, age: 0,
     })
     if (guns.length > limit) guns.shift()
   }
@@ -134,19 +138,31 @@ function move(gun: Gun, dt: number): void {
     gun.spin = 0
     const [off = 0] = gun.rests.map((rest) => between(gun.angle, rest)).sort((a, b) => Math.abs(a) - Math.abs(b))
     gun.angle += off * (1 - look.settle ** dt)
+    gun.slack = Math.min(1, gun.slack + dt / sling.slackTime)
   }
   gun.y = gun.groundY - lowest()
 }
 
-function drawGun(ctx: CanvasRenderingContext2D, { x, y, angle, pieces, age, stay, fade }: Gun): void {
+/** Where one of its blocks is now. */
+function placeOf({ x, y, angle, slack, groundY, scale }: Gun, piece: GunPiece): Point & { angle: number } {
+  const spot = turned(piece, angle)
+  const at = { x: x + spot.x, y: y + spot.y, angle: angle + piece.angle }
+  if (!piece.soft) return at
+  const mix = (from: number, to: number) => from + (to - from) * slack
+  const flat = Math.PI * Math.round(at.angle / Math.PI - 0.5) + Math.PI / 2
+  const ground = groundY - sling.lies * scale
+  return { x: at.x, y: mix(Math.min(at.y, ground), ground), angle: mix(at.angle, flat) }
+}
+
+function drawGun(ctx: CanvasRenderingContext2D, gun: Gun): void {
+  const { pieces, age, stay, fade } = gun
   ctx.save()
   ctx.globalAlpha = Math.min(1, (stay + fade - age) / fade)
-  ctx.translate(x, y)
-  ctx.rotate(angle)
   for (const piece of pieces) {
+    const { x, y, angle } = placeOf(gun, piece)
     ctx.save()
-    ctx.translate(piece.x, piece.y)
-    ctx.rotate(piece.angle)
+    ctx.translate(x, y)
+    ctx.rotate(angle)
     ctx.fillStyle = piece.color
     ctx.fillRect(-piece.w / 2, -piece.h / 2, piece.w, piece.h)
     ctx.restore()
