@@ -12,6 +12,11 @@ Browser game in TypeScript, HTML canvas and Vite. No game engine and no image fi
 
 ## Commits
 * Never add a Co-Authored-By line or mention Claude in commits.
+* Commit small and often: one commit per finished piece (a bug fix, a rule, a new look), as soon as it works and the tests and build pass. Do not save up a whole step for one big commit, and do not mix unrelated changes. You don't need to ask or wait for me to play it first.
+* Say what changed in plain words in each commit message.
+* Commit docs changes separately from code when they are not about the same thing.
+* Never push. I do that.
+* If I don't like something after playing it, undo it with a new commit. Never rewrite or delete old commits.
 
 ## Agents
 * After finishing each build step, and after any change to the rules or movement, use the Code Reviewer agent to check the work against this file and docs/SPEC.md. Show me its findings before changing anything.
