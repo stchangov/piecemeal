@@ -23,6 +23,19 @@ export const laneAim = {
   time: 0.2,
 } as const
 
+/** Down on one knee to shoot. Matches style A of "Kneeling and reloading" on the page. */
+export const kneeling = {
+  /** How far the hips sink. */
+  drop: 24,
+  /** Each leg from hip to ankle, then the middle of the boot and its turn. */
+  near: { hip: { x: 9, y: -26 }, ankle: { x: 23, y: -10 }, boot: { x: 25, y: -6, angle: 0 } },
+  far: { hip: { x: -4, y: -13 }, ankle: { x: -32, y: -8 }, boot: { x: -39, y: -10, angle: 1.57 } },
+  /** He leans forward a little, and holds head and weapon level. */
+  lean: 0.05,
+  /** Share of the recoil that kneeling takes away. */
+  steady: 0.45,
+} as const
+
 /** The kick and flash of one shot. */
 export const shot = {
   kick: 6,

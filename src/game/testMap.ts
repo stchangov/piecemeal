@@ -14,7 +14,7 @@ export const fakeMap: MapDef = {
   colors: { sky: '', ground: '', bar: '' },
 }
 
-export const fakeRules: SquadRules = { gap: 5, extraReach: 20, menPerTarget: 2, neighborAccuracy: 0.5, closest: 10, closestEntering: 5, faceToFace: 12, moveOnRoom: 8, patience: 0.5, squadsBeforeFull: 2 }
+export const fakeRules: SquadRules = { gap: 5, extraReach: 20, menPerTarget: 2, neighborAccuracy: 0.5, closest: 10, closestEntering: 5, faceToFace: 12, moveOnRoom: 8, patience: 0.5, kneelers: 2, kneelTime: 0.5, kneelAccuracy: 1, squadsBeforeFull: 2 }
 
 /** The same map with nothing to hide behind. */
 export const withoutWalls = (map: MapDef): MapDef => ({ ...map, lanes: map.lanes.map((lane) => ({ ...lane, walls: [] })) })

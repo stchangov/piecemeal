@@ -1,4 +1,5 @@
 import type { WeaponDef } from '../types.ts'
+import { clipReload } from './reloads.ts'
 
 export const rifle: WeaponDef = {
   id: 'rifle',
@@ -10,5 +11,9 @@ export const rifle: WeaponDef = {
   interval: 1.2,
   intervalSpread: 0.2,
   raiseTime: 0.5,
+  magazine: 8,
+  reloadTime: 2,
+  firstMagazine: 3,
+  reloadLook: clipReload,
   recoil: 1,
 }

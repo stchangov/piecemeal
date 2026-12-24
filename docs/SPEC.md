@@ -20,7 +20,7 @@ Pin them, then finish them up close or from a neighboring lane.
 * Units advance on their own, stop to fight, and use cover. The player never controls single soldiers.
 * A rifleman walks at 24.5 pixels per second. (proposed)
 * Enemies walk left by default. Later, map data can mark some as defenders who hold a position.
-* One card deploys a squad. Stronger units come in smaller numbers (proposed): rifleman 5, assault 4, machine gunner 1, sniper 1, mortar 1, tank 1. The bazooka is a two man team. Sizes live in unit data.
+* One card deploys a squad. Stronger units come in smaller numbers (proposed): rifleman 5, assault 4, sniper 1, mortar 1, tank 1. The machine gun and the bazooka are two man teams. Sizes live in unit data.
 * Each side has morale. A side loses when its morale reaches zero. See Winning and losing.
 * The camera is distant and there is no zoom. Soldiers are 36 pixels tall. (proposed)
 * The game never pauses or slows down for an effect.
@@ -72,6 +72,8 @@ Built in step 4a. All of it is (proposed).
 | Behind cover | about 22 percent | about 29 percent |
 | Ducking behind cover | about 11 percent | about 29 percent |
 
+These are for standing men. Kneeling men hit about 9 percent more often, so 55 becomes about 60, 39 about 42, 22 about 24 and 29 about 31.
+
 * Two enemy squads count as within 60 pixels once their front men are 62 apart, because squads stop just before 60. From then on cover stays off between those two squads until one is dead. Shots from any other squad still meet cover.
 * "Within 60 pixels of an enemy" means an enemy in the same lane.
 * A squad has reached a wall when its front man touches the near edge. It then walks on into place, centered behind the wall. Each man is covered once he is behind it.
@@ -88,17 +90,37 @@ Built in step 4a. All of it is (proposed).
 
 ## Kneeling
 Built in step 4b. All of it is (proposed).
-* When a squad stops to shoot, the front men kneel and the men behind stand and fire over them. Behind cover, they kneel too.
+* When a squad stops to shoot, the front men kneel and the men behind stand and fire over them. The front two men kneel, and it is the same behind a wall. When one of them dies, the next man takes a knee.
+* A kneeling man stands up before he steps forward or walks on.
 * Kneeling raises the chance to hit from 55 to about 60 percent.
 * It takes about half a second to kneel or stand up.
 * Assault troops never kneel.
 * Kneeling must look clearly different from being pinned: gun up and steady when kneeling, curled low with the gun down when pinned.
 
 ## Firing and reloading
-* Machine gunner (proposed): bursts of 4 to 8 rounds with random pauses of 0.7 to 1.5 seconds, always shorter than a pin. He reloads after about 50 rounds, for about 5 seconds, which is longer than a pin.
+* Machine gunner (proposed): bursts of 4 to 8 rounds with random pauses of 0.7 to 1.5 seconds, always shorter than a pin. He reloads after about 50 rounds, for longer than a pin. See The machine gun team.
 * The machine gunner stops firing down his own lane when friends get close to the target. He can keep firing from the next lane.
 * Riflemen reload after 8 shots, for about 2 seconds, each on his own timing. Built in step 4b. (proposed)
+  * The barrel tips up, the empty clip hops out and a new one goes in the top. See Reloads on the animation page.
+  * So a squad does not reload all at once, each man starts with 3 to 8 shots in his first clip, at random. (proposed)
+  * If his squad moves, he finishes the reload while walking.
+  * He never reloads early. A half used clip stays as it is.
+* The assault reload takes 2.3 seconds: the magazine drops out and a new one goes in from below. Built in step 5. See Reloads on the animation page.
 * Long reloads must be easy to see on both sides.
+
+## The machine gun team
+Built in step 5. The look is on the animation page under Gunner and loader.
+* The machine gunner is a team of two, a gunner and a loader.
+* The loader kneels behind the gunner with the ammo can in front of him and holds the belt while the gun fires. He wears an ammo belt around his shoulders and carries spare cans on his back.
+* When the belt runs out, the loader tosses the empty can, takes a new one from his back, hands over the belt and pats the gunner when he is ready.
+* Together a reload takes 4 seconds. Alone, the gunner does it all himself in 8. (proposed)
+* If the gunner dies, the loader takes over the gun.
+* Whichever man dies, the empty spot is filled the same way as in the bazooka team: a nearby rifleman runs over and takes it. See When a bazooka team member dies.
+
+## Pinned
+Built in step 5. The look is on the animation page under Standing, kneeling, pinned.
+* A pinned man is curled low with his gun hanging down and a hand on his helmet.
+* He breathes slowly, with a small duck now and then. He does not shake.
 
 ## Deploying
 * Lanes are invisible during play, so the ground looks like one open battlefield. When the player has picked a ready card, a faint, pale blue white arrow lies on the ground of the lane under the mouse, pointing the way the squad will go: three small flat tiles that get stronger toward a small blocky head, with a very faint pulse. It switches lanes at once, and only fades after deploying, canceling or leaving the lanes. The whole lane area is clickable.
@@ -139,6 +161,7 @@ Decided: zones plus losses. All numbers are (proposed).
 * The first enemy has the rifleman's body and rifle in the gray the animation page uses for the pillbox crew.
 * Soldiers use the plain block style in docs/animation-reference.html: one rectangle per leg and one arm, with no knees, elbows or hands. They stand upright, except when kneeling or pinned.
 * Every soldier has one arm block, a little darker than his torso, and it is always visible. It rests on the weapon and leaves it only to do something, such as covering his helmet, holding his chest, flailing or loading. It can break off when he is hit.
+* Guns are built from chunky blocks too, in the shapes on the animation page. They break into those blocks when the soldier dies.
 * If a detail can't be seen at game size, leave it out. Put the detail into how things break.
 * The weapon is lowered slightly while moving. When they stop to aim it comes up level at the shoulder, with the arm supporting it from below.
 * Each shot rocks the whole upper body back from the hips. The barrel jumps, the helmet hops, and the feet stay planted. Rifles kick hardest per shot. Automatic weapons shake in smaller, faster kicks.
@@ -241,7 +264,7 @@ Build in this order and stop after each step so it can be played:
    * There is no win or lose yet. Men who reach the end stand there and fight until a restart.
 4. Built in two parts:
    * 4a: walls, waiting, the advance order and full lanes. Soldiers behind a wall stand for now. See Cover and orders.
-   * 4b: kneeling and rifle reloads. Do not build these until their look is designed. See Kneeling, and Firing and reloading.
+   * 4b: kneeling and rifle reloads. See Kneeling, and Firing and reloading.
 5. Machine gunner, assault squad and pinning.
    * Before this step, use the Game Designer agent on two points: how to keep pin and close from becoming a recipe, and how to avoid both sides being stuck pinned.
    * Settle this before building it: there has to be a right moment to charge. In simulations, charging at once works best and waiting only hurts. Two ideas to test (proposed):

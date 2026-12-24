@@ -1,4 +1,5 @@
 import type { Figure, UnitDef } from '../types.ts'
+import { rifleGun } from './guns.ts'
 import { rifle } from './weapons.ts'
 
 // Shapes and colors match UNITS and drawWalker() in docs/animation-reference.html.
@@ -32,8 +33,7 @@ function riflemanFigure(uniform: Uniform): Figure {
       { kind: 'vest', x: -16, y: -94, w: 32, h: 28, color: uniform.gear },
       { kind: 'head', x: -15, y: -134, w: 30, h: 30, color: SKIN },
       { kind: 'helmet', x: -22, y: -147, w: 44, h: 17, color: uniform.gear },
-      { kind: 'gun', x: 2, y: -84, w: 78, h: 9, color: '#854f0b' },
-      { kind: 'gun', x: 78, y: -83, w: 22, h: 4, color: '#878787' },
+      ...rifleGun,
       { kind: 'arm', x: -17, y: -94.5, w: 47, h: 13, color: uniform.sleeve },
     ],
   }
@@ -48,6 +48,7 @@ export const rifleman: UnitDef = {
   health: 100,
   weapon: rifle,
   walkSpeed: 24.5,
+  kneels: true,
   walk: {
     reach: 42,
     planted: 0.54,

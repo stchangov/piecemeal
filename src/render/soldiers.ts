@@ -4,7 +4,7 @@ import { takeEvents, type GameEvent, type Soldier, type World } from '../game/wo
 import { nearestBlocks, type HitArea } from './blocks.ts'
 import { createDebris } from './debris.ts'
 import { drawFallen, isGone, stepFallen, type Fallen } from './fallen.ts'
-import { drawFigure, locate, STANDING, type Place, type Pose } from './figure.ts'
+import { drawFigure, locate, looseEmpty, STANDING, type Place, type Pose } from './figure.ts'
 import { between, ease, wholeBetween } from './random.ts'
 import { cycleLength } from './walk.ts'
 import { drawWalls } from './walls.ts'
@@ -82,8 +82,11 @@ export function createSoldierView() {
     look.flinch = death.flinch
     breakOff(soldier, look, world, death.blocksFrom, death.blocks, death.hitHeight)
     looks.delete(soldier.id)
+    const place = placeOf(soldier, world)
+    const empty = looseEmpty(soldier.unit, place, livingPose(soldier, look))
+    if (empty) debris.add({ ...empty, lane: soldier.lane, groundY: place.groundY, scale: soldier.unit.height / soldier.unit.figure.height })
     const body: Fallen = {
-      soldier, death, place: placeOf(soldier, world), pose: livingPose(soldier, look), missing: look.missing,
+      soldier, death, place, pose: livingPose(soldier, look), missing: look.missing,
       age: 0, droppedWeapon: false, lostHelmet: false, landed: false,
     }
     fallen.push({ body, look })
@@ -164,6 +167,8 @@ function livingPose(soldier: Soldier, look: Look): Pose {
     phase: look.phase,
     stand: ease(look.settled, 0, 1),
     aim: ease(soldier.raised, 0, 1),
+    kneel: ease(soldier.kneel, 0, 1),
+    reload: soldier.reload,
     laneAim: look.laneAim * laneAim.angle,
     sinceShot: look.sinceShot,
     lean: look.flinch * smallArms.flinchAngle,

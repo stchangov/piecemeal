@@ -1,7 +1,8 @@
-import { shot, smallArms } from '../data/effects.ts'
-import type { FigurePart, UnitDef } from '../data/types.ts'
+import { kneeling, shot, smallArms } from '../data/effects.ts'
+import type { FigurePart, ReloadBlock, UnitDef } from '../data/types.ts'
 import type { Direction } from '../game/world.ts'
 import { blocksOf, hasBlocks } from './blocks.ts'
+import { handAt, tipAt } from './reload.ts'
 import { footAt, type Foot } from './walk.ts'
 
 // Measurements in figure units, from drawWalker() in docs/animation-reference.html.
@@ -10,16 +11,23 @@ const ANKLE_HEIGHT = 9
 /** From the back of the boot to the middle of the leg, and from there to the front. */
 const HEEL = 9
 const TOE = 11
+/** How much longer a leg is drawn on one knee, so it reaches into the boot. */
+const KNEE = 2
 /** Where the feet rest when standing still, forward of each hip. */
 const NEAR_STANCE = 9
 const FAR_STANCE = -8
 const NECK_Y = -112
+/** Where the head turns when he looks at what his hands do. */
+const COLLAR_Y = -104
 /** From the rear end of the arm to the shoulder it turns around. */
 const SHOULDER_INSET = 5
 /** Points that move as the weapon comes up. Each goes from its walking spot by its aim shift. */
 const GRIP = { x: 4, y: -78, aimX: -8, aimY: -13 }
 const ARM_REST = { x: 27, y: -68, aimY: -14 }
 const SHOULDER_DROP = 4
+/** The arm reaches this far past the spot it holds, and is never drawn longer than the limit. */
+const HAND = 9
+const LONGEST_ARM = 54
 /** Angle of an arm that has let go, just short of straight down. */
 const HANGING = 1.3
 
@@ -30,6 +38,10 @@ export interface Pose {
   stand: number
   /** 0 weapon lowered, 1 level at the shoulder. */
   aim: number
+  /** 0 on his feet, 1 down on one knee. */
+  kneel: number
+  /** How far through a reload he is, from 0 to 1. */
+  reload?: number
   /** How far the weapon points below level to reach a neighboring lane, in radians. Above is negative. */
   laneAim: number
   /** Seconds since his last shot. */
@@ -50,11 +62,13 @@ export interface Pose {
   flash: boolean
   hideWeapon: boolean
   hideHelmet: boolean
+  /** The empty clip is no longer drawn with him. */
+  hideEmpty: boolean
 }
 
 export const STANDING: Readonly<Pose> = {
-  phase: 0, stand: 1, aim: 0, laneAim: 0, sinceShot: Infinity, lean: 0, look: 0, spread: 0, sink: 0, letGo: 0,
-  back: 0, up: 0, tip: 0, flash: false, hideWeapon: false, hideHelmet: false,
+  phase: 0, stand: 1, aim: 0, kneel: 0, laneAim: 0, sinceShot: Infinity, lean: 0, look: 0, spread: 0, sink: 0, letGo: 0,
+  back: 0, up: 0, tip: 0, flash: false, hideWeapon: false, hideHelmet: false, hideEmpty: false,
 }
 
 /** Where a figure stands on the map. */
@@ -78,6 +92,11 @@ function shift(frame: Frame, x: number, y: number): Frame {
   return { x: frame.x + x * cos - y * sin, y: frame.y + x * sin + y * cos, angle: frame.angle }
 }
 
+/** A frame given inside another one. */
+const within = (outer: Frame, inner: Frame): Frame => turn(shift(outer, inner.x, inner.y), inner.angle)
+
+const mix = (from: number, to: number, share: number): number => from + (to - from) * share
+
 const turn = (frame: Frame, angle: number): Frame => ({ ...frame, angle: frame.angle + angle })
 
 const turnAround = (frame: Frame, x: number, y: number, angle: number): Frame =>
@@ -85,57 +104,73 @@ const turnAround = (frame: Frame, x: number, y: number, angle: number): Frame =>
 
 /** Everything about a pose that several parts share. */
 function solve(unit: UnitDef, pose: Pose) {
-  const recoil = unit.weapon.recoil * Math.exp(-pose.sinceShot * shot.rockDecay)
+  const recoil = unit.weapon.recoil * Math.exp(-pose.sinceShot * shot.rockDecay) * (1 - kneeling.steady * pose.kneel)
   const kick = shot.kick * Math.exp(-pose.sinceShot * shot.kickDecay)
   const near = settleFoot(footAt(pose.phase, unit.walk), NEAR_STANCE, pose.stand)
   const far = settleFoot(footAt(pose.phase + 0.5, unit.walk), FAR_STANCE, pose.stand)
-  const drop = hipDrop([near, far]) * unit.walk.bob * (1 - pose.stand) + pose.sink
+  const drop = hipDrop([near, far]) * unit.walk.bob * (1 - pose.stand) + mix(pose.sink, kneeling.drop, pose.kneel)
   near.x += pose.spread
   far.x -= pose.spread
   const whole: Frame = { x: -pose.back, y: -pose.up, angle: -pose.tip }
   // A shot or a hit rocks the upper body back from the hips.
   const upper = turnAround(
-    shift(whole, -4 * recoil, drop), 0, -LEG_LENGTH, -shot.rockAngle * recoil - pose.lean,
+    shift(whole, -4 * recoil, drop), 0, -LEG_LENGTH, -shot.rockAngle * recoil - pose.lean + kneeling.lean * pose.kneel,
   )
-  return { recoil, kick, near, far, drop, whole, upper }
+  const tip = tipAt(unit.weapon, pose.reload)
+  const head = turnAround(
+    turnAround(upper, 0, COLLAR_Y, tip.look - kneeling.lean * pose.kneel), 0, NECK_Y, -pose.look,
+  )
+  // Where the weapon is held, inside the upper body.
+  const grip: Frame = {
+    x: mix(GRIP.x - kick + GRIP.aimX * pose.aim, tip.x, tip.share),
+    y: mix(GRIP.y + GRIP.aimY * pose.aim, tip.y, tip.share) + tip.push,
+    angle:
+      mix(unit.carryAngle * (1 - pose.aim) + pose.laneAim * pose.aim - 0.1 * recoil, tip.angle, tip.share) -
+      kneeling.lean * pose.kneel,
+  }
+  const weapon = shift(grip, -GRIP.x, -GRIP.y)
+  const rest = { x: ARM_REST.x - kick, y: grip.y + mix(ARM_REST.y - GRIP.y, ARM_REST.y + ARM_REST.aimY - GRIP.y - GRIP.aimY, pose.aim) }
+  const hand = handAt(unit.weapon, pose.reload, rest, (x, y) => shift(weapon, x, y))
+  return { recoil, near, far, drop, whole, upper, head, weapon, hand }
 }
 
 type Solved = ReturnType<typeof solve>
 
-/** Frame and height of one part. The part's own rectangle is drawn inside the frame. */
-function framePart(part: FigurePart, unit: UnitDef, pose: Pose, solved: Solved): { frame: Frame; h: number } {
-  const { recoil, kick, whole, upper, drop } = solved
-  const foot = part.x + part.w / 2 > 0 ? solved.near : solved.far
+/** Frame and size of one part. The part's own rectangle is drawn inside the frame. */
+function framePart(part: FigurePart, pose: Pose, solved: Solved): { frame: Frame; w: number; h: number } {
+  const { recoil, whole, upper, head, drop } = solved
+  const foot = isNear(part) ? solved.near : solved.far
   let frame = upper
-  let h = part.h
+  let w = part.w
   switch (part.kind) {
     case 'leg':
-      return frameLeg(part, foot, whole, drop)
+      return { w, ...frameLeg(part, foot, whole, drop, pose.kneel) }
     case 'boot':
-      frame = frameBoot(part, foot, whole)
+      frame = frameBoot(part, foot, whole, pose.kneel)
       break
     case 'head':
-      frame = turnAround(upper, 0, NECK_Y, -pose.look)
+      frame = head
       break
     case 'helmet':
-      frame = shift(turnAround(upper, 0, NECK_Y, -pose.look), -2 * recoil, -4 * recoil)
+      frame = shift(head, -2 * recoil, -4 * recoil)
       break
-    case 'gun': {
-      const grip = shift(upper, GRIP.x - kick + GRIP.aimX * pose.aim, GRIP.y + GRIP.aimY * pose.aim)
-      frame = shift(turn(grip, unit.carryAngle * (1 - pose.aim) + pose.laneAim * pose.aim - 0.1 * recoil), -GRIP.x, -GRIP.y)
+    case 'gun':
+      frame = within(upper, solved.weapon)
       break
-    }
     case 'arm': {
       const x = part.x + SHOULDER_INSET
       const y = part.y + part.h / 2
       const shoulderY = y + SHOULDER_DROP * pose.aim
-      const holding = Math.atan2(ARM_REST.y + ARM_REST.aimY * pose.aim - shoulderY, ARM_REST.x - kick - x)
-      const angle = holding + (HANGING - holding) * pose.letGo
+      const reachX = solved.hand.x - x
+      const reachY = solved.hand.y - shoulderY
+      const angle = mix(Math.atan2(reachY, reachX), HANGING, pose.letGo)
+      const length = Math.min(LONGEST_ARM, Math.hypot(reachX, reachY) + HAND)
+      if (pose.reload !== undefined) w = mix(length, part.w, pose.letGo)
       frame = shift(turn(shift(upper, x, shoulderY), angle), -x, -y)
       break
     }
   }
-  return { frame, h }
+  return { frame, w, h: part.h }
 }
 
 /** Blends a walking foot toward its place when standing still. */
@@ -152,23 +187,33 @@ function hipDrop(feet: Foot[]): number {
 /** The boot turns on its toe while the heel is up, and on its heel while the toe is up. */
 const bootPivot = (foot: Foot): number => (foot.tilt > 0 ? TOE : -HEEL)
 
-function frameBoot(part: FigurePart, foot: Foot, whole: Frame): Frame {
+const isNear = (part: FigurePart): boolean => part.x + part.w / 2 > 0
+
+function frameBoot(part: FigurePart, foot: Foot, whole: Frame, kneel: number): Frame {
   const pivot = bootPivot(foot)
   const x = part.x + HEEL + pivot
-  return shift(turn(shift(whole, x + foot.x, -foot.lift), foot.tilt), -x, 0)
+  const standing = shift(turn({ x: x + foot.x, y: -foot.lift, angle: 0 }, foot.tilt), -x, 0)
+  if (kneel === 0) return within(whole, standing)
+  const middle = { x: part.x + part.w / 2, y: part.y + part.h / 2 }
+  const from = shift(standing, middle.x, middle.y)
+  const { boot } = kneeling[isNear(part) ? 'near' : 'far']
+  const to = { x: mix(from.x, boot.x, kneel), y: mix(from.y, boot.y, kneel), angle: mix(from.angle, boot.angle, kneel) }
+  return within(whole, shift(to, -middle.x, -middle.y))
 }
 
 /** One rectangle from the hip to the ankle, wherever the tipped boot has carried it. */
-function frameLeg(part: FigurePart, foot: Foot, whole: Frame, drop: number): { frame: Frame; h: number } {
+function frameLeg(part: FigurePart, foot: Foot, whole: Frame, drop: number, kneel: number): { frame: Frame; h: number } {
   const pivot = bootPivot(foot)
   const sin = Math.sin(foot.tilt)
   const cos = Math.cos(foot.tilt)
-  const hipX = part.x + part.w / 2
-  const ankleX = foot.x + pivot - pivot * cos + ANKLE_HEIGHT * sin
-  const ankleY = -foot.lift - pivot * sin - ANKLE_HEIGHT * cos
-  const length = ankleY - (drop - LEG_LENGTH)
-  const hip = turn(shift(whole, hipX, drop - LEG_LENGTH), -Math.atan2(ankleX, length))
-  return { frame: shift(hip, -hipX, LEG_LENGTH), h: Math.hypot(ankleX, length) - (part.y + LEG_LENGTH) }
+  const middle = part.x + part.w / 2
+  const { hip, ankle } = kneeling[isNear(part) ? 'near' : 'far']
+  const hipX = mix(middle, hip.x, kneel)
+  const hipY = mix(drop - LEG_LENGTH, hip.y, kneel)
+  const alongX = mix(middle + foot.x + pivot - pivot * cos + ANKLE_HEIGHT * sin, ankle.x, kneel) - hipX
+  const alongY = mix(-foot.lift - pivot * sin - ANKLE_HEIGHT * cos, ankle.y, kneel) - hipY
+  const frame = turn(shift(whole, hipX, hipY), -Math.atan2(alongX, alongY))
+  return { frame: shift(frame, -middle, LEG_LENGTH), h: Math.hypot(alongX, alongY) - (part.y + LEG_LENGTH) + KNEE * kneel }
 }
 
 /** Draws a figure. Figures are described facing right and flipped to face left. */
@@ -190,13 +235,14 @@ export function drawFigure(
   ctx.scale(scale * place.direction, scale)
   for (const part of parts) {
     if ((part.kind === 'gun' && pose.hideWeapon) || (part.kind === 'helmet' && pose.hideHelmet)) continue
-    const { frame, h } = framePart(part, unit, pose, solved)
+    const { frame, w, h } = framePart(part, pose, solved)
+    if (part.kind === 'arm') drawFreshRounds(ctx, unit, pose, solved)
     ctx.save()
     ctx.translate(frame.x, frame.y)
     ctx.rotate(frame.angle)
     ctx.fillStyle = pose.flash ? smallArms.flashColor : part.color
     if (missing.size > 0 && hasBlocks(part)) drawBlocks(ctx, unit, part, missing)
-    else ctx.fillRect(part.x, part.y, part.w, h)
+    else ctx.fillRect(part.x, part.y, w, h)
     if (part === guns[guns.length - 1] && pose.sinceShot < shot.flashTime) {
       for (const box of shot.flash) {
         ctx.fillStyle = box.color
@@ -205,6 +251,59 @@ export function drawFigure(
     }
     ctx.restore()
   }
+  drawEmptyRounds(ctx, unit, pose, solved)
+  ctx.restore()
+}
+
+/** The new rounds in his hand, until they are in the weapon. Gone if he has let go. */
+function drawFreshRounds(ctx: CanvasRenderingContext2D, { weapon }: UnitDef, { reload, letGo }: Pose, { upper, hand }: Solved): void {
+  const fresh = weapon.reloadLook?.fresh
+  if (!fresh || reload === undefined || letGo > 0 || reload <= fresh.from || reload >= fresh.until) return
+  drawLoose(ctx, within(upper, { x: hand.x + fresh.x, y: hand.y + fresh.y, angle: 0 }), fresh)
+}
+
+/** The empty clip or magazine on its way out. */
+function drawEmptyRounds(ctx: CanvasRenderingContext2D, unit: UnitDef, pose: Pose, solved: Solved): void {
+  const flight = pose.hideEmpty ? undefined : emptyFlight(unit, pose, solved)
+  if (flight) drawLoose(ctx, flight.frame, flight.empty)
+}
+
+/** Where the empty clip or magazine is in the air, if it is out, and how fast it moves up. */
+function emptyFlight({ weapon }: UnitDef, { reload }: Pose, solved: Solved) {
+  const empty = weapon.reloadLook?.empty
+  if (!empty || reload === undefined || reload <= empty.from || reload >= empty.until) return undefined
+  const time = (reload - empty.from) * weapon.reloadTime
+  const start = shift(solved.weapon, empty.x, empty.y)
+  const spot = {
+    x: start.x - empty.back * time,
+    y: start.y - empty.up * time + (empty.gravity * time * time) / 2,
+    angle: empty.spin * time,
+  }
+  return { empty, frame: within(solved.upper, spot), rise: empty.up - empty.gravity * time }
+}
+
+/** The empty clip or magazine as a loose piece, for when he dies while it is in the air. */
+export function looseEmpty(unit: UnitDef, place: Place, pose: Pose) {
+  const flight = emptyFlight(unit, pose, solve(unit, pose))
+  if (!flight) return undefined
+  const { empty, frame, rise } = flight
+  return {
+    ...onScreen(unit, place, frame),
+    vx: -empty.back * place.direction,
+    vy: -rise,
+    spin: empty.spin * place.direction,
+    w: empty.w,
+    h: empty.h,
+    color: empty.color,
+  }
+}
+
+function drawLoose(ctx: CanvasRenderingContext2D, { x, y, angle }: Frame, { w, h, color }: ReloadBlock): void {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(angle)
+  ctx.fillStyle = color
+  ctx.fillRect(-w / 2, -h / 2, w, h)
   ctx.restore()
 }
 
@@ -227,8 +326,11 @@ export function locate(
   x: number,
   y: number,
 ): { x: number; y: number; angle: number } {
+  return onScreen(unit, place, shift(framePart(part, pose, solve(unit, pose)).frame, x, y))
+}
+
+function onScreen(unit: UnitDef, place: Place, point: Frame): { x: number; y: number; angle: number } {
   const scale = unit.height / unit.figure.height
-  const point = shift(framePart(part, unit, pose, solve(unit, pose)).frame, x, y)
   return {
     x: place.x + point.x * scale * place.direction,
     y: place.groundY + point.y * scale,

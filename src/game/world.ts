@@ -1,5 +1,5 @@
 import { squadRules, type SquadRules } from '../data/rules.ts'
-import type { MapDef, UnitDef } from '../data/types.ts'
+import type { MapDef, UnitDef, WeaponDef } from '../data/types.ts'
 import { finishPassing, lookAhead, mayAdvance, onMap } from './spacing.ts'
 import { chooseTargets, isAhead, isThreat } from './targets.ts'
 import { claimWalls, coverShare, createWalls, freeWalls, goalOf, isRushing, meetFaceToFace, settle, TINY, type Wall } from './walls.ts'
@@ -30,6 +30,12 @@ export interface Soldier {
   health: number
   /** 0 weapon lowered, 1 level and ready to fire. */
   raised: number
+  /** 0 on his feet, 1 down on one knee. */
+  kneel: number
+  /** Shots left before he has to reload. */
+  rounds: number
+  /** How far through a reload he is, from 0 to 1. */
+  reload?: number
   /** Seconds until he can fire again. */
   cooldown: number
   target?: Soldier
@@ -130,6 +136,8 @@ export function addSquad(world: World, unit: UnitDef, lane: number, direction: D
       state: 'walking',
       health: unit.health,
       raised: 0,
+      kneel: 0,
+      rounds: firstRounds(unit.weapon, world.random),
       cooldown: 0,
       stepping: false,
       idle: false,
@@ -139,6 +147,9 @@ export function addSquad(world: World, unit: UnitDef, lane: number, direction: D
   world.soldiers.push(...squad.men)
   return squad
 }
+
+const firstRounds = ({ magazine, firstMagazine }: WeaponDef, random: () => number): number =>
+  firstMagazine + Math.floor(random() * (magazine - firstMagazine + 1))
 
 const sideOf = (map: MapDef, direction: Direction) => (direction === 1 ? map.player : map.enemy)
 
@@ -178,13 +189,15 @@ export function stepWorld(world: World, dt: number): void {
   world.squads.forEach((squad, index) => {
     squad.men.forEach((man, place) => {
       man.cooldown = Math.max(0, man.cooldown - dt)
+      if (man.reload !== undefined) keepReloading(man, dt)
       const room = moving[index] ? roomAhead(world, squad, place, advancing[index]) : 0
-      if (!squad.halted) advance(man, room, dt)
-      else if (fight(man, room, world, dt) && man.target) shots.push({ shooter: man, target: man.target })
+      if (!squad.halted) advance(man, room, world.rules, dt)
+      else if (fight(man, room, place < world.rules.kneelers && !advancing[index], world, dt) && man.target) shots.push({ shooter: man, target: man.target })
     })
     const [front] = squad.men
     squad.stoodFor = front.state === 'standing' ? squad.stoodFor + dt : 0
-    squad.edged = front.stepping ? squad.edged + front.unit.walkSpeed * dt : 0
+    if (!front.stepping) squad.edged = 0
+    else if (front.kneel === 0) squad.edged += front.unit.walkSpeed * dt
   })
   const headshots = new Set<Soldier>()
   for (const shot of shots) if (land(world, shot) === 'headshot') headshots.add(shot.target)
@@ -251,8 +264,25 @@ function roomAhead(world: World, squad: Squad, place: number, advancing: boolean
   return room > TINY ? room : 0
 }
 
-/** Raises the weapon and holds it up, stepping forward if there is room. Returns true when he fires at his target. */
-function fight(soldier: Soldier, room: number, world: World, dt: number): boolean {
+/** He carries on whatever his squad does, on the move too. */
+function keepReloading(soldier: Soldier, dt: number): void {
+  const { reloadTime, magazine } = soldier.unit.weapon
+  soldier.reload = soldier.reload! + dt / reloadTime
+  if (soldier.reload < 1) return
+  soldier.reload = undefined
+  soldier.rounds = magazine
+}
+
+/** Goes down on one knee or gets up. */
+function bend(soldier: Soldier, down: boolean, { kneelTime }: SquadRules, dt: number): void {
+  soldier.kneel = Math.min(1, Math.max(0, soldier.kneel + (down ? dt : -dt) / kneelTime))
+}
+
+/**
+ * Raises the weapon and holds it up. Down says whether he should kneel. If there is room he gets
+ * up and steps forward. Returns true when he fires at his target.
+ */
+function fight(soldier: Soldier, room: number, down: boolean, world: World, dt: number): boolean {
   const { weapon } = soldier.unit
   if (soldier.state !== 'fighting') {
     soldier.state = 'fighting'
@@ -267,18 +297,23 @@ function fight(soldier: Soldier, room: number, world: World, dt: number): boolea
   soldier.idle = !soldier.target
   soldier.raised = Math.min(1, soldier.raised + dt / weapon.raiseTime)
   soldier.stepping = room > 0
-  if (room > 0) walk(soldier, room, dt)
+  bend(soldier, down && soldier.unit.kneels && room === 0, world.rules, dt)
+  if (room > 0 && soldier.kneel === 0) walk(soldier, room, dt)
   if (soldier.stepping || !soldier.target || soldier.raised < 1 || soldier.cooldown > 0) return false
+  if (soldier.reload !== undefined) return false
   soldier.cooldown = weapon.interval + (world.random() * 2 - 1) * weapon.intervalSpread
+  soldier.rounds--
+  if (soldier.rounds <= 0) soldier.reload = 0
   return true
 }
 
-/** Lowers the weapon if it is up, then walks on as far as there is room. */
-function advance(soldier: Soldier, room: number, dt: number): void {
+/** Lowers the weapon if it is up and gets off his knee, then walks on as far as there is room. */
+function advance(soldier: Soldier, room: number, rules: SquadRules, dt: number): void {
   soldier.stepping = false
   if (soldier.state === 'fighting') soldier.state = 'lowering'
   soldier.raised = Math.max(0, soldier.raised - dt / soldier.unit.weapon.raiseTime)
-  if (soldier.state === 'lowering' && soldier.raised > 0) return
+  bend(soldier, false, rules, dt)
+  if (soldier.state === 'lowering' && (soldier.raised > 0 || soldier.kneel > 0)) return
 
   soldier.state = room > 0 ? 'walking' : 'standing'
   walk(soldier, room, dt)
@@ -293,7 +328,8 @@ function land(world: World, { shooter, target }: Shot): 'headshot' | undefined {
   const { weapon } = shooter.unit
   world.events.push({ type: 'shot', soldier: shooter })
   const accuracy = shooter.lane === target.lane ? 1 : world.rules.neighborAccuracy
-  if (world.random() >= weapon.hitChance * accuracy * coverShare(world, shooter, target)) return
+  const steady = shooter.kneel === 1 ? world.rules.kneelAccuracy : 1
+  if (world.random() >= weapon.hitChance * steady * accuracy * coverShare(world, shooter, target)) return
   const wasAlive = target.health > 0
   const headshot = wasAlive && world.random() < weapon.headshotChance
   const damage = weapon.damageMin + world.random() * (weapon.damageMax - weapon.damageMin)

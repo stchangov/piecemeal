@@ -9,6 +9,7 @@ export const testUnit: UnitDef = {
   height: 10,
   walkSpeed: 20,
   health: 100,
+  kneels: true,
   weapon: {
     id: 'fake',
     range: 40,
@@ -19,6 +20,9 @@ export const testUnit: UnitDef = {
     interval: 1,
     intervalSpread: 0,
     raiseTime: 0.5,
+    magazine: 1000,
+    reloadTime: 1,
+    firstMagazine: 1000,
     recoil: 1,
   },
   carryAngle: 0,

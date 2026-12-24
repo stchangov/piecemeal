@@ -110,6 +110,8 @@ function fallingPose({ death, age, pose, droppedWeapon, lostHelmet }: Fallen): P
   const letGoFrom = death.weaponAt - death.letGoTime / 6
   return {
     ...pose,
+    // His knee straightens as he goes down, so he lies like anyone else.
+    kneel: pose.kneel * (1 - fall),
     stand: Math.max(pose.stand, ease(age, 0, 0.2)),
     lean: pose.lean + death.lean * ease(age, death.staggerTime / 2, death.fallAt) * (1 - fall),
     look: death.nod * ease(age, 0, death.nodTime) * (1 - fall) + death.lyingNod * fall,
@@ -121,5 +123,6 @@ function fallingPose({ death, age, pose, droppedWeapon, lostHelmet }: Fallen): P
     tip: death.fallAngle * fall,
     hideWeapon: droppedWeapon,
     hideHelmet: lostHelmet,
+    hideEmpty: true,
   }
 }

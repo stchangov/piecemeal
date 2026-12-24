@@ -50,6 +50,47 @@ export interface WalkStyle {
   settleTime: number
 }
 
+/** A small block that shows during a reload. */
+export interface ReloadBlock {
+  w: number
+  h: number
+  color: string
+}
+
+/**
+ * A spot the arm reaches for: on the weapon, turning with it, or beside the body.
+ * 'hold' is where the hand rests when it is not reloading.
+ */
+export type HandSpot = 'hold' | { on: 'weapon' | 'body'; x: number; y: number }
+
+/**
+ * How one kind of weapon is reloaded, for the drawing only. Times run from 0 to 1 through the
+ * reload. Distances are in figure units, angles in radians.
+ */
+export interface ReloadLook {
+  /** The weapon tips to this angle and place, then comes back level. */
+  tip: { angle: number; x: number; y: number; doneAt: number; backFrom: number; backAt: number }
+  /** How far the head turns to follow. */
+  look: number
+  /** The weapon is knocked down a little as the fresh rounds go in. */
+  push: { at: number; time: number; depth: number }
+  /** Where the hand goes, in order. */
+  hand: readonly (readonly [time: number, spot: HandSpot])[]
+  /** The fresh rounds in his hand. x and y are from the hand to their middle. */
+  fresh: ReloadBlock & { from: number; until: number; x: number; y: number }
+  /** What comes out empty. It starts on the weapon. Speeds are per second. */
+  empty: ReloadBlock & {
+    from: number
+    until: number
+    x: number
+    y: number
+    back: number
+    up: number
+    gravity: number
+    spin: number
+  }
+}
+
 export interface WeaponDef {
   id: string
   range: number
@@ -65,6 +106,15 @@ export interface WeaponDef {
   intervalSpread: number
   /** Seconds to bring the weapon up level, or to lower it again. */
   raiseTime: number
+  /** Shots before he has to reload, and the seconds that takes. */
+  magazine: number
+  reloadTime: number
+  /**
+   * Fewest shots in the first magazine. Each man starts with a random number from this up to a
+   * full one, so a squad does not reload all at once.
+   */
+  firstMagazine: number
+  reloadLook?: ReloadLook
   /** How hard a shot rocks the man firing. 1 is the hardest hand held kick. */
   recoil: number
 }
@@ -80,6 +130,8 @@ export interface UnitDef {
   health: number
   weapon: WeaponDef
   walkSpeed: number
+  /** Whether he goes down on one knee when he is in front and his squad stops to shoot. */
+  kneels: boolean
   figure: Figure
   walk: WalkStyle
   /** How far the weapon points below level unless he is aiming, in radians. */

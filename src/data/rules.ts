@@ -25,6 +25,12 @@ export interface SquadRules {
   moveOnRoom: number
   /** Seconds a squad under orders stands behind a friend before it gives up walking and fights from there. */
   patience: number
+  /** Men at the front of a squad who kneel when it stops to shoot. The rest fire over them. */
+  kneelers: number
+  /** Seconds to kneel or stand up. */
+  kneelTime: number
+  /** How often a kneeling man hits, compared with a standing one. */
+  kneelAccuracy: number
   /** Squads of one side that fit in a lane up to its first wall: one on the wall and one waiting. */
   squadsBeforeFull: number
 }
@@ -39,6 +45,10 @@ export const squadRules: SquadRules = {
   faceToFace: 62,
   moveOnRoom: 30,
   patience: 0.5,
+  kneelers: 2,
+  kneelTime: 0.5,
+  // A rifle's 55 percent becomes about 60.
+  kneelAccuracy: 1.09,
   squadsBeforeFull: 2,
 }
 
