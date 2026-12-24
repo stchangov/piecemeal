@@ -8,7 +8,7 @@ import type { Squad } from './game/world.ts'
 import { cardAt, drawCards } from './render/bar.ts'
 import { createLaneArrow } from './render/laneArrow.ts'
 import { drawBarSpace, drawMap, laneAt } from './render/map.ts'
-import { drawOrderSigns, squadAt, squadUnder } from './render/orderSign.ts'
+import { drawOrderSigns, squadToSend } from './render/orderSign.ts'
 import { createSoldierView } from './render/soldiers.ts'
 import { clampCamera, fitCanvas, toView, type Camera } from './render/view.ts'
 import { markWall } from './render/walls.ts'
@@ -38,9 +38,7 @@ function restart(): void {
 
 /** The squad a click would send on. With a card picked, a click always deploys instead. */
 function hoveredSquad(): Squad | undefined {
-  if (selected) return undefined
-  const { world } = battle
-  return squadUnder(world, mouseX, mouseY) ?? (hoveredLane === undefined ? undefined : squadAt(world, hoveredLane, mouseX))
+  return selected ? undefined : squadToSend(battle.world, hoveredLane, mouseX, mouseY)
 }
 
 /** Click a ready card, then a lane. Clicking the card again puts it back. With no card, click a squad to send it on. */

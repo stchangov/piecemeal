@@ -68,6 +68,8 @@ export const orderSign = {
 /** Where a click counts as on a squad. It is always the full height of the lane. Sizes are screen pixels. */
 export const squadArea = {
   minWidth: 44,
+  /** How far to each side of his middle a man himself can be clicked. */
+  man: 6,
   /** Beyond the middle of the first and last man. */
   margin: 9,
 } as const

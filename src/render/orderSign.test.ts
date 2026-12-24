@@ -7,7 +7,7 @@ import { testMap } from '../data/ww2/maps/test.ts'
 import { fakeMap, fakeRules, garrison } from '../game/testMap.ts'
 import { addSquad, createWorld, stepWorld, type World } from '../game/world.ts'
 import { laneAt } from './map.ts'
-import { signStrength, squadAt, squadUnder } from './orderSign.ts'
+import { signStrength, squadAt, squadToSend } from './orderSign.ts'
 
 const map: MapDef = { ...fakeMap, width: 400, player: { enter: 50, stop: 300 }, lanes: fakeMap.lanes.map((lane) => ({ ...lane, walls: [150] })) }
 
@@ -69,11 +69,31 @@ it('finds a squad by the head of its top man, even in the lane above', () => {
   const top = squad.men.toSorted((a, b) => a.across - b.across)[0]
   const head = testMap.lanes[1].groundY + top.across - rifleman.height + 2
   expect(laneAt(testMap, head)).toBe(0)
-  expect(squadUnder(world, top.x, head)).toBe(squad)
-  expect(squadUnder(world, top.x, head - 4)).toBeUndefined()
+  expect(squadToSend(world, undefined, top.x, head)).toBe(squad)
+  expect(squadToSend(world, undefined, top.x, head - 4)).toBeUndefined()
   // The man in front hides the one behind him, whichever squad he is in.
   const other = garrison(world, rifleman, 2, 1)
   top.x = other.men[3].x
   other.men[3].across = top.across + 16 + testMap.lanes[1].groundY - testMap.lanes[2].groundY
-  expect(squadUnder(world, top.x, head + 20)).toBe(other)
+  expect(squadToSend(world, undefined, top.x, head + 20)).toBe(other)
+})
+
+it('sends nobody when the man under the mouse is in a squad that takes no order', () => {
+  const world = createWorld(testMap, () => 0.5)
+  const [rifleman] = testMap.cards
+  const holder = garrison(world, rifleman, 0, 1)
+  const passing = addSquad(world, rifleman, 0, 1)
+  Object.assign(passing, { entering: false, ordered: true })
+  const [first] = passing.men
+  first.x = holder.men[0].x - 9
+  const y = testMap.lanes[0].groundY + first.across - 30
+  // Without a man there, the click is for the squad on the wall.
+  expect(squadToSend(world, 0, first.x + 60, y)).toBeUndefined()
+  expect(squadToSend(world, 0, first.x, y)).toBeUndefined()
+  passing.men.forEach((man) => (man.x = 20))
+  expect(squadToSend(world, 0, holder.men[0].x - 9, y)).toBe(holder)
+  // A moving man right beside one on the wall does not take his click.
+  first.x = holder.men[4].x - 8
+  first.across = holder.men[4].across + 5
+  expect(squadToSend(world, 0, holder.men[4].x, testMap.lanes[0].groundY + holder.men[4].across - 10)).toBe(holder)
 })

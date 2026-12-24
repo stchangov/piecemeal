@@ -32,15 +32,22 @@ export function squadAt(world: World, lane: number, x: number): Squad | undefine
 }
 
 /**
- * The player's squad whose man is drawn at a point, if it would take an order. A line behind a wall
- * reaches up into the lane above, so this comes before the lane. The man in front wins.
+ * The squad a click at a point would send on, if any. Clicking a man always means his own squad, so
+ * if that one takes no order nobody goes. A line behind a wall reaches up into the lane above, so
+ * the men come before the lane.
  */
-export function squadUnder(world: World, x: number, y: number): Squad | undefined {
+export function squadToSend(world: World, lane: number | undefined, x: number, y: number): Squad | undefined {
+  const man = manAt(world, x, y)
+  if (man) return canOrder(world, man.squad) ? man.squad : undefined
+  return lane === undefined ? undefined : squadAt(world, lane, x)
+}
+
+/** The player's man drawn at a point. The one in front wins. */
+function manAt(world: World, x: number, y: number): Soldier | undefined {
   const feet = ({ lane, across }: Soldier) => world.map.lanes[lane].groundY + across
-  const [man] = world.soldiers
-    .filter((one) => one.direction === 1 && Math.abs(one.x - x) <= squadArea.margin && y <= feet(one) && y >= feet(one) - one.unit.height)
-    .sort((a, b) => feet(b) - feet(a))
-  return man && canOrder(world, man.squad) ? man.squad : undefined
+  return world.soldiers
+    .filter((one) => one.direction === 1 && Math.abs(one.x - x) <= squadArea.man && y <= feet(one) && y >= feet(one) - one.unit.height)
+    .sort((a, b) => feet(b) - feet(a))[0]
 }
 
 /** How solid the sign above a squad is. 0 is none. */
