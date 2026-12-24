@@ -12,13 +12,15 @@ function check(ok: boolean, problem: string): void {
   if (!ok) throw new Error(problem)
 }
 
-/** Whether a squad has anywhere to go: nobody close ahead on either side, and not at the end. */
+/** Whether a squad has anywhere to go: nobody close ahead on either side, no friend walking past it, and not at the end. */
 function hasRoom({ squads, map }: World, squad: Squad): boolean {
   const front = squad.men[0].x
   const stop = squad.direction === 1 ? map.player.stop : map.enemy.stop
+  const isPassed = squads.some((other) => other.lane === squad.lane && other.direction === squad.direction && other.passingTo !== undefined)
   const ahead = squads.flatMap((other) => (other === squad || other.lane !== squad.lane ? [] : other.men))
   return (
     Math.abs(stop - front) > 1 &&
+    !isPassed &&
     ahead.every(({ x }) => (x - front) * squad.direction < 0 || Math.abs(x - front) > squadRules.closest + 1)
   )
 }

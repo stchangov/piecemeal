@@ -37,6 +37,14 @@ export interface SquadRules {
   getGoing: number
   /** Speed of a man who is still falling in behind the man in front of him, as a share of his walking speed. */
   fallInSpeed: number
+  /**
+   * Whether a new squad climbs over a wall a friend holds and goes on by itself. Turn it off to have
+   * it wait behind the wall for an order instead.
+   */
+  climbsPastFriends: boolean
+  /** Whether a lane is full once a side has squadsPerLane squads in it that are not under an order. Only counts with climbsPastFriends. */
+  limitsLanes: boolean
+  squadsPerLane: number
   /** Whether a squad waiting behind a friend's wall holds its fire until an enemy is close. Turn it off to play without. */
   waitingHoldsFire: boolean
   /** How close that is. */
@@ -47,7 +55,7 @@ export interface SquadRules {
   kneelTime: number
   /** How often a kneeling man hits, compared with a standing one. */
   kneelAccuracy: number
-  /** Squads of one side that fit in a lane up to its first wall: one on the wall and one waiting. */
+  /** Squads of one side that fit in a lane up to its first wall if they wait there: one on the wall and one waiting. */
   squadsBeforeFull: number
 }
 
@@ -67,6 +75,9 @@ export const squadRules: SquadRules = {
   setOffGap: 0.38,
   getGoing: 0.5,
   fallInSpeed: 0.6,
+  climbsPastFriends: true,
+  limitsLanes: false,
+  squadsPerLane: 2,
   waitingHoldsFire: true,
   waitingRange: 150,
   kneelers: 2,

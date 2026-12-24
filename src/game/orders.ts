@@ -1,6 +1,6 @@
 import { breakLine, TINY } from './line.ts'
 import { hasRoomOver } from './spacing.ts'
-import { firstWall, wallsAhead } from './walls.ts'
+import { firstWall, frontOf, wallsAhead } from './walls.ts'
 import { isFacing, type Direction, type Squad, type World } from './world.ts'
 
 /**
@@ -35,8 +35,20 @@ export function orderAdvance(world: World, squad: Squad): boolean {
   return true
 }
 
-/** Whether one side has no room for another squad: its first wall and the place behind it are both spoken for. */
-export const isLaneFull = (world: World, lane: number, direction: Direction): boolean =>
+/**
+ * Whether one side can send no more squads into a lane. If new squads wait behind their friends, that
+ * is once its first wall and the place behind it are both spoken for. If they climb past, there is
+ * only a limit when it is turned on, and squads sent forward do not count until they hold a wall.
+ */
+export function isLaneFull(world: World, lane: number, direction: Direction): boolean {
+  const { climbsPastFriends, limitsLanes, squadsPerLane } = world.rules
+  if (!climbsPastFriends) return isCrowded(world, lane, direction)
+  const here = world.squads.filter((squad) => squad.lane === lane && squad.direction === direction && !squad.ordered)
+  return limitsLanes && here.length >= squadsPerLane
+}
+
+/** Whether as many squads as fit are at or in front of a side's first wall. */
+const isCrowded = (world: World, lane: number, direction: Direction): boolean =>
   upToWall(world, lane, direction).length >= world.rules.squadsBeforeFull
 
 /** One side's squads that are not past its first wall in a lane, front one first. */
@@ -72,12 +84,13 @@ export function squadsToSend(world: World, direction: Direction): Squad[] {
     if (behindWall.length > 0) return behindWall.filter(isReady)
     if (mine.some((squad) => !squad.wall && isReady(squad))) {
       // While the front one is on its way it takes no orders, so nobody follows it.
-      return isLaneFull(world, lane, direction) ? upToWall(world, lane, direction).slice(0, 1).filter(isReady) : []
+      return isCrowded(world, lane, direction) ? upToWall(world, lane, direction).slice(0, 1).filter(isReady) : []
     }
     return mine.filter((squad) => {
       if (!squad.wall || !isReady(squad)) return false
       const [next] = wallsAhead(world, squad).filter((wall) => wall !== squad.wall)
-      return next && !next.holder && !next.rivals && !mine.some((other) => other.ordered && wallsAhead(world, other).includes(next))
+      const isGoing = (other: Squad) => other !== squad && !other.wall && (other.ordered || frontOf(other) > frontOf(squad))
+      return next && !next.holder && !next.rivals && !mine.some((other) => isGoing(other) && wallsAhead(world, other).includes(next))
     })
   })
 }

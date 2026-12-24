@@ -16,11 +16,21 @@ function spanOf(squad: Squad): Span {
   return { rear, front: frontOf(squad) }
 }
 
-/** The stretch a squad stands in, and also the free spot it is heading for if it is passing someone or taking a wall. */
+/**
+ * The stretch a squad stands in, and also the free spot it is heading for if it is passing someone or
+ * taking a wall. In place on a wall it keeps the whole line, as men step back when they close up.
+ */
 function claimOf(squad: Squad): Span {
   const { rear, front } = spanOf(squad)
-  const place = squad.wall ? lineSpan(squad.wall, squad.direction).front : front
-  return { rear, front: Math.max(front, place, squad.passingTo ?? front) }
+  const line = squad.wall ? lineSpan(squad.wall, squad.direction) : { rear, front }
+  return { rear: squad.settled ? Math.min(rear, line.rear) : rear, front: Math.max(front, line.front, squad.passingTo ?? front) }
+}
+
+/** What a squad has to get past to be clear of a friend. If he holds a wall, that is the wall too. */
+function obstacleOf({ map, rules }: World, squad: Squad): Span {
+  const { rear, front } = claimOf(squad)
+  if (!squad.wall) return { rear, front }
+  return { rear, front: Math.max(front, squad.wall.x * squad.direction + landingOf(map) - rules.gap) }
 }
 
 /** Lets a squad walking exactly one gap behind another keep up, despite rounding. */
@@ -39,7 +49,7 @@ const friendsOf = (world: World, squad: Squad): Squad[] =>
 export function finishPassing(world: World, squad: Squad): void {
   if (squad.passingTo === undefined) return
   const mine = spanOf(squad)
-  if (!friendsOf(world, squad).some((other) => overlaps(world, mine, spanOf(other)))) squad.passingTo = undefined
+  if (!friendsOf(world, squad).some((other) => overlaps(world, mine, other.settled ? obstacleOf(world, other) : spanOf(other)))) squad.passingTo = undefined
 }
 
 /** Friends a squad may walk past: those who have stopped to fight, or are in place at a wall. */
@@ -60,7 +70,7 @@ export function lookAhead(world: World, squad: Squad, distance: number): 'clear'
 
   const friends = friendsOf(world, squad)
   const next = { rear: rear + step, front: front + step }
-  const inTheWay = friends.filter((other) => overlaps(world, next, claimOf(other)) && !leads(world, squad, other))
+  const inTheWay = friends.filter((other) => overlaps(world, next, claimOf(other)) && !leads(world, squad, other) && !landsBeyond(world, squad, other))
   if (inTheWay.length === 0) return 'clear'
   // Anyone who is walking past goes first.
   if (!inTheWay.every(isStaying)) return inTheWay.some(isStaying) ? 'blocked' : 'wait'
@@ -131,6 +141,13 @@ function leads(world: World, squad: Squad, other: Squad): boolean {
   return lead > 0 || (lead === 0 && squad.men[0].id < other.men[0].id)
 }
 
+/** Whether a friend is only passing the wall this squad is moving up to, and comes down clear of its line. */
+function landsBeyond({ rules }: World, squad: Squad, other: Squad): boolean {
+  if (!squad.wall || other.passingTo === undefined) return false
+  const rear = other.passingTo - (other.men.length - 1) * rules.gap
+  return rear - lineSpan(squad.wall, squad.direction).front >= rules.gap - SLACK
+}
+
 /** How far the front man may go and still keep his distance from every enemy squad ahead, and from the spot it is heading for. */
 function furthest(world: World, squad: Squad, distance: number): number {
   const { rear } = spanOf(squad)
@@ -150,7 +167,7 @@ function nextFreeFront(world: World, squad: Squad, friends: Squad[], step: numbe
   // Long enough for the row, even if the squad is still in a line behind a wall.
   const length = Math.max(front - rear, (squad.men.length - 1) * gap)
   let free = front + step
-  const ahead = friends.map(claimOf).filter((other) => other.front >= rear).sort((a, b) => a.rear - b.rear)
+  const ahead = friends.map((friend) => obstacleOf(world, friend)).filter((other) => other.front >= rear).sort((a, b) => a.rear - b.rear)
   for (const other of ahead) {
     if (other.rear - free < gap) free = Math.max(free, other.front + gap + length)
   }

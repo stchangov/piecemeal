@@ -45,7 +45,7 @@ export function wallsAhead(world: World, squad: Squad): Wall[] {
     .sort((a, b) => (a.x - b.x) * squad.direction)
 }
 
-/** A squad that has never held a wall or had an order. It stops at the first wall whoever has it. */
+/** A squad that has never held a wall or had an order. */
 export const isNew = ({ ordered, wall }: Squad): boolean => !ordered && !wall
 
 const heldByFriend = ({ holder }: Wall, { direction }: Squad): boolean => holder?.direction === direction
@@ -56,25 +56,51 @@ export function goalOf(world: World, squad: Squad): number {
   for (const wall of wallsAhead(world, squad)) {
     if (wall.rivals) return reachOf(world, wall, squad.direction)
     if (!wall.holder) return lineSpan(wall, squad.direction).rear
-    if (isNew(squad) && heldByFriend(wall, squad)) return waitingSpot(world, wall, squad.direction)
+    if (!world.rules.climbsPastFriends && isNew(squad) && heldByFriend(wall, squad)) return waitingSpot(world, wall, squad.direction)
   }
   const { player, enemy } = world.map
   return (squad.direction === 1 ? player.stop : enemy.stop) * squad.direction
 }
 
-/** Whether a squad is waiting behind a friend's wall, or on its way there. */
+/** Whether a squad is waiting behind a friend's wall, or on its way there. Nobody does if new squads climb past their friends. */
 export function isWaiting(world: World, squad: Squad): boolean {
-  if (!isNew(squad)) return false
+  if (world.rules.climbsPastFriends || !isNew(squad)) return false
   const [next] = wallsAhead(world, squad)
   return next !== undefined && heldByFriend(next, squad)
 }
 
-/** Whether a squad goes on without stopping to shoot: under orders, or on its way to a wall it can have. */
+/** Where a squad sent in now would go, as things stand. It decides again when it gets there. */
+export interface Route {
+  /** The first friends' wall it would climb over, if any. */
+  over?: Wall
+  /** The wall it would end up at, if none of the enemy is in the way. */
+  to?: Wall
+}
+
+export function routeOf(world: World, lane: number, direction: Direction): Route {
+  const walls = world.walls.filter((wall) => wall.lane === lane).sort((a, b) => (a.x - b.x) * direction)
+  if (!world.rules.climbsPastFriends) return walls[0]?.holder?.direction === -direction ? {} : { to: walls[0] }
+  const isFriends = (wall: Wall) => wall.holder?.direction === direction || taken.has(wall)
+  const isFree = (wall: Wall) => !wall.holder && !wall.rivals && !taken.has(wall)
+  // Friends who are already on their way get there first.
+  const taken = new Set<Wall>()
+  const onTheWay = world.squads
+    .filter((squad) => squad.lane === lane && squad.direction === direction && !squad.wall && !squad.contesting)
+    .sort((a, b) => frontOf(b) - frontOf(a))
+  for (const squad of onTheWay) {
+    const next = wallsAhead(world, squad).find((wall) => !isFriends(wall))
+    if (next && isFree(next)) taken.add(next)
+  }
+  const next = walls.find((wall) => !isFriends(wall))
+  return { over: walls[0] !== next ? walls[0] : undefined, to: next && isFree(next) ? next : undefined }
+}
+
+/** Whether a squad goes on without stopping to shoot: under orders, on its way to a wall it can have, or about to climb past friends. */
 export function isRushing(world: World, squad: Squad): boolean {
   if (squad.settled) return false
   if (squad.ordered || squad.wall) return true
   const [next] = wallsAhead(world, squad)
-  return next !== undefined && !next.holder
+  return next !== undefined && (!next.holder || (world.rules.climbsPastFriends && heldByFriend(next, squad)))
 }
 
 /** Gives each free wall to the squad that reaches it first. */

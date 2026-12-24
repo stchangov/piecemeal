@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { squadRules } from '../data/rules.ts'
 import { testUnit } from '../data/testUnit.ts'
 import { testMap } from '../data/ww2/maps/test.ts'
-import { createBattle, deploy, stepBattle } from './battle.ts'
+import { type Battle, createBattle, deploy, stepBattle } from './battle.ts'
 import { STEP } from './clock.ts'
 import { fakeMap, withoutWalls } from './testMap.ts'
 import { addSquad, createWorld, stepWorld, type Squad } from './world.ts'
@@ -40,12 +40,14 @@ describe('waves', () => {
   })
 })
 
-describe('full lanes', () => {
+describe('full lanes, when new squads wait behind their friends', () => {
+  const waiting = (battle: Battle) => Object.assign(battle.world, { rules: { ...squadRules, climbsPastFriends: false } })
   const walled = { ...fakeMap, lanes: fakeMap.lanes.map((lane) => ({ ...lane, walls: [60] })) }
   const still = { ...testUnit, walkSpeed: 0 }
 
   it('leave the card unspent', () => {
     const battle = createBattle(walled)
+    waiting(battle)
     const [card] = battle.cards
     addSquad(battle.world, still, 1, 1)
     addSquad(battle.world, still, 1, 1)
@@ -56,6 +58,7 @@ describe('full lanes', () => {
 
   it('send enemy squads elsewhere, and hold back only one when all are full', () => {
     const battle = createBattle({ ...walled, waves: { ...walled.waves, unit: still } })
+    waiting(battle)
     const { world } = battle
     const count = (lane: number) => world.squads.filter((squad) => squad.lane === lane).length
     addSquad(world, still, 0, -1)

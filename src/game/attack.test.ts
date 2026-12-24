@@ -14,19 +14,21 @@ describe('attacking a wall', () => {
   interface Attack {
     /** A second squad stays on the first wall and fires while the other goes past it. */
     support?: boolean
+    /** It climbs past its friends by itself, instead of waiting behind them for an order. */
+    byItself?: boolean
     /** Another squad fires from the first wall of the next lane. */
     flank?: boolean
     defenders?: 1 | 2
   }
 
-  function wins(lane: number, { support, flank, defenders = 1 }: Attack): number {
+  function wins(lane: number, { support, byItself = false, flank, defenders = 1 }: Attack): number {
     const next = lane === 1 ? 0 : 1
     const [near, far] = testMap.lanes[lane].walls
     const { line, slant } = testMap.cover
     const waiting = Math.max(...line.map((spot) => spot.behind + Math.abs(spot.across) * slant)) + squadRules.gap
     let won = 0
     for (let seed = 1; seed <= RUNS; seed++) {
-      const world = createWorld(testMap, seeded(seed * 7919))
+      const world = createWorld(testMap, seeded(seed * 7919), { ...squadRules, climbsPastFriends: byItself })
       const put = (direction: Direction, x: number) => {
         const squad = addSquad(world, rifle, lane, direction)
         squad.entering = false
@@ -41,7 +43,7 @@ describe('attacking a wall', () => {
       const charge = support ? put(1, near - waiting) : onWall
       for (let step = 0; step < 6; step++) stepWorld(world, STEP)
       expect(holding.settled).toBe(true)
-      expect(orderAdvance(world, charge)).toBe(true)
+      if (!byItself) expect(orderAdvance(world, charge)).toBe(true)
       const alive = (direction: Direction) => world.soldiers.some((man) => man.direction === direction)
       // It is also over once nobody has fired for a while, because nobody left can reach anyone.
       for (let time = 0, quiet = 0; time < 120 && quiet < 12 && alive(1) && alive(-1); time += STEP) {
@@ -64,6 +66,11 @@ describe('attacking a wall', () => {
   it('works more often than not in the lowest lane, where only some can reach across', () => {
     expect(wins(2, { support: true })).toBeGreaterThan(0.5)
   })
+
+  it('usually works for a squad that climbs past its friends by itself', () => {
+    expect(wins(0, { support: true, byItself: true })).toBeGreaterThan(0.7)
+    expect(wins(2, { support: true, byItself: true })).toBeGreaterThan(0.7)
+  }, 20_000)
 
   it('usually works with a second squad firing from the next lane', () => {
     expect(wins(0, { flank: true })).toBeGreaterThan(0.7)
