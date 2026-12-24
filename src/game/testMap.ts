@@ -13,13 +13,13 @@ export const fakeMap: MapDef = {
   cards: [testUnit],
   waves: { unit: testUnit, first: 2, interval: 3, intervalSpread: 0, orderDelay: 1 },
   cover: {
-    id: 'fake', width: 2, length: 12, height: 5, slant: 0, reach: 10, climb: { from: -3, to: 3 },
+    id: 'fake', width: 2, height: 5, slant: 0, reach: 10, climb: { from: -3, to: 3, top: 0 },
     line: [
       { across: 0, behind: 5, kneels: false },
       { across: -3, behind: 4, kneels: true }, { across: 3, behind: 4, kneels: true },
       { across: -6, behind: 5, kneels: false }, { across: 6, behind: 5, kneels: false },
     ],
-    hitShare: { front: 0.5, side: 0.8 }, look: { rows: 1, split: 0.5, top: ['', ''], side: ['', ''], seam: '' },
+    hitShare: { front: 0.5, side: 0.8 }, look: { rows: 1, top: 0, near: 0, order: { first: 0, last: 0 }, layers: [], stepBack: 0, inset: 0 },
   },
   lanes: [{ groundY: 0, walls: [] }, { groundY: 50, walls: [] }, { groundY: 100, walls: [] }], horizonY: 0, bottomY: 150,
   colors: { sky: '', ground: '', bar: '' },

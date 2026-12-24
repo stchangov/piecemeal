@@ -147,13 +147,26 @@ export interface LinePlace {
   kneels: boolean
 }
 
+/** One layer of bags in a wall, the lowest first. Sizes are screen pixels. */
+export interface BagRow {
+  /** How high it lies, how thick the bags are, how much of their top shows and how wide they are. */
+  z: number
+  thick: number
+  deep: number
+  wide: number
+  /** The middle of each bag along the lane. Every other row across it is shifted the other way. */
+  spots: readonly number[]
+  shift: number
+  /** Some rows have one bag here instead: how often, from -0.5 for never to 0.5 for always, its width and how far it sits off the middle. */
+  single?: { over: number; wide: number; at: number }
+  colors: { top: string; side: string; under: string }
+}
+
 /** A low wall across a lane, from the top of it to the bottom, that men line up behind. Either side can use it. */
 export interface CoverDef {
   id: string
-  /** Along the lane. */
+  /** Along the lane, at the bottom. */
   width: number
-  /** Across the lane, half of it on each side of the lane's line. */
-  length: number
   height: number
   /** How far it leans: the top end is further right by this much for every pixel up the screen. */
   slant: number
@@ -161,8 +174,8 @@ export interface CoverDef {
   reach: number
   /** Places in the line, in the order they are filled. The first is the middle. */
   line: readonly LinePlace[]
-  /** Climbing over starts and ends here, measured from the middle of the wall in walking direction. */
-  climb: { from: number; to: number }
+  /** Climbing over starts and ends here, measured from the middle of the wall in walking direction. Within top of the middle he is all the way up. */
+  climb: { from: number; to: number; top: number }
   /** How often shots still hit a man behind it, compared with one in the open. */
   hitShare: {
     /** Shots down the same lane. */
@@ -170,16 +183,19 @@ export interface CoverDef {
     /** Shots from a neighboring lane, on top of hitting less often from there anyway. */
     side: number
   }
-  /** Drawn as rows from the top of the lane to the bottom, two blocks in each. */
+  /** Drawn as rows of bags across the lane. Down the screen is measured from the lane's line. */
   look: {
     rows: number
-    /** Where the two blocks of a row meet, as a share of the width. Every other row is the other way around. */
-    split: number
-    /** The two colors of the tops, and of the side that shows at the near end. */
-    top: readonly [string, string]
-    side: readonly [string, string]
-    /** Thin line around each block. */
-    seam: string
+    /** The bottom edge of the row furthest up the screen, and of the nearest. */
+    top: number
+    near: number
+    /** Where the first and last row come in the drawing order among the men in the line. */
+    order: { first: number; last: number }
+    layers: readonly BagRow[]
+    /** Each layer sits this much further up the screen than the one under it. */
+    stepBack: number
+    /** How far the top of a bag is set in from its sides. */
+    inset: number
   }
 }
 

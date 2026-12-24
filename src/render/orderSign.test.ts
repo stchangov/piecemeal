@@ -59,7 +59,7 @@ it('takes in the wall a squad stands behind', () => {
   const squad = garrison(world, testMap.cards[0], 0, 1)
   const [wall] = testMap.lanes[0].walls
   expect(squadAt(world, 0, wall + testMap.cover.width / 2)).toBe(squad)
-  expect(squadAt(world, 0, wall + 14)).toBeUndefined()
+  expect(squadAt(world, 0, wall + testMap.cover.width / 2 + 1)).toBeUndefined()
 })
 
 it('finds a squad by the head of its top man, even in the lane above', () => {

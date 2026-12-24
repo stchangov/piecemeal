@@ -94,16 +94,19 @@ function climbFrom({ map }: World, wall: Wall, { squad }: Soldier): number {
 
 /** How far a man still has to go to be over the wall he is climbing, and how high up on it he is, or nothing if he is not on one. */
 export function climbing(world: World, man: Soldier): { past: number; left: number; height: number } | undefined {
-  const { from, to } = world.map.cover.climb
+  const { to, top } = world.map.cover.climb
   for (const wall of world.walls) {
     if (wall.lane !== man.lane || man.squad.wall === wall) continue
     const at = past(world, wall, man)
     if (at <= climbFrom(world, wall, man) + TINY || at >= to - TINY) continue
-    const middle = (from + to) / 2
-    return { past: at, left: to - at, height: 1 - Math.abs(at - middle) / (to - middle) }
+    return { past: at, left: to - at, height: Math.max(0, Math.min(1, (to - Math.abs(at)) / (to - top))) }
   }
   return undefined
 }
+
+/** How far past the middle of a wall a squad needs the ground free to get down. The wall leans, so some come down further on than others. */
+export const landingOf = ({ cover }: World['map']): number =>
+  cover.climb.to + cover.slant * Math.max(...cover.line.map(({ across }) => Math.abs(across)))
 
 /** The next wall a man would have to climb: how far off it starts and ends. */
 export function nextClimb(world: World, man: Soldier): { wall: Wall; start: number; end: number } | undefined {

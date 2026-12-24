@@ -1,71 +1,125 @@
 import { laneArrow } from '../data/bar.ts'
-import type { CoverDef, MapDef } from '../data/types.ts'
+import type { BagRow, CoverDef, MapDef } from '../data/types.ts'
+import { fixedRandom, shade } from './random.ts'
 
-/** Thin line left between blocks. */
-const SEAM = 0.4
-
-/** One row of a wall, seen from above and a little from the near side. */
-interface Row {
-  /** Its middle along the lane, and its bottom edge down the screen. */
-  x: number
-  bottom: number
-  /** Which row it is, from the top of the screen. */
-  index: number
+/** One piece of a wall. Y is its place in the order from the top of the screen to the bottom. */
+export interface WallPiece {
+  y: number
+  draw: (ctx: CanvasRenderingContext2D) => void
 }
 
-function rowsOf({ length, slant, look }: CoverDef, x: number, groundY: number): Row[] {
-  const depth = length / look.rows
-  return Array.from({ length: look.rows }, (_, index) => {
-    const bottom = depth * (index + 1) - length / 2
-    return { x: x - (bottom - depth / 2) * slant, bottom: groundY + bottom, index }
+type Box = (color: string, x: number, y: number, w: number, h: number) => void
+
+/** One bag as a stiff block, a little tipped. X is its middle, y the ground under it, z how high it lies. */
+interface Bag {
+  x: number
+  y: number
+  z: number
+  wide: number
+  tilt: number
+  /** Which end shows a tied corner. -1 left, 1 right, 0 neither. */
+  ear: number
+  /** How much darker than its neighbor. */
+  dim: number
+}
+
+/** The rows of a wall across the lane, from the top of the screen down: the bottom edge of each, and its place in the drawing order. */
+function rowsOf({ look }: CoverDef): { bottom: number; order: number }[] {
+  const { rows, top, near, order } = look
+  return Array.from({ length: rows }, (_, index) => {
+    const share = index / (rows - 1)
+    return { bottom: top + (near - top) * share, order: order.first + (order.last - order.first) * share }
   })
 }
 
-/** The rows of every wall in a lane, each with its place in the order from the top of the screen to the bottom. */
-export function wallRows({ lanes, cover }: MapDef, lane: number): { y: number; draw: (ctx: CanvasRenderingContext2D) => void }[] {
-  const { groundY, walls } = lanes[lane]
-  const depth = cover.length / cover.look.rows
-  return walls.flatMap((x) =>
-    rowsOf(cover, x, groundY).map((row) => ({ y: row.bottom - depth / 2, draw: (ctx) => drawRow(ctx, cover, depth, row) })),
-  )
+const pieces = new WeakMap<MapDef, WallPiece[][]>()
+
+/** The pieces of every wall in a lane. Built once per map, as walls never change. */
+export function wallPieces(map: MapDef, lane: number): WallPiece[] {
+  let lanes = pieces.get(map)
+  if (!lanes) {
+    // Every wall on the map has its own number, which decides how it is piled.
+    let seed = 0
+    lanes = map.lanes.map(({ groundY, walls }) => walls.flatMap((x) => pile(map.cover, x, groundY, ++seed)))
+    pieces.set(map, lanes)
+  }
+  return lanes[lane]
 }
 
-function drawRow(ctx: CanvasRenderingContext2D, { width, height, look }: CoverDef, depth: number, { x, bottom, index }: Row): void {
-  const left = x - width / 2
-  const top = bottom - height - depth
-  /** Two blocks side by side. Every other row they meet in a different place. */
-  const pair = (y: number, tall: number, swap: boolean, [first, second]: readonly [string, string]) => {
-    const cut = width * (swap ? 1 - look.split : look.split)
-    ctx.fillStyle = first
-    ctx.fillRect(left, y, cut - SEAM, tall)
-    ctx.fillStyle = second
-    ctx.fillRect(left + cut + SEAM, y, width - cut - SEAM, tall)
+/** Piles one wall: rows of bags across the lane, each three high. The same seed always gives the same wall. */
+export function pile(cover: CoverDef, x: number, groundY: number, seed: number): WallPiece[] {
+  const { look, slant } = cover
+  const list: WallPiece[] = []
+  /** A bit more or less, up to half the range each way. Every number gives its own amount. */
+  const vary = (key: number, range: number) => (fixedRandom(key + (seed + 1) * 211) - 0.5) * range
+  rowsOf(cover).forEach(({ bottom, order }, n) => {
+    const middle = x - bottom * slant
+    const ground = groundY + bottom
+    const side = (n + seed) % 2 ? -1 : 1
+    look.layers.forEach((layer, l) => {
+      const single = layer.single !== undefined && (n === look.rows - 1 || vary(n + 90, 1) <= layer.single.over)
+      const spots = single ? [side * layer.single!.at] : layer.spots.map((spot) => spot + side * layer.shift)
+      const wide = single ? layer.single!.wide : layer.wide
+      const back = ground - l * look.stepBack
+      const turn = vary(n * 7 + l, 1) > 0 ? 1 : -1
+      const y = groundY + order + l * 0.02
+      // A shadow behind the row, so no ground shows through.
+      list.push({
+        y: y - 0.001,
+        draw: (ctx) => {
+          ctx.fillStyle = layer.colors.under
+          ctx.fillRect(middle - 7, back - layer.z - 7, 14, 6)
+        },
+      })
+      const inTurn = turn > 0 ? spots : spots.toReversed()
+      inTurn.forEach((spot, i) => {
+        const key = n * 37 + l * 11 + i * 5 + 2
+        const outer = single ? turn : Math.sign(spot)
+        const bag: Bag = {
+          x: middle + spot + vary(key, 1.6),
+          y: back + vary(key + 1, 1.6),
+          z: layer.z + vary(key + 2, 0.5) + i * 0.6,
+          wide: wide + vary(key + 3, 2.4),
+          tilt: outer * (single ? 0.035 : 0.05) + vary(key + 4, 0.1),
+          ear: l === 1 || (n + i) % 2 ? 0 : outer,
+          dim: i * 0.08,
+        }
+        list.push({ y: y + i * 0.001, draw: (ctx) => drawBag(ctx, layer, bag, look.inset) })
+      })
+    })
+  })
+  return list
+}
+
+/** All straight blocks: a dark strip under it, the cloth, and the pale top set in from the sides. */
+function drawBag(ctx: CanvasRenderingContext2D, { thick, deep, colors }: BagRow, { x, y, z, wide, tilt, ear, dim }: Bag, inset: number): void {
+  const box: Box = (color, left, top, w, h) => {
+    ctx.fillStyle = shade(color, -dim)
+    ctx.fillRect(left, top, w, h)
   }
-  const odd = index % 2 === 1
-  ctx.fillStyle = look.seam
-  ctx.fillRect(left, top - SEAM, width, height + depth + SEAM)
-  pair(top, depth - SEAM * 1.5, odd, odd ? [look.top[1], look.top[0]] : look.top)
-  // Only the near end shows its side, two blocks high.
-  if (index < look.rows - 1) return
-  for (const layer of [0, 1]) pair(bottom - height + (layer * height) / 2, height / 2 - 0.7, layer === 1, look.side)
+  const up = deep * 0.62
+  ctx.save()
+  ctx.translate(x, y - z - thick)
+  ctx.rotate(tilt)
+  if (ear) box(colors.under, ear * (wide / 2 + 0.7) - 1, -deep / 2, 2, deep / 2 + thick * 0.45)
+  box(colors.under, -wide / 2 + 0.8 + inset * 0.4, thick / 2, wide - 1.6 - inset * 0.8, thick / 2 + 0.3)
+  box(colors.side, -wide / 2, -up, wide, up + thick * 0.67)
+  box(colors.top, -wide / 2 + inset, -deep, wide - 2 * inset, deep)
+  ctx.restore()
 }
 
 /** A soft tint on the wall a picked squad would head for. */
 export function markWall(ctx: CanvasRenderingContext2D, { lanes, cover }: MapDef, lane: number, x: number): void {
-  const { width, height, length, look } = cover
-  const depth = length / look.rows
+  const { width, height, slant } = cover
+  const { groundY } = lanes[lane]
   ctx.save()
   ctx.globalAlpha = laneArrow.wallMark
   ctx.fillStyle = laneArrow.color
   ctx.shadowColor = laneArrow.color
   ctx.shadowBlur = laneArrow.glow * Math.abs(ctx.getTransform().a)
   ctx.beginPath()
-  const rows = rowsOf(cover, x, lanes[lane].groundY)
-  for (const row of rows) {
-    // The near end shows its side too.
-    const tall = row.index === rows.length - 1 ? depth + height : depth
-    ctx.rect(row.x - width / 2, row.bottom - height - depth, width, tall)
-  }
+  // One shape over all the rows, so none shows through another.
+  for (const { bottom } of rowsOf(cover)) ctx.rect(x - bottom * slant - width / 2, groundY + bottom - height, width, height)
   ctx.fill()
   ctx.restore()
 }

@@ -1,4 +1,4 @@
-import { climbing, lineSpan, nextClimb, TINY } from './line.ts'
+import { climbing, landingOf, lineSpan, nextClimb, TINY } from './line.ts'
 import { frontOf, goalOf, wallsAhead } from './walls.ts'
 import type { Soldier, Squad, World } from './world.ts'
 
@@ -80,18 +80,18 @@ export function hasRoomOver(world: World, squad: Squad): boolean {
   const sent: Squad = { ...squad, wall: undefined, leaving: squad.wall, ordered: true }
   const others = { ...world, squads: world.squads.filter((other) => other !== squad) }
   const front = frontOf(squad)
-  const landing = wall.x * squad.direction + world.map.cover.climb.to
+  const landing = wall.x * squad.direction + landingOf(world.map)
   const ahead = lookAhead(others, sent, landing - front)
   if (ahead !== 'wait') return ahead !== 'blocked'
   const stretch = { rear: front, front: landing }
   return !friendsOf(world, squad).some((other) => other.stoodFor >= world.rules.patience && overlaps(world, stretch, spanOf(other)))
 }
 
-/** How far the front man's next step takes him. He only starts climbing a wall if there is room on the far side. */
+/** How far the front man's next step takes him. He only starts climbing a wall if there is room for his squad to get down on the far side. */
 export function nextStep(world: World, { men: [first] }: Squad, dt: number): number {
   const walk = first.unit.walkSpeed * dt
   const climb = nextClimb(world, first)
-  return climb && climb.start < walk ? climb.end : walk
+  return climb && climb.start < walk ? Math.max(climb.end, climb.wall.x * first.direction + landingOf(world.map) - first.x * first.direction) : walk
 }
 
 /**

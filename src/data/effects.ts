@@ -38,8 +38,9 @@ export const kneeling = {
 
 /** Going over a wall with one hand on top of it. Matches "Behind a wall" on the page. */
 export const climbing = {
-  /** How high he is lifted at the top, and how far his hips sink toward his legs. */
-  rise: 32.7,
+  /** On top he stands this far down in the bags, in screen pixels. */
+  sinkIn: 1.5,
+  /** How far his hips sink toward his legs. */
   drop: 16,
   /** Where his feet are tucked to. */
   near: { x: 17, lift: 20, tilt: -0.1 },

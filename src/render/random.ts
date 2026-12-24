@@ -14,3 +14,13 @@ export function ease(time: number, start: number, end: number): number {
   const k = Math.min(1, Math.max(0, (time - start) / (end - start)))
   return k * k * (3 - 2 * k)
 }
+
+/** Looks random from 0 to 1, but the same number always gives the same answer. */
+export function fixedRandom(key: number): number {
+  const value = Math.sin(key * 127.1 + 311.7) * 43758.5453
+  return value - Math.floor(value)
+}
+
+/** A #rrggbb color made lighter, or darker below 0. */
+export const shade = (color: string, by: number): string =>
+  by === 0 ? color : `#${[1, 3, 5].map((at) => Math.min(255, Math.round(parseInt(color.slice(at, at + 2), 16) * (1 + by))).toString(16).padStart(2, '0')).join('')}`

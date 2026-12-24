@@ -55,7 +55,7 @@ Built in steps 4a and 4c. All of it is (proposed).
 * A squad on a wall fights whenever any man has an enemy within 360. It never steps forward off the wall to reach someone.
 * A squad waiting behind a wall holds its fire unless an enemy is within 150 of one of its men, and then only shoots at enemies that close. This is for both sides. It is one on/off setting, `waitingHoldsFire` in the rules data. When it is off, waiting squads fight like the one on the wall.
 * Waiting men crouch low with their guns pointing at the ground, and now and then one looks up over his friends. It must look different from kneeling to fire (gun level) and from being pinned (curled up).
-* One unit fits behind a wall, whatever its size. There is one wall size, 13 thick and 66 long, and two walls per lane.
+* One unit fits behind a wall, whatever its size. There is one wall size, about 32 thick at the bottom, 54 long and 16 tall, and two walls per lane. Each is a pile of straight blocks, three bags high and piled differently from its own fixed number, so a wall looks the same every time.
 * When the squad on the wall is sent on, its men climb over one after another, middle man first: one hand on top of the bags, gun held up in the other, legs tucked over. Then they go back to a row. Squads sent past a friend's wall climb over it the same way.
 * A man climbing over is not in cover and can't shoot. Nobody stops on top of a wall: a man only starts to climb if there is room on the far side. If the squad is stopped right after the wall, men who come down too close to each other stand side by side.
 * A squad takes no order to go over a wall when an enemy or a friend leaves no room to land on the far side. Its arrow goes away. This is for both sides.
@@ -173,7 +173,7 @@ Decided: zones plus losses. All numbers are (proposed).
 * Test map (proposed numbers): 960 wide, three flat lanes with ground lines at 290, 360 and 430. The player enters at 40 and stops at 860. The enemy enters at 920 and stops at 100. The sky is above 250 and the unit bar goes below 470.
 * Soldiers are the same size in every lane. Lower lanes are drawn in front.
 * Cover is shared. Either side can use any piece.
-* Test map cover, added in step 4a and turned in step 4c (proposed): two low sandbag walls across each lane, 13 thick, 66 long and 11 tall. Top at 320 and 640, middle at 380 and 580, bottom at 315 and 645.
+* Test map cover, added in step 4a and turned in step 4c (proposed): two low sandbag walls across each lane. Top at 320 and 640, middle at 380 and 580, bottom at 315 and 645.
 
 ## Look and feel
 * Everything is drawn in code from simple colored shapes. No image files.

@@ -7,7 +7,7 @@ import { drawFallen, isGone, stepFallen, type Fallen } from './fallen.ts'
 import { drawFigure, locate, looseEmpty, STANDING, type Place, type Pose } from './figure.ts'
 import { between, ease, wholeBetween } from './random.ts'
 import { cycleLength } from './walk.ts'
-import { wallRows } from './walls.ts'
+import { wallPieces } from './walls.ts'
 
 /** What the drawing remembers about one soldier. The rules know nothing of this. */
 interface Look {
@@ -18,6 +18,8 @@ interface Look {
   crouch: number
   /** How high up on a wall he is, from 0 to 1, and where his hand goes. */
   climb: number
+  /** How far that lifts him off the ground, in figure units. */
+  up: number
   hold: { x: number; y: number }
   /** Position in the walk cycle, counted in whole cycles. */
   phase: number
@@ -44,7 +46,7 @@ export function createSoldierView() {
     let look = looks.get(soldier.id)
     if (!look) {
       look = {
-        lastX: soldier.x, lastAcross: soldier.across, waiting: 0, crouch: 0, climb: 0, hold: { x: 0, y: 0 }, phase: startingPhase(soldier), settled: 0,
+        lastX: soldier.x, lastAcross: soldier.across, waiting: 0, crouch: 0, climb: 0, up: 0, hold: { x: 0, y: 0 }, phase: startingPhase(soldier), settled: 0,
         sinceShot: Infinity, laneAim: 0, flinch: 0, flash: 0, missing: new Set(),
       }
       looks.set(soldier.id, look)
@@ -134,7 +136,7 @@ export function createSoldierView() {
     const layers = [
       ...fallen.map(({ body }) => ({ y: body.place.groundY, draw: () => drawFallen(ctx, body) })),
       ...men,
-      ...world.map.lanes.flatMap((_, lane) => wallRows(world.map, lane)),
+      ...world.map.lanes.flatMap((_, lane) => wallPieces(world.map, lane)),
       ...debris.layers(),
     ]
     for (const { draw } of layers.sort((a, b) => a.y - b.y)) draw(ctx)
@@ -164,11 +166,13 @@ function crouch(look: Look, { squad, state, rank }: Soldier, dt: number): void {
 function climb(look: Look, soldier: Soldier, world: World): void {
   const spot = climbing(world, soldier)
   look.climb = spot ? ease(spot.height, 0, 1) : 0
-  if (!spot) return
-  const { hand, rise } = climbLook
+  const { hand, sinkIn } = climbLook
   const scale = soldier.unit.figure.height / soldier.unit.height
+  const { height } = world.map.cover
+  look.up = (height - sinkIn) * scale * look.climb
+  if (!spot) return
   // The wall stays where it is while he is lifted.
-  look.hold = { x: (hand.past - spot.past) * scale, y: rise * look.climb - (world.map.cover.height + hand.above) * scale }
+  look.hold = { x: (hand.past - spot.past) * scale, y: look.up - (height + hand.above) * scale }
 }
 
 /** 0 most of the time, and up to 1 while a waiting man looks up. Each man has his own moment. */
@@ -202,7 +206,7 @@ function livingPose(soldier: Soldier, look: Look): Pose {
     look: peek * crouching.peek.look,
     climb: look.climb,
     hold: look.hold,
-    up: climbLook.rise * look.climb,
+    up: look.up,
     reload: soldier.reload,
     laneAim: look.laneAim * laneAim.angle,
     sinceShot: look.sinceShot,
