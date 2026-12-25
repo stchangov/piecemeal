@@ -238,6 +238,7 @@ Decided: zones plus losses. All numbers are (proposed).
 | Bazooka on a tank | Three hits. The part hit is random. The last one destroys it, with the turret thrown up and breaking apart when it lands |
 | Bazooka on a strongpoint | Three hits on random parts. Anything left without support falls. The last one brings it all down |
 | Mortar | Bursts into chunky cubes. Helmet, boots and an arm are left |
+| Blast close to him, but not right on him | Thrown clean out of his boots, which stay standing. His gun stays in one piece. See Out of his boots on the animation page. Only for explosions, never for bullets of any size. Built in the mortar step |
 | Artillery | Thrown very high, rains back down in pieces. He does not have to leave the screen |
 | Flamethrower | Burn spreads across him, then he pours into ash |
 
@@ -330,6 +331,7 @@ Build in this order and stop after each step so it can be played:
      * Players can't tell at a glance who is pinned, or blame the soldiers for being stupid.
      * Fights drag on with everyone ducking.
 6. Mortar team.
+   * Men close to a blast but not right under it get "Out of his boots". See How each weapon breaks a soldier.
 7. Gun run with section select and delay.
 8. Win and lose.
 

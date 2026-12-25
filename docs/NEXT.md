@@ -34,6 +34,12 @@ Pasted by the user on 2026-12-24.
 >
 > Run the Code Reviewer once at the end, on everything, and show me what it finds. Don't merge into main. Then stop so I can play it, and keep the report short and simple.
 
+## Changed after the big message: "Out of his boots" is for explosions only
+The user, 2026-12-24. This replaces the line in the message about saving it for a bigger gun.
+* It is never for bullets, whatever their size.
+* Use it when a blast lands close to a man but not right on him: he is thrown and his boots stay standing. His gun stays in one piece.
+* Not now. It belongs to the mortar step (step 6). The spec has it too.
+
 ## Decided: everyone jogs, nobody runs
 The user dropped the run completely:
 * Every unit only jogs, assault troops too.
