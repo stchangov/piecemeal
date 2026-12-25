@@ -1,8 +1,10 @@
 import {spanInfo} from './spans.ts'
 import * as L from './lib.ts'
 // strategy: random/spam ; orders
-const [,,seeds='6',secs='600']=process.argv
+const [,,seeds='6',secs='600',only]=process.argv // only: one setup, 0 to 7
+let setup=0
 for(const [climbs,limits] of L.modes) for(const strat of ['random','onelane'] as const){
+ if(only!==undefined&&setup++!==+only)continue
  const T:Record<string,number>={}; const ex:Record<string,string>={}
  const hit=(k:string,w:string)=>{T[k]=(T[k]??0)+1; ex[k]??=w}
  let t0=performance.now()
