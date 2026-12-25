@@ -321,6 +321,52 @@ describe('a gun team that loses a man', () => {
   })
 })
 
+describe('a man of a gun team who is hit but lives', () => {
+  it.each([['open', 0], ['open', 1], ['wall', 0], ['wall', 1]] as const)('jerks back a little, while the gun and the other man stay put: %s, man %d', (where, index) => {
+    const { until, run, view, world, squad } = fight(where, true)
+    until(() => view.teams.stateOf(squad)!.shots > 0)
+    run(0.5)
+    // The same moment, drawn with and without it.
+    const drawnWith = (flinch: number) => {
+      const canvas = testCanvas()
+      const layers = view.teams.layers(world, ({ x, direction }) => ({ x, groundY: 300, direction }), (man) => ({
+        figure: man.rank === 0 ? machineGunner.figure : machineGunner.helperFigure!, missing: new Set<number>(), flash: false, flinch: man === squad.men[index] ? flinch : 0,
+      }))
+      for (const { draw } of layers) draw(canvas.ctx)
+      return canvas.rects
+    }
+    const [calm, hit] = [drawnWith(0), drawnWith(1)]
+    const heads = calm.flatMap(({ color }, i) => (color === machineGunner.figure.parts.find(({ kind }) => kind === 'head')!.color ? [i] : []))
+    expect(heads).toHaveLength(2)
+    // The helper is drawn first.
+    const [his, other] = index === 1 ? heads : heads.toReversed()
+    const moved = (i: number) => calm[i].x - hit[i].x
+    expect(Math.hypot(moved(his), calm[his].y - hit[his].y)).toBeGreaterThan(1)
+    expect(Math.hypot(moved(his), calm[his].y - hit[his].y)).toBeLessThan(4)
+    expect(moved(his)).toBeGreaterThan(0)
+    expect(moved(other)).toBe(0)
+    const barrel = calm.findIndex(({ color }) => color === '#7c7c7c')
+    expect(hit[barrel]).toEqual(calm[barrel])
+  })
+
+  it('shows in the game', () => {
+    const { until, run, view, world, squad } = fight('wall', true)
+    until(() => view.teams.stateOf(squad)!.shots > 0)
+    const flinches: number[] = []
+    const { layers } = view.teams
+    view.teams.layers = (on, placeOf, lookOf) => layers(on, placeOf, (man) => {
+      const look = lookOf(man)
+      flinches.push(look.flinch)
+      return look
+    })
+    world.events.push({ type: 'hit', soldier: squad.men[1], fatal: false })
+    run(STEP)
+    view.draw(testCanvas().ctx, world)
+    expect(Math.max(...flinches)).toBeGreaterThan(0.9)
+    expect(Math.min(...flinches)).toBe(0)
+  })
+})
+
 describe('the ammo belt', () => {
   const at = { mouth: [-43, -19] as Spot, end: [67, -31] as Spot, hangs: 'low' as const, seated: 1, sway: 0, alpha: 1 }
 

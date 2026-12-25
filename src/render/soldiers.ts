@@ -217,8 +217,8 @@ export function createSoldierView() {
       ...fallen.map(({ body }) => ({ y: body.place.groundY, draw: () => drawFallen(ctx, body) })),
       ...men,
       ...teams.layers(world, (man) => placeOf(man, world), (man) => {
-        const { missing, flash } = lookOf(man)
-        return { figure: unitOf(man).figure, missing, flash: flash > 0 }
+        const { missing, flash, flinch } = lookOf(man)
+        return { figure: unitOf(man).figure, missing, flash: flash > 0, flinch }
       }),
       ...world.map.lanes.flatMap((_, lane) => wallPieces(world.map, lane).map((piece) =>
         marked?.lane === lane && marked.x === piece.wall ? { y: piece.y, draw: () => piece.draw(ctx, laneArrow.wallMark.white) } : piece)),
@@ -336,7 +336,8 @@ const placeOf = (soldier: Soldier, world: World): Place => ({
 /** How his legs carry him, for whoever is drawn with his team. */
 function walkingOf(soldier: Soldier, look: Look, isInPlace: boolean): Walking {
   const { walk, jog } = soldier.unit.gaits
-  const low = livingPose(soldier, look)
+  // The team shows its flinches in its own way.
+  const low = { ...livingPose(soldier, look), lean: 0 }
   const pose = { ...low, kneel: 0 }
   const body = jointsOf(limbsOf(soldier.unit, pose))
   const beat = Math.cos(4 * Math.PI * (look.phase - mixGaits(walk, jog, look.jog).planted / 2))

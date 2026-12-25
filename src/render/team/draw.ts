@@ -16,6 +16,8 @@ export interface ManLook {
   figure: Figure
   missing: ReadonlySet<number>
   flash: boolean
+  /** How far a hit still jerks him back, from 0 to 1. */
+  flinch: number
 }
 
 /** How the weapon jumps under fire. All 0 at rest. */
@@ -282,8 +284,15 @@ const NO_HOP: HopAt = { up: 0, skid: 0, rock: 0, splay: 0, back: 0 }
 /** A little grit off each foot as it comes down. */
 const GRIT = { time: 0.09, color: '#b9b3a2', size: 4 }
 
+/** A hit jerks his body and head back. His hands stay where they are. */
+const flinching = <T extends BodyStance>(pose: T, { flinch }: ManLook, team: TeamLook): T => {
+  const back = flinch * smallArms.flinchAngle * team.flinch
+  return { ...pose, tip: pose.tip - back, head: pose.head - back }
+}
+
 export function drawTeam(ctx: CanvasRenderingContext2D, look: TeamLook, scene: TeamScene, weapon: WeaponDef): void {
-  const { gunner: { pose, look: man }, helper, can, spare, empty, belt, sinceShot, hop = NO_HOP } = scene
+  const { gunner: { look: man }, helper, can, spare, empty, belt, sinceShot, hop = NO_HOP } = scene
+  const pose = flinching(scene.gunner.pose, man, look)
   const { hinge, feet } = look.bipod
   // A punch on every shot, gone before the next. The weapon jumps back and up, and his shoulders and head take it.
   const kick = sinceShot < 0.2 ? Math.exp(-sinceShot * look.hop.decay) : 0
@@ -306,13 +315,14 @@ export function drawTeam(ctx: CanvasRenderingContext2D, look: TeamLook, scene: T
   // A free hand at his far side is behind his body, so nothing of it shows.
   const [handX, handY] = turned(farHand[0] - pose.hip[0], farHand[1] - pose.hip[1], -pose.tip)
   const isHidden = pose.tuck === true && Math.abs(handX) < 32 && handY > -66 && handY < 18
+  const helperPose = helper && flinching(helper.pose, helper.look, look)
   const sleeves = sleevesOf(man)
   const farFist = () => drawFist(ctx, sleeves.far, farHand, pose.gun.turn)
 
   ctx.save()
   ctx.translate(scene.x, scene.groundY)
   ctx.scale(scene.scale * scene.direction, scene.scale)
-  if (helper) drawHelper(ctx, look, helper)
+  if (helper) drawHelper(ctx, look, { ...helper, pose: helperPose! })
   if (spare) drawCan(ctx, look, spare, spare.alpha)
   drawLegs(ctx, man, pose)
   drawArm(ctx, sleeves.far, far, farHand)
@@ -342,6 +352,6 @@ export function drawTeam(ctx: CanvasRenderingContext2D, look: TeamLook, scene: T
   }
   if (empty) drawTurnedCan(ctx, look, { x: empty.at[0], y: empty.at[1], turn: empty.turn, open: empty.open, dir: empty.dir })
   // His hand goes over the belt or the can it holds.
-  if (helper && scene.reaches) drawFist(ctx, sleevesOf(helper.look).near, reachFor(onBody(helper.pose, NEAR_SHOULDER), helper.pose.nearHand))
+  if (helper && scene.reaches) drawFist(ctx, sleevesOf(helper.look).near, reachFor(onBody(helperPose!, NEAR_SHOULDER), helperPose!.nearHand))
   ctx.restore()
 }

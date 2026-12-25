@@ -141,6 +141,8 @@ export interface TeamLook {
   /** How the weapon jumps with every shot. Wall is the share of the hops left on the bags. */
   hop: { air: number; wall: number; push: number; up: number; turn: number; decay: number }
   belt: { color: string; wide: number; tracer: string; every: number; perRound: number }
+  /** A hit that does not kill jerks a man's body back by this share of what it does to a man with a rifle. */
+  flinch: number
   /** More of the flash, for the first moment of a shot. */
   flash: { time: number; boxes: readonly ColorBox[] }
 }

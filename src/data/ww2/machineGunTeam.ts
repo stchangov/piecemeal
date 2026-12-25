@@ -198,6 +198,7 @@ export const machineGunTeam: TeamLook = {
   thrown: { stay: 2.5, fade: 0.7, high: { helped: 34, alone: 78 } },
   hop: { air: 0.075, wall: 0.45, push: 9, up: 5, turn: 0.03, decay: 22 },
   belt: { color: '#d0a03a', wide: 6.5, tracer: '#b8432c', every: 5, perRound: 3.6 },
+  flinch: 0.4,
   flash: {
     time: 0.035,
     boxes: [
