@@ -31,7 +31,11 @@ Browser game in TypeScript, HTML canvas and Vite. No game engine and no image fi
 * Before settling any game design question (win conditions, unit balance, map layout, costs), use the Game Designer agent and show me its suggestions.
 * Do small fixes and visual tweaks yourself, without an agent.
 * When running simulations, use at most 6 processes at once.
-* Use Haiku or Sonnet subagents only for searching files and running tests or simulations, and have them report failures exactly as printed. Anything that writes code or tests, reviews code or judges results uses the main model, whether in the main session or a subagent.
+* Use Haiku or Sonnet subagents for searching files and running tests or simulations, and have them report failures exactly as printed. Apart from the simple work below, anything that writes code or tests, reviews code or judges results uses the main model, whether in the main session or a subagent.
+* Give simple, clearly described work to a Sonnet subagent: number changes, docs, and tests whose cases are already decided. The brief names the files, the exact change and how to check it. The main model checks the diff before committing.
+* The main model writes game rules, movement, pinning and anything that touches several systems.
+* Never run two agents that edit the same files at once.
+* When a step is done, update docs/NEXT.md so a fresh session can continue from it, then tell me it's a good time to /clear.
 
 ## Animations
 docs/animation-reference.html is an approved prototype. Open it in a browser to see each effect. Match its look and timing, but do not paste it in whole.
