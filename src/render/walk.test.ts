@@ -43,8 +43,8 @@ describe('legs', () => {
     return lines
   }
 
-  it('are one straight block while he stands, kneels or crouches', () => {
-    for (const pose of [{}, { aim: 1 }, { kneel: 1 }, { crouch: 1 }]) expect(legs(pose)).toEqual([])
+  it('are one straight block while he stands or crouches', () => {
+    for (const pose of [{}, { aim: 1 }, { crouch: 1 }]) expect(legs(pose)).toEqual([])
   })
 
   it('bend at the knee while he walks or jogs, always forward', () => {
@@ -59,6 +59,40 @@ describe('legs', () => {
         }
       }
       expect(bent).toBeGreaterThan(1)
+    }
+  })
+
+  it('bend on one knee: the near one up in front of his body, the far one on the ground', () => {
+    const { ctx, rects, lines } = testCanvas()
+    drawFigure(ctx, { ...rifleman, height: rifleman.figure.height }, { x: 0, groundY: 0, direction: 1 }, { ...STANDING, aim: 1, kneel: 1 }, new Set())
+    const [far, near] = lines.map(({ points }) => points)
+    expect(lines).toHaveLength(2)
+    // The knee is the third point, the ankle the last.
+    expect(far[2].y).toBeCloseTo(-8)
+    expect(near[2].y).toBeLessThan(-20)
+    expect(near[2].x).toBeGreaterThan(near[3].x - 5)
+    expect(far[3].x).toBeLessThan(far[2].x)
+    // The near boot is drawn together with its leg, after the vest and before the head.
+    const at = (kind: string, last = false) => {
+      const parts = rifleman.figure.parts.filter((part) => part.kind === kind)
+      const { color, w } = parts[last ? parts.length - 1 : 0]
+      return rects.findIndex((rect) => rect.color === color && Math.abs(rect.w - w) < 0.01)
+    }
+    expect(at('boot', true)).toBeGreaterThan(at('vest'))
+    expect(at('boot', true)).toBeLessThan(at('head'))
+  })
+
+  it('go down on a knee and up again without a jump, and the knee never sinks into the ground', () => {
+    // As long as it takes in the game: half a second.
+    const steps = Array.from({ length: 31 }, (_, i) => legs({ aim: 1, kneel: (i / 30) ** 2 * (3 - (2 * i) / 30) }))
+    steps.slice(2).forEach((now, i) => now.forEach(({ points }, leg) => points.slice(1).forEach((point, k) => {
+      const before = steps[i + 1][leg].points[k + 1]
+      expect(Math.hypot(point.x - before.x, point.y - before.y)).toBeLessThan(1.5)
+      expect(point.y).toBeLessThan(-1.9)
+    })))
+    // Right as he starts, his legs are still as good as straight.
+    for (const { points: [, hip, knee, ankle] } of legs({ aim: 1, kneel: 0.001 })) {
+      expect(Math.abs(knee.x - (hip.x + ankle.x) / 2)).toBeLessThan(0.3)
     }
   })
 })

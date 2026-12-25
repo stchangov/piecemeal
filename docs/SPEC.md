@@ -147,6 +147,7 @@ Built in step 4b. All of it is (proposed).
 * A kneeling man stands up before he steps forward or walks on.
 * Kneeling raises the chance to hit from 55 to about 60 percent.
 * It takes about half a second to kneel or stand up.
+* On one knee both legs are bent, as in the Knees scenes on the animation page: the front knee is up and drawn over his body, the back knee is on the ground. On the way down and up he lifts one foot after the other, so no boot slides.
 * Assault troops never kneel.
 * Kneeling must look clearly different from being pinned: gun up and steady when kneeling, curled low with the gun down when pinned.
 
@@ -212,7 +213,7 @@ Decided: zones plus losses. All numbers are (proposed).
 * Tanks and strongpoints are the exception: short plain text fades out above them when a part is knocked out, such as Tracks disabled, Main gun disabled, Hull machine gun grazed, Tank destroyed. Bazooka crew messages are also allowed, such as Loader down.
 * Each unit type needs its own silhouette and weapon.
 * The first enemy has the rifleman's body and rifle in the gray the animation page uses for the pillbox crew.
-* Soldiers use the plain block style in docs/animation-reference.html: one rectangle per leg and one arm, with no elbows or hands. The only joint is the knee: while a man walks, jogs or climbs, each leg is a thigh and a shin that bend at the knee, and a standing leg is one block. They stand upright, except when kneeling or pinned.
+* Soldiers use the plain block style in docs/animation-reference.html: one rectangle per leg and one arm, with no elbows or hands. The only joint is the knee: while a man walks, jogs, climbs or kneels, each leg is a thigh and a shin that bend at the knee, and a standing leg is one block. They stand upright, except when kneeling or pinned.
 * Every soldier has one arm block, a little darker than his torso, and it is always visible. It rests on the weapon and leaves it only to do something, such as covering his helmet, holding his chest, flailing or loading. It can break off when he is hit.
 * Guns are built from chunky blocks too, in the shapes on the animation page. They only break into those blocks when a shell or bomb lands right on the man. In every other death they fall in one piece.
 * If a detail can't be seen at game size, leave it out. Put the detail into how things break.
@@ -236,7 +237,7 @@ Decided: zones plus losses. All numbers are (proposed).
 ## How each weapon breaks a soldier
 | Weapon | Result |
 |---|---|
-| Rifle | A few cubes chip off, he falls in one piece. There are six ways to fall and one more for a man who is jogging, see Rifle deaths |
+| Rifle | A few cubes chip off, he falls in one piece. There are six ways to fall, one more for a man who is jogging and three for a man kneeling behind a wall, see Rifle deaths |
 | Rifle headshot | His helmet pops off high, a few blocks chip off his head, and he drops straight down. His head stays on. The head coming off is saved for the sniper |
 | Machine gun | Fires in bursts. Each burst takes more blocks and slows him. He ends as a heap |
 | Sniper | One big hit to a random spot that blows a hole or removes a part. Random extra blocks and loose parts break off, so no two look the same |
@@ -270,7 +271,11 @@ All of them are on the animation page under the same names. How often each one h
 * The shots in Last shots are only for looks. They hit nobody and use no ammo from the rules.
 * A man never gets the same death as the last man who died near him (within 90 pixels). Headshots and men who jog don't follow this, because they have only one death.
 * Some deaths don't suit every man. Nobody tips forward into a wall within 45 pixels ahead of him, whoever holds it, a man climbing a wall only falls normally or spins, a kneeling man does not lean on his rifle or fire last shots, and last shots need a loaded gun. (proposed)
-* Special deaths for men behind a wall come later.
+* A man killed on one knee in his place behind a wall gets one of three deaths of his own, all equally often. (proposed) They are under Behind a wall deaths on the animation page:
+  * Over the bags: he comes up off his knee and folds forward over the wall. His rifle and helmet land on the far side.
+  * Slides down: his legs give out and he slumps against the bags. His rifle stays lying on top and he keeps his helmet.
+  * Knocked back: he is thrown on his back off the wall, and his rifle flies back over him.
+  * They replace the other deaths for him, but a headshot still drops him on the spot. Men who stand behind the wall, or are still getting down or up, die like anyone else.
 
 ## Reactions
 Only soldiers who are not firing react.

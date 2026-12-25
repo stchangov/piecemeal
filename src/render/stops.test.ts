@@ -26,6 +26,7 @@ it.each([
   const found: string[] = []
   let movedOn = 0
   let brakedAgain = 0
+  let bending = 0
   for (let step = 0; step < 130 / STEP; step++) {
     deploy(battle, battle.cards[0], player === 'spams one lane' ? 1 : Math.floor(random() * 3))
     if (player === 'gives random orders') {
@@ -50,8 +51,8 @@ it.each([
     view.step(world, STEP)
     for (const { soldier, pose, boot, slid: by, moved } of check(world, view.poseOf)) {
       const key = `${soldier.id}.${boot}`
-      // Going down on a knee and getting up moves his feet on purpose.
-      const all = by === 0 || pose.kneel > 0 ? 0 : (slid.get(key) ?? 0) + by
+      if (pose.kneel > 0 && pose.kneel < 1) bending++
+      const all = by === 0 ? 0 : (slid.get(key) ?? 0) + by
       slid.set(key, all)
       if (all > 0.5) found.push(`boot ${boot} of ${at(soldier)} slides`)
       // In a jog a boot in the air moves up to about 2.5 pixels a step.
@@ -62,4 +63,5 @@ it.each([
   // Otherwise this proves nothing.
   expect(movedOn).toBeGreaterThan(5)
   expect(brakedAgain).toBeGreaterThan(2)
+  expect(bending).toBeGreaterThan(100)
 }, 60_000)
