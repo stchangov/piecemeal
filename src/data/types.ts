@@ -162,6 +162,14 @@ export interface ReloadLook {
   }
 }
 
+/** Firing a few rounds at a time, with a pause after each burst. Both are picked evenly between two numbers, pauses in seconds. */
+export interface BurstDef {
+  min: number
+  max: number
+  pauseMin: number
+  pauseMax: number
+}
+
 export interface WeaponDef {
   id: string
   range: number
@@ -175,6 +183,8 @@ export interface WeaponDef {
   /** Seconds between shots, longer or shorter by up to the spread. */
   interval: number
   intervalSpread: number
+  /** Without it he fires single shots, all this far apart. */
+  burst?: BurstDef
   /** Seconds to bring the weapon up level, or to lower it again. */
   raiseTime: number
   /** Shots before he has to reload, and the seconds that takes. */

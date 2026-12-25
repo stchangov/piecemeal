@@ -1,5 +1,5 @@
 import { squadRules, type SquadRules } from '../data/rules.ts'
-import type { MapDef, UnitDef, WeaponDef } from '../data/types.ts'
+import type { BurstDef, MapDef, UnitDef, WeaponDef } from '../data/types.ts'
 import { chooseShift, climbing, closeUp, kneelsInLine, nextClimb, resetClimb, rowOf, slotFor, stepShift, TINY, type Shift } from './line.ts'
 import { brake, brakeRoom, canBrake, chooseGait, isStopping, isTooSudden, leadSpeed, speedOf } from './pace.ts'
 import { finishPassing, lookAhead, mayAdvance, nextStep, onMap } from './spacing.ts'
@@ -58,6 +58,8 @@ export interface Soldier {
   kneel: number
   /** Shots left before he has to reload. */
   rounds: number
+  /** Shots left in the burst he is firing. 0 between bursts. */
+  burst: number
   /** How far through a reload he is, from 0 to 1. */
   reload?: number
   /** Seconds until he can fire again. */
@@ -169,6 +171,7 @@ export function addSquad(world: World, unit: UnitDef, lane: number, direction: D
       raised: 0,
       kneel: 0,
       rounds: firstRounds(unit.weapon, world.random),
+      burst: 0,
       cooldown: 0,
       stepping: false,
       idle: false,
@@ -358,6 +361,7 @@ function fight(soldier: Soldier, room: number, down: boolean, world: World, dt: 
   const { weapon } = soldier.unit
   if (soldier.state !== 'fighting') {
     soldier.state = 'fighting'
+    soldier.burst = 0
     // A small random wait, so two soldiers who meet do not fire in sync.
     const ready = (1 - soldier.raised) * weapon.raiseTime + world.random() * weapon.intervalSpread
     soldier.cooldown = Math.max(soldier.cooldown, ready)
@@ -367,6 +371,7 @@ function fight(soldier: Soldier, room: number, down: boolean, world: World, dt: 
     soldier.cooldown = Math.max(soldier.cooldown, world.random() * weapon.intervalSpread)
   }
   soldier.idle = !soldier.target
+  if (soldier.idle) soldier.burst = 0
   soldier.raised = Math.min(1, soldier.raised + dt / weapon.raiseTime)
   const coasting = coast(world, soldier, false, dt)
   soldier.stepping = coasting || room !== 0 || soldier.shift !== undefined
@@ -376,8 +381,19 @@ function fight(soldier: Soldier, room: number, down: boolean, world: World, dt: 
   if (soldier.reload !== undefined) return false
   soldier.cooldown = weapon.interval + (world.random() * 2 - 1) * weapon.intervalSpread
   soldier.rounds--
-  if (soldier.rounds <= 0) soldier.reload = 0
+  if (weapon.burst) countBurst(soldier, weapon.burst, world.random)
+  if (soldier.rounds <= 0) {
+    soldier.reload = 0
+    soldier.burst = 0
+  }
   return true
+}
+
+/** Counts a shot of a burst, starting a new one if he was between bursts. After the last he pauses. */
+function countBurst(soldier: Soldier, { min, max, pauseMin, pauseMax }: BurstDef, random: () => number): void {
+  if (soldier.burst === 0) soldier.burst = min + Math.floor(random() * (max - min + 1))
+  soldier.burst--
+  if (soldier.burst === 0) soldier.cooldown = pauseMin + random() * (pauseMax - pauseMin)
 }
 
 /** Lets a jogging man brake to a stop once his squad stops to fight or has no way on. Returns whether he did in this step. */
