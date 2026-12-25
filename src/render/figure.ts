@@ -9,7 +9,7 @@ import { feetAt, hipsAt, mixGaits, settleFeet, stanceOf, type Braking, type Foot
 
 // Measurements in figure units, from drawWalker() in docs/animation-reference.html.
 const LEG_LENGTH = 46
-const ANKLE_HEIGHT = 9
+export const ANKLE_HEIGHT = 9
 /** Length of a thigh or a shin, which only show while he moves. */
 const SHANK = 18.7
 /** How far a bent leg reaches up into the body. */
@@ -18,7 +18,7 @@ const HIP_OVERLAP = 12
 const LIMB_OVERLAP = 4
 /** From the back of the boot to the middle of the leg, and from there to the front. */
 const HEEL = 9
-const TOE = 11
+export const TOE = 11
 /** How much longer a leg is drawn on one knee, so it reaches into the boot. */
 const KNEE = 2
 const NECK_Y = -112
@@ -60,6 +60,8 @@ export interface Limbs {
   hips: number
   /** How far his upper body tips forward. */
   tip: number
+  /** How far his head turns forward on top of that. */
+  nod: number
   /** The angle and length of his arm, from the shoulder on. */
   arm: { angle: number; length: number }
   near: LimbsLeg
@@ -187,7 +189,7 @@ function solve(unit: UnitDef, pose: Pose) {
     shift(whole, -4 * recoil, drop), 0, -LEG_LENGTH, -shot.rockAngle * recoil - pose.lean + kneeling.lean * pose.kneel + climbing.lean * pose.climb + crouching.lean * pose.crouch + slap.lean + tilt,
   )
   const tip = tipAt(unit.weapon, pose.reload)
-  const head = limbs ? turnAround(upper, 0, COLLAR_Y, -jogging.headUp * limbs.tip * (1 - ease(limbs.tip, 0.5, 1.4))) : turnAround(
+  const head = limbs ? turnAround(upper, 0, COLLAR_Y, limbs.nod) : turnAround(
     turnAround(upper, 0, COLLAR_Y, tip.look - kneeling.lean * pose.kneel - crouching.lean * pose.crouch - jogging.headUp * tilt), 0, NECK_Y, -pose.look,
   )
   // At a jog the weapon is held up across his chest and rocks with his steps.
@@ -399,7 +401,7 @@ function drawLimb(ctx: CanvasRenderingContext2D, part: FigurePart, limbs: Limbs,
 /** Where every part of him is in a pose, point by point, so a fall can go on from there. */
 export function limbsOf(unit: UnitDef, pose: Pose): Limbs {
   const solved = solve(unit, pose)
-  const { upper, near, far, whole, drop, straight } = solved
+  const { upper, head, near, far, whole, drop, straight } = solved
   const { parts } = unit.figure
   const hips = shift(upper, 0, -LEG_LENGTH)
   const leg = (isNearLeg: boolean, foot: Foot): LimbsLeg => {
@@ -418,7 +420,7 @@ export function limbsOf(unit: UnitDef, pose: Pose): Limbs {
   }
   const arm = parts.find(({ kind }) => kind === 'arm')!
   const held = framePart(arm, pose, solved)
-  return { x: hips.x, hips: hips.y, tip: upper.angle, arm: { angle: held.frame.angle - upper.angle, length: held.w }, near: leg(true, near), far: leg(false, far) }
+  return { x: hips.x, hips: hips.y, tip: upper.angle, nod: head.angle - upper.angle, arm: { angle: held.frame.angle - upper.angle, length: held.w }, near: leg(true, near), far: leg(false, far) }
 }
 
 /** Thigh and shin with a knee, for a man on the move. Returns false for a straight leg, which is one block. Drawn in the frame of that block. */

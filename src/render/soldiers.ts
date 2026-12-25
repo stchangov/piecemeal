@@ -117,7 +117,8 @@ export function createSoldierView() {
       throwCasing(casings, soldier.unit, placeOf(soldier, world), livingPose(soldier, look))
     }
     if (event.type === 'hit') {
-      look.flinch = 1
+      // A dying man flinches the way his death says.
+      if (!event.fatal && soldier.health > 0) look.flinch = 1
       look.flash = smallArms.flashTime
       // The death decides what the killing hit breaks off.
       if (!event.fatal) breakOff(soldier, look, world, 'torso', smallArms.blocksPerHit, smallArms.hitHeight)
@@ -138,7 +139,8 @@ export function createSoldierView() {
       },
       fallen.map(({ body }) => ({ death: body.death, x: body.place.x, y: body.place.groundY, age: body.age })),
     )
-    look.flinch = death.flinch
+    // A slide goes on from exactly how he was, even if he was still rocked back by an earlier hit.
+    if (!death.slide) look.flinch = death.flinch
     breakOff(soldier, look, world, death.blocksFrom, death.blocks, death.hitHeight)
     looks.delete(soldier.id)
     const place = placeOf(soldier, world)

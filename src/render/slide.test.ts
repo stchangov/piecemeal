@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { slideDeath } from '../data/deaths.ts'
 import { testMap } from '../data/ww2/maps/test.ts'
 import { rifleman } from '../data/ww2/units.ts'
@@ -15,12 +15,17 @@ const boots = parts.filter(({ kind }) => kind === 'boot')
 const head = parts.find(({ kind }) => kind === 'head')!
 const slide = slideDeath.slide!
 
+// Where a man starts in his step is random. The same on every run, and the moments below cover the whole step.
+beforeEach(() => vi.spyOn(Math, 'random').mockReturnValue(0.5))
+afterEach(() => vi.restoreAllMocks())
+
 /** A squad that jogs over open ground, one man of which is killed after so many steps. */
-function killedOnTheRun(direction: 1 | -1, steps: number) {
+function killedOnTheRun(direction: 1 | -1, steps: number, hitBefore = 0) {
   const world = createWorld(withoutWalls(testMap), () => 0.5)
   const view = createSoldierView()
   const [man] = addSquad(world, harmless, 1, direction).men
   for (let i = 0; i < steps; i++) {
+    if (i === steps - hitBefore) world.events.push({ type: 'hit', soldier: man, fatal: false })
     stepWorld(world, STEP)
     view.step(world, STEP)
   }
@@ -39,12 +44,19 @@ function killedOnTheRun(direction: 1 | -1, steps: number) {
 
 describe.each([1, -1] as const)('killed while jogging, moving %i', (direction) => {
   // One jogging cycle is about 45 steps.
-  const moments = Array.from({ length: 15 }, (_, i) => 180 + i * 3)
+  const moments = Array.from({ length: 45 }, (_, i) => 180 + i)
 
   it('slides, and starts exactly as he was running, wherever he is in his step', () => {
     for (const steps of moments) {
       const { body, alive, spots } = killedOnTheRun(direction, steps)
       expect(body.death).toBe(slideDeath)
+      spots().forEach((spot, i) => expect(Math.hypot(spot.x - alive[i].x, spot.y - alive[i].y)).toBeLessThan(0.1))
+    }
+  })
+
+  it('starts just as smoothly if an earlier hit still rocks him back', () => {
+    for (const before of [1, 3, 8, 15]) {
+      const { alive, spots } = killedOnTheRun(direction, 200, before)
       spots().forEach((spot, i) => expect(Math.hypot(spot.x - alive[i].x, spot.y - alive[i].y)).toBeLessThan(0.1))
     }
   })
