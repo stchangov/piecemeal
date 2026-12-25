@@ -216,9 +216,13 @@ describe('losing the gunner', () => {
     place(world, harmless, -1, 180)
     run(world, 2)
     gunner.health = 0
-    const shots = run(world, 2)
+    // Nobody fires before he is all the way down on his knee, though the weapon is ready sooner.
+    const shots = run(world, 2, () => {
+      if (world.events.some(({ type, soldier }) => type === 'shot' && soldier === helper)) expect(helper.kneel).toBe(1)
+    })
     expect(shots[0].by).toBe(helper.id)
-    expect(shots[0].at).toBeCloseTo(1, 1)
+    expect(shots[0].at).toBeGreaterThan(1)
+    expect(shots[0].at).toBeLessThan(1.5)
     expect(helper.prone).toBe(0)
   })
 })

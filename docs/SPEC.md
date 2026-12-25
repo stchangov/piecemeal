@@ -193,7 +193,7 @@ Part of step 5. Built, rules and looks. The user picked the reload times, the ti
 | Gunner prone in the open | 0.6 times, so a rifle hits 33 percent | 0.85 times, 33 percent |
 | On sandbags | 0.24 times, 13 percent | 0.56 times, 22 percent |
 
-* If the gunner dies, the loader takes over the gun after 1.5 seconds and works alone. On sandbags the loader steps up to the gunner's place. The gun stays standing until the loader has got to it. If the loader dies, the gunner goes on alone. With nobody left, the gun stays where it stood and fades with the bodies, or falls if he was carrying it. Setting up or reloading carries on from where it was, at the slower speed. Only if the gunner dies on a wall before the loader is in his place, the loader starts setting up again.
+* If the gunner dies, the loader takes over the gun after 1.5 seconds and works alone. On sandbags the loader steps up to the gunner's place, and fires only once he is down on his knee. The gun stays standing until the loader has got to it. If the loader dies, the gunner goes on alone. With nobody left, the gun stays where it stood and fades with the bodies, or falls if he was carrying it. Setting up or reloading carries on from where it was, at the slower speed. Only if the gunner dies on a wall before the loader is in his place, the loader starts setting up again.
 * If the team is sent off its wall but there is no room on the far side yet, it stands behind the wall and cannot fire until there is.
 * Guns climb past friends like every other squad, and stay on their wall until ordered. The enemy never sends its guns on by itself.
 * A team does not move into its places behind a wall while friends who were sent off it are still held up behind it.

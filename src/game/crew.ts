@@ -30,12 +30,12 @@ export const kneelsAtWeapon = (man: Soldier): boolean => isGunner(man) && isOnWa
 export const liesDown = (world: World, man: Soldier): boolean =>
   isGunner(man) && !isOnWall(man.squad, man) && !isBehindOldWall(world, man)
 
-/** Whether a man's weapon is ready, apart from reloads. Always true if it takes no team. */
+/** Whether a man's weapon is ready, apart from reloads. Always true if it takes no team. He never fires it while he is still getting down. */
 export function canFire(man: Soldier): boolean {
   const { crew } = man.squad
   if (!crew) return true
   if (isPinned(man.squad)) return false
-  return crew.gunner === man && crew.loaded === 1 && crew.takeOver === 0 && (man.prone === 1 || isOnWall(man.squad, man))
+  return crew.gunner === man && crew.loaded === 1 && crew.takeOver === 0 && (man.prone === 1 || (man.kneel === 1 && isOnWall(man.squad, man)))
 }
 
 const timeFor = ({ men }: Squad, { helped, alone }: TeamTime): number => (men.length > 1 ? helped : alone)
