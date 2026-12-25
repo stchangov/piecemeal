@@ -85,12 +85,19 @@ The user went with the Game Designer's picks on all nine questions on 2026-12-25
 The user also decided that the loader stays behind a prone gunner and does not lie down, as on their design page.
 
 The order to build it in:
-1. [ ] The gun team's rules, without looks. No card has the team yet, so nothing changes in the game.
+1. [x] The gun team's rules, without looks. No card has the team yet, so nothing changes in the game. Rules in `src/game/crew.ts`, numbers in `beltGun` in `src/data/ww2/weapons.ts`, the unit is `machineGunner` in `units.ts`. For now it borrows the rifleman's body and gun.
 2. [ ] Pinning.
 3. [ ] The enemy's starting gun, and guns among its squads.
 4. [ ] Assault troops.
 5. [ ] Balance.
 6. [ ] Later: a rifleman fills the empty spot in the team.
+
+For the looks, once the page is updated:
+* `prone` on a soldier goes from 0 to 1 while the gunner lies down, like `kneel`. `loaded` and `takeOver` are on the squad's `crew`. The drawing does not use them yet.
+* On a wall the team uses the first two places of the normal line: the gunner in the middle and a bit back, the loader kneeling beside him and closer to the wall. If the page shows the loader behind him there too, or the gunner right at the bags, those places have to change.
+* When the gunner dies, the loader works the gun from where he is, one place further back.
+
+Without pinning, 100 fights per lane of one gun team against one rifle squad (`sims/gun.ts`): the gun lost all of them when both met in the open, and hardly ever got to fire. Set up on sandbags it won 0 to 2 percent and killed about 1 to 2 men. That is as planned, since it is meant to hold men down.
 
 **Do not build any machine gun looks until the user has updated docs/animation-reference.html.** Don't merge into main before the user has played it.
 
@@ -290,6 +297,7 @@ The battle scripts are in `sims/`, run from the project folder. They are quick t
 | Command | What it does |
 |---|---|
 | `node sims/battle.ts '{}' never 1-8` | The battles table. Modes: `never`, `random`, `logic`, `spam`. Run 1-8 and 9-16 and add them up. `mine` is men lost, `theirs` killed, `past` enemy squads past the player's first wall, `cards` cards used, `ends` battles where the end was reached, `first` the average second. |
+| `node sims/gun.ts 100 0,1,2` | One gun team against one rifle squad: fights each, lanes. |
 | `node sims/walls.ts '{}' 0 400 0` | The walls table for one lane (0 top, 1 middle, 2 bottom). Average men lost in the wins is in brackets. |
 | `node sims/inside.ts '{}' 1-2 spam v` | Squads standing inside each other, 10 minute battles. Modes: `random`, `spam`, `flood`. |
 | `node sims/crowd.ts '{}' 1-2` | Men of one squad stuck in the same spot. |
