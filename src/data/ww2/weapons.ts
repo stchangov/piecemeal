@@ -1,5 +1,6 @@
 import type { WeaponDef } from '../types.ts'
 import { machineGunAction, machineGunCarry, machineGunCasing, rifleAction, rifleCarry, rifleCasing, rifleHold } from './guns.ts'
+import { machineGunTeam } from './machineGunTeam.ts'
 import { clipReload } from './reloads.ts'
 
 export const rifle: WeaponDef = {
@@ -51,6 +52,7 @@ export const beltGun: WeaponDef = {
     holdFireNear: 80,
     // On sandbags, a rifle's 55 percent becomes about 13 from the front and 22 from a neighboring lane.
     hitShare: { prone: { front: 0.6, side: 0.85 }, onWall: { front: 0.6, side: 0.75 } },
+    look: machineGunTeam,
   },
   action: machineGunAction,
   casing: machineGunCasing,

@@ -72,6 +72,15 @@ export interface WallFall {
   lands: boolean
 }
 
+/** A man killed lying down: he goes limp where he is. Given is where his body ends up, turned forward, and how his head and arm drop. */
+export interface Limp {
+  time: number
+  hips: number
+  tip: number
+  nod: number
+  arm: { angle: number; length: number }
+}
+
 /** A death where he falls in one piece. */
 export interface Death {
   /** How hard the hit snaps him back. 1 is a full flinch. */
@@ -121,6 +130,8 @@ export interface Death {
   slide?: Slide
   /** Only for a man kneeling in his place behind a wall. Then only this, the pieces that come off and the weapon and helmet he throws are used. */
   wallFall?: WallFall
+  /** Only for a man who is lying down. */
+  limp?: Limp
 }
 
 /** What they share: the bullet lands in the chest and a few blocks break off. */
@@ -303,6 +314,15 @@ export const headshotDeath: Death = {
   weaponAt: 0.08, weapon: { back: -20, up: 60, spin: -3 },
   letGoTime: 0.15,
   helmetAt: 0, helmet: { back: 150, up: 520, spin: 16 },
+}
+
+/** For whoever lies behind his weapon. His weapon stays where it is. */
+export const proneDeath: Death = {
+  flinch: 0, blocks: [1, 2], blocksFrom: 'head', hitHeight: [115, 130],
+  moves: {}, limp: { time: 0.35, hips: -24, tip: 1.5, nod: 0.25, arm: { angle: -1.35, length: 47 } },
+  fallAt: 0, fallTime: 0.35, fallAngle: 0, lyingNod: 0, forward: 0, lieHeight: 0,
+  weaponAt: Infinity, weapon: { back: 0, up: 0, spin: 0 }, letGoTime: 0.1,
+  helmetAt: 0.05, helmet: { back: 60, up: 160, spin: 6 },
 }
 
 /** Which death a small bullet gives, when it is not a headshot. */

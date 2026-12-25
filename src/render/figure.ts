@@ -475,6 +475,7 @@ function drawLimb(ctx: CanvasRenderingContext2D, part: FigurePart, { top, knee, 
 
 /** Where every part of him is in a pose, point by point, so a fall can go on from there. */
 export function limbsOf(unit: UnitDef, pose: Pose): Limbs {
+  if (pose.limbs) return pose.limbs
   const solved = solve(unit, pose)
   const { upper, head, near, far, whole, drop, straight } = solved
   const { parts } = unit.figure

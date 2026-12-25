@@ -89,8 +89,8 @@ export const machineGun: FigurePart[] = [
 
 export const machineGunAction: GunAction = { travel: 22, time: 0.095 }
 
-/** Down, out of the bottom. */
-export const machineGunCasing: CasingLook = { x: 30, y: -71, w: 10, h: 4.5, up: -30, ahead: 15, upSpread: 80, aheadSpread: 75 }
+/** Down, out of the bottom. Smaller than from a rifle, as there are so many. */
+export const machineGunCasing: CasingLook = { x: 30, y: -71, w: 7, h: 3.5, up: -30, ahead: 15, upSpread: 80, aheadSpread: 75 }
 
 /** Too heavy to hold up, so it hangs low, rocks little and sinks a lot. */
 export const machineGunCarry: CarryLook = { angle: 0.02, swing: 0.025, low: 9, sag: 3 }

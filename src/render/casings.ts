@@ -1,5 +1,5 @@
 import { casing as look } from '../data/effects.ts'
-import type { UnitDef } from '../data/types.ts'
+import type { CasingLook, UnitDef } from '../data/types.ts'
 import { onWeapon, type Place, type Pose } from './figure.ts'
 import { between } from './random.ts'
 
@@ -92,10 +92,14 @@ function drawCasing(ctx: CanvasRenderingContext2D, { x, y, angle, w, h, color, a
 export function throwCasing(casings: ReturnType<typeof createCasings>, unit: UnitDef, place: Place, pose: Pose): void {
   const { casing } = unit.weapon
   if (!casing) return
-  const { x, y } = onWeapon(unit, place, pose, casing.x, casing.y)
+  throwCasingAt(casings, casing, onWeapon(unit, place, pose, casing.x, casing.y), place, unit.height / unit.figure.height)
+}
+
+/** The same from a spot on the map. */
+export function throwCasingAt(casings: ReturnType<typeof createCasings>, casing: CasingLook, { x, y }: { x: number; y: number }, place: Place, scale: number): void {
   const around = (speed: number, spread: number) => speed + between([-spread / 2, spread / 2])
   casings.add({
-    x, y, groundY: place.groundY, scale: unit.height / unit.figure.height, w: casing.w, h: casing.h,
+    x, y, groundY: place.groundY, scale, w: casing.w, h: casing.h,
     vx: around(casing.ahead, casing.aheadSpread) * place.direction,
     vy: -around(casing.up, casing.upSpread),
   })

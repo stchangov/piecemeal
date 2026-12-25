@@ -1,7 +1,9 @@
+import type { TeamLook } from './teamLook.ts'
+
 // Shapes of the data files. Sizes are screen pixels and speeds are pixels per
 // second unless a comment says otherwise.
 
-export type PartKind = 'boot' | 'leg' | 'body' | 'vest' | 'arm' | 'head' | 'helmet' | 'gun' | 'sling'
+export type PartKind = 'boot' | 'leg' | 'body' | 'vest' | 'arm' | 'head' | 'helmet' | 'gun' | 'sling' | 'pack'
 
 /**
  * One colored rectangle of a figure, in figure units.
@@ -227,6 +229,8 @@ export interface TeamWeapon {
     /** Behind a wall, on top of what the wall does. */
     onWall: { front: number; side: number }
   }
+  /** How the two work it. Without this they are drawn like any other men. */
+  look?: TeamLook
 }
 
 /** Heavy fire that pins the enemy down. */
@@ -296,6 +300,8 @@ export interface UnitDef {
   /** Whether he goes down on one knee when he is in front and his squad stops to shoot. */
   kneels: boolean
   figure: Figure
+  /** The helper of a team, if he looks different. He keeps his looks if he takes over the weapon. */
+  helperFigure?: Figure
   gaits: { walk: Gait; jog: Gait }
   /** Seconds for the feet to settle from walking to standing, or back. */
   settleTime: number

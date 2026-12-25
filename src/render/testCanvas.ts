@@ -35,8 +35,7 @@ export function testCanvas() {
     },
     getTransform: () => ({ a: at[0] }),
     fillRect(x: number, y: number, w: number, h: number) {
-      const size = Math.hypot(at[0], at[1])
-      rects.push({ color: ctx.fillStyle, ...onScreen(x + w / 2, y + h / 2), w: w * size, h: h * size })
+      rects.push({ color: ctx.fillStyle, ...onScreen(x + w / 2, y + h / 2), w: w * Math.hypot(at[0], at[1]), h: h * Math.hypot(at[2], at[3]) })
     },
     beginPath: () => (path = []),
     moveTo: (x: number, y: number) => path.push(onScreen(x, y)),

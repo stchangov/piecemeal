@@ -5,9 +5,11 @@ import type { Soldier } from '../game/world.ts'
 import { throwCasing, type createCasings } from './casings.ts'
 import type { createDebris } from './debris.ts'
 import type { createDroppedGuns } from './droppedGuns.ts'
-import { drawFigure, locate, looseStraps, type Place, type Pose } from './figure.ts'
+import { drawFigure, locate, looseStraps, type Limbs, type Place, type Pose } from './figure.ts'
 import { between, ease } from './random.ts'
+import { limpLimbs } from './limp.ts'
 import { slidingLimbs, type SlideStart } from './slide.ts'
+import { unitOf } from './team/teams.ts'
 import { settleFeet } from './walk.ts'
 import { wallLimbs, type WallStart } from './wallFall.ts'
 
@@ -31,6 +33,8 @@ export interface Fallen {
   slideFrom?: SlideStart
   /** How he knelt, if he falls behind a wall. */
   wallFrom?: WallStart
+  /** How he lay, if he was lying down. */
+  limpFrom?: Limbs
 }
 
 type Debris = ReturnType<typeof createDebris>
@@ -58,7 +62,7 @@ export function stepFallen(body: Fallen, pose: Pose, { debris, guns, casings }: 
   }
   while (death.shots && body.shots < death.shots.length && body.age >= death.shots[body.shots]) {
     body.shots++
-    throwCasing(casings, body.soldier.unit, placeNow(body), fallingPose(body))
+    throwCasing(casings, unitOf(body.soldier), placeNow(body), fallingPose(body))
     addSparks(body, debris)
   }
   if (!body.droppedWeapon && body.age >= death.weaponAt) {
@@ -73,9 +77,9 @@ export function stepFallen(body: Fallen, pose: Pose, { debris, guns, casings }: 
 
 /** Where the middle of a part is now, on the map. */
 const middleOf = (body: Fallen, part: FigurePart) =>
-  locate(body.soldier.unit, placeNow(body), fallingPose(body), part, part.x + part.w / 2, part.y + part.h / 2)
+  locate(unitOf(body.soldier), placeNow(body), fallingPose(body), part, part.x + part.w / 2, part.y + part.h / 2)
 
-const partsOf = ({ soldier }: Fallen, kind: PartKind) => soldier.unit.figure.parts.filter((part) => part.kind === kind)
+const partsOf = ({ soldier }: Fallen, kind: PartKind) => unitOf(soldier).figure.parts.filter((part) => part.kind === kind)
 
 /** Speeds of something he lets go of, and how long it lies there. It fades together with the body. */
 function thrownFrom({ place, age }: Fallen, { back, up, spin }: Throw) {
@@ -91,17 +95,17 @@ function dropHelmet(body: Fallen, thrown: Throw, debris: Debris): void {
 
 /** A gun falls in one piece. */
 function dropGun(body: Fallen, thrown: Throw, guns: DroppedGuns): void {
-  const straps = looseStraps(body.soldier.unit, placeNow(body), fallingPose(body))
+  const straps = looseStraps(unitOf(body.soldier), placeNow(body), fallingPose(body))
   const blocks = partsOf(body, 'gun').map((part) => ({ ...middleOf(body, part), w: part.w, h: part.h, color: part.color }))
   guns.add({ pieces: [...straps, ...blocks], ...home(body), ...thrownFrom(body, thrown), fade: bodyEffect.fade })
 }
 
 function addDust(body: Fallen, debris: Debris): void {
   const { dust } = bodyEffect
-  const { figure } = body.soldier.unit
+  const { figure } = unitOf(body.soldier)
   const torso = figure.parts.find((part) => part.kind === 'body')
   if (!torso) return
-  const spot = locate(body.soldier.unit, placeNow(body), fallingPose(body), torso, 0, torso.y)
+  const spot = locate(unitOf(body.soldier), placeNow(body), fallingPose(body), torso, 0, torso.y)
   for (let i = 0; i < dust.pieces; i++) {
     const size = between(dust.size)
     debris.add({
@@ -126,7 +130,7 @@ const home = ({ soldier, place }: Fallen) => ({
 
 export function drawFallen(ctx: CanvasRenderingContext2D, body: Fallen): void {
   ctx.globalAlpha = Math.min(1, (LIFETIME - body.age) / bodyEffect.fade)
-  drawFigure(ctx, body.soldier.unit, placeNow(body), fallingPose(body), body.missing)
+  drawFigure(ctx, unitOf(body.soldier), placeNow(body), fallingPose(body), body.missing)
   drawRollingHelmet(ctx, body)
   ctx.globalAlpha = 1
 }
@@ -152,9 +156,10 @@ function movedBy({ death: { moves, sways = [] }, age }: Fallen, move: Move): num
 
 /** Adds the fall to the pose he died in. */
 export function fallingPose(body: Fallen): Pose {
-  const { death, age, pose, droppedWeapon, lostHelmet, slideFrom, wallFrom } = body
+  const { death, age, pose, droppedWeapon, lostHelmet, slideFrom, wallFrom, limpFrom } = body
   const limbs = death.slide && slideFrom ? slidingLimbs(death.slide, death.weaponAt, slideFrom, age)
-    : death.wallFall && wallFrom ? wallLimbs(body.soldier.unit, death.wallFall, wallFrom, age) : undefined
+    : death.wallFall && wallFrom ? wallLimbs(unitOf(body.soldier), death.wallFall, wallFrom, age)
+      : death.limp && limpFrom ? limpLimbs(death.limp, limpFrom, age) : undefined
   if (limbs) {
     return { ...pose, limbs, letGo: 1, hideWeapon: droppedWeapon, hideHelmet: lostHelmet, hideEmpty: true }
   }
