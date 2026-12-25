@@ -12,7 +12,7 @@ import { between } from '../random.ts'
 import { drawGun, drawTeam, drawTurnedCan, type ManLook, type TeamScene } from './draw.ts'
 import { limbsFrom, onGun, turned, type GunAt } from './joints.ts'
 import { tumbleAt } from './load.ts'
-import { createTeamState, hopAt, noteShot, stepTeam, type TeamState, type Walking } from './scene.ts'
+import { createTeamState, hopAt, isStanding, noteShot, stepTeam, type TeamState, type Walking } from './scene.ts'
 
 // All teams that work a heavy weapon together, and what they leave lying around.
 
@@ -105,14 +105,15 @@ export function createTeams({ debris, guns, casings }: Pieces) {
   }
 
   /** Nobody is left to take the weapon. Set up, it stays standing. Else it falls off his shoulder. */
-  function leaveWeapon({ drawn, share, gunner: { unit } }: TeamState, place: Place): void {
+  function leaveWeapon(state: TeamState, place: Place): void {
+    const { drawn, gunner: { unit } } = state
     const look = teamLookOf(unit)
     if (!drawn || !look) return
     const scale = scaleOf(unit)
     const { stay, fade } = bodyEffect
     const { can, gunner: { gun } } = drawn
     if (can) left.push({ look, place, scale, age: 0, stay, fade, draw: (ctx, age) => drawTurnedCan(ctx, look, { x: can.x, y: Math.min(can.y + (debrisLook.gravity * age * age) / 2, 0) - 10, turn: 0, open: can.open, dir: can.dir }) })
-    if (share > 0.5 && gun.side === undefined) {
+    if (isStanding(state, look)) {
       const still: GunAt = { ...gun }
       left.push({ look, place, scale, age: 0, stay, fade, draw: (ctx) => drawGun(ctx, look, gunOf(unit), still, { lid: drawn.gunner.lid, pull: 0, sinceShot: Infinity }) })
       return

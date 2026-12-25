@@ -9,6 +9,9 @@ import type { Soldier, Squad, World } from './world.ts'
 /** Rounding errors smaller than this do not count. */
 export const TINY = 1e-6
 
+/** This close to his place in the line a man counts as there. */
+const IN_PLACE = 0.5
+
 /** A walk to another place across the lane. */
 export interface Shift {
   from: number
@@ -44,6 +47,10 @@ function slotOf({ map }: World, wall: Wall, { behind, across }: LinePlace, direc
 /** Where a man stands in his squad's line along the lane. */
 export const slotFor = (world: World, wall: Wall, man: Soldier): number =>
   slotOf(world, wall, placeOf(world, man), man.direction)
+
+/** Whether a man is in his place in his squad's line, and not still on his way to it after a loss. */
+export const isInPlace = (world: World, man: Soldier): boolean =>
+  man.squad.wall !== undefined && man.inLine && Math.abs(slotFor(world, man.squad.wall, man) - man.x * man.direction) < IN_PLACE
 
 export const kneelsInLine = (world: World, man: Soldier): boolean => placeOf(world, man).kneels
 

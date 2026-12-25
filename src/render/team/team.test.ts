@@ -16,17 +16,18 @@ const STEP = 1 / 60
 const look = machineGunner.weapon.team!.look!
 type Where = 'open' | 'wall'
 
-/** A gunner, with or without his helper, and enemies who only stand there. */
-function fight(where: Where, helped: boolean, direction: 1 | -1 = 1) {
-  const world = createWorld(where === 'wall' ? testMap : withoutWalls(testMap), seeded(5))
+/** A gunner, with or without his helper, and enemies who only stand there. Short is in the open, just before he gets to his wall. */
+function fight(where: Where | 'short', helped: boolean, direction: 1 | -1 = 1) {
+  const world = createWorld(where === 'open' ? withoutWalls(testMap) : testMap, seeded(5))
   const squad = where === 'wall' ? garrison(world, machineGunner, 1, direction) : addSquad(world, machineGunner, 1, direction)
-  if (where === 'open') squad.men.forEach((man, i) => (man.x = 480 - direction * (230 + i * 14)))
+  if (where !== 'wall') squad.men.forEach((man, i) => (man.x = 480 - direction * ((where === 'short' ? 170 : 230) + i * 14)))
+  if (where === 'short') squad.entering = false
   if (!helped) {
     squad.men.pop()
     world.soldiers = [...squad.men]
   }
   const enemies = addSquad(world, { ...(direction === 1 ? enemyRifleman : rifleman), health: 1e9, weapon: { ...rifleman.weapon, range: 1 }, walkSpeed: 0, jogSpeed: 0 }, 1, -direction as 1 | -1)
-  enemies.men.forEach((man, i) => (man.x = squad.men[0].x + direction * (200 + i * 14)))
+  enemies.men.forEach((man, i) => (man.x = squad.men[0].x + direction * ((where === 'short' ? 40 : 200) + i * 14)))
   const view = createSoldierView()
   let state: TeamState | undefined
   const run = (seconds: number, each: () => void = () => {}) => {
@@ -45,6 +46,7 @@ function fight(where: Where, helped: boolean, direction: 1 | -1 = 1) {
     man.health = 0
     world.events.push({ type: 'hit', soldier: man, fatal: true })
   }
+  const pin = () => Object.assign(squad.pin, { pressure: 1, quiet: 0 })
   const sendOn = () => {
     world.squads = world.squads.filter((other) => other !== enemies)
     world.soldiers = [...squad.men]
@@ -56,7 +58,7 @@ function fight(where: Where, helped: boolean, direction: 1 | -1 = 1) {
     return canvas
   }
   run(STEP)
-  return { world, squad, view, run, until, kill, sendOn, drawn, now: () => state!, crew: () => squad.crew! }
+  return { world, squad, view, run, until, kill, pin, sendOn, drawn, now: () => state!, crew: () => squad.crew! }
 }
 
 /** Where some spots of a team are on the map, in figure units along its way. */
@@ -181,6 +183,93 @@ describe('a gun team that loses a man', () => {
     expect(most).toBeLessThan(6)
     expect(now().taking).toBeUndefined()
     expect(now().drawn!.gunner.gun.flip).toBe(-1)
+  })
+
+  it('leaves the gun on the bags while he is pinned on his way to it', () => {
+    const { until, run, now, kill, pin, squad } = fight('wall', true)
+    until(() => now().shots > 0)
+    run(1)
+    const before = spotsOf(now())[1]
+    pin()
+    run(0.2)
+    kill(squad.men[0])
+    run(1.5, () => {
+      expect(squad.pin.pinned).toBe(true)
+      expect(apart(spotsOf(now())[1], before)).toBeLessThan(12)
+    })
+    // He stays down where he was, behind it.
+    expect(now().drawn!.gunner.hip[1]).toBeGreaterThan(-40)
+    until(() => now().taking === undefined, 8)
+    expect(apart(spotsOf(now())[1], before)).toBeLessThan(12)
+  })
+
+  it.each([['wall', 0.1], ['wall', 0.6], ['wall', 1.2], ['open', 0.1], ['open', 0.6]] as const)('leaves the gun standing if the helper dies as well before he has got to it: %s, %d seconds later', (where, after) => {
+    const { until, run, now, kill, squad, drawn } = fight(where, true)
+    until(() => now().shots > 0)
+    run(1)
+    const barrelAt = () => drawn().rects.find(({ color }) => color === '#7c7c7c')!
+    kill(squad.men[0])
+    run(after)
+    const before = barrelAt()
+    kill(squad.men[0])
+    run(1)
+    expect(squad.men).toHaveLength(0)
+    expect(Math.hypot(barrelAt().x - before.x, barrelAt().y - before.y)).toBeLessThan(2)
+  })
+
+  it('leaves a gun that is aimed into another lane standing too', () => {
+    const { until, run, now, kill, squad, world } = fight('wall', true)
+    until(() => now().shots > 0)
+    for (const enemy of world.soldiers.filter(({ direction }) => direction === -1)) enemy.lane = enemy.squad.lane = 2
+    until(() => now().level === 1)
+    kill(squad.men[0])
+    run(0.1)
+    expect(now().taking).toBeDefined()
+  })
+
+  it('does not put the gun up while he is still on his knee behind the wall, if the gunner dies on his way down to it', () => {
+    const { until, run, now, kill, squad } = fight('wall', true)
+    squad.men[0].kneel = 0.2
+    run(STEP)
+    kill(squad.men[0])
+    run(0.4, () => expect(now().share).toBe(0))
+    until(() => now().share === 1, 8)
+    expect(squad.men[0].x).toBeCloseTo(squad.wall!.x - 20, 0)
+  })
+
+  it('gets down to a gun on the ground where it stands, even if his squad has a wall to go to', () => {
+    const { until, now, kill, squad } = fight('short', true)
+    until(() => now().shots > 0)
+    expect(squad.wall).toBeDefined()
+    kill(squad.men[0])
+    let lying = 0
+    until(() => {
+      const { taking, drawn, blend } = now()
+      if (taking && !blend && squad.men[0].prone === 1) {
+        lying++
+        expect(drawn!.gunner.tip).toBeGreaterThan(1)
+      }
+      // Never up at the height of the bags.
+      if (squad.men[0] && taking && !blend) expect(drawn!.gunner.gun.y).toBeGreaterThan(-35)
+      return squad.men.length === 1 && taking === undefined
+    })
+    expect(lying).toBeGreaterThan(10)
+  })
+
+  it('moves smoothly if he is sent on right after the gunner has died', () => {
+    for (const after of [0.05, 0.1, 0.15, 0.2]) {
+      const { until, run, now, kill, sendOn, squad } = fight('wall', true)
+      until(() => now().shots > 0)
+      kill(squad.men[0])
+      run(after)
+      let before = spotsOf(now())
+      sendOn()
+      run(1, () => {
+        const next = spotsOf(now())
+        expect(apart(next[1], before[1])).toBeLessThan(20)
+        before = next
+      })
+    }
   })
 
   it('keeps the looks of the helper who takes over', () => {

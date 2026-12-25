@@ -1,7 +1,7 @@
 import { laneArrow } from '../data/bar.ts'
 import { climbing as climbLook, crouching, footwork, jogging, laneAim, smallArms, stopping, type Range } from '../data/effects.ts'
 import type { Gait } from '../data/types.ts'
-import { climbing } from '../game/line.ts'
+import { climbing, isInPlace } from '../game/line.ts'
 import { brakeRoom } from '../game/pace.ts'
 import type { Wall } from '../game/walls.ts'
 import { takeEvents, type GameEvent, type Soldier, type World } from '../game/world.ts'
@@ -115,7 +115,7 @@ export function createSoldierView() {
     for (const event of takeEvents(world)) show(event, world)
     teams.step(world, {
       placeOf: (man) => placeOf(man, world),
-      walkingOf: (man) => walkingOf(man, lookOf(man)),
+      walkingOf: (man) => walkingOf(man, lookOf(man), isInPlace(world, man)),
       laneTurnOf: (man) => lookOf(man).laneAim * laneAim.angle,
     }, dt)
   }
@@ -334,11 +334,13 @@ const placeOf = (soldier: Soldier, world: World): Place => ({
 })
 
 /** How his legs carry him, for whoever is drawn with his team. */
-function walkingOf(soldier: Soldier, look: Look): Walking {
+function walkingOf(soldier: Soldier, look: Look, isInPlace: boolean): Walking {
   const { walk, jog } = soldier.unit.gaits
-  const pose = { ...livingPose(soldier, look), kneel: 0 }
+  const low = livingPose(soldier, look)
+  const pose = { ...low, kneel: 0 }
+  const body = jointsOf(limbsOf(soldier.unit, pose))
   const beat = Math.cos(4 * Math.PI * (look.phase - mixGaits(walk, jog, look.jog).planted / 2))
-  return { body: jointsOf(limbsOf(soldier.unit, pose)), bob: beat * (1 - pose.stand), isStill: isStanding(look) }
+  return { body, low: low.kneel > 0 ? jointsOf(limbsOf(soldier.unit, low)) : body, isInPlace, bob: beat * (1 - pose.stand), isStill: isStanding(look) }
 }
 
 function livingPose(soldier: Soldier, look: Look): Pose {

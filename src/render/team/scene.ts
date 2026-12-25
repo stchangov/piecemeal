@@ -5,7 +5,7 @@ import type { Soldier } from '../../game/world.ts'
 import { ease, fixedRandom } from '../random.ts'
 import type { HopAt, TeamScene } from './draw.ts'
 import { apart, mix, mixGunner, mixHelper, mixSpot, movedBy, movedGunner, onGun, placeGun, type GunAt, type GunnerPose } from './joints.ts'
-import { helperReach, loadingAt, tossOf } from './load.ts'
+import { FAR_SHOULDER, helperReach, loadingAt, NEAR_SHOULDER, tossOf } from './load.ts'
 import { canUnder, carrying, carryingWith, droppingAt, helperDroppingAt, helperDropTime, helperMoving, helperRisingAt, risingAt } from './moves.ts'
 
 // Works out how a team looks from what the rules say about it. Nothing here changes the rules.
@@ -15,10 +15,14 @@ type Where = 'open' | 'wall'
 /** One man as his own legs have him, given from where he stands. */
 export interface Walking {
   body: BodyStance
+  /** The same, but as low as he still is on his knee. */
+  low: BodyStance
   /** How his steps move what he carries up and down. */
   bob: number
   /** Whether he has come to a stop. */
   isStill: boolean
+  /** Whether he is in his place at the wall. */
+  isInPlace: boolean
 }
 
 type Drawn = Pick<TeamScene, 'can' | 'spare' | 'empty' | 'belt' | 'reaches'> & { gunner: GunnerPose; helper?: HelperStance; pack: number }
@@ -123,14 +127,16 @@ export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Sold
   const shift = state.x - x
   state.clock += dt
   state.sinceShot += dt
-  if (gunner !== state.gunner) takeOver(state, gunner)
+  if (gunner !== state.gunner) takeOver(state, look, gunner)
   const helper = squad.men.find((man) => man !== gunner)
   const helped = helper !== undefined
 
-  // Sent off the wall before he has got to it, he just picks it up.
-  if (state.taking?.where === 'wall' && !squad.wall) state.taking = undefined
-  // A helper who takes over may still be on his knee from before, which says nothing about the weapon.
-  const isAtWall = state.taking ? state.taking.time > 0 && kneelsAtWeapon(gunner) && !gunner.stepping && gunner.state !== 'walking' : squad.wall !== undefined || state.where === 'wall'
+  const live = walkingOf(gunner)
+  // A helper who takes over may still be on his knee from before, or be held up on the way. That only counts once he is where the gunner was.
+  const isAtWeapon = live.isInPlace && kneelsAtWeapon(gunner) && !gunner.stepping && gunner.state !== 'walking'
+  if (state.taking && isCalledOff(state.taking.where, state, isAtWeapon)) state.taking = undefined
+  // Once he is down at it, he only comes up again slowly, wherever he is sent.
+  const isAtWall = isAtWeapon || (!state.taking && state.where === 'wall' && state.share > 0)
   const share = gunner.prone > 0 ? gunner.prone : isAtWall ? gunner.kneel : 0
   if (gunner.prone > 0) state.where = 'open'
   else if (share > 0) state.where = 'wall'
@@ -142,23 +148,18 @@ export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Sold
   const { crew, men: { length: count } } = squad
   if (share < 1) state.loadedFrom = crew!.loaded
 
-  const live = walkingOf(gunner)
-  const carried = carryingWith(look, carrying(look, live.body, live.bob), helped)
+  const carried = carryingWith(look, carrying(look, share > 0 ? live.body : live.low, live.bob), helped)
   const isUp = share === 1 && !state.isRising
   let drawn: Drawn
   let mode: string
-  // The same in the open.
-  const isSentOn = squad.wall === undefined && (gunner.prone > 0 ? state.isRising : gunner.state === 'walking')
-  if (state.taking && !isSentOn) {
+  if (state.taking) {
     mode = 'taking'
     drawn = takingAt(state, look, live, team.takeOverTime, crew!.takeOver, shift, dt)
     if (share === 1 && crew!.takeOver === 0) state.taking = undefined
   } else if (share === 0) {
-    state.taking = undefined
     mode = 'carry'
     drawn = { gunner: carried.pose, can: carried.can && canAt(carried.can, 0, -1, true), pack: 1 }
   } else if (!isUp) {
-    state.taking = undefined
     mode = state.isRising ? 'rise' : 'drop'
     if (state.isRising || where === 'wall') {
       const time = (1 - share) * look.riseTime
@@ -205,14 +206,34 @@ export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Sold
 
 const canAt = ([x, y]: Spot, open: number, dir: 1 | -1, behind = false): NonNullable<Drawn['can']> => ({ x, y, open, dir, behind })
 
+/** Whether a helper who takes over just picks the weapon up: he is sent on, or fights on somewhere else than where it stands. */
+function isCalledOff(where: Where, { gunner, isRising }: TeamState, isAtWeapon: boolean): boolean {
+  if (where === 'wall') return gunner.squad.wall === undefined || gunner.prone > 0
+  return isAtWeapon || (gunner.prone > 0 ? isRising : gunner.stepping || gunner.state === 'walking')
+}
+
+/** Whether the weapon stands by itself, on the ground or on the wall. */
+export function isStanding({ drawn, share, taking, where }: TeamState, look: TeamLook): boolean {
+  if (taking) return true
+  const { gun } = drawn!.gunner
+  const { hinge } = look.bipod
+  // It may be swung to another lane, but its legs stay where they are.
+  const [, legs] = onGun(gun, hinge)
+  return share > 0.5 && gun.side === undefined && gun.flip === 1 && Math.abs(legs - look[where].gunner.gun[1]) < JUMP
+}
+
 /** The gunner has died. If the weapon was set up, it stays where it is until the helper has got to it. */
-function takeOver(state: TeamState, gunner: Soldier): void {
+function takeOver(state: TeamState, look: TeamLook, gunner: Soldier): void {
   const { drawn } = state
   if (drawn?.helper) {
     const { helper: from, gunner: before, can } = drawn
-    if (state.share > 0.5) state.taking = { from, gun: before.gun, can: can ? [can.x, can.y] : canUnder(helperReach(from)), where: state.where, time: 0 }
-    // The weapon was on the dead man's shoulder, so the helper takes it from there.
-    else state.blend = { from: { gunner: { ...before, ...from, nearHand: before.nearHand, farHand: before.farHand, nearAt: helperReach(from), farAt: undefined }, pack: 1 }, x: 0, time: 0 }
+    const reach = helperReach(from)
+    if (isStanding(state, look)) state.taking = { from, gun: before.gun, can: can ? [can.x, can.y] : canUnder(reach), where: state.where, time: 0 }
+    // Else it was on the dead man's shoulder, and the helper takes it from there. From now on the gunner is the other man, so the next picture follows from how he was.
+    state.drawn = {
+      gunner: { ...before, ...from, nearHand: before.nearHand, farHand: before.farHand, nearShoulder: NEAR_SHOULDER, farShoulder: FAR_SHOULDER, nearAt: reach, farAt: from.farHand, tuck: undefined, under: undefined },
+      can, pack: 1,
+    }
   }
   Object.assign(state, { gunner, share: 0, isRising: false })
 }
@@ -224,18 +245,18 @@ function takingAt(state: TeamState, look: TeamLook, live: Walking, takes: number
   taking.gun = { ...taking.gun, x: taking.gun.x + shift }
   taking.can = [taking.can[0] + shift, taking.can[1]]
   taking.time += dt
-  const { where, share } = state
+  const { share } = state
   // Behind a wall he first steps up to it, on his own legs.
-  const isWall = state.gunner.squad.wall !== undefined
+  const isWall = taking.where === 'wall'
   const place = look[isWall ? 'wall' : 'open']
   const target: GunnerPose = { ...place.gunner, gun: { x: place.gunner.gun[0], y: place.gunner.gun[1], turn: place.gunner.gun[2], flip: 1 }, lid: 0, pull: 0 }
   const time = takes - left
-  const goes = isWall ? ease(where === 'wall' ? share : 0, 0, 1) : ease(share, 0, 1)
+  const goes = ease(share, 0, 1)
   const gunShare = isWall ? goes : ease(time, takes * 0.35, takes * 0.7)
-  const carries = helperMoving(look, live.body)
+  const carries = helperMoving(look, share > 0 ? live.body : live.low)
   const from = isWall ? mixHelper(taking.from, carries, ease(taking.time, 0, 0.3)) : taking.from
   const hand = helperReach(from)
-  const still: GunnerPose = { ...target, ...from, nearHand: target.nearHand, farHand: target.farHand, gun: taking.gun, nearAt: hand, farAt: from.farHand }
+  const still: GunnerPose = { ...target, ...from, nearHand: target.nearHand, farHand: target.farHand, nearShoulder: NEAR_SHOULDER, farShoulder: FAR_SHOULDER, gun: taking.gun, nearAt: hand, farAt: from.farHand }
   const gun = gunShare < 1 ? { ...taking.gun, x: mix(taking.gun.x, target.gun.x, gunShare), y: mix(taking.gun.y, target.gun.y, gunShare), turn: mix(taking.gun.turn, 0, gunShare) } : target.gun
   const drawn = { ...mixGunner(still, { ...target, gun }, goes), gun }
   // At a wall the can is in his hand on the way. In the open he shoves it up beside the weapon once he is down.
@@ -340,9 +361,9 @@ function jumpOf(from: Drawn, to: Drawn, shift: number): number {
   return Math.max(...a.slice(0, b.length).map(([x, y], i) => apart([x + shift, y], b[i])))
 }
 
-/** If the new picture does not follow from the last one, he moves over into it. */
+/** If the new picture does not follow from the last one, he moves over into it, even if he was still on his way into that one. */
 function blend(state: TeamState, drawn: Drawn, mode: string, shift: number, dt: number): void {
-  if (state.drawn && mode !== state.mode && !state.blend && jumpOf(state.drawn, drawn, shift) > JUMP) {
+  if (state.drawn && mode !== state.mode && (state.blend || jumpOf(state.drawn, drawn, shift) > JUMP)) {
     state.blend = { from: state.drawn, x: shift, time: 0 }
   } else if (state.blend) state.blend.x += shift
   state.mode = mode
