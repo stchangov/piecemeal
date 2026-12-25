@@ -4,7 +4,7 @@ import { chooseShift, climbing, closeUp, kneelsInLine, nextClimb, resetClimb, ro
 import { brake, brakeRoom, canBrake, chooseGait, isStopping, isTooSudden, leadSpeed, speedOf } from './pace.ts'
 import { createPin, isPinned, press, stepPins, type Pin } from './pin.ts'
 import { finishPassing, lookAhead, mayAdvance, nextStep, onMap } from './spacing.ts'
-import { canFire, createCrew, handOver, isGunner, liesDown, reloadTimeOf, stepCrew, type Crew } from './crew.ts'
+import { canFire, createCrew, handOver, isGunner, kneelsAtWeapon, liesDown, reloadTimeOf, stepCrew, type Crew } from './crew.ts'
 import { chooseTargets, isAhead, isThreat, reachOf } from './targets.ts'
 import { claimWalls, coverShare, createWalls, freeWalls, frontOf, goalOf, isRushing, meetFaceToFace, settle, type Wall } from './walls.ts'
 
@@ -167,7 +167,7 @@ export function addSquad(world: World, unit: UnitDef, lane: number, direction: D
       lane,
       direction,
       x: front - direction * rules.gap * rank,
-      across: rowOf({ rank, id }),
+      across: rowOf({ rank, id, unit }),
       inLine: false,
       setOff: 0,
       speed: unit.jogSpeed,
@@ -376,9 +376,11 @@ function drop(soldier: Soldier, down: boolean, dt: number): void {
   if (team) soldier.prone = Math.min(1, Math.max(0, soldier.prone + (down ? dt / team.dropTime : -dt / team.riseTime)))
 }
 
-/** Goes down on one knee or gets up. */
+/** Goes down on one knee or gets up. With a heavy weapon that takes him longer, once he has it. */
 function bend(soldier: Soldier, down: boolean, { kneelTime }: SquadRules, dt: number): void {
-  soldier.kneel = Math.min(1, Math.max(0, soldier.kneel + (down ? dt : -dt) / kneelTime))
+  const hasWeapon = isGunner(soldier) && soldier.squad.crew!.takeOver === 0
+  const upTime = hasWeapon ? soldier.unit.weapon.team!.riseTime : kneelTime
+  soldier.kneel = Math.min(1, Math.max(0, soldier.kneel + (down ? dt / kneelTime : -dt / upTime)))
 }
 
 /**
@@ -402,7 +404,7 @@ function fight(soldier: Soldier, room: number, down: boolean, world: World, dt: 
   soldier.raised = Math.min(1, soldier.raised + dt / weapon.raiseTime)
   const coasting = coast(world, soldier, false, dt)
   soldier.stepping = coasting || room !== 0 || soldier.shift !== undefined
-  bend(soldier, down && soldier.unit.kneels && !isGunner(soldier) && !soldier.stepping, world.rules, dt)
+  bend(soldier, (isGunner(soldier) ? kneelsAtWeapon(soldier) : down && soldier.unit.kneels) && !soldier.stepping, world.rules, dt)
   drop(soldier, liesDown(world, soldier) && !soldier.stepping, dt)
   if (!coasting && soldier.stepping && soldier.kneel === 0 && soldier.prone === 0) walk(world, soldier, room, false, soldier.unit.walkSpeed, dt)
   if (soldier.stepping || !soldier.target || soldier.raised < 1 || soldier.cooldown > 0) return false
@@ -455,9 +457,13 @@ function advance(world: World, soldier: Soldier, room: number, lining: boolean, 
   if (soldier.state === 'fighting') soldier.state = 'lowering'
   cutBurst(soldier, world.random)
   soldier.raised = Math.max(0, soldier.raised - dt / soldier.unit.weapon.raiseTime)
-  bend(soldier, false, world.rules, dt)
+  const staysDown = kneelsAtWeapon(soldier) && room === 0 && !soldier.shift
+  bend(soldier, staysDown, world.rules, dt)
   drop(soldier, false, dt)
-  if (soldier.state === 'lowering' && (coast(world, soldier, lining, dt) || soldier.raised > 0 || soldier.kneel > 0 || soldier.prone > 0)) return
+  const isLow = !staysDown && (soldier.kneel > 0 || soldier.prone > 0)
+  if (soldier.state === 'lowering' && (coast(world, soldier, lining, dt) || soldier.raised > 0 || isLow)) return
+  // Off a wall with no enemy near, his weapon was not up. He still has to get to his feet with it.
+  if (isLow && isGunner(soldier)) return
 
   if (soldier.setOff > 0) {
     soldier.setOff -= dt
@@ -495,7 +501,7 @@ function land(world: World, { shooter, target }: Shot): 'headshot' | undefined {
   const { weapon } = shooter.unit
   world.events.push({ type: 'shot', soldier: shooter })
   const accuracy = shooter.lane === target.lane ? 1 : world.rules.neighborAccuracy
-  const steady = shooter.kneel === 1 ? world.rules.kneelAccuracy : 1
+  const steady = shooter.kneel === 1 && !isGunner(shooter) ? world.rules.kneelAccuracy : 1
   if (world.random() >= weapon.hitChance * steady * accuracy * coverShare(world, shooter, target)) return
   const wasAlive = target.health > 0
   const headshot = wasAlive && world.random() < weapon.headshotChance

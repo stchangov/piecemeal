@@ -15,7 +15,7 @@ const map: MapDef = { ...fakeMap, width: 400, player: { enter: 50, stop: 330 }, 
 const walled: MapDef = { ...map, lanes: map.lanes.map((lane) => ({ ...lane, walls: [150, 250] })) }
 
 const team: TeamWeapon = {
-  dropTime: 0.5, riseTime: 0.8, loadInOpen: { helped: 2, alone: 3 }, loadOnWall: { helped: 1, alone: 1.5 }, reloadAlone: 6, takeOverTime: 1, holdFireNear: 12,
+  helperBehind: 5, dropTime: 0.5, riseTime: 0.8, loadInOpen: { helped: 2, alone: 3 }, loadOnWall: { helped: 1, alone: 1.5 }, reloadAlone: 6, takeOverTime: 1, holdFireNear: 12,
   hitShare: { prone: { front: 0.6, side: 0.9 }, onWall: { front: 0.5, side: 0.7 } },
 }
 const gunners = (weapon: Partial<WeaponDef> = {}): UnitDef => ({
@@ -248,7 +248,40 @@ describe('a team on a wall', () => {
     expect((gunner.x - helper.x) * direction).toBeCloseTo(fakeRules.gap)
     expect(helper.across).toBe(gunner.across)
     expect(helper).toMatchObject({ inLine: true, kneel: 1 })
+    expect(gunner).toMatchObject({ kneel: 1, prone: 0 })
+  })
+
+  it('has the helper kneel as far back as the weapon asks for', () => {
+    const { men: [gunner, helper] } = garrison(newWorld(walled), gunners({ team: { ...team, helperBehind: 8 } }), 0, 1)
+    expect(gunner.x - helper.x).toBeCloseTo(8)
+  })
+
+  it('has the gunner kneel at the weapon with no enemy near, which makes his aim no better', () => {
+    const world = newWorld(walled)
+    const squad = garrison(world, gunners(), 0, 1)
+    run(world, 1)
+    expect(squad.men[0]).toMatchObject({ kneel: 1, state: 'standing' })
+    const precise = createWorld(walled, () => 0.52, { ...fakeRules, kneelAccuracy: 2 })
+    garrison(precise, gunners({ hitChance: 0.5 }), 0, 1)
+    const enemy = place(precise, { ...harmless, health: 1000 }, -1, 180)
+    run(precise, 4)
+    expect(enemy.men[0].health).toBe(1000)
+  })
+
+  it.each([['with an enemy near', true], ['with nobody near', false]])('takes as long to leave as he needs to get up: %s', (_, near) => {
+    const world = newWorld(walled)
+    const squad = garrison(world, gunners(), 0, 1)
+    if (near) place(world, harmless, -1, 180, 1)
+    run(world, 3)
+    const [gunner] = squad.men
+    const { x } = gunner
+    expect(orderAdvance(world, squad)).toBe(true)
+    run(world, 0.75)
+    expect(gunner.x).toBe(x)
+    expect(gunner.kneel).toBeGreaterThan(0)
+    run(world, 0.5)
     expect(gunner.kneel).toBe(0)
+    expect(gunner.x).toBeGreaterThan(x)
   })
 
   it('has the helper step up to the weapon if the gunner dies', () => {
@@ -291,6 +324,27 @@ describe('a team on a wall', () => {
     expect(room({ ...harmless, squadSize: 2 })).toBe(Infinity)
   })
 
+  it.each([[1, 62], [-1, 62], [1, 46], [-1, 46]] as const)('does not move into its place while friends sent off the wall are held up behind it, moving %i from %i away', (direction, away) => {
+    const world = createWorld(testMap, () => 0.5, squadRules)
+    const friends = garrison(world, { ...rifleman, walkSpeed: 0, jogSpeed: 0 }, 1, direction)
+    const { x } = friends.wall!
+    orderAdvance(world, friends)
+    // Further back than the line, and he cannot move.
+    const last = friends.men[4]
+    last.x = x - direction * 30
+    const squad = addSquad(world, machineGunner, 1, direction)
+    squad.entering = false
+    squad.men.forEach((man, rank) => Object.assign(man, { x: x - direction * (away + squadRules.gap * rank), speed: 0, jogs: false }))
+    run(world, 6)
+    expect(squad.wall).toBeDefined()
+    expect((last.x - squad.men[0].x) * direction).toBeGreaterThan(squadRules.gap - 1)
+    // Once they are gone it goes on to its place.
+    world.squads = [squad]
+    world.soldiers = squad.men
+    run(world, 4)
+    expect(squad.men.every((man) => man.inLine)).toBe(true)
+  })
+
   it('keeps the next squad for its wall out of the helper after it was sent off', () => {
     const [, x] = testMap.lanes[1].walls
     for (const away of [72, 68, 64]) {
@@ -319,6 +373,15 @@ describe('a team on a wall', () => {
 })
 
 describe('a team on the move', () => {
+  it('walks in one line, the helper right behind the gunner', () => {
+    const world = newWorld()
+    addSquad(world, harmless, 1, 1)
+    for (let i = 0; i < 5; i++) {
+      const [gunner, helper] = addSquad(world, gunners(), 0, 1).men
+      expect(helper.across).toBe(gunner.across)
+    }
+  })
+
   it('climbs off its wall with the gunner in front, even if only the helper had reached his place', () => {
     const world = newWorld(walled)
     const squad = garrison(world, gunners(), 0, 1)

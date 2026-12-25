@@ -56,11 +56,12 @@ export function roomBehindFriends(world: World, man: Soldier): number {
   const from = wall ? lineSpan(wall, direction).rear : -Infinity
   let room = Infinity
   for (const other of friendsOf(world, man.squad)) {
+    // Whoever was sent off this wall can still be behind it. That counts if either squad has a helper, who stands further back than the line.
+    const isLeaving = wall !== undefined && other.leaving === wall && (other.crew ?? man.squad.crew) !== undefined
     for (const { x, state } of other.men) {
       const ahead = (x - man.x) * direction
-      // Those he only passes on the way do not count, but the helper of a team that was sent off this wall does.
-      // Only a helper stands further back than the line. Others there are still coming in and go on by themselves.
-      const isInTheWay = x * direction >= from ? state !== 'walking' : wall !== undefined && other.leaving === wall && other.crew !== undefined
+      // Others he passes further back than the line are still coming in and go on by themselves.
+      const isInTheWay = x * direction >= from ? state !== 'walking' : isLeaving
       if (ahead > 0 && isInTheWay) room = Math.min(room, ahead - world.rules.gap)
     }
   }

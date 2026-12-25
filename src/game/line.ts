@@ -1,5 +1,5 @@
 import { lineUp } from '../data/rules.ts'
-import type { CoverDef, LinePlace } from '../data/types.ts'
+import type { CoverDef, LinePlace, UnitDef } from '../data/types.ts'
 import type { Wall } from './walls.ts'
 import type { Soldier, Squad, World } from './world.ts'
 
@@ -17,8 +17,9 @@ export interface Shift {
   over: number
 }
 
-/** Where a man walks across the lane while his squad is in a row. The same man always gets the same place. */
-export function rowOf({ rank, id }: Pick<Soldier, 'rank' | 'id'>): number {
+/** Where a man walks across the lane while his squad is in a row. The same man always gets the same place. The helper of a team walks right behind his gunner. */
+export function rowOf(man: Pick<Soldier, 'rank' | 'id'> & { unit?: UnitDef }): number {
+  const [rank, id] = man.unit?.weapon.team ? [0, man.id - man.rank] : [man.rank, man.id]
   const spread = ((id * 0.618) % 1) * 2 - 1
   return lineUp.rows[rank % lineUp.rows.length] + spread * lineUp.jitter
 }
@@ -28,10 +29,11 @@ const placesOf = ({ map }: World): readonly LinePlace[] => map.cover.line
 const placeIn = (world: World, place: number): LinePlace => placesOf(world)[Math.min(place, placesOf(world).length - 1)]
 
 /** A man's own place in the line. The helper of a team is right behind his gunner. */
-export function placeOf(world: World, { place = 0, squad: { crew } }: Soldier): LinePlace {
-  if (!crew || place === 0) return placeIn(world, place)
+export function placeOf(world: World, { place = 0, unit }: Soldier): LinePlace {
+  const { team } = unit.weapon
+  if (!team || place === 0) return placeIn(world, place)
   const { across, behind } = placeIn(world, 0)
-  return { across, behind: behind + world.rules.gap, kneels: true }
+  return { across, behind: behind + team.helperBehind, kneels: true }
 }
 
 /** Where a place in the line is along the lane. The wall leans, so it depends on how far across it is. */

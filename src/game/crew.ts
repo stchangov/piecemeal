@@ -23,6 +23,9 @@ export const isGunner = (man: Soldier): boolean => man.squad.crew?.gunner === ma
 /** Whether the weapon rests on a wall. */
 const isOnWall = ({ wall, settled }: Squad, gunner: Soldier): boolean => wall !== undefined && settled && gunner.inLine
 
+/** Whether a man kneels at a weapon that rests on a wall. He does as long as they hold it, with or without an enemy. */
+export const kneelsAtWeapon = (man: Soldier): boolean => isGunner(man) && isOnWall(man.squad, man)
+
 /** Whether a man lies down to fight: a gunner with no wall to rest his weapon on, or to climb over first. */
 export const liesDown = (world: World, man: Soldier): boolean =>
   isGunner(man) && !isOnWall(man.squad, man) && !isBehindOldWall(world, man)

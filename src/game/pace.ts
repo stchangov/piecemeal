@@ -81,15 +81,18 @@ function climbSpeed(world: World, man: Soldier, dt: number): number {
 export function speedOf(world: World, man: Soldier, room: number, lining: boolean, lead: number, dt: number): number {
   const { rules } = world
   const { walkSpeed, jogSpeed } = man.unit
-  const { men } = man.squad
+  const { men, settled, crew } = man.squad
   const walk = walkSpeed * man.pace * (man.fallingIn ? rules.fallInSpeed : 1)
   const brakes = brakesOf(world, man)
+  // Friends can still stand where his place is, if they have no way on from the wall either.
+  const free = lining && !settled ? Math.min(room, roomBehindFriends(world, man)) : room
+  // A team takes up more room than the line, so it waits until they are gone.
+  if (crew && lining && room > 0 && free <= TINY && (!man.jogs || man.speed === 0)) return 0
   if (!man.jogs) return climbing(world, man) || man.speed <= walk ? walk : Math.max(walk, man.speed - brakes * dt)
   const before = men[men.indexOf(man) - 1]
-  if (!before) return lining ? Math.min(lead, speedInto(world, man, room, 0, dt)) : lead
+  if (!before) return lining ? Math.min(lead, speedInto(world, man, crew ? free : room, 0, dt)) : lead
   const speed = Math.min(jogSpeed, man.speed + brakes * dt, climbSpeed(world, man, dt))
-  // Friends can still stand where his place is, if they have no way on from the wall either.
-  if (lining) return Math.min(speed, speedInto(world, man, man.squad.settled ? room : Math.min(room, roomBehindFriends(world, man)), 0, dt))
+  if (lining) return Math.min(speed, speedInto(world, man, free, 0, dt))
   const apart = (before.x - man.x) * man.direction - rules.gap
   // Still too close behind the man in front: he holds back until there is a gap between them, and is as fast by then.
   if (man.fallingIn) {

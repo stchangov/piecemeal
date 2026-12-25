@@ -290,7 +290,7 @@ describe('a squad pinned right after it was sent off its wall', () => {
   })
 
   it('has everybody walk into cover during the pin, even if nobody is in his place after a loss', () => {
-    const { squad, world, wall } = sentOff(armed(2, { team: machineGunner.weapon.team }), 0.2, (on, { men }) => {
+    const { squad, world, wall } = sentOff(armed(2, { team: { ...machineGunner.weapon.team!, helperBehind: fakeRules.gap } }), 0.2, (on, { men }) => {
       men[0].health = 0
       stepWorld(on, STEP)
     })

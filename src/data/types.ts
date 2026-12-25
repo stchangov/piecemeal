@@ -206,7 +206,9 @@ export interface TeamTime {
  * open and rests it on the wall behind one, and it has to be loaded there before it can fire.
  */
 export interface TeamWeapon {
-  /** Seconds to lie down with it, and to get up again. */
+  /** How far behind the gunner his helper kneels, behind a wall. In the open he stays as far back as when they walk. */
+  helperBehind: number
+  /** Seconds to lie down with it, and to get up again, also from behind a wall. */
   dropTime: number
   riseTime: number
   /** Loading it after lying down in the open, and once in place behind a wall. */
