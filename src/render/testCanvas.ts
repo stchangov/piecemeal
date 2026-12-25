@@ -16,6 +16,8 @@ export function testCanvas() {
   const rects: Drawn[] = []
   /** The corners of every line drawn, on the screen. */
   const lines: { color: string; points: { x: number; y: number }[] }[] = []
+  /** The corners of every filled shape, on the screen. */
+  const shapes: { x: number; y: number }[][] = []
   let path: { x: number; y: number }[] = []
   const onScreen = (x: number, y: number) => ({ x: at[0] * x + at[2] * y + at[4], y: at[1] * x + at[3] * y + at[5] })
   const ctx = {
@@ -40,8 +42,9 @@ export function testCanvas() {
     moveTo: (x: number, y: number) => path.push(onScreen(x, y)),
     lineTo: (x: number, y: number) => path.push(onScreen(x, y)),
     stroke: () => lines.push({ color: ctx.strokeStyle, points: path }),
-    fill() {},
-    rect() {},
+    closePath() {},
+    fill: () => shapes.push(path),
+    rect: (x: number, y: number, w: number, h: number) => path.push(onScreen(x, y), onScreen(x + w, y + h)),
   }
-  return { ctx: ctx as unknown as CanvasRenderingContext2D, rects, lines }
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, rects, lines, shapes }
 }

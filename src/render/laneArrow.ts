@@ -1,6 +1,15 @@
 import { laneArrow } from '../data/bar.ts'
 import type { MapDef } from '../data/types.ts'
+import { firstWall, type Route } from '../game/walls.ts'
+import type { World } from '../game/world.ts'
 import { addHead } from './blockArrow.ts'
+
+/** Where the tip goes for the player: up to the first wall, or past it if the squad would climb over. */
+export function tipOf(world: World, lane: number, route?: Route): number | undefined {
+  const wall = firstWall(world, lane, 1)
+  if (route?.over) return route.over.x + laneArrow.tip.past
+  return wall && wall.x - laneArrow.tip.before
+}
 
 /** A see-through arrow on the ground, showing where a picked squad would go. */
 export function createLaneArrow() {
