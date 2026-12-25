@@ -84,7 +84,7 @@ The user went with the Game Designer's picks on all nine questions on 2026-12-25
 
 The user also decided that the loader stays behind a prone gunner and does not lie down, as on their design page.
 
-The user later changed two of its times: setting up on sandbags takes 3 seconds with a loader and 3.5 alone, and getting up from prone 1.3 seconds.
+The user later changed two of its times: setting up on sandbags takes 4 seconds with a loader and 4.5 alone, and getting up from prone 1.3 seconds.
 
 The order to build it in:
 1. [x] The gun team's rules, without looks. No card has the team yet, so nothing changes in the game. Rules in `src/game/crew.ts`, numbers in `beltGun` in `src/data/ww2/weapons.ts`, the unit is `machineGunner` in `units.ts`. For now it borrows the rifleman's body and gun.
@@ -92,6 +92,9 @@ The order to build it in:
 3. [ ] The enemy's starting gun, and guns among its squads. Wait with this until the user says docs/animation-reference.html is updated.
 4. [ ] Assault troops.
 5. [ ] Balance. Also look again at the loader being as hard to hit as the prone gunner, though he does not lie down. The user keeps it for now.
+   * Test sandbag setup times of 3, 4 and 5 seconds with a loader, always half a second more alone, and report how much it changes who wins.
+   * A squad can still be pinned with men on both sides of a wall, about 14 of 1,160 pins. It had usually already stopped to fight that way. Don't just block the pin there, or some squads avoid being pinned. If it needs fixing, fix how they stop.
+   * Two friendly squads can still stop inside each other in long battles with guns, 5 times in 34 battles of 10 minutes. In all 5, one squad had been sent off a wall and stopped near it while another took that wall or had just climbed over. It is older than the pinning rules.
 6. [ ] Later: a rifleman fills the empty spot in the team.
 
 For the looks, once the page is updated:
@@ -99,6 +102,8 @@ For the looks, once the page is updated:
 * On a wall the gunner has the middle place, and the loader kneels 14 pixels behind him (`placeOf` in `line.ts`).
 * When the gunner dies on a wall, the loader steps up to his place. In the open he works the gun from where he is, 14 pixels further back.
 * The gun is carried on the shoulder while the team moves.
+* A gunner alone on sandbags keeps his ammo can on the ground beside him.
+* If a pin lands just after an order to leave a wall, the order is canceled and nothing shows why. Give the player some sign of it with the pinned look.
 * Later: vary where the thrown empty ammo box lands.
 
 Without pinning, 100 fights per lane of one gun team against one rifle squad (`sims/gun.ts`): the gun lost all of them when both met in the open, and hardly ever got to fire. Set up on sandbags it won 0 to 2 percent and killed about 1 to 2 men. That is as planned, since it is meant to hold men down.
