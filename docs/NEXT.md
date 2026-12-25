@@ -74,6 +74,16 @@ Started from `jog-and-deaths` at dfe50fd, with the latest of that branch merged 
 2. [x] Three deaths for men kneeling behind a wall, equally often. (proposed) The numbers are `overWallDeath`, `downWallDeath` and `offWallDeath` in `src/data/deaths.ts`, played by `src/render/wallFall.ts`. In 12 battles of 5 minutes they were 85 of 2255 deaths, about 4 in 100.
 3. [x] Found on the way and fixed: a man who had walked up to shoot could glide a few pixels on his knee when his squad set off at a jog. `stops.test.ts` now also follows the boots of men who go down or get up.
 
+#### The Code Reviewer's findings on this branch
+It checked the knees, the deaths behind a wall and the gliding fix, and found no real bugs. The user said to do 1 and 2 and leave 3 to 5.
+1. [x] The test that a death behind a wall starts without a jump did not look at the legs.
+2. [x] No test checked that his raised front leg stays in front of his body.
+3. [ ] Left for now: if a man kneels while his feet are still wide apart, his back knee moves fast for 3 to 4 frames, up to about 2.7 pixels in one. Seen with random orders, seed 1, man 12 at 48 seconds. If it bothers the user, let the drawing start the kneel once his feet have settled, not the rules.
+4. [ ] Left for now: when a kneeling man gets "Down on one knee", a corner of his boot dips up to 4 pixels into the ground as he tips over. It was about 3 before the new knees.
+5. [ ] Left for now: a man dying behind a wall takes about three times as long to draw as a standing one, 3.3 against 1.0 ms for 300 men. There are very few at once.
+
+Not measured yet: whether the gliding fix shifts the balance. It is in `coast()` in `src/game/world.ts` and changes how some battles play out. The battle and wall tables below are from before it. Run `sims/battle.ts` and `sims/walls.ts` again to find out.
+
 ### What the animation page has that the game does not
 Checked on 2026-12-25. Nothing here is built. The knees and the deaths behind a wall were on this list and are done. Things for later steps (other weapons, the bazooka, tanks) are left out.
 * Tiny: the arm is about 2 units longer when he aims, and shorter during recoil. The new clip goes into the rifle tilted. The slide leaves small skid marks.
