@@ -46,7 +46,6 @@ function fight(where: Where | 'short', helped: boolean, direction: 1 | -1 = 1) {
     man.health = 0
     world.events.push({ type: 'hit', soldier: man, fatal: true })
   }
-  const pin = () => Object.assign(squad.pin, { pressure: 1, quiet: 0 })
   const sendOn = () => {
     world.squads = world.squads.filter((other) => other !== enemies)
     world.soldiers = [...squad.men]
@@ -58,7 +57,7 @@ function fight(where: Where | 'short', helped: boolean, direction: 1 | -1 = 1) {
     return canvas
   }
   run(STEP)
-  return { world, squad, view, run, until, kill, pin, sendOn, drawn, now: () => state!, crew: () => squad.crew! }
+  return { world, squad, view, run, until, kill, sendOn, drawn, now: () => state!, crew: () => squad.crew! }
 }
 
 /** Where some spots of a team are on the map, in figure units along its way. */
@@ -185,25 +184,24 @@ describe('a gun team that loses a man', () => {
     expect(now().drawn!.gunner.gun.flip).toBe(-1)
   })
 
-  it('leaves the gun on the bags while he is pinned on his way to it', () => {
-    const { until, run, now, kill, pin, squad } = fight('wall', true)
-    until(() => now().shots > 0)
-    run(1)
-    const before = spotsOf(now())[1]
-    pin()
-    run(0.2)
-    kill(squad.men[0])
-    run(1.5, () => {
-      expect(squad.pin.pinned).toBe(true)
-      expect(apart(spotsOf(now())[1], before)).toBeLessThan(12)
+  it('leaves the gun on the bags until he gets there, just as fast under heavy fire', () => {
+    const took = [false, true].map((underFire) => {
+      const { until, run, now, kill, squad } = fight('wall', true)
+      until(() => now().shots > 0)
+      run(1)
+      const before = spotsOf(now())[1]
+      kill(squad.men[0])
+      run(STEP)
+      let steps = 0
+      until(() => {
+        steps++
+        if (underFire) Object.assign(squad.suppression, { level: 1, quiet: 0 })
+        expect(apart(spotsOf(now())[1], before)).toBeLessThan(12)
+        return now().taking === undefined
+      }, 8)
+      return steps
     })
-    // Under fire he still gets there, only more slowly.
-    until(() => {
-      pin()
-      return now().taking === undefined
-    }, 8)
-    expect(squad.pin.pinned).toBe(true)
-    expect(apart(spotsOf(now())[1], before)).toBeLessThan(12)
+    expect(took[1]).toBe(took[0])
   })
 
   it.each([['wall', 0.1], ['wall', 0.6], ['wall', 1.2], ['open', 0.1], ['open', 0.6]] as const)('leaves the gun standing if the helper dies as well before he has got to it: %s, %d seconds later', (where, after) => {

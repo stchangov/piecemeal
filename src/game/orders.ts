@@ -1,7 +1,7 @@
 import { unload } from './crew.ts'
 import { breakLine, TINY } from './line.ts'
-import { isPinned } from './pin.ts'
 import { hasRoomOver } from './spacing.ts'
+import { isHeld } from './suppression.ts'
 import { firstWall, frontOf, wallsAhead } from './walls.ts'
 import { isFacing, type Direction, type Squad, type World } from './world.ts'
 
@@ -16,10 +16,10 @@ export function readyFor({ ordered, entering, passingTo, settled, halted, wall }
   return halted && !wall ? 'open' : undefined
 }
 
-/** A pinned squad takes no orders. It also takes none to go over a wall with no room to land behind it, or it would lose its cover for nothing. */
+/** A squad under too much fire takes no orders. It also takes none to go over a wall with no room to land behind it, or it would lose its cover for nothing. */
 export function canOrder(world: World, squad: Squad): boolean {
   const ready = readyFor(squad)
-  if (!ready || isPinned(squad) || isFacing(squad) || squad.contesting) return false
+  if (!ready || isHeld(squad) || isFacing(squad) || squad.contesting) return false
   return ready === 'open' || hasRoomOver(world, squad)
 }
 

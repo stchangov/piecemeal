@@ -15,23 +15,23 @@ const MOST = { gun: 5, gunner: 4, helper: 4, can: 6 }
 export interface TeamBattle {
   /** What went wrong, and when. */
   problems: string[]
-  /** How often a helper took over, and how often while he was pinned or with nothing set up yet. */
+  /** How often a helper took over, and how often while they were under heavy fire or with nothing set up yet. */
   takeovers: number
-  pinned: number
+  suppressed: number
   carried: number
   shots: number
 }
 
 /**
  * Plays a battle at random with gun teams on both sides, and looks at every single picture. On top of what the enemy does,
- * men of the teams are killed, pinned and sent on at random moments, so a lot goes wrong at once. For tests.
+ * men of the teams are killed, suppressed and sent on at random moments, so a lot goes wrong at once. For tests.
  */
 export function playTeamBattle(map: MapDef, seed: number, seconds: number): TeamBattle {
   const random = seeded(seed * 7919)
   const battle = createBattle(map, random)
   const { world } = battle
   const view = createSoldierView()
-  const found: TeamBattle = { problems: [], takeovers: 0, pinned: 0, carried: 0, shots: 0 }
+  const found: TeamBattle = { problems: [], takeovers: 0, suppressed: 0, carried: 0, shots: 0 }
   const last = new Map<Squad, { gunner: Soldier; isSetUp: boolean; spots: Partial<Record<keyof typeof MOST, Spot>> }>()
   const isNow = (every: number) => random() < STEP / every
   const teamUnits = [...map.cards, ...map.enemyHolds.map(({ unit }) => unit)].filter(({ weapon }) => weapon.team)
@@ -48,7 +48,7 @@ export function playTeamBattle(map: MapDef, seed: number, seconds: number): Team
       // Mostly once it is set up, as that is when most can go wrong.
       if (squad.men.length > 1 && isNow(squad.crew.loaded === 1 ? 4 : 30)) squad.crew.gunner.health = 0
       else if (isNow(40)) squad.men[squad.men.length - 1].health = 0
-      if (isNow(15)) Object.assign(squad.pin, { pressure: 1, quiet: 0 })
+      if (isNow(15)) Object.assign(squad.suppression, { level: 1, quiet: 0 })
       if (isNow(12) && canOrder(world, squad)) orderAdvance(world, squad)
     }
     stepBattle(battle, STEP)
@@ -80,7 +80,7 @@ export function playTeamBattle(map: MapDef, seed: number, seconds: number): Team
         const isNew = before.gunner !== gunner
         if (isNew) {
           found.takeovers++
-          if (squad.pin.pinned) found.pinned++
+          if (squad.suppression.level > 0.5) found.suppressed++
           if (!state.taking) found.carried++
           // Only if he has to move anyway does he take it along.
           if (before.isSetUp && !state.taking && gunner.state !== 'walking' && !gunner.stepping) found.problems.push(`${at}: a gun that stood is picked up at once`)

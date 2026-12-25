@@ -63,16 +63,20 @@ export interface SquadRules {
   kneelTime: number
   /** How often a kneeling man hits, compared with a standing one. */
   kneelAccuracy: number
-  /** Seconds a pin lasts after the last round. */
-  pinTime: number
-  /** Seconds after the last round until a squad that is not pinned yet starts to calm down, and the longest that takes. */
-  pinFadeAfter: number
-  pinFade: number
-  /** How often pinned men shoot, compared with others. A team at its weapon has its own numbers. */
-  pinnedFire: number
-  /** How often they are hit down their own lane from further away than this, compared with others: behind a wall, and in the open. */
-  pinnedHit: { covered: number; open: number }
-  pinnedFar: number
+  /** What heavy fire does to a squad. It is an amount from 0 to 1, given to everything below. */
+  suppressed: {
+    /** Seconds after the last round until it starts to ease, just longer than between two rounds of a burst, and seconds from 1 back to 0. */
+    easeAfter: number
+    easeTime: number
+    /** A squad stops advancing once it is this much, and goes on once it has eased to this. */
+    stopAt: number
+    goAt: number
+    /** How often men hit at 1, compared with others. */
+    aim: number
+    /** How often they are hit at 1 down their own lane from further away than far, compared with others: behind a wall, and in the open. */
+    hit: { covered: number; open: number }
+    far: number
+  }
   /** Squads of one side that fit in a lane up to its first wall if they wait there: one on the wall and one waiting. */
   squadsBeforeFull: number
 }
@@ -106,13 +110,7 @@ export const squadRules: SquadRules = {
   kneelTime: 0.5,
   // A 55 percent chance becomes about 60.
   kneelAccuracy: 1.09,
-  pinTime: 3,
-  // A little longer than the longest pause between two bursts.
-  pinFadeAfter: 1.6,
-  pinFade: 3,
-  pinnedFire: 1 / 8,
-  pinnedHit: { covered: 0.25, open: 0.75 },
-  pinnedFar: 150,
+  suppressed: { easeAfter: 0.2, easeTime: 4, stopAt: 0.7, goAt: 0.35, aim: 0.5, hit: { covered: 0.25, open: 1 }, far: 150 },
   squadsBeforeFull: 2,
 }
 

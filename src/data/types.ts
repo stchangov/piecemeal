@@ -208,8 +208,6 @@ export interface TeamTime {
  * open and rests it on the wall behind one, and it has to be loaded there before it can fire.
  */
 export interface TeamWeapon {
-  /** What a pinned team still does behind a wall: how fast it works and moves, how often it hits, and its bursts. In the open it does nothing. */
-  pinned: { speed: number; hit: number; burst: BurstDef }
   /** How far behind the gunner his helper kneels, behind a wall. In the open he stays as far back as when they walk. */
   helperBehind: number
   /** Seconds to lie down with it, and to get up again, also from behind a wall. */
@@ -235,9 +233,9 @@ export interface TeamWeapon {
   look?: TeamLook
 }
 
-/** Heavy fire that pins the enemy down. */
-export interface PinDef {
-  /** Rounds down the same lane it takes to pin a squad. */
+/** Heavy fire that suppresses the enemy. */
+export interface SuppressDef {
+  /** Rounds down the same lane it takes to suppress a squad fully, if the fire never pauses. */
   rounds: number
   /** Every squad in the target's lane with a man this close to the target is under fire. */
   area: number
@@ -262,8 +260,8 @@ export interface WeaponDef {
   intervalSpread: number
   /** Without it he fires single shots, all this far apart. */
   burst?: BurstDef
-  /** Set for a weapon that pins. */
-  pins?: PinDef
+  /** Set for a weapon that suppresses. */
+  suppresses?: SuppressDef
   /** Set for a weapon that takes a team. */
   team?: TeamWeapon
   /** Seconds to bring the weapon up level, or to lower it again. */

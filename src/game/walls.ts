@@ -1,6 +1,5 @@
 import type { MapDef } from '../data/types.ts'
 import { formLine, isBehindOldWall, lineDepth, lineSpan, restoreLine, slotFor, TINY } from './line.ts'
-import { isPinned } from './pin.ts'
 import type { Direction, Soldier, Squad, World } from './world.ts'
 
 /** A piece of cover across a lane. One squad of either side can hold it. */
@@ -140,7 +139,7 @@ export function returnToWall(world: World, squad: Squad): void {
   if (!squad.men.every((man) => isBehindOldWall(world, man))) return
   take(wall, squad)
   restoreLine(world, squad, wall)
-  // Also if they all have to walk back, or they would lie short of their places until the pin ends.
+  // Also if they all have to walk back, or they would lie short of their places until the fire eases.
   squad.settled = true
 }
 
@@ -172,17 +171,18 @@ export function meetFaceToFace({ squads, rules }: World): void {
 
 /**
  * How often a shot hits because of cover, compared with a man in the open. A wall covers everybody in
- * place in the line. Pinned men keep low, which only helps against shots from far away in front. A team with a heavy weapon is harder to hit, there and once its gunner lies down.
+ * place in the line. Men under heavy fire keep low, which only helps against shots from far away in front. A team with a heavy weapon is harder to hit, there and once its gunner lies down.
  */
 export function coverShare({ map, rules }: World, shooter: Soldier, target: Soldier): number {
   const { wall, faced, crew } = target.squad
   if (faced.has(shooter.squad)) return 1
   const from = shooter.lane === target.lane ? 'front' : 'side'
   const team = target.unit.weapon.team?.hitShare
-  const isLow = isPinned(target.squad) && from === 'front' && Math.abs(shooter.x - target.x) > rules.pinnedFar
-  const low = (share: number) => (isLow ? share : 1)
-  if (wall && target.inLine) return low(rules.pinnedHit.covered) * map.cover.hitShare[from] * (team?.onWall[from] ?? 1)
-  return low(rules.pinnedHit.open) * (team && crew?.gunner.prone === 1 ? team.prone[from] : 1)
+  const { hit, far } = rules.suppressed
+  const isLow = from === 'front' && Math.abs(shooter.x - target.x) > far
+  const low = (share: number) => (isLow ? 1 - (1 - share) * target.squad.suppression.level : 1)
+  if (wall && target.inLine) return low(hit.covered) * map.cover.hitShare[from] * (team?.onWall[from] ?? 1)
+  return low(hit.open) * (team && crew?.gunner.prone === 1 ? team.prone[from] : 1)
 }
 
 /** Frees the walls of squads that are gone. */
