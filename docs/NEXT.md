@@ -66,12 +66,16 @@ Waiting for the user: whether they like it after playing.
 ### For later, from the user. Do not build yet
 * Step 5: pinned men shake as on the animation page ("Knees: pinned"). This replaces "He does not shake" under Pinned in the spec.
 * Spamming one lane got stronger with the slower jog, see the battles below. Look at the balance again, in step 5 at the latest.
-* Another session builds the kneeling legs with knees and the deaths behind a wall, on its own branch. Leave those alone here.
+* The kneeling legs with knees and the deaths behind a wall are built on the branch `kneel-and-deaths`, see below.
+
+### On the branch `kneel-and-deaths`
+Started from `jog-and-deaths` at dfe50fd, with the latest of that branch merged in. Pushed, not merged into main: the user has to play it and like it first.
+1. [x] Kneeling men have bent knees, front knee A from the page (over the body). They lift one foot after the other on the way down and up. The numbers are `kneeling` in `src/data/effects.ts`, the drawing is `kneelingLeg` in `src/render/figure.ts`. The spec has it. CLAUDE.md still says legs only bend while a man walks or jogs: the user should change that line.
+2. [x] Three deaths for men kneeling behind a wall, equally often. (proposed) The numbers are `overWallDeath`, `downWallDeath` and `offWallDeath` in `src/data/deaths.ts`, played by `src/render/wallFall.ts`. In 12 battles of 5 minutes they were 85 of 2255 deaths, about 4 in 100.
+3. [x] Found on the way and fixed: a man who had walked up to shoot could glide a few pixels on his knee when his squad set off at a jog. `stops.test.ts` now also follows the boots of men who go down or get up.
 
 ### What the animation page has that the game does not
-Checked on 2026-12-25. Nothing here is built. Things for later steps (other weapons, the bazooka, tanks) are left out.
-* New kneeling legs with knees, also while getting down, behind a wall and reloading ("Knees" scenes). CLAUDE.md and the spec still say legs only bend while a man walks, jogs or climbs. "Front knee choice" has an A and a B.
-* Three deaths for men kneeling behind a wall: over the bags, slides down, knocked back.
+Checked on 2026-12-25. Nothing here is built. The knees and the deaths behind a wall were on this list and are done. Things for later steps (other weapons, the bazooka, tanks) are left out.
 * Tiny: the arm is about 2 units longer when he aims, and shorter during recoil. The new clip goes into the rifle tilted. The slide leaves small skid marks.
 * On purpose: the jog on the page is 41.6, in the game 32. The near edge of the sandbags.
 * For step 5: the page's new pinned pose is a deep squat that shakes. The user wants the shaking, see above.
@@ -100,7 +104,7 @@ Also found and fixed: a squad could stand still beside its wall forever if a man
 
 Left for later: a few more variations of dying while jogging. There is only one, so men in a jogging squad can fall the same way right after each other. It is about 1 in 10 deaths in normal battles, and about half when the player spams one lane. Option B on the page (knee skid) was not picked.
 
-Also left for later: special deaths for men behind a wall, "Out of his boots" (step 6), and an answer to spamming (step 5).
+Also left for later: "Out of his boots" (step 6), and an answer to spamming (step 5).
 
 ## Done, all on main
 * Clicking a man always means his own squad. Squads don't leave a wall when friends stand still just past it.
@@ -211,7 +215,7 @@ At 32, 12 battles again: 7 men stopped dead, all below walking pace, so nobody d
 * No standing squads inside each other in 26 battles: 4 random and 4 spam of 10 minutes, and 18 of 5 minutes with a squad every 3 seconds in one lane. No men of one squad stuck in one spot.
 * 54 more long battles of 10 minutes, with all three rule sets: nobody stuck, crossed or inside another.
 * No jump over 2 pixels in 559 climbs.
-* No boot slides more than a tenth of a pixel, and none jumps, while men walk, jog, stop, stop halfway, stop again or step sideways: 12 battles of 5 minutes with `sims/stops.ts`, and four real battles in `stops.test.ts`. On purpose not counted: going down on a knee drags a boot up to 5 pixels, as on the animation page, and a man who is killed pulls his feet together.
+* No boot slides more than a tenth of a pixel, and none jumps, while men walk, jog, stop, stop halfway, stop again or step sideways: 12 battles of 5 minutes with `sims/stops.ts`, and four real battles in `stops.test.ts`. Not counted then: going down on a knee dragged a boot up to 5 pixels. That is gone with the new knees, and `stops.test.ts` counts it now. Still not counted on purpose: a man who is killed pulls his feet together.
 * A big battle runs at a steady 60 frames a second, about 3.4 ms of work per frame. At most 71 casings were out, the cap is 160.
 * On a mirrored map neither direction has an advantage: in 96 battles per rule, one side had more kills in 43 against 53 without the limit, and 48 against 48 with it. 24 battles are too few to tell.
 * The lane arrow is right about as often as before the jog. The misses are walls that changed hands on the way.
@@ -243,7 +247,8 @@ Pictures: the scripts in `sims/browser/` use Chrome without a window, and save t
 * `deaths.mjs` puts each new rifle death above the same one on the animation page. `cmp.mjs` also takes men on the move, see the top of the file.
 * `marks.mjs` shows the marked wall in several strengths. The strength is `wallMark` in `src/data/bar.ts`.
 * `slide.mjs` puts a man killed while jogging below the animation page, hit at four points in his step.
-* `death.mjs`, `deaths.mjs`, `slide.mjs`, `marks.mjs` and `cmp.mjs` need `node sims/browser/bundle.mjs` first. `cmp.mjs guns '[{},{"kneel":1}]' rifle` compares a figure with the animation page.
+* `wallDeaths.mjs` puts the three deaths behind a wall below the animation page, for both kneeling men and both directions.
+* `death.mjs`, `deaths.mjs`, `slide.mjs`, `wallDeaths.mjs`, `marks.mjs` and `cmp.mjs` need `node sims/browser/bundle.mjs` first. `cmp.mjs guns '[{},{"kneel":1}]' rifle` compares a figure with the animation page.
 
 ## Good to know
 * The user's own dev server is on http://localhost:5173. Leave it running. Vite allows only one per project, so use the preview server above for checks.
