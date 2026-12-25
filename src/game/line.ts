@@ -93,6 +93,10 @@ export function breakLine(world: World, { men, wall, crew }: Squad): void {
 const past = ({ map }: World, wall: Wall, { x, across, direction }: Soldier): number =>
   (x - wall.x + across * map.cover.slant) * direction
 
+/** Whether a man still has to get over the wall his squad was sent off. */
+export const isBehindOldWall = (world: World, man: Soldier): boolean =>
+  man.squad.leaving !== undefined && past(world, man.squad.leaving, man) < world.map.cover.climb.to - TINY
+
 /** Notes again where a man starts to climb from, if he still braked after his squad was called off the wall. */
 export function resetClimb(world: World, man: Soldier): void {
   const { leaving } = man.squad
@@ -162,7 +166,7 @@ export function spotInRow({ rules, map }: World, man: Soldier): number {
  */
 export function chooseShift(world: World, man: Soldier, stopped: boolean): void {
   const { rules } = world
-  const { wall, leaving } = man.squad
+  const { wall } = man.squad
   const { walkSpeed, jogSpeed } = man.unit
   let to: number
   let over: number
@@ -178,7 +182,7 @@ export function chooseShift(world: World, man: Soldier, stopped: boolean): void 
     }
   } else {
     // He first gets over the wall he is leaving.
-    if (leaving && past(world, leaving, man) < world.map.cover.climb.to - TINY) return
+    if (isBehindOldWall(world, man)) return
     to = stopped ? spotInRow(world, man) : rowOf(man)
     over = rules.regroupTime
   }

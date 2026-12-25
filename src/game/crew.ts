@@ -1,5 +1,6 @@
 import type { TeamTime } from '../data/types.ts'
-import type { Soldier, Squad } from './world.ts'
+import { isBehindOldWall } from './line.ts'
+import type { Soldier, Squad, World } from './world.ts'
 
 // How a gunner and his helper work a heavy weapon: they set it up where they stop, and start over once they move.
 
@@ -21,8 +22,9 @@ export const isGunner = (man: Soldier): boolean => man.squad.crew?.gunner === ma
 /** Whether the weapon rests on a wall. */
 const isOnWall = ({ wall, settled }: Squad, gunner: Soldier): boolean => wall !== undefined && settled && gunner.inLine
 
-/** Whether a man lies down to fight: a gunner with no wall to rest his weapon on. */
-export const liesDown = (man: Soldier): boolean => isGunner(man) && !isOnWall(man.squad, man)
+/** Whether a man lies down to fight: a gunner with no wall to rest his weapon on, or to climb over first. */
+export const liesDown = (world: World, man: Soldier): boolean =>
+  isGunner(man) && !isOnWall(man.squad, man) && !isBehindOldWall(world, man)
 
 /** Whether a man's weapon is ready, apart from reloads. Always true if it takes no team. */
 export function canFire(man: Soldier): boolean {
@@ -39,6 +41,13 @@ export function reloadTimeOf({ squad, unit: { weapon } }: Soldier): number {
   return squad.crew.takeOver > 0 ? Infinity : timeFor(squad, { helped: weapon.reloadTime, alone: weapon.team.reloadAlone })
 }
 
+/** Takes the weapon down, so it has to be loaded again. */
+export function unload({ crew }: Squad): void {
+  if (!crew) return
+  crew.loaded = 0
+  crew.gunner.reload = undefined
+}
+
 /** Gets the weapon ready while the gunner is down or at a wall. Once he is back on his feet, it has to be loaded again. */
 export function stepCrew(squad: Squad, dt: number): void {
   const { crew } = squad
@@ -48,8 +57,7 @@ export function stepCrew(squad: Squad, dt: number): void {
   crew.takeOver = Math.max(0, crew.takeOver - dt)
   const onWall = isOnWall(squad, gunner)
   if (!onWall && (gunner.stepping || (gunner.state !== 'fighting' && gunner.prone === 0))) {
-    crew.loaded = 0
-    gunner.reload = undefined
+    unload(squad)
     return
   }
   if (crew.loaded === 1 || crew.takeOver > 0 || !(onWall || gunner.prone === 1)) return

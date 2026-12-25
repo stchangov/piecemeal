@@ -248,6 +248,22 @@ describe('a team on the move', () => {
     expect(gunner.x).toBeGreaterThan(160)
   })
 
+  it('has to load again once sent off its wall, and does not lie down behind it while a friend is in the way', () => {
+    const world = newWorld(walled)
+    const squad = garrison(world, gunners(), 0, 1)
+    const [gunner] = squad.men
+    place(world, harmless, -1, 185)
+    run(world, 2)
+    expect(squad.crew!.loaded).toBe(1)
+    // He is still walking on, so the order is taken, but there is no room yet.
+    place(world, { ...harmless, weapon: { ...harmless.weapon, range: -100 } }, 1, 156)
+    expect(orderAdvance(world, squad)).toBe(true)
+    expect(squad.crew!.loaded).toBe(0)
+    const shots = run(world, 4, () => expect(gunner.prone).toBe(0))
+    expect(squad.halted).toBe(true)
+    expect(shots).toEqual([])
+  })
+
   it('never edges forward to reach someone, which would cost it its place', () => {
     const { world, gunner, squad, enemy } = facing()
     // Another enemy only the helper could not reach.

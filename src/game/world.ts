@@ -393,7 +393,7 @@ function fight(soldier: Soldier, room: number, down: boolean, world: World, dt: 
   const coasting = coast(world, soldier, false, dt)
   soldier.stepping = coasting || room !== 0 || soldier.shift !== undefined
   bend(soldier, down && soldier.unit.kneels && !isGunner(soldier) && !soldier.stepping, world.rules, dt)
-  drop(soldier, liesDown(soldier) && !soldier.stepping, dt)
+  drop(soldier, liesDown(world, soldier) && !soldier.stepping, dt)
   if (!coasting && soldier.stepping && soldier.kneel === 0 && soldier.prone === 0) walk(world, soldier, room, false, soldier.unit.walkSpeed, dt)
   if (soldier.stepping || !soldier.target || soldier.raised < 1 || soldier.cooldown > 0) return false
   if (soldier.reload !== undefined || !canFire(soldier)) return false

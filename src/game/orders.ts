@@ -1,3 +1,4 @@
+import { unload } from './crew.ts'
 import { breakLine, TINY } from './line.ts'
 import { hasRoomOver } from './spacing.ts'
 import { firstWall, frontOf, wallsAhead } from './walls.ts'
@@ -27,6 +28,7 @@ export function orderAdvance(world: World, squad: Squad): boolean {
   if (squad.wall) {
     squad.wall.holder = undefined
     breakLine(world, squad)
+    unload(squad)
   }
   squad.leaving = squad.wall
   squad.wall = undefined
