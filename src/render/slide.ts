@@ -38,8 +38,8 @@ function legAt({ knee, ankle, boot, planted }: SlideLeg, hip: number, along: num
 /** His head stays more upright than his body, until he goes down. */
 const nodAt = (tip: number): number => -jogging.headUp * tip * (1 - ease(tip, 0.5, 1.4))
 
-/** His whole body so many seconds after the hit. */
-export function slidingLimbs(slide: Slide, start: SlideStart, time: number): Limbs {
+/** His whole body so many seconds after the hit. Until he drops his weapon, his far hand slowly lets go of it. */
+export function slidingLimbs(slide: Slide, weaponAt: number, start: SlideStart, time: number): Limbs {
   const { limbs, speed } = start
   const along = (at: number) => slidBy(slide, speed, at)
   const moments: ({ at: number } & Limbs)[] = [{ at: 0, ...limbs }]
@@ -75,7 +75,8 @@ export function slidingLimbs(slide: Slide, start: SlideStart, time: number): Lim
     hips: mix(from.hips, to.hips, share),
     tip,
     nod: nodAt(tip) + thrown,
-    arm: { angle: mix(from.arm.angle, to.arm.angle, share), length: mix(from.arm.length, to.arm.length, share) },
+    arm: { angle: mix(from.arm.angle, to.arm.angle, share), length: mix(from.arm.length, to.arm.length, share), bend: (limbs.arm.bend ?? 0) * (1 - ease(time, ...slide.armStraightens)) },
+    farLetGo: Math.max(limbs.farLetGo ?? 0, ease(time, 0, weaponAt)),
     near: leg(from.near, to.near),
     far: leg(from.far, to.far),
   }

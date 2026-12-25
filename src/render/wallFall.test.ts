@@ -11,6 +11,7 @@ import { testCanvas } from './testCanvas.ts'
 const [rifleman] = testMap.cards
 const { parts } = rifleman.figure
 const scale = rifleman.height / rifleman.figure.height
+const legWidth = parts.find(({ kind }) => kind === 'leg')!.w
 const gunParts = parts.filter(({ kind }) => kind === 'gun')
 const behindWall: Death[] = smallArmsDeaths.behindWall.map(({ death }) => death)
 
@@ -32,7 +33,7 @@ function killed(direction: 1 | -1, wanted?: Death, change: Partial<Soldier> = {}
     const drawnIn = (pose: Pose) => {
       const { ctx, rects, lines } = testCanvas()
       drawFigure(ctx, rifleman, spot, pose, new Set())
-      return { rects, legs: lines.map(({ points }) => points) }
+      return { rects, legs: lines.filter(({ width }) => width === legWidth).map(({ points }) => points) }
     }
     const legsAlive = drawnIn(view.poseOf(man)).legs
     world.events.push({ type: 'hit', soldier: man, fatal: true }, { type: 'died', soldier: man, headshot })

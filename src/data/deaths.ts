@@ -48,6 +48,8 @@ export interface Slide {
   slowing: number
   /** How high he lifts a foot that has to come forward first. */
   stepLift: number
+  /** When his bent arm straightens. */
+  armStraightens: Range
   keys: readonly SlideKey[]
 }
 
@@ -217,7 +219,7 @@ export const slideDeath: Death = {
   // The edge of his helmet comes to rest up to 52 pixels ahead, and the bags start 16 before the middle of a wall.
   needsRoom: 70,
   slide: {
-    slowing: 0.3, stepLift: 6,
+    slowing: 0.3, stepLift: 6, armStraightens: [0.05, 0.3],
     keys: [
       {
         at: 0.15, hips: -43, tip: -0.04, arm: { angle: 0.25, length: 50 },
@@ -253,8 +255,8 @@ export const overWallDeath: Death = {
     moves: {
       shift: [[14, 0.22, 0.75]], hips: [[-14, 0, 0.22]],
       tip: [[-0.25, 0, 0.22], [1.3, 0.22, 0.75]], nod: [[-0.3, 0, 0.22], [0.75, 0.75, 0.95]],
-      handX: [[35, 0.22, 0.75]], handY: [[38, 0.22, 0.75]],
-      gunX: [[162, 0.22, 0.75]], gunY: [[-30, 0.22, 0.485], [30, 0.485, 0.75], [56, 0.55, 0.95]], gunTurn: [[3.14, 0.15, 0.9]],
+      handX: [[46, 0.22, 0.75]], handY: [[36, 0.22, 0.75]],
+      gunX: [[154, 0.22, 0.75]], gunY: [[-30, 0.22, 0.485], [30, 0.485, 0.75], [55, 0.55, 0.95]], gunTurn: [[3.14, 0.15, 0.9]],
     },
   },
 }
@@ -271,8 +273,8 @@ export const downWallDeath: Death = {
       shift: [[6, 0.25, 1]], hips: [[10, 0.25, 1]],
       tip: [[-0.3, 0, 0.12], [0.3, 0.12, 0.35], [0.42, 0.25, 1], [0.3, 1.15, 1.45]],
       nod: [[-0.5, 0, 0.12], [0.5, 0.12, 0.35], [0.55, 0.25, 1], [0.3, 1.15, 1.45]],
-      handX: [[3, 0.25, 1]], handY: [[54, 0.25, 1]],
-      gunX: [[24, 0.2, 0.6]], gunY: [[-3, 0.2, 0.6]], gunTurn: [[-0.3, 0.2, 0.6]],
+      handX: [[14, 0.25, 1]], handY: [[52, 0.25, 1]],
+      gunX: [[16, 0.2, 0.6]], gunY: [[-4, 0.2, 0.6]], gunTurn: [[-0.3, 0.2, 0.6]],
     },
   },
 }
@@ -288,7 +290,7 @@ export const offWallDeath: Death = {
     moves: {
       shift: [[-10, 0, 0.5, 'falls']], hips: [[-2, 0, 0.5, 'falls']],
       tip: [[-1.56, 0, 0.5, 'falls'], [0.1, 0.5, 0.625], [-0.1, 0.625, 0.75]], nod: [[-0.5, 0, 0.15], [0.5, 0.5, 0.7]],
-      handX: [[-71, 0, 0.5, 'falls']], handY: [[-28, 0, 0.5, 'falls']],
+      handX: [[-60, 0, 0.5, 'falls']], handY: [[-30, 0, 0.5, 'falls']],
     },
   },
 }

@@ -14,8 +14,8 @@ export function testCanvas() {
   let at = [1, 0, 0, 1, 0, 0]
   const saved: (typeof at)[] = []
   const rects: Drawn[] = []
-  /** The corners of every line drawn, on the screen. */
-  const lines: { color: string; points: { x: number; y: number }[] }[] = []
+  /** The corners of every line drawn, on the screen. Its width is as it was set, before any scaling. */
+  const lines: { color: string; width: number; points: { x: number; y: number }[] }[] = []
   /** The corners of every filled shape, on the screen. */
   const shapes: { x: number; y: number }[][] = []
   let path: { x: number; y: number }[] = []
@@ -41,7 +41,7 @@ export function testCanvas() {
     beginPath: () => (path = []),
     moveTo: (x: number, y: number) => path.push(onScreen(x, y)),
     lineTo: (x: number, y: number) => path.push(onScreen(x, y)),
-    stroke: () => lines.push({ color: ctx.strokeStyle, points: path }),
+    stroke: () => lines.push({ color: ctx.strokeStyle, width: ctx.lineWidth, points: path }),
     closePath() {},
     fill: () => shapes.push(path),
     rect: (x: number, y: number, w: number, h: number) => path.push(onScreen(x, y), onScreen(x + w, y + h)),

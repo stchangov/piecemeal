@@ -49,10 +49,13 @@ export interface CasingLook {
 export interface Figure {
   /** Height of the figure in figure units. Drawing scales this to the unit's height. */
   height: number
+  /** Color of his far arm. */
+  farSleeve: string
   /**
    * Listed back to front. Parts left of the middle are the far leg and boot.
    * Boots are placed right under their hip. The arm is laid out level, with the shoulder at its
-   * rear end, and drawing turns it to rest on the weapon.
+   * rear end, as long as it is when it hangs down. Drawing turns it to the weapon and bends it.
+   * His far arm is no part: it is always on the weapon.
    */
   parts: FigurePart[]
 }
@@ -85,8 +88,30 @@ export interface CarryLook {
   /** How far below its walking height it is, and how far it sinks after each footfall. */
   low: number
   sag: number
-  /** The spot on it that he holds, in the same numbers as its blocks. */
-  grip: { x: number; y: number }
+}
+
+/** The size of a man's two arms, in figure units. Each has two halves and an elbow. */
+export interface ArmsLook {
+  /** How thick the near arm is, and how long its two halves are. */
+  width: number
+  upper: number
+  fore: number
+  /** The far arm, behind his body: how thick, where its shoulder is on his body, and how long each half is. */
+  farWidth: number
+  farShoulder: { x: number; y: number }
+  farLength: number
+}
+
+/** How a weapon is held with two hands. Spots on it are in the same numbers as its blocks. */
+export interface HoldLook {
+  /** Where his near hand is, by the trigger, and his far hand, further forward. */
+  trigger: { x: number; y: number }
+  front: { x: number; y: number }
+  /** How much further forward and lower the weapon sits than its usual place. */
+  push: { x: number; y: number }
+  /** His arms with the weapon up, and while it is lowered. */
+  still: ArmsLook
+  move: ArmsLook
 }
 
 /** A small block that shows during a reload. */
@@ -247,6 +272,7 @@ export interface WeaponDef {
   action?: GunAction
   casing?: CasingLook
   carry: CarryLook
+  hold: HoldLook
   /** How hard a shot rocks the man firing. 1 is the hardest hand held kick. */
   recoil: number
 }

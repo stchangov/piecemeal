@@ -153,7 +153,7 @@ function movedBy({ death: { moves, sways = [] }, age }: Fallen, move: Move): num
 /** Adds the fall to the pose he died in. */
 export function fallingPose(body: Fallen): Pose {
   const { death, age, pose, droppedWeapon, lostHelmet, slideFrom, wallFrom } = body
-  const limbs = death.slide && slideFrom ? slidingLimbs(death.slide, slideFrom, age)
+  const limbs = death.slide && slideFrom ? slidingLimbs(death.slide, death.weaponAt, slideFrom, age)
     : death.wallFall && wallFrom ? wallLimbs(body.soldier.unit, death.wallFall, wallFrom, age) : undefined
   if (limbs) {
     return { ...pose, limbs, letGo: 1, hideWeapon: droppedWeapon, hideHelmet: lostHelmet, hideEmpty: true }

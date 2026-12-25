@@ -10,8 +10,9 @@ const SKIN = '#ef9f27'
 
 interface Uniform {
   torso: string
-  /** A little darker than the torso, so the arm shows in front of it. */
+  /** Darker than the torso, so the arm shows in front of it, and the far arm darker still. */
   sleeve: string
+  farSleeve: string
   leg: string
   /** A little darker than the near leg, so the legs read apart as they pass. */
   farLeg: string
@@ -19,12 +20,13 @@ interface Uniform {
   gear: string
 }
 
-const GREEN: Uniform = { torso: '#639922', sleeve: '#527f1c', leg: '#3b6d11', farLeg: '#30590e', gear: '#3b6d11' }
-const GRAY: Uniform = { torso: '#6c737c', sleeve: '#5a5f67', leg: '#545a62', farLeg: '#454a50', gear: '#4a4f57' }
+const GREEN: Uniform = { torso: '#639922', sleeve: '#476e18', farSleeve: '#324d11', leg: '#3b6d11', farLeg: '#30590e', gear: '#3b6d11' }
+const GRAY: Uniform = { torso: '#6c737c', sleeve: '#4e5359', farSleeve: '#363a3e', leg: '#545a62', farLeg: '#454a50', gear: '#4a4f57' }
 
 function riflemanFigure(uniform: Uniform): Figure {
   return {
     height: 147,
+    farSleeve: uniform.farSleeve,
     parts: [
       { kind: 'leg', x: -13, y: -50, w: 16, h: 41, color: uniform.farLeg },
       { kind: 'boot', x: -14, y: -12, w: 20, h: 12, color: FAR_LEATHER },
@@ -35,7 +37,7 @@ function riflemanFigure(uniform: Uniform): Figure {
       { kind: 'head', x: -15, y: -134, w: 30, h: 30, color: SKIN },
       { kind: 'helmet', x: -22, y: -147, w: 44, h: 17, color: uniform.gear },
       ...rifleGun,
-      { kind: 'arm', x: -17, y: -94.5, w: 47, h: 13, color: uniform.sleeve },
+      { kind: 'arm', x: -17, y: -93.5, w: 47, h: 11, color: uniform.sleeve },
     ],
   }
 }

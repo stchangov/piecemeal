@@ -1,4 +1,4 @@
-import type { CarryLook, CasingLook, FigurePart, GunAction } from '../types.ts'
+import type { ArmsLook, CarryLook, CasingLook, FigurePart, GunAction, HoldLook } from '../types.ts'
 
 // Shapes and colors match the guns in UNITS in docs/animation-reference.html. Each is cut into
 // chunky blocks, which only fly apart when a shell or bomb lands right on the man holding it. The
@@ -32,7 +32,14 @@ export const rifleAction: GunAction = { travel: 13, time: 0.13, opening: { x: 30
 export const rifleCasing: CasingLook = { x: 25, y: -90, w: 10, h: 4.5, up: 300, ahead: 70, upSpread: 80, aheadSpread: 50 }
 
 /** At a jog, up across his chest. The carries match CARRY on the page. */
-export const rifleCarry: CarryLook = { angle: -0.8, swing: 0.05, low: 15, sag: 1, grip: { x: 40, y: -80 } }
+export const rifleCarry: CarryLook = { angle: -0.8, swing: 0.05, low: 15, sag: 1 }
+
+// Arms match STILL and MOVE under TWO HANDS on the page.
+const STILL: ArmsLook = { width: 11, upper: 18, fore: 21, farWidth: 11, farShoulder: { x: 8, y: -84 }, farLength: 29 }
+const MOVE: ArmsLook = { width: 10, upper: 18, fore: 24, farWidth: 10, farShoulder: { x: 12, y: -85 }, farLength: 24 }
+
+/** One hand on the narrow of the stock, the other well forward under the wood. */
+export const rifleHold: HoldLook = { trigger: { x: 10, y: -76 }, front: { x: 52, y: -77 }, push: { x: 8, y: 1 }, still: STILL, move: MOVE }
 
 /** For the assault troops, a Thompson M1A1. The first block is the magazine, so the gun covers its top. */
 export const submachineGun: FigurePart[] = [
@@ -58,7 +65,7 @@ export const submachineAction: GunAction = { travel: 13, time: 0.08 }
 /** Up and back. */
 export const submachineCasing: CasingLook = { x: 24, y: -90, w: 6.5, h: 4.5, up: 230, ahead: -45, upSpread: 80, aheadSpread: 70 }
 
-export const submachineCarry: CarryLook = { angle: -0.7, swing: 0.07, low: 15, sag: 1, grip: { x: 45, y: -80 } }
+export const submachineCarry: CarryLook = { angle: -0.7, swing: 0.07, low: 15, sag: 1 }
 
 /** For the machine gun team, a Browning M1919A6. The first block is the top cover. The two tilted ones are its legs. */
 export const machineGun: FigurePart[] = [
@@ -86,4 +93,4 @@ export const machineGunAction: GunAction = { travel: 22, time: 0.095 }
 export const machineGunCasing: CasingLook = { x: 30, y: -71, w: 10, h: 4.5, up: -30, ahead: 15, upSpread: 80, aheadSpread: 75 }
 
 /** Too heavy to hold up, so it hangs low, rocks little and sinks a lot. */
-export const machineGunCarry: CarryLook = { angle: 0.02, swing: 0.025, low: 9, sag: 3, grip: { x: 30, y: -77 } }
+export const machineGunCarry: CarryLook = { angle: 0.02, swing: 0.025, low: 9, sag: 3 }
