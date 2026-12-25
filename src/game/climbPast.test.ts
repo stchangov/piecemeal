@@ -4,7 +4,7 @@ import { testMap } from '../data/ww2/maps/test.ts'
 import { createBattle, deploy, stepBattle } from './battle.ts'
 import { STEP } from './clock.ts'
 import { landingOf } from './line.ts'
-import { isLaneFull, orderAdvance } from './orders.ts'
+import { canOrder, isLaneFull, orderAdvance, squadsToSend } from './orders.ts'
 import { garrison } from './testMap.ts'
 import { routeOf } from './walls.ts'
 import { addSquad, createWorld, stepWorld, type Direction, type Squad, type World } from './world.ts'
@@ -101,6 +101,42 @@ describe('where a new squad would go', () => {
     const world = newWorld({ climbsPastFriends: false })
     garrison(world, rifleman, 0, 1)
     expect(route(world)).toEqual([undefined, near])
+  })
+})
+
+describe('what the enemy sends when new squads climb past', () => {
+  const still = { ...harmless, walkSpeed: 0 }
+
+  /** Puts a squad in the open, front man at x. */
+  function place(world: World, unit: typeof rifleman, direction: Direction, x: number): Squad {
+    const squad = addSquad(world, unit, 0, direction)
+    squad.entering = false
+    squad.men.forEach((man, rank) => (man.x = x - direction * squadRules.gap * rank))
+    return squad
+  }
+
+  /** The enemy on both its walls, with a squad fighting in the open past them. */
+  function holdBoth() {
+    const world = newWorld()
+    const first = garrison(world, harmless, 0, -1)
+    const second = garrison(world, harmless, 0, -1)
+    const next = world.walls.find((wall) => wall.lane === 0 && wall.x === near)!
+    second.men.forEach((man) => (man.x -= far - near))
+    second.wall = next
+    next.holder = second
+    world.walls.find((wall) => wall.lane === 0 && wall.x === far)!.holder = first
+    place(world, still, 1, 60)
+    const open = place(world, harmless, -1, 200)
+    run(world, 0.2)
+    return { world, first, open }
+  }
+
+  it('leaves its first wall held while friends hold the next one too', () => {
+    const { world, first, open } = holdBoth()
+    place(world, still, -1, 850)
+    run(world, 0.2)
+    expect([first, open].map((squad) => canOrder(world, squad))).toEqual([true, true])
+    expect(squadsToSend(world, -1)).toEqual([])
   })
 })
 

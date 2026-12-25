@@ -82,7 +82,9 @@ export function squadsToSend(world: World, direction: Direction): Squad[] {
     const isReady = (squad: Squad) => canOrder(world, squad)
     const behindWall = mine.filter((squad) => squad.settled && !squad.wall)
     if (behindWall.length > 0) return behindWall.filter(isReady)
-    if (mine.some((squad) => !squad.wall && isReady(squad))) {
+    // Once friends hold the first wall there is nothing to win back, so squads fighting past it change nothing.
+    const isHeld = firstWall(world, lane, direction)?.holder?.direction === direction
+    if (!isHeld && mine.some((squad) => !squad.wall && isReady(squad))) {
       // While the front one is on its way it takes no orders, so nobody follows it.
       return isCrowded(world, lane, direction) ? upToWall(world, lane, direction).slice(0, 1).filter(isReady) : []
     }
