@@ -1,11 +1,14 @@
 import { laneArrow } from '../data/bar.ts'
 import type { BagRow, CoverDef, MapDef } from '../data/types.ts'
-import { fixedRandom, shade } from './random.ts'
+import { fixedRandom, shade, whiten } from './random.ts'
 
 /** One piece of a wall. Y is its place in the order from the top of the screen to the bottom. */
 export interface WallPiece {
   y: number
-  draw: (ctx: CanvasRenderingContext2D) => void
+  /** The middle of the wall it belongs to. */
+  wall: number
+  /** White is how whitish it is, from 0 to 1, to mark the wall. */
+  draw: (ctx: CanvasRenderingContext2D, white?: number) => void
 }
 
 type Box = (color: string, x: number, y: number, w: number, h: number) => void
@@ -65,7 +68,7 @@ export function pile(cover: CoverDef, x: number, groundY: number, seed: number):
       const y = groundY + order + l * 0.02
       // A shadow behind the row, so no ground shows through.
       list.push({
-        y: y - 0.001,
+        y: y - 0.001, wall: x,
         draw: (ctx) => {
           ctx.fillStyle = layer.colors.under
           ctx.fillRect(middle - 7, back - layer.z - 7, 14, 6)
@@ -84,17 +87,17 @@ export function pile(cover: CoverDef, x: number, groundY: number, seed: number):
           ear: l === 1 || (n + i) % 2 ? 0 : outer,
           dim: i * 0.08,
         }
-        list.push({ y: y + i * 0.001, draw: (ctx) => drawBag(ctx, layer, bag, look.inset) })
+        list.push({ y: y + i * 0.001, wall: x, draw: (ctx, white) => drawBag(ctx, layer, bag, look.inset, white) })
       })
     })
   })
   return list
 }
 
-/** All straight blocks: a dark strip under it, the cloth, and the pale top set in from the sides. */
-function drawBag(ctx: CanvasRenderingContext2D, { thick, deep, colors }: BagRow, { x, y, z, wide, tilt, ear, dim }: Bag, inset: number): void {
+/** All straight blocks: a dark strip under it, the cloth, and the pale top set in from the sides. The dark strips hardly whiten, so the bags can still be counted. */
+function drawBag(ctx: CanvasRenderingContext2D, { thick, deep, colors }: BagRow, { x, y, z, wide, tilt, ear, dim }: Bag, inset: number, white = 0): void {
   const box: Box = (color, left, top, w, h) => {
-    ctx.fillStyle = shade(color, -dim)
+    ctx.fillStyle = whiten(shade(color, -dim), white * (color === colors.under ? laneArrow.wallMark.seams : 1))
     ctx.fillRect(left, top, w, h)
   }
   const up = deep * 0.62
@@ -105,21 +108,5 @@ function drawBag(ctx: CanvasRenderingContext2D, { thick, deep, colors }: BagRow,
   box(colors.under, -wide / 2 + 0.8 + inset * 0.4, thick / 2, wide - 1.6 - inset * 0.8, thick / 2 + 0.3)
   box(colors.side, -wide / 2, -up, wide, up + thick * 0.67)
   box(colors.top, -wide / 2 + inset, -deep, wide - 2 * inset, deep)
-  ctx.restore()
-}
-
-/** A soft tint on the wall a picked squad would head for. */
-export function markWall(ctx: CanvasRenderingContext2D, { lanes, cover }: MapDef, lane: number, x: number): void {
-  const { width, height, slant } = cover
-  const { groundY } = lanes[lane]
-  ctx.save()
-  ctx.globalAlpha = laneArrow.wallMark
-  ctx.fillStyle = laneArrow.color
-  ctx.shadowColor = laneArrow.color
-  ctx.shadowBlur = laneArrow.glow * Math.abs(ctx.getTransform().a)
-  ctx.beginPath()
-  // One shape over all the rows, so none shows through another.
-  for (const { bottom } of rowsOf(cover)) ctx.rect(x - bottom * slant - width / 2, groundY + bottom - height, width, height)
-  ctx.fill()
   ctx.restore()
 }

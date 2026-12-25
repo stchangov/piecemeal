@@ -11,7 +11,6 @@ import { drawBarSpace, drawMap, laneAt } from './render/map.ts'
 import { drawOrderSigns, squadToSend } from './render/orderSign.ts'
 import { createSoldierView } from './render/soldiers.ts'
 import { clampCamera, fitCanvas, toView, type Camera } from './render/view.ts'
-import { markWall } from './render/walls.ts'
 
 const map = testMap
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!
@@ -90,8 +89,7 @@ function frame(now: number): void {
   ctx.translate(-camera.x, 0)
   drawMap(ctx, map)
   arrow.draw(ctx, map)
-  soldiers.draw(ctx, battle.world)
-  if (target !== undefined && !full && route?.to) markWall(ctx, map, target, route.to.x)
+  soldiers.draw(ctx, battle.world, full ? undefined : route?.to)
   drawOrderSigns(ctx, battle.world, hoveredSquad())
   ctx.restore()
   drawBarSpace(ctx, map)

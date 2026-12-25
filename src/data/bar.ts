@@ -39,8 +39,8 @@ export const laneArrow = {
   fade: 0.3,
   /** When the lane is full. The bar stands across the tip. */
   full: { color: '#8d9194', bar: { width: 5, height: 26, gap: 4 } },
-  /** How strongly it tints the wall the squad would head for. */
-  wallMark: 0.2,
+  /** The bags of the wall the squad would head for go this much of the way to white, and the dark seams between them this share of that. */
+  wallMark: { white: 0.5, seams: 0.25 },
 } as const
 
 /** Where the mouse counts as over a lane. Sizes are screen pixels. */

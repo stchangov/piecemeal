@@ -1,7 +1,9 @@
+import { laneArrow } from '../data/bar.ts'
 import { climbing as climbLook, crouching, footwork, jogging, laneAim, smallArms, stopping, type Range } from '../data/effects.ts'
 import type { Gait } from '../data/types.ts'
 import { climbing } from '../game/line.ts'
 import { brakeRoom } from '../game/pace.ts'
+import type { Wall } from '../game/walls.ts'
 import { takeEvents, type GameEvent, type Soldier, type World } from '../game/world.ts'
 import { nearestBlocks, type HitArea } from './blocks.ts'
 import { createCasings, throwCasing } from './casings.ts'
@@ -175,7 +177,8 @@ export function createSoldierView() {
     }
   }
 
-  function draw(ctx: CanvasRenderingContext2D, world: World): void {
+  /** Marked is a wall to show whitish. */
+  function draw(ctx: CanvasRenderingContext2D, world: World, marked?: Pick<Wall, 'lane' | 'x'>): void {
     const men = world.soldiers.map((soldier) => {
       const place = placeOf(soldier, world)
       const look = lookOf(soldier)
@@ -185,7 +188,8 @@ export function createSoldierView() {
     const layers = [
       ...fallen.map(({ body }) => ({ y: body.place.groundY, draw: () => drawFallen(ctx, body) })),
       ...men,
-      ...world.map.lanes.flatMap((_, lane) => wallPieces(world.map, lane)),
+      ...world.map.lanes.flatMap((_, lane) => wallPieces(world.map, lane).map((piece) =>
+        marked?.lane === lane && marked.x === piece.wall ? { y: piece.y, draw: () => piece.draw(ctx, laneArrow.wallMark.white) } : piece)),
       ...debris.layers(),
       ...guns.layers(debris.lowestNear),
       ...casings.layers(),
