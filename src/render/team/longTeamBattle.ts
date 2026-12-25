@@ -5,12 +5,16 @@ import { STEP } from '../../game/clock.ts'
 import { isInPlace } from '../../game/line.ts'
 import { canOrder, orderAdvance } from '../../game/orders.ts'
 import { seeded } from '../../game/testMap.ts'
+import type { Wall } from '../../game/walls.ts'
 import { addSquad, type Soldier, type Squad } from '../../game/world.ts'
 import { createSoldierView } from '../soldiers.ts'
 import { apart, onGun } from './joints.ts'
 
 /** The furthest anything may move in one step, in screen pixels. The muzzle is not checked, as it swings much faster than the rest. */
-const MOST = { gun: 5, gunner: 4, helper: 4, can: 6 }
+const MOST = { gun: 4, gunner: 3.5, helper: 3.5, can: 5 }
+/** The furthest a weapon may turn in one step, and the longest somebody may take to take it over, in seconds. */
+const MOST_TURN = 0.45
+const LONGEST = 8
 
 export interface TeamBattle {
   /** What went wrong, and when. */
@@ -32,7 +36,7 @@ export function playTeamBattle(map: MapDef, seed: number, seconds: number): Team
   const { world } = battle
   const view = createSoldierView()
   const found: TeamBattle = { problems: [], takeovers: 0, suppressed: 0, carried: 0, shots: 0 }
-  const last = new Map<Squad, { gunner: Soldier; isSetUp: boolean; spots: Partial<Record<keyof typeof MOST, Spot>> }>()
+  const last = new Map<Squad, { gunner: Soldier; isSetUp: boolean; spots: Partial<Record<keyof typeof MOST, Spot>>; turn: number; wall?: Wall; stood?: Spot; taking: number }>()
   const isNow = (every: number) => random() < STEP / every
   const teamUnits = [...map.cards, ...map.enemyHolds.map(({ unit }) => unit)].filter(({ weapon }) => weapon.team)
 
@@ -57,6 +61,8 @@ export function playTeamBattle(map: MapDef, seed: number, seconds: number): Team
       found.shots++
       const { kneel, prone, squad } = soldier
       if (prone < 1 && kneel < 1) found.problems.push(`${at}: fires while still getting down (kneel ${kneel.toFixed(2)}, prone ${prone.toFixed(2)})`)
+      // Whoever was shot in the same moment has already been replaced.
+      if (soldier.health > 0 && (squad.crew!.gunner !== soldier || squad.crew!.takeOver > 0 || squad.crew!.loaded < 1)) found.problems.push(`${at}: fires a gun that is not his or not ready`)
       if (squad.crew!.gunner === soldier && prone < 1 && !isInPlace(world, soldier)) found.problems.push(`${at}: fires away from the gunner's place`)
     }
     view.step(world, STEP)
@@ -75,7 +81,14 @@ export function playTeamBattle(map: MapDef, seed: number, seconds: number): Team
       }
       if (!Object.values(spots).flat().every((value) => value === undefined || Number.isFinite(value))) found.problems.push(`${at}: a place that is not a number`)
       const before = last.get(squad)
-      last.set(squad, { gunner, isSetUp: state.share === 1, spots })
+      const { taking } = state
+      const turn = drawn.gunner.gun.turn + (drawn.gunner.gun.flip < 0 ? Math.PI : 0)
+      const now = { gunner, isSetUp: state.share === 1, spots, turn, wall: squad.wall, stood: taking && (before?.gunner === gunner ? before.stood : before?.spots.gun), taking: taking ? (before?.taking ?? 0) + STEP : 0 }
+      last.set(squad, now)
+      // It stands by itself until he is nearly down and pulls it in.
+      if (taking && now.stood && (taking.where === 'wall' ? state.share === 0 : state.share < 0.8) && apart(now.stood, spots.gun!) > 0.5) found.problems.push(`${at}: the gun moves ${apart(now.stood, spots.gun!).toFixed(1)} pixels before he is at it (${taking.where}, down ${state.share.toFixed(2)})`)
+      if (now.taking > LONGEST) found.problems.push(`${at}: takes forever to take over`)
+      if (before && drawn.gunner.gun.side === undefined && Math.abs(Math.sin((turn - before.turn) / 2)) * 2 > MOST_TURN) found.problems.push(`${at}: the gun turns at once`)
       if (before) {
         const isNew = before.gunner !== gunner
         if (isNew) {
@@ -83,7 +96,7 @@ export function playTeamBattle(map: MapDef, seed: number, seconds: number): Team
           if (squad.suppression.level > 0.5) found.suppressed++
           if (!state.taking) found.carried++
           // Only if he has to move anyway does he take it along.
-          if (before.isSetUp && !state.taking && gunner.state !== 'walking' && !gunner.stepping) found.problems.push(`${at}: a gun that stood is picked up at once`)
+          if (before.isSetUp && !state.taking && before.wall === squad.wall && !['walking', 'lowering'].includes(gunner.state) && !gunner.stepping) found.problems.push(`${at}: a gun that stood is picked up at once`)
           // The helper of the last picture is the gunner of this one.
           before.spots.gunner = before.spots.helper
         }

@@ -184,6 +184,21 @@ describe('a gun team that loses a man', () => {
     expect(now().drawn!.gunner.gun.flip).toBe(-1)
   })
 
+  it('has the loader stand up again if the last enemy is gone before he gets down, even with nowhere to go', () => {
+    const { world, squad, until, run, now, kill } = fight('open', true)
+    until(() => now().shots > 0)
+    const { map } = world
+    world.map = { ...map, player: { ...map.player, stop: squad.men[1].x } }
+    kill(squad.men[0])
+    world.squads = [squad]
+    world.soldiers = [...squad.men]
+    run(2)
+    expect(squad.men).toHaveLength(1)
+    expect(squad.men[0].state).toBe('standing')
+    expect(now().taking).toBeUndefined()
+    expect(now().mode.startsWith('carry')).toBe(true)
+  })
+
   it('leaves the gun on the bags until he gets there, just as fast under heavy fire', () => {
     const took = [false, true].map((underFire) => {
       const { until, run, now, kill, squad } = fight('wall', true)

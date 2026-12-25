@@ -139,7 +139,8 @@ export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Sold
   state.share = share
   const { where } = state
   const { crew, men: { length: count } } = squad
-  if (share < 1) state.loadedFrom = crew!.loaded
+  // A helper who gets to a standing weapon goes on loading from where it was.
+  if (share < 1 && !state.taking) state.loadedFrom = crew!.loaded
 
   const carried = carryingWith(look, carrying(look, share > 0 ? live.body : live.low, live.bob), helped)
   const isUp = share === 1 && !state.isRising
@@ -181,7 +182,7 @@ export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Sold
   }
 
   // Throwing himself down carries him on a little. He takes it back as he gets up.
-  const slid = where === 'wall' ? 0 : state.isRising ? ease(share, 0, 1) : 1 - Math.exp((-share * look.dropTime) / look.times.slide)
+  const slid = where === 'wall' ? 0 : state.isRising ? ease(share, 0, 1) : slideAt(look, share)
   const along = look.slides * slid
 
   if (helper) addHelper(state, look, helper, walkingOf(helper), drawn, { along, mode, x }, dt)
@@ -200,9 +201,10 @@ export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Sold
 const canAt = ([x, y]: Spot, open: number, dir: 1 | -1, behind = false): NonNullable<Drawn['can']> => ({ x, y, open, dir, behind })
 
 /** Whether a helper who takes over just picks the weapon up: he is sent on, or fights on somewhere else than where it stands. */
-function isCalledOff(where: Where, { gunner, isRising }: TeamState, isAtWeapon: boolean): boolean {
+function isCalledOff(where: Where, { gunner, isRising, share }: TeamState, isAtWeapon: boolean): boolean {
   if (where === 'wall') return gunner.squad.wall === undefined || gunner.prone > 0
-  return isAtWeapon || (gunner.prone > 0 ? isRising : gunner.stepping || gunner.state === 'walking')
+  // The way he goes is only worked out after this.
+  return isAtWeapon || (gunner.prone > 0 ? isRising || gunner.prone < share : gunner.stepping || gunner.state !== 'fighting')
 }
 
 /** Whether the weapon stands by itself, on the ground or on the wall. */
@@ -231,6 +233,9 @@ function takeOver(state: TeamState, look: TeamLook, gunner: Soldier): void {
   Object.assign(state, { gunner, share: 0, isRising: false })
 }
 
+/** How much of his slide has passed once he is this far down. */
+const slideAt = ({ dropTime, times }: TeamLook, share: number): number => 1 - Math.exp((-share * dropTime) / times.slide)
+
 /** He gets down to a weapon that is already standing, brings his can along and pulls the weapon to him. */
 function takingAt(state: TeamState, look: TeamLook, live: Walking, takes: number, left: number, shift: number, dt: number): Drawn {
   const taking = state.taking!
@@ -245,12 +250,15 @@ function takingAt(state: TeamState, look: TeamLook, live: Walking, takes: number
   const target: GunnerPose = { ...place.gunner, gun: { x: place.gunner.gun[0], y: place.gunner.gun[1], turn: place.gunner.gun[2], flip: 1 }, lid: 0, pull: 0 }
   const time = takes - left
   const goes = ease(share, 0, 1)
+  // Everything is moved along by his slide later, but the weapon stays where it stands.
+  const ahead = isWall ? 0 : look.slides * slideAt(look, share)
+  const stood: GunAt = { ...taking.gun, x: taking.gun.x - ahead }
   const gunShare = isWall ? goes : ease(time, takes * 0.35, takes * 0.7)
   const carries = helperMoving(look, share > 0 ? live.body : live.low)
   const from = isWall ? mixHelper(taking.from, carries, ease(taking.time, 0, 0.3)) : taking.from
   const hand = helperReach(from)
-  const still: GunnerPose = { ...target, ...from, nearHand: target.nearHand, farHand: target.farHand, nearShoulder: NEAR_SHOULDER, farShoulder: FAR_SHOULDER, gun: taking.gun, nearAt: hand, farAt: from.farHand }
-  const gun = gunShare < 1 ? { ...taking.gun, x: mix(taking.gun.x, target.gun.x, gunShare), y: mix(taking.gun.y, target.gun.y, gunShare), turn: mix(taking.gun.turn, 0, gunShare) } : target.gun
+  const still: GunnerPose = { ...target, ...from, nearHand: target.nearHand, farHand: target.farHand, nearShoulder: NEAR_SHOULDER, farShoulder: FAR_SHOULDER, gun: stood, nearAt: hand, farAt: from.farHand }
+  const gun = gunShare < 1 ? { ...stood, x: mix(stood.x, target.gun.x, gunShare), y: mix(taking.gun.y, target.gun.y, gunShare), turn: mix(taking.gun.turn, 0, gunShare) } : target.gun
   const drawn = { ...mixGunner(still, { ...target, gun }, goes), gun }
   // At a wall the can is in his hand on the way. In the open he shoves it up beside the weapon once he is down.
   const stands: Spot = [place.can.alone, 0]
