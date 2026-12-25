@@ -67,13 +67,15 @@ It checked d29ddb2..c7789b5. The user said to fix 1 to 5, 10 and 11, and to leav
 6. [x] "Leaning on his rifle" and "Last shots" went from 0.7 to 1.2 parts. In 10 battles with random orders they came up 6 and 13 times before, and about 10 and 20 times now.
 7. [ ] Left for now: a squad in the open can stop and wait more than 4 seconds for friends behind it who are passing it (`nextFreeFront` and `lookAhead` in `spacing.ts`). It now brakes instead of freezing. 1 to 4 squads in 4 battles.
 8. [ ] Left for now: some short moves are jogged, because `chooseGait` in `pace.ts` measures to the end of the lane or the next wall, not to the friend in front. About 5 in 100 short moves.
-9. [ ] A man killed while jogging stops on the spot. The user wants to see a slide on the animation page before anything is built.
+9. [x] A man killed while jogging slides. The user picked option A (stumble and slide) under "Killed while jogging" on the animation page. The timing is `slideDeath` in `src/data/deaths.ts`, played by `src/render/slide.ts`.
 10. [x] Numbers moved into the data: `creep` in the rules, `stopping` and `footwork` in `effects.ts`.
 11. [x] The line about sliding feet, see the results below.
 
 Also found and fixed: a squad could stand still beside its wall forever if a man further back got there first. That jammed a lane in 6 of 30 long test battles, and in 0 of 54 now.
 
-Left for later: special deaths for men behind a wall, "Out of his boots" (step 6), and an answer to spamming (step 5).
+Left for later: a few more variations of dying while jogging. There is only one, so men in a jogging squad can fall the same way right after each other. It is 6 to 18 in 100 deaths in normal battles, and about half when the player spams one lane. Option B on the page (knee skid) was not picked.
+
+Also left for later: special deaths for men behind a wall, "Out of his boots" (step 6), and an answer to spamming (step 5).
 
 ## Done, all on main
 * Clicking a man always means his own squad. Squads don't leave a wall when friends stand still just past it.
@@ -204,7 +206,8 @@ The battle scripts are in `sims/`, run from the project folder. They are quick t
 Pictures: the scripts in `sims/browser/` use Chrome without a window, and save to a `piecemeal-sims` folder in the system's temporary folder (or to `OUT`).
 * `smooth.mjs` (frame times and pictures of a big battle), `arrow.mjs`, `bags.mjs` and `sharp.mjs` need `npm run build` and then `npx vite preview --port 4391`. Stop that server afterward.
 * `deaths.mjs` puts each new rifle death above the same one on the animation page. `cmp.mjs` also takes men on the move, see the top of the file.
-* `death.mjs`, `deaths.mjs` and `cmp.mjs` need `node sims/browser/bundle.mjs` first. `cmp.mjs guns '[{},{"kneel":1}]' rifle` compares a figure with the animation page.
+* `slide.mjs` puts a man killed while jogging below the animation page, hit at four points in his step.
+* `death.mjs`, `deaths.mjs`, `slide.mjs` and `cmp.mjs` need `node sims/browser/bundle.mjs` first. `cmp.mjs guns '[{},{"kneel":1}]' rifle` compares a figure with the animation page.
 
 ## Good to know
 * The user's own dev server is on http://localhost:5173. Leave it running. Vite allows only one per project, so use the preview server above for checks.
