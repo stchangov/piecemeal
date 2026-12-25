@@ -22,6 +22,10 @@ Browser game in TypeScript, HTML canvas and Vite. No game engine and no image fi
 * Never force push, and never rewrite or delete commits that are already pushed.
 * If I don't like something after playing it, undo it with a new commit. Never rewrite or delete old commits.
 
+## Deleting files
+* Never delete files using a variable in the path. Write the full path, or save to a new empty folder and leave the old files.
+* Never delete anything outside this project or your own temporary folder.
+
 ## Agents
 * After finishing each build step, and after any change to the rules or movement, use the Code Reviewer agent to check the work against this file and docs/SPEC.md. Show me its findings before changing anything.
 * Before settling any game design question (win conditions, unit balance, map layout, costs), use the Game Designer agent and show me its suggestions.
