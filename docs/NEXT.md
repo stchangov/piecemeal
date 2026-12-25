@@ -70,7 +70,7 @@ Waiting for the user: whether they like it after playing.
 
 ### On the branch `kneel-and-deaths`
 Started from `jog-and-deaths` at dfe50fd, with the latest of that branch merged in. Pushed, not merged into main: the user has to play it and like it first.
-1. [x] Kneeling men have bent knees, front knee A from the page (over the body). They lift one foot after the other on the way down and up. The numbers are `kneeling` in `src/data/effects.ts`, the drawing is `kneelingLeg` in `src/render/figure.ts`. The spec has it. CLAUDE.md still says legs only bend while a man walks or jogs: the user should change that line.
+1. [x] Kneeling men have bent knees, front knee A from the page (over the body). They lift one foot after the other on the way down and up. The numbers are `kneeling` in `src/data/effects.ts`, the drawing is `kneelingLeg` in `src/render/figure.ts`. The spec has it. So does CLAUDE.md.
 2. [x] Three deaths for men kneeling behind a wall, equally often. (proposed) The numbers are `overWallDeath`, `downWallDeath` and `offWallDeath` in `src/data/deaths.ts`, played by `src/render/wallFall.ts`. In 12 battles of 5 minutes they were 85 of 2255 deaths, about 4 in 100.
 3. [x] Found on the way and fixed: a man who had walked up to shoot could glide a few pixels on his knee when his squad set off at a jog. `stops.test.ts` now also follows the boots of men who go down or get up.
 

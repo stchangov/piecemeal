@@ -39,5 +39,5 @@ docs/animation-reference.html is an approved prototype. Open it in a browser to 
 * It draws a mirrored scene: inside its code, larger x means further left on screen. Remove that when porting and give every effect a direction instead.
 * Soldiers there are about 147 pixels tall. Scale sizes, speeds and gravity together.
 * It creates about 90 cubes per soldier. In the game use about 15 to 20 larger ones, reuse them from a pool, and cap the total.
-* That page is the final word on how things look. Match its shapes, proportions and colors. Do not add joints, hands or extra detail to make things more realistic. One exception: legs bend at the knee while a man walks or jogs, as on the animation page. If something can't work in that style, show me options before changing it.
+* That page is the final word on how things look. Match its shapes, proportions and colors. Do not add joints, hands or extra detail to make things more realistic. One exception: legs bend at the knee while a man walks, jogs or kneels, as on the animation page. If something can't work in that style, show me options before changing it.
 * Useful parts: pose() for stances, drawWalker() for walking, shatter() for cubes, tear() for .50 cal slabs, wreck() for mortar, relic() for leftovers, blast() and quake() for explosions, and the W and E lists for each scene.
