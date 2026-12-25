@@ -441,6 +441,8 @@ function coast(world: World, soldier: Soldier, lining: boolean, dt: number): boo
     return false
   }
   soldier.x += soldier.direction * brake(world, soldier, lining, dt)
+  // Sent off his wall before he had stopped there, he only starts to climb from where he stops.
+  if (soldier.setOff > 0) resetClimb(world, soldier)
   soldier.stopping = soldier.jogs
   stepShift(soldier, dt)
   return true
@@ -460,7 +462,6 @@ function advance(world: World, soldier: Soldier, room: number, lining: boolean, 
     soldier.setOff -= dt
     // Called off the wall before he was in place, he first comes to a stop.
     const coasting = coast(world, soldier, lining, dt)
-    if (coasting) resetClimb(world, soldier)
     // By then he can be too close behind the man in front.
     if (coasting && soldier !== soldier.squad.men[0]) soldier.fallingIn = true
     soldier.state = coasting && soldier.speed > 0 ? 'walking' : 'standing'

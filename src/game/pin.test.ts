@@ -5,6 +5,7 @@ import type { MapDef, UnitDef, WeaponDef } from '../data/types.ts'
 import { testMap } from '../data/ww2/maps/test.ts'
 import { machineGunner, rifleman } from '../data/ww2/units.ts'
 import { STEP } from './clock.ts'
+import { climbing } from './line.ts'
 import { canOrder, orderAdvance } from './orders.ts'
 import { isPinned, press } from './pin.ts'
 import { fakeMap, fakeRules, garrison, seeded } from './testMap.ts'
@@ -431,6 +432,29 @@ describe('a pin on the real map', () => {
     // Else this tries nothing.
     expect(taken).toBeGreaterThan(0)
     expect(pinned).toBeGreaterThan(0)
+  })
+
+  it('gives a squad its wall back if its last men were still jogging in when it was sent off', () => {
+    const [x] = testMap.lanes[0].walls
+    let braking = 0
+    for (let back = 100; back < 200; back += 12) {
+      for (let wait = 0; wait < 1.6; wait += 0.2) {
+        const world = realWorld()
+        const friends = garrison(world, tough, 0, 1)
+        const squad = standing(world, tough, 0, x - back)
+        place(world, { ...tough, walkSpeed: 0, jogSpeed: 0 }, -1, x + 230)
+        orderAdvance(world, friends)
+        for (let i = 0; i < 900 && !(squad.settled && squad.wall); i++) stepWorld(world, STEP)
+        run(world, wait)
+        if (!squad.wall || !orderAdvance(world, squad)) continue
+        if (squad.men.some(({ speed, setOff }) => speed > 0 && setOff > 0)) braking++
+        run(world, 0.3, () => expect(squad.men.some((man) => man.setOff > 0 && climbing(world, man))).toBe(false))
+        hold(squad)
+        stepWorld(world, STEP)
+        expect(squad.wall?.x).toBe(x)
+      }
+    }
+    expect(braking).toBeGreaterThan(0)
   })
 
   it('does not stop a squad whose front man is too fast to stop before a wall', () => {
