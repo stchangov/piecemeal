@@ -165,6 +165,24 @@ describe('a gun team that loses a man', () => {
     expect(spotsOf(now())[1][1]).toBeCloseTo(look[where].gunner.gun[1], 0)
   })
 
+  it.each([0.6, 1.2, 1.45])('picks the gun up without a jump if he is sent off the wall %d seconds into taking over', (after) => {
+    const { until, run, now, kill, sendOn, squad } = fight('wall', true)
+    until(() => now().shots > 0)
+    kill(squad.men[0])
+    run(after)
+    let before = spotsOf(now())
+    let most = 0
+    sendOn()
+    run(3, () => {
+      const next = spotsOf(now())
+      most = Math.max(most, apart(next[0], before[0]))
+      before = next
+    })
+    expect(most).toBeLessThan(6)
+    expect(now().taking).toBeUndefined()
+    expect(now().drawn!.gunner.gun.flip).toBe(-1)
+  })
+
   it('keeps the looks of the helper who takes over', () => {
     const { until, run, now, kill, squad, drawn, view, world } = fight('open', true)
     until(() => now().shots > 0)

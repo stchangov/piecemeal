@@ -44,7 +44,7 @@ export interface TeamState {
   /** How far it is swung to a neighboring lane, from 0 to 1. */
   level: number
   /** Set while a helper who takes over gets to the weapon, which still stands where it was. */
-  taking?: { from: HelperStance; gun: GunAt; can: Spot; time: number }
+  taking?: { from: HelperStance; gun: GunAt; can: Spot; where: Where; time: number }
   /** Shots of the burst so far. */
   shots: number
   sinceShot: number
@@ -127,6 +127,8 @@ export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Sold
   const helper = squad.men.find((man) => man !== gunner)
   const helped = helper !== undefined
 
+  // Sent off the wall before he has got to it, he just picks it up.
+  if (state.taking?.where === 'wall' && !squad.wall) state.taking = undefined
   // A helper who takes over may still be on his knee from before, which says nothing about the weapon.
   const isAtWall = state.taking ? state.taking.time > 0 && kneelsAtWeapon(gunner) && !gunner.stepping && gunner.state !== 'walking' : squad.wall !== undefined || state.where === 'wall'
   const share = gunner.prone > 0 ? gunner.prone : isAtWall ? gunner.kneel : 0
@@ -145,7 +147,7 @@ export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Sold
   const isUp = share === 1 && !state.isRising
   let drawn: Drawn
   let mode: string
-  // Sent on before he has got to it, he just picks it up.
+  // The same in the open.
   const isSentOn = squad.wall === undefined && (gunner.prone > 0 ? state.isRising : gunner.state === 'walking')
   if (state.taking && !isSentOn) {
     mode = 'taking'
@@ -208,7 +210,7 @@ function takeOver(state: TeamState, gunner: Soldier): void {
   const { drawn } = state
   if (drawn?.helper) {
     const { helper: from, gunner: before, can } = drawn
-    if (state.share > 0.5) state.taking = { from, gun: before.gun, can: can ? [can.x, can.y] : canUnder(helperReach(from)), time: 0 }
+    if (state.share > 0.5) state.taking = { from, gun: before.gun, can: can ? [can.x, can.y] : canUnder(helperReach(from)), where: state.where, time: 0 }
     // The weapon was on the dead man's shoulder, so the helper takes it from there.
     else state.blend = { from: { gunner: { ...before, ...from, nearHand: before.nearHand, farHand: before.farHand, nearAt: helperReach(from), farAt: undefined }, pack: 1 }, x: 0, time: 0 }
   }
