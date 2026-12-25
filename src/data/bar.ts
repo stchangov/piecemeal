@@ -40,7 +40,7 @@ export const laneArrow = {
   /** When the lane is full. The bar stands across the tip. */
   full: { color: '#8d9194', bar: { width: 5, height: 26, gap: 4 } },
   /** The bags of the wall the squad would head for go this much of the way to white, and the dark seams between them this share of that. */
-  wallMark: { white: 0.35, seams: 0.25 },
+  wallMark: { white: 0.25, seams: 0.25 },
 } as const
 
 /** Where the mouse counts as over a lane. Sizes are screen pixels. */
