@@ -384,6 +384,8 @@ function fight(soldier: Soldier, room: number, down: boolean, world: World, dt: 
 function coast(world: World, soldier: Soldier, lining: boolean, dt: number): boolean {
   if (!soldier.jogs || soldier.speed === 0) {
     soldier.stopping = false
+    // A walking man stops at once. Else he would still have this speed when he next sets off at a jog.
+    soldier.speed = 0
     return false
   }
   soldier.x += soldier.direction * brake(world, soldier, lining, dt)

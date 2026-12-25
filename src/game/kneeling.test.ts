@@ -64,6 +64,24 @@ describe('kneeling', () => {
     expect(knees(squad)).toEqual([1, 1, 0])
   })
 
+  it('keeps a man who walked up on his spot until he is on his feet again, even if his squad then sets off at a jog', () => {
+    const world = newWorld(undefined, map, { ...fakeRules, brakeTime: 0.4, jogFrom: 10 })
+    const squad = place(world, armed(3), 1, 160)
+    place(world, { ...armed(1), walkSpeed: 0, jogSpeed: 0 }, -1, 195)
+    for (const man of squad.men) Object.assign(man, { jogs: false, speed: man.unit.walkSpeed })
+    run(world, 1)
+    const [front] = squad.men
+    const { x } = front
+    expect(front.kneel).toBe(1)
+    world.squads[1].men[0].health = 0
+    let jogged = false
+    run(world, 2, () => {
+      if (front.kneel > 0) expect(front.x).toBe(x)
+      jogged ||= front.jogs
+    })
+    expect(jogged && front.x > x).toBe(true)
+  })
+
   it('never happens on the move or for units who do not kneel', () => {
     const world = newWorld()
     const walking = place(world, armed(3), 1, 100)
