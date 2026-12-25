@@ -71,10 +71,11 @@ export function closeUp(world: World, { men, wall }: Squad): void {
 }
 
 /** Sends the men off one after another: the middle man first, then outward, then any who had not got there yet. */
-export function breakLine(world: World, { men }: Squad): void {
+export function breakLine(world: World, { men, wall }: Squad): void {
   const turn = ({ inLine, place }: Soldier) => (inLine ? place! : placesOf(world).length)
   men.sort((a, b) => turn(a) - turn(b) || (b.x - a.x) * a.direction)
   men.forEach((man, index) => {
+    man.climbsFrom = wall && past(world, wall, man)
     man.place = undefined
     man.inLine = false
     man.setOff = index * world.rules.setOffGap
@@ -87,10 +88,10 @@ export function breakLine(world: World, { men }: Squad): void {
 const past = ({ map }: World, wall: Wall, { x, across, direction }: Soldier): number =>
   (x - wall.x + across * map.cover.slant) * direction
 
-/** Where climbing a wall starts. Men who kneel close behind one only start once they move off it. */
-function climbFrom({ map }: World, wall: Wall, { squad }: Soldier): number {
-  const { climb, line } = map.cover
-  return squad.leaving === wall ? Math.max(climb.from, -Math.min(...line.map((place) => place.behind))) : climb.from
+/** Where climbing a wall starts. A man already closer than that when his squad leaves it starts from where he stands, so he never jumps up. */
+function climbFrom({ map }: World, wall: Wall, { squad, climbsFrom }: Soldier): number {
+  const { from } = map.cover.climb
+  return squad.leaving === wall && climbsFrom !== undefined ? Math.max(from, climbsFrom) : from
 }
 
 /** How far a man still has to go to be over the wall he is climbing, and how high up on it he is, or nothing if he is not on one. */
