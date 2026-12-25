@@ -77,6 +77,8 @@ export function breakLine(world: World, { men, wall }: Squad): void {
   men.forEach((man, index) => {
     man.climbsFrom = wall && past(world, wall, man)
     man.place = undefined
+    // He no longer goes there. Else the rest of the way would carry him back from where he starts to climb.
+    man.shift = undefined
     man.inLine = false
     man.setOff = index * world.rules.setOffGap
     man.pace = 0
