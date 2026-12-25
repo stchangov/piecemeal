@@ -63,6 +63,20 @@ Waiting for the user: whether they like it after playing.
 3. [x] The wall a squad will take turns whitish bag by bag. Waiting for the user: which strength, 0.3, 0.5 (now) or 0.7.
 4. [x] What the animation page has that the game does not: a list for the user, nothing built.
 
+### What the animation page has that the game does not
+Checked on 2026-12-25. Nothing here is built. Things for later steps (other weapons, the bazooka, tanks) are left out.
+* New kneeling legs with knees, also while getting down, behind a wall and reloading ("Knees" scenes). CLAUDE.md and the spec still say legs only bend while a man walks, jogs or climbs. "Front knee choice" has an A and a B.
+* Three deaths for men kneeling behind a wall: over the bags, slides down, knocked back.
+* Tiny: the arm is about 2 units longer when he aims, and shorter during recoil. The new clip goes into the rifle tilted. The slide leaves small skid marks.
+* On purpose: the jog on the page is 41.6, in the game 35. The near edge of the sandbags.
+* For step 5: the page's new pinned pose is a deep squat that shakes. The spec says curled low and no shaking.
+
+### The Code Reviewer's findings on this list
+It checked 9834ebe up to the wall mark. Nothing serious. Waiting for the user to say what to fix.
+1. [ ] A jogging man who was hit just before he is killed snaps upright in one frame as his slide starts, up to 8 pixels. Half of 120 slides moved more than 2. In `soldiers.ts` the killing hit resets his flinch. Fix: leave the flinch as it is for a fatal hit and for a slide, and add a test with an earlier hit.
+2. [ ] The helmet of a sliding man can end up in the sandbags. It flies up to 55 pixels, and he slides if the middle of the wall is 58 away. About 1 in 10 slides is close enough. Fix: raise `needsRoom` of `slideDeath` to about 71.
+3. [ ] Small: a comment in `units.ts` says all gaits match the page, "The jog is 41.6" further up is old, `slide.ts` repeats two boot sizes from `figure.ts`, and the page still calls the slide "not the game yet".
+
 ### The Code Reviewer's findings on this branch
 It checked d29ddb2..c7789b5. The user said to fix 1 to 5, 10 and 11, and to leave 7 and 8.
 1. [x] Squads stopped dead from a full jog, mostly when they came in close to an enemy. In 12 battles about 1,020 men did, now 6, none of them from more than 19 pixels a second. The jog is 41.6.
