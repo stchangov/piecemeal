@@ -203,9 +203,11 @@ Part of step 5. The rules are built, the look is not. It is on the animation pag
 * A pin lasts 3 seconds after the last round. It does not work on a squad with a man within 100 pixels of the gun.
 * Pinned men stop and shoot 1/8 as often. A pinned gun team does not shoot, set up, reload or take over the gun at all. It carries on when the pin ends.
 * Pinned men behind a wall stay in their places and only close up afterward. Riflemen still reload.
-* Nobody is held on top of a wall or in the middle of walking past friends. The pin takes hold as soon as the squad is clear.
+* Nobody is held on top of a wall, inside friends, or too fast to stop before a wall. The pin takes hold as soon as the squad is clear.
 * From the front and more than 150 pixels away, pinned men are hit a quarter as often. From closer or from a neighboring lane, as often as usual.
 * A pinned squad keeps its order and goes on when the pin ends, but takes no new ones.
+* If a squad is pinned right after it was sent off its wall, before anybody has started climbing, the order is canceled and it gets its wall and cover back, unless somebody else has taken the wall. It has to be sent again after the pin. A gun team has to set up again.
+* If a squad is pinned while it takes a wall and one man is already in place, the others still walk to their places. If nobody is in place yet, they all stop where they are, even just short of cover.
 * A pinned man is curled low with his gun hanging down and a hand on his helmet.
 * He breathes slowly, with a small duck now and then. He shakes, as in Knees: pinned on the animation page.
 

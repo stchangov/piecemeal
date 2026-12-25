@@ -38,6 +38,8 @@ export interface Soldier {
   place?: number
   /** Whether he has got there. From then on he is in cover. */
   inLine: boolean
+  /** What place he had when his squad was sent off its wall, and whether he had got there. */
+  leftPlace?: { place: number; inLine: boolean }
   /** How far past the middle of the wall he was when his squad left it. Below 0 is behind it. */
   climbsFrom?: number
   /** Seconds until it is his turn to climb over the wall. */

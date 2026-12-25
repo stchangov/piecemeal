@@ -1,6 +1,7 @@
 import { climbing, nextClimb, TINY } from './line.ts'
 import { brakeRoom } from './pace.ts'
 import { isInsideFriends } from './spacing.ts'
+import { returnToWall } from './walls.ts'
 import type { Shot, Squad, World } from './world.ts'
 
 // Heavy fire pins squads. It builds up round by round, and a squad is pinned as a whole.
@@ -37,7 +38,10 @@ export function stepPins(world: World, dt: number): void {
       continue
     }
     if (pin.quiet > pinFadeAfter) pin.pressure = Math.max(0, pin.pressure - dt / pinFade)
-    if (pin.pressure >= 1 - TINY && canStopHere(world, squad)) pin.pinned = true
+    if (pin.pressure < 1 - TINY || !canStopHere(world, squad)) continue
+    pin.pinned = true
+    // Just sent off its wall, it would lie right behind it without cover.
+    returnToWall(world, squad)
   }
 }
 

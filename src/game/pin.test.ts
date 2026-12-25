@@ -243,6 +243,117 @@ describe('a pin', () => {
   })
 })
 
+describe('a squad pinned right after it was sent off its wall', () => {
+  /** Sent off some time before enough rounds have fallen. */
+  function sentOff(unit: UnitDef, seconds: number, before: (world: World, squad: Squad) => void = () => {}) {
+    const world = newWorld(walled)
+    const squad = garrison(world, unit, 0, 1)
+    const from = place(world, gun, -1, 300)
+    const [wall] = world.walls
+    const spots = new Map(squad.men.map((man) => [man, { place: man.place, x: man.x, across: man.across }]))
+    expect(orderAdvance(world, squad)).toBe(true)
+    run(world, seconds)
+    before(world, squad)
+    fire(world, from, squad, 4)
+    stepWorld(world, STEP)
+    expect(isPinned(squad)).toBe(true)
+    return { world, squad, from, wall, spots }
+  }
+
+  it('gets its wall and its places back, and has to be sent again', () => {
+    const { world, squad, from, wall, spots } = sentOff(armed(5), 0)
+    expect(squad).toMatchObject({ wall, ordered: false, settled: true })
+    expect(squad.leaving).toBeUndefined()
+    expect(wall.holder).toBe(squad)
+    for (const man of squad.men) {
+      expect(man).toMatchObject({ ...spots.get(man), inLine: true, setOff: 0 })
+      expect(coverShare(world, from.men[0], man)).toBe(0.5 * 0.25)
+    }
+    run(world, 3)
+    for (const man of squad.men) expect(man).toMatchObject(spots.get(man)!)
+    expect(orderAdvance(world, squad)).toBe(true)
+    run(world, 3)
+    expect(squad.men.every(({ x }) => x > 150)).toBe(true)
+  })
+
+  it('has a man who had only taken a step toward the wall walk back', () => {
+    const { world, squad, wall, spots } = sentOff(armed(3), 0.1)
+    const [front] = squad.men
+    expect(front.x).toBeGreaterThan(spots.get(front)!.x)
+    expect(front.inLine).toBe(false)
+    run(world, 0.5)
+    expect(isPinned(squad)).toBe(true)
+    expect(front.x).toBeCloseTo(spots.get(front)!.x)
+    expect(front.inLine).toBe(true)
+    expect(squad.wall).toBe(wall)
+  })
+
+  it('goes on once somebody is climbing', () => {
+    const world = newWorld(walled)
+    const squad = garrison(world, armed(3), 0, 1)
+    const from = place(world, gun, -1, 330)
+    orderAdvance(world, squad)
+    while (squad.men[0].x <= 147.1) stepWorld(world, STEP)
+    while (!isPinned(squad)) {
+      fire(world, from, squad, 4)
+      stepWorld(world, STEP)
+    }
+    expect(squad.ordered).toBe(true)
+    expect(squad.wall).toBeUndefined()
+    expect(world.walls[0].holder).toBeUndefined()
+  })
+
+  it('does not get its wall back if somebody else has it', () => {
+    const { squad, wall } = sentOff(armed(1), 0, (world) => {
+      world.walls[0].holder = place(world, armed(1), -1, 158)
+    })
+    expect(wall.holder).not.toBe(squad)
+    expect(squad.wall).toBeUndefined()
+    expect(squad.ordered).toBe(true)
+  })
+
+  it('gets the same places back if its line had a gap at one end', () => {
+    const world = newWorld(walled)
+    const squad = garrison(world, armed(5), 0, 1)
+    const from = place(world, gun, -1, 300)
+    squad.men[3].health = 0
+    run(world, 1)
+    const places = () => squad.men.map((man) => [man.id, man.place])
+    const before = places()
+    expect(before.map(([, at]) => at)).toEqual([0, 1, 2, 4])
+    orderAdvance(world, squad)
+    fire(world, from, squad, 4)
+    stepWorld(world, STEP)
+    expect(squad.wall).toBe(world.walls[0])
+    expect(places()).toEqual(before)
+  })
+
+  it('closes up after the pin if it lost somebody in between', () => {
+    const { world, squad } = sentOff(armed(5), 0, (on, { men }) => {
+      men[0].health = 0
+      stepWorld(on, STEP)
+    })
+    expect(squad.men.map(({ place: at }) => at).sort()).toEqual([0, 1, 2, 3])
+    // Everybody is in cover right away.
+    expect(squad.settled).toBe(true)
+    expect(squad.men.every(({ inLine }) => inLine)).toBe(true)
+    run(world, 4)
+    expect(squad.men.every(({ inLine, shift }) => inLine && !shift)).toBe(true)
+    expect(squad.men.some(({ across }) => across === 0)).toBe(true)
+  })
+
+  it('has to set up its weapon again if it is a gun team', () => {
+    const { team } = machineGunner.weapon
+    const crewed = armed(2, { team: { ...team!, loadOnWall: { helped: 0.5, alone: 0.5 } } })
+    const { world, squad, wall } = sentOff(crewed, 0)
+    expect(squad).toMatchObject({ wall, crew: { loaded: 0 } })
+    run(world, 0.9)
+    expect(squad.crew!.loaded).toBe(0)
+    run(world, 0.7)
+    expect(squad.crew!.loaded).toBe(1)
+  })
+})
+
 describe('a pin on the real map', () => {
   const tough: UnitDef = { ...rifleman, health: 1e9, weapon: { ...rifleman.weapon, headshotChance: 0 } }
   const realWorld = () => createWorld(testMap, seeded(3), squadRules)
