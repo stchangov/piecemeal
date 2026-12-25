@@ -3,6 +3,7 @@ import { squadRules } from '../data/rules.ts'
 import { testMap } from '../data/ww2/maps/test.ts'
 import { STEP } from './clock.ts'
 import { canOrder, orderAdvance } from './orders.ts'
+import { isTightSpot } from './spacing.ts'
 import { garrison, withoutWalls } from './testMap.ts'
 import { addSquad, createWorld, stepWorld, takeEvents, type Direction, type Soldier, type World } from './world.ts'
 
@@ -135,5 +136,81 @@ it('always gets over the wall it was told to leave, however close friends stand 
     orderAdvance(world, squad)
     run(world, 4)
     expect(squad.men[0].x).toBeGreaterThan(near)
+  }
+})
+
+/** Checks after every step that nobody loses speed faster than he can brake. A walking man may stop at once. */
+function neverStopsDead(world: World, seconds: number, men: Soldier[]): void {
+  const paths = men.map(follow)
+  run(world, seconds, () => paths.forEach((path) => path.note()))
+  paths.forEach(({ speeds }) => speeds.slice(2).forEach((speed, index) => {
+    const before = speeds[index + 1]
+    if (before > walkSpeed + 1) expect(before - speed).toBeLessThan(HARDEST)
+  }))
+}
+
+describe.each([1, -1] as const)('nobody stops dead from a jog, moving %i', (direction) => {
+  const edge = direction === 1 ? 0 : testMap.width
+
+  it.each([90, 100, 110, 130, 200, 290])('coming in with an enemy %i pixels from the edge', (away) => {
+    const world = newWorld(withoutWalls(testMap))
+    const enemy = addSquad(world, still, 0, -direction as Direction)
+    enemy.entering = false
+    enemy.men.forEach((man, rank) => (man.x = edge + direction * (away + 14 * rank)))
+    const squad = addSquad(world, harmless, 0, direction)
+    neverStopsDead(world, 6, squad.men)
+    // All of them are on the map by then, and they fight.
+    expect(squad.halted).toBe(true)
+    expect(squad.entering).toBe(false)
+    expect(squad.men.every((man) => man.speed === 0 && man.x >= 0 && man.x <= testMap.width)).toBe(true)
+  })
+
+  it('called off the wall while the last men still jog to their places', () => {
+    const world = newWorld()
+    const squad = addSquad(world, harmless, 0, direction)
+    for (let i = 0; i < 1000 && !squad.settled; i++) stepWorld(world, STEP)
+    expect(squad.men.some((man) => man.speed > walkSpeed)).toBe(true)
+    orderAdvance(world, squad)
+    neverStopsDead(world, 3, squad.men)
+  })
+
+  it('and squads stop behind a friend who stands in the way instead of inside him', () => {
+    const world = newWorld(withoutWalls(testMap))
+    const friend = addSquad(world, still, 0, direction)
+    friend.entering = false
+    const end = direction === 1 ? testMap.player.stop : testMap.enemy.stop
+    friend.men.forEach((man, rank) => Object.assign(man, { x: end - direction * 14 * rank, speed: 0, jogs: false }))
+    const squad = addSquad(world, harmless, 0, direction)
+    // Straight behind him, with no room to pass him.
+    squad.men.forEach((man, rank) => (man.x = end - direction * (56 + 120 + 14 * rank)))
+    neverStopsDead(world, 8, squad.men)
+    const gap = (friend.men[4].x - squad.men[0].x) * direction
+    expect(gap).toBeGreaterThan(squadRules.gap - 1)
+    expect(gap).toBeLessThan(squadRules.gap + 1)
+  })
+})
+
+it('takes its places behind a wall even if a man at the back gets there first', () => {
+  const world = newWorld()
+  const squad = addSquad(world, harmless, 0, 1)
+  run(world, 1)
+  for (let i = 0; i < 1000 && !squad.wall; i++) stepWorld(world, STEP)
+  const [first, second] = squad.men
+  Object.assign(first, { x: near - 21, speed: 0, jogs: false })
+  Object.assign(second, { x: near - 11, speed: 0, jogs: false })
+  run(world, 6)
+  expect(squad.men.every((man) => man.inLine)).toBe(true)
+})
+
+it('knows a free spot is tight when a friend stands close past it, so the squad has to stop right on it', () => {
+  const world = newWorld(withoutWalls(testMap))
+  const squad = addSquad(world, harmless, 0, 1)
+  const friend = addSquad(world, still, 0, 1)
+  friend.entering = false
+  const rearAt = (x: number) => friend.men.forEach((man, rank) => (man.x = x + 14 * (4 - rank)))
+  const room = squadRules.gap + (jogSpeed * squadRules.brakeTime) / 2
+  for (const [past, tight] of [[-1, false], [0, true], [room - 1, true], [room + 1, false]] as const) {
+    rearAt(400 + past)
+    expect(isTightSpot(world, squad, 400)).toBe(tight)
   }
 })

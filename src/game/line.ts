@@ -88,6 +88,12 @@ export function breakLine(world: World, { men, wall }: Squad): void {
 const past = ({ map }: World, wall: Wall, { x, across, direction }: Soldier): number =>
   (x - wall.x + across * map.cover.slant) * direction
 
+/** Notes again where a man starts to climb from, if he still braked after his squad was called off the wall. */
+export function resetClimb(world: World, man: Soldier): void {
+  const { leaving } = man.squad
+  if (leaving && man.climbsFrom !== undefined) man.climbsFrom = past(world, leaving, man)
+}
+
 /** Where climbing a wall starts. A man already closer than that when his squad leaves it starts from where he stands, so he never jumps up. */
 function climbFrom({ map }: World, wall: Wall, { squad, climbsFrom }: Soldier): number {
   const { from } = map.cover.climb

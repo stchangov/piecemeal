@@ -1,7 +1,7 @@
 import { squadRules, type SquadRules } from '../data/rules.ts'
 import type { MapDef, UnitDef, WeaponDef } from '../data/types.ts'
-import { chooseShift, climbing, closeUp, kneelsInLine, nextClimb, rowOf, slotFor, stepShift, TINY, type Shift } from './line.ts'
-import { brake, brakeRoom, chooseGait, isStopping, leadSpeed, speedOf } from './pace.ts'
+import { chooseShift, climbing, closeUp, kneelsInLine, nextClimb, resetClimb, rowOf, slotFor, stepShift, TINY, type Shift } from './line.ts'
+import { brake, brakeRoom, canBrake, chooseGait, isStopping, isTooSudden, leadSpeed, speedOf } from './pace.ts'
 import { finishPassing, lookAhead, mayAdvance, nextStep, onMap } from './spacing.ts'
 import { chooseTargets, isAhead, isThreat, reachOf } from './targets.ts'
 import { claimWalls, coverShare, createWalls, freeWalls, frontOf, goalOf, isRushing, meetFaceToFace, settle, type Wall } from './walls.ts'
@@ -218,7 +218,7 @@ export function stepWorld(world: World, dt: number): void {
     chooseGait(world, squad)
   }
   const moving = world.squads.map((squad) => !squad.halted || stepsUp(world, squad))
-  const speeds = world.squads.map((squad) => leadSpeed(world, squad, squad.passingTo !== undefined && seesEnemy(world, squad), dt))
+  const speeds = world.squads.map((squad) => leadSpeed(world, squad, (squad.passingTo !== undefined || squad.entering) && seesEnemy(world, squad), dt))
   const advancing = world.squads.map((squad, index) => moving[index] && mayAdvance(world, squad, speeds[index] * dt))
   const shots: Shot[] = []
   world.squads.forEach((squad, index) => {
@@ -367,7 +367,7 @@ function fight(soldier: Soldier, room: number, down: boolean, world: World, dt: 
   }
   soldier.idle = !soldier.target
   soldier.raised = Math.min(1, soldier.raised + dt / weapon.raiseTime)
-  const coasting = coast(world, soldier, dt)
+  const coasting = coast(world, soldier, false, dt)
   soldier.stepping = coasting || room !== 0 || soldier.shift !== undefined
   bend(soldier, down && soldier.unit.kneels && !soldier.stepping, world.rules, dt)
   if (!coasting && soldier.stepping && soldier.kneel === 0) walk(world, soldier, room, false, soldier.unit.walkSpeed, dt)
@@ -379,10 +379,13 @@ function fight(soldier: Soldier, room: number, down: boolean, world: World, dt: 
   return true
 }
 
-/** Lets a man who came in at a jog brake to a stop once his squad stops to fight. Returns whether he did in this step. */
-function coast(world: World, soldier: Soldier, dt: number): boolean {
-  if (!soldier.jogs || soldier.speed === 0) return false
-  soldier.x += soldier.direction * brake(world, soldier, dt)
+/** Lets a jogging man brake to a stop once his squad stops to fight or has no way on. Returns whether he did in this step. */
+function coast(world: World, soldier: Soldier, lining: boolean, dt: number): boolean {
+  if (!soldier.jogs || soldier.speed === 0) {
+    soldier.stopping = false
+    return false
+  }
+  soldier.x += soldier.direction * brake(world, soldier, lining, dt)
   soldier.stopping = soldier.jogs
   stepShift(soldier, dt)
   return true
@@ -394,15 +397,21 @@ function advance(world: World, soldier: Soldier, room: number, lining: boolean, 
   if (soldier.state === 'fighting') soldier.state = 'lowering'
   soldier.raised = Math.max(0, soldier.raised - dt / soldier.unit.weapon.raiseTime)
   bend(soldier, false, world.rules, dt)
-  if (soldier.state === 'lowering' && (coast(world, soldier, dt) || soldier.raised > 0 || soldier.kneel > 0)) return
+  if (soldier.state === 'lowering' && (coast(world, soldier, lining, dt) || soldier.raised > 0 || soldier.kneel > 0)) return
 
   if (soldier.setOff > 0) {
     soldier.setOff -= dt
-    soldier.state = 'standing'
+    // Called off the wall before he was in place, he first comes to a stop.
+    const coasting = coast(world, soldier, lining, dt)
+    if (coasting) resetClimb(world, soldier)
+    // By then he can be too close behind the man in front.
+    if (coasting && soldier !== soldier.squad.men[0]) soldier.fallingIn = true
+    soldier.state = coasting && soldier.speed > 0 ? 'walking' : 'standing'
     return
   }
   soldier.state = room !== 0 || soldier.shift ? 'walking' : 'standing'
   walk(world, soldier, room, lining, lead, dt)
+  if (soldier.stopping) soldier.state = 'walking'
 }
 
 /** Closing up behind a wall can take him back a little, so room can be negative. */
@@ -410,6 +419,12 @@ function walk(world: World, soldier: Soldier, room: number, lining: boolean, lea
   if (room !== 0) soldier.pace = Math.min(1, soldier.pace + dt / world.rules.getGoing)
   const speed = room === 0 ? 0 : speedOf(world, soldier, room, lining, lead, dt)
   const step = Math.min(Math.abs(room), speed * dt)
+  // His way on is suddenly taken, or the men close up when somebody falls and he has too little room left. Then he
+  // stops as fast as he can, and steps back afterward if he has to.
+  if (isTooSudden(world, soldier, room < 0 ? 0 : step / dt, dt) && canBrake(world, soldier, lining, dt)) {
+    coast(world, soldier, lining, dt)
+    return
+  }
   soldier.stopping = soldier.jogs && speed > 0 && isStopping(world, soldier, speed, lining, dt)
   soldier.speed = step / dt
   soldier.x += soldier.direction * Math.sign(room) * step

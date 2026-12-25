@@ -27,14 +27,61 @@ function claimOf(squad: Squad): Span {
   return { rear: squad.settled ? Math.min(rear, line.rear) : rear, front: Math.max(front, line.front, squad.passingTo ?? front) }
 }
 
-/** How far a squad out in the open still goes if it brakes now. One heading for a spot stops there. */
-const stoppingRoom = (world: World, { men, wall, passingTo }: Squad): number => (wall || passingTo !== undefined ? 0 : brakeRoom(world, men[0]))
+/** How far the front man still goes until the last one is on the map. */
+export function leftToComeIn({ map }: World, squad: Squad): number {
+  const { rear } = spanOf(squad)
+  return Math.max(0, (squad.direction === 1 ? 0 : -map.width) - rear)
+}
+
+/** Whether a squad coming in will be so close to an enemy by then that it has to stop. */
+export const crowdsEnemy = (world: World, squad: Squad): boolean =>
+  spanOf(squad).front + leftToComeIn(world, squad) + brakeRoom(world, squad.men[0]) > furthest(world, squad, world.rules.closest)
+
+/**
+ * Whether a squad that is braking can still go on by some distance: nobody stands there and the lane goes on.
+ * Spots that others only head for do not count, because they left room for it to stop.
+ */
+export function isRoomFor(world: World, squad: Squad, distance: number): boolean {
+  const { rear, front } = spanOf(squad)
+  const { player, enemy } = world.map
+  const end = (squad.direction === 1 ? player.stop : enemy.stop) * squad.direction
+  if (front + distance > Math.min(end, furthest(world, squad, world.rules.closestEntering))) return false
+  const next = { rear: rear + distance, front: front + distance }
+  return !friendsOf(world, squad).some((other) => spanOf(other).front > front && overlaps(world, next, other.settled ? claimOf(other) : spanOf(other)))
+}
+
+/** How far a man on his way to his squad's wall can go on until he is too close to a friend who still stands there. */
+export function roomBehindFriends(world: World, man: Soldier): number {
+  const { wall, direction } = man.squad
+  const from = wall ? lineSpan(wall, direction).rear : -Infinity
+  let room = Infinity
+  for (const other of friendsOf(world, man.squad)) {
+    for (const { x, state } of other.men) {
+      const ahead = (x - man.x) * direction
+      // Those he only passes on the way do not count.
+      if (state !== 'walking' && ahead > 0 && x * direction >= from) room = Math.min(room, ahead - world.rules.gap)
+    }
+  }
+  return Math.max(0, room)
+}
+
+/** How far a squad out in the open still goes if it brakes now. For one heading for a free spot, how far past that. */
+function stoppingRoom(world: World, squad: Squad): number {
+  const { men, wall, passingTo } = squad
+  if (wall) return 0
+  const room = brakeRoom(world, men[0])
+  return passingTo === undefined ? room : Math.max(0, frontOf(squad) + room - passingTo)
+}
+
+/** Where the last man of a squad on its way to a free spot will stand. */
+const restOf = (world: World, { men, passingTo }: Squad): number => passingTo! - (men.length - 1) * world.rules.gap
 
 /** Whether another friend stands so close past the free spot a squad is heading for that it has to stop right on it. */
 export function isTightSpot(world: World, squad: Squad, passingTo: number): boolean {
   const room = world.rules.gap + brakeRoom(world, squad.men[0], squad.men[0].unit.jogSpeed)
   return friendsOf(world, squad).some((other) => {
-    const { rear } = claimOf(other)
+    const isPassing = other.passingTo !== undefined && other.passingTo > passingTo
+    const rear = isPassing ? restOf(world, other) : claimOf(other).rear
     return rear >= passingTo && rear < passingTo + room
   })
 }
@@ -161,10 +208,9 @@ function leads(world: World, squad: Squad, other: Squad): boolean {
 }
 
 /** Whether a friend is only passing the wall this squad is moving up to, and comes down clear of its line. */
-function landsBeyond({ rules }: World, squad: Squad, other: Squad): boolean {
+function landsBeyond(world: World, squad: Squad, other: Squad): boolean {
   if (!squad.wall || other.passingTo === undefined) return false
-  const rear = other.passingTo - (other.men.length - 1) * rules.gap
-  return rear - lineSpan(squad.wall, squad.direction).front >= rules.gap - SLACK
+  return restOf(world, other) - lineSpan(squad.wall, squad.direction).front >= world.rules.gap - SLACK
 }
 
 /** How far the front man may go and still keep his distance from every enemy squad ahead, and from the spot it is heading for. */
