@@ -61,7 +61,7 @@ describe.each([1, -1] as const)('jogging, moving %i', (direction) => {
     enemy.men.forEach((man, rank) => (man.x = 480 + direction * (300 + 14 * rank)))
     const squad = addSquad(world, harmless, 0, direction)
     const path = follow(squad.men[0])
-    run(world, 14, () => {
+    run(world, 18, () => {
       path.note()
       for (const event of takeEvents(world)) {
         if (event.type === 'shot' && event.soldier.squad === squad) expect(event.soldier.speed).toBe(0)
@@ -201,7 +201,8 @@ describe.each([1, -1] as const)('nobody stops dead from a jog, moving %i', (dire
     squad.men.forEach((man, rank) => (man.x = 480 - direction * (56 + 50 + 14 * rank)))
     const gap = () => (friend.men[4].x - squad.men[0].x) * direction
     for (let i = 0; i < 200 && squad.passingTo === undefined; i++) stepWorld(world, STEP)
-    expect(gap()).toBeGreaterThan(squadRules.gap + (jogSpeed * squadRules.brakeTime) / 2 - 1)
+    // Checked once a step, so it can be up to two steps late.
+    expect(gap()).toBeGreaterThan(squadRules.gap + (jogSpeed * squadRules.brakeTime) / 2 - 2.5 * jogSpeed * STEP)
     const spot = squad.passingTo
     while (gap() > -10) {
       stepWorld(world, STEP)
