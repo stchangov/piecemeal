@@ -122,6 +122,8 @@ export interface Death {
   straightens?: boolean
   /** Not for a man who kneels or climbs. */
   onFeet?: boolean
+  /** Holds on to his weapon, so not for a man who works one together with others. */
+  needsWeapon?: boolean
   /** Not for a man climbing a wall. */
   offWalls?: boolean
   /** Falls or goes forward, so he needs this much room up to the middle of the next wall, in screen pixels. */
@@ -201,7 +203,7 @@ export const leanDeath: Death = {
   fallAt: 1.67, fallTime: 0.4, fallAngle: -1.49, lyingNod: 0,
   weaponAt: 1.65, weapon: { back: -70, up: 60, spin: 4 },
   helmetAt: 2.07, helmet: { back: -160, up: 200, spin: 10 },
-  onFeet: true, needsRoom: ROOM_TO_FALL,
+  onFeet: true, needsWeapon: true, needsRoom: ROOM_TO_FALL,
 }
 
 /** "Rolling helmet": he drops, and his helmet rolls away on its rim and rocks to a stop. */

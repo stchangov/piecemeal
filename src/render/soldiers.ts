@@ -157,7 +157,8 @@ export function createSoldierView() {
         room: roomToWall(world, soldier),
         jogs: soldier.jogs && soldier.speed >= soldier.unit.walkSpeed,
         behindWall: soldier.kneel === 1 && soldier.inLine && soldier.squad.wall !== undefined,
-        // The weapon of a team is not his to drop or to fire on his way down.
+        // The weapon of a team is not his to lean on, to drop or to fire on his way down.
+        armed: !inTeam,
         loaded: !inTeam && soldier.rounds > 0 && soldier.reload === undefined,
       },
       fallen.map(({ body }) => ({ death: body.death, x: body.place.x, y: body.place.groundY, age: body.age })),

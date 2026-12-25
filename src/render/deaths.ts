@@ -13,6 +13,8 @@ export interface Dying {
   behindWall: boolean
   /** How far it is to the middle of the next wall in front of him, in screen pixels. */
   room: number
+  /** Whether he has a weapon in his own hands. */
+  armed: boolean
   /** Whether his weapon could still fire. */
   loaded: boolean
 }
@@ -43,6 +45,7 @@ export function chooseDeath(man: Dying, earlier: readonly Earlier[], random: () 
   const last = earlier.findLast(({ x, y }) => Math.hypot(x - man.x, y - man.y) <= near)?.death
   const suits = ({ death }: Choice) => {
     if (death.shots && !man.loaded) return false
+    if (death.needsWeapon && !man.armed) return false
     if (death.needsRoom && man.room < death.needsRoom) return false
     return !(death.onFeet && !man.onFeet) && !((death.needsRoom || death.offWalls) && man.climbs)
   }

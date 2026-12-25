@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { fallDeath, headshotDeath, kneeDeath, lastShotsDeath, leanDeath, rollingHelmetDeath, slideDeath, smallArmsDeaths, spinDeath, type Death } from '../data/deaths.ts'
 import { chooseDeath, type Dying, type Earlier } from './deaths.ts'
 
-const man: Dying = { headshot: false, x: 100, y: 300, onFeet: true, climbs: false, jogs: false, behindWall: false, room: Infinity, loaded: true }
+const man: Dying = { headshot: false, x: 100, y: 300, onFeet: true, climbs: false, jogs: false, behindWall: false, room: Infinity, armed: true, loaded: true }
 const rare: Death[] = [lastShotsDeath, leanDeath, rollingHelmetDeath]
 const often: Death[] = [fallDeath, kneeDeath, spinDeath]
 
@@ -40,6 +40,7 @@ describe('choosing how a man dies', () => {
 
   it('leaves out what does not suit him', () => {
     expect(possible({ ...man, loaded: false })).not.toContain(lastShotsDeath)
+    expect(possible({ ...man, armed: false, loaded: false })).toEqual(new Set([...often, rollingHelmetDeath]))
     const covered = possible({ ...man, room: 40 })
     for (const death of [kneeDeath, leanDeath]) expect(covered).not.toContain(death)
     const climbing = possible({ ...man, onFeet: false, climbs: true })
