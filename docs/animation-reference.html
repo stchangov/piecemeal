@@ -709,31 +709,31 @@ if(over){const t=Math.hypot(kx-hx,ky-hy);const e=4*Math.min(1,3*k);g.moveTo(hx-(
 g.save();g.translate(v(3),by);g.rotate(a);g.fillStyle=boot;g.fillRect(-10,-6,20,12);g.restore()};
 if(which==='far')one('far',tint(d,-.18),'#363636',.45,1,5);else one('near',d,'#444',0,.45,6)}
 // ===== KNEELING LEGS (end) =====
-function drawPose({x,y=G,size=1,u=unit,style='A',kneel=0,pin=0,reload=null,how='up',fire=9,label='',feed='can',ammo=1,secs=RELOAD[u],helper=false,fist=false,tug=9,knees=KNEES}){
+function drawPose({x,y=G,size=1,u=unit,style='A',kneel=0,pin=0,reload=null,how='up',fire=9,label='',feed='can',ammo=1,secs=RELOAD[u],helper=false,fist=false,tug=9,knees=KNEES,sup={hip:0,tip:0,neck:0,nod:0,gun:0}}){
 MIX=0;const [c,d]=helper?[tint(UNITS[u][0],-.22),tint(UNITS[u][1],-.12)]:UNITS[u],gun=UNITS[u][2],S=LEGS.stand,K=LEGS[style],low=Math.max(kneel,pin),box=(k,a,b,w,h)=>{if(fist)return;g.fillStyle=k;g.fillRect(a,b,w,h)};
 const kick=6*Math.exp(-fire*14),rec=RECOIL[u]*Math.exp(-fire*7.5)*(1-.45*kneel); // kneeling steadies him
 const team=feed==='team',q=reload==null?0:reload,Q=team?TEAM:SOLO,mg=u==='Machine gunner',smg=u==='Assault',busy=smooth(q,0,mg?.07:.16)*(1-smooth(q,team?.8:mg?.93:.84,team?.9:1)),up=how==='up',snap=busy*Math.max(0,1-Math.abs(q-(mg?Q.bolt:smg?.62:.74))/(mg?.02:.05));
 const rifle=u==='Rifleman'&&reload!=null,HIT=.755,wind=rifle?smooth(q,.57,.7)*(1-smooth(q,HIT-.03,HIT)):0; // he leans back a little before the slap
 const slam=(rifle&&q>HIT?Math.exp(-(q-HIT)*20):0)+(mg&&q>Q.shut?Math.exp(-(q-Q.shut)*55)*(helper?.3:1):0)+(mg&&team===helper&&q>Q.shove?.6*Math.exp(-(q-Q.shove)*45):0); // he bangs the cover shut, and lunges a little when he shoves the can
-const drop=lerp(0,K.drop,low)+4*pin;
+const drop=lerp(0,K.drop,low)+4*pin+sup.hip; // sup: how much lower he is under heavy fire
 g.save();g.translate(780-x,y);g.scale(-size,size);const feet=g.getTransform();
 if(label){g.fillStyle=getComputedStyle(cv).color;g.font='600 16px system-ui,sans-serif';g.textAlign='center';g.fillText(label,0,-172)}
 const leg=(n,k,boot)=>{const [hx,hy,ax,ay,bx,by,a]=S[n].map((v,i)=>lerp(v,K[n][i],low));
 g.save();g.translate(hx,hy);g.rotate(-Math.atan2(ax-hx,ay-hy));box(k,-8,-4,16,Math.hypot(ax-hx,ay-hy)+6);g.restore();
 g.save();g.translate(bx,by);g.rotate(a);box(boot,-10,-6,20,12);g.restore()};
-const bent=knees!=='old'&&low>0&&!fist,knee=which=>kneeLegs(c,d,low,drop,style,knees,which);
+const bent=knees!=='old'&&(low>0||sup.hip>0)&&!fist,knee=which=>kneeLegs(c,d,low,drop,style,knees,which);
 if(bent){knee('far');if(knees==='behind')knee('near')}else{leg('far',tint(d,-.18),'#363636');leg('near',d,'#444')}
-g.translate(-4*rec,drop-46);g.rotate(.05*kneel+.42*pin-.15*rec+.09*slam-.07*wind);g.translate(0,46);
+g.translate(-4*rec,drop-46);g.rotate(sup.tip+.05*kneel+.42*pin-.15*rec+.09*slam-.07*wind);g.translate(0,46);
 const line=(x0,y0,x1,y1,n)=>{const a=Math.atan2(y1-y0,x1-x0);for(let k=0;k<n;k++){g.save();g.translate(lerp(x0,x1,(k+.5)/n),lerp(y0,y1,(k+.5)/n));g.rotate(a);box(k%2?'#d9a63a':'#b98a2c',-2.6,-4,5.2,8);g.restore()}};
 if(helper){const top=reload==null||q<Q.grab?1:smooth(q,.92,1);box('#5f5030',-47,-106,24,54); // his pack: two spare cans. He takes the top one, and it is back for the next time
 [[-103,top],[-79,1]].forEach(([yy,a])=>{g.save();g.globalAlpha*=a;box('#4b5a2a',-50,yy+3,25,18);box('#3b4720',-52,yy,29,5);g.restore()});box('#463b22',-47,-90,24,3);box('#463b22',-47,-66,24,3)}
 // the gun: level at his shoulder, tipped for a reload, or hanging low when pinned
-const ga=lerp(lerp(-.1*rec,up?(mg?-.38:smg?-.35:-.8):.55,busy)-.05*kneel,-.14,pin),gx=lerp(lerp(-4-kick,up?(smg?-3:4):2,busy),0,pin)+(rifle?6*slam-3*wind:0),gy=lerp(lerp(-91,up?-72:-80,busy),smg?-66:-60,pin)+(smg?-5:rifle?0:3)*snap+(rifle?-7*slam+3*wind:7*slam);
+const ga=lerp(lerp(-.1*rec,up?(mg?-.38:smg?-.35:-.8):.55,busy)-.05*kneel,-.14,pin)-sup.tip,gx=lerp(lerp(-4-kick,up?(smg?-3:4):2,busy),0,pin)+(rifle?6*slam-3*wind:0),gy=lerp(lerp(-91,up?-72:-80,busy),smg?-66:-60,pin)-sup.gun+(smg?-5:rifle?0:3)*snap+(rifle?-7*slam+3*wind:7*slam);
 const [px,py]=gunPush(u),gX=gx+px,gY=gy+py;
 const fh=onFG(gX,gY,ga,u);if(!helper&&!fist)farArm(u,farCol(c,u),fh);
 box(c,-24,-104,48,58);box(d,-16,-94,32,28);if(helper){line(-20,-105,20,-105,8);line(-18,-103,-18,-56,9);line(18,-103,18,-62,8)}
 if(bent&&knees!=='behind'){const m=g.getTransform();g.setTransform(feet);knee('near');g.setTransform(m)} // the raised front leg comes in front of the body
-g.save();g.translate(0,-104);g.rotate(-.05*kneel+.12*pin+(helper?.02+.08*busy:(up?.1:.3)*busy));g.translate(0,104+5*pin);box('#ef9f27',-15,-134,30,32);box(d,-22-2*rec,-147-4*rec+3*pin-5*slam,44,17);g.restore();
+g.save();g.translate(0,-104);g.rotate(sup.nod-.05*kneel+.12*pin+(helper?.02+.08*busy:(up?.1:.3)*busy));g.translate(0,104+5*pin+sup.neck);box('#ef9f27',-15,-134,30,32);box(d,-22-2*rec,-147-4*rec+3*pin-5*slam,44,17);g.restore();
 if(helper){ // he reaches over to the gunner, so his hand uses the gunner's numbers
 const [hx,hy]=teamHand(q,tug),X=hx-HELPX,Y=hy-HELPY,sx=-2,sy=-88;
 if(q>Q.grab&&q<Q.set){box('#4b5a2a',X-13,Y+4,26,20);box('#3b4720',X-15,Y+1,30,5)} // the new can, on its way from his pack
@@ -1007,6 +1007,7 @@ if(hatGone){const P1=pose(f,f.helmetAt),s=onBody(P1,0,-138.5),a=thrown(u-f.helme
 dust(u-f.thud,slide(f,f.thud)+75,12,3)}
 const NAMES=[['now','before: stops dead'],['A','A: stumble and slide'],['B','B: knee skid, then face down']];
 const words=(s,x,y)=>{g.save();g.translate(780-x,y);g.scale(-1,1);g.fillStyle=getComputedStyle(cv).color;g.font='600 16px system-ui,sans-serif';g.textAlign='left';g.fillText(s,0,0);g.restore()};
+window.jogDeath=(kind,u)=>scene(kind,HIT+u); // one man killed u seconds ago (before that he jogs), for the bullet scenes
 return()=>{p=[];fx.draw=()=>{const v=t%T;NAMES.forEach(([kind,name],i)=>{const y=G-214+i*107;words(name,10,y-78);if(i<2)block('#878787',-10,y,800,3);
 [[340,.62],[660,36/147]].forEach(([x,z])=>{g.save();g.translate(780-x,y);g.scale(-z,z);scene(kind,v);g.restore()})})}}})();
 E.push(['Killed while jogging','His run carries him on as he falls. Top: how it was before, he stops on the spot. A, the one in the game: a stumbling step, then he pitches onto his face and slides. B: he drops to his knees, skids on them and goes down. Small ones are game size.',JD]);
@@ -1090,7 +1091,7 @@ line(FAR,11,[fs,bend(fs,fh1,P.fe),fh1]);
 // a free left hand hangs at his far side: while it is at the body it is drawn behind it, so nothing shows
 const byBody=P.tuck&&(([x,y])=>Math.abs(x)<32&&y>-66&&y<18)(rot(fh1[0]-P.hip[0],fh1[1]-P.hip[1],-P.tip));if(byBody)fists(FAR,fh1);
 g.save();g.translate(P.hip[0]-5*k-back,P.hip[1]-1.5*k);g.rotate(P.tip);box(C,-24,-58,48,58);box(D,-16,-48,32,28);g.restore();
-g.save();{const [x,y]=onBody(0,-58);g.translate(x-3*k,y)}g.rotate(P.head-.13*k);box('#ef9f27',-15,-30,30,31);box(D,-22,-43,44,17);g.restore();
+g.save();{const [x,y]=onBody(...(P.neck||[0,-58]));g.translate(x-3*k,y)}g.rotate(P.head-.13*k);box('#ef9f27',-15,-30,30,31);box(D,-22,-43,44,17);g.restore();
 if(o.mid)o.mid();
 if(P.under&&!byBody)fists(FAR,fh1); // leaving the ground or the bags it passes behind the gun
 if(o.can&&!o.front)can(...o.can);
@@ -1156,7 +1157,7 @@ if(hi===null)return{...P,tip:P.tip+best};for(let i=0;i<10;i++){const k=(lo+hi)/2
 function loader(P,pack=1){const ns=shoulder(P,-12,-43),fs=shoulder(P,8,-42),nh=hold(ns,P.nh),fh=hold(fs,P.fh);
 legOf(P.hip,P.far,tint(LD,-.18),'#363636');legOf(P.hip,P.near,LD,'#444');line(tint(C,-.55),11,[fs,bend(fs,fh,1),fh]);fist(fh);
 g.save();g.translate(...P.hip);g.rotate(P.tip);box('#5f5030',-44,-60,22,50);[[-57,pack],[-33,1]].forEach(([y,a])=>{g.save();g.translate(-36,y+21);g.scale(.75,.9);can(0,0,0,a);g.restore()});box(LC,-24,-58,48,58);box(LD,-16,-48,32,28);g.restore();
-g.save();g.translate(...shoulder(P,0,-58));g.rotate(P.head);box('#ef9f27',-15,-30,30,31);box(LD,-22,-43,44,17);g.restore();
+g.save();g.translate(...shoulder(P,...(P.neck||[0,-58])));g.rotate(P.head);box('#ef9f27',-15,-30,30,31);box(LD,-22,-43,44,17);g.restore();
 line(tint(C,-.4),11,[ns,bend(ns,nh,1),nh]);fist(nh)}
 // low on one knee close behind him. The belt feeds from the left, so really the second man belongs beside the gun, which a side view cannot show
 const LKNEEL={hip:[-94,-32],tip:.36,head:.06,near:{k:[-76,-29],a:[-74,-10],b:flat(-71,-6,0)},far:{k:[-100,-14],a:[-120,-10],b:flat(-125,-10,1.57)},nh:[-73,-34],fh:[-84,-36]},
@@ -1230,8 +1231,8 @@ return{Q,theirs,lead,by,land:plan.fresh?s-plan.fresh[1]:-1,seated:held&&held[1]=
 // both of them, loading or firing. M: the loader's pose, mode and s: which list and where in it. extra: what the belt is doing,
 // and in the loop how solid the spare cans are again
 function working(place,team,mode,s,fire,M,kick,noCan,extra={}){const W=PLACE[place],d=load(place,team,mode,s,mode==='reload'?LOADED[team?'team':'alone']/AGAIN[team?'team':'alone']:1),mid=place==='kneel'?()=>bags(WALLX):null;
-let Q=d.Q,L=null;
-if(team){L=leanTo(M,d.theirs);loader({...L,nh:d.theirs},extra.back??d.pack)}
+let Q=extra.sup?extra.sup.gunner(d.Q):d.Q,L=null;
+if(team){L=leanTo(extra.sup?extra.sup.loader(M):M,d.theirs);loader({...L,nh:d.theirs},extra.back??d.pack)}
 const c=noCan?null:d.can;let belt=null;WHO=place+(team?' loader':' alone');if(!SMALL)COUNT[WHO]=0;
 if(d.lead&&!noCan){const mouth=[d.box[0],d.box[1]-19.5],A=d.lead;
 const h=Math.max(8,(mouth[1]-A[1])*.55),rise=[[mouth[0],mouth[1]-h],[A[0],A[1]+h]]; // straight up out of the can and straight up into the feed
@@ -1365,6 +1366,85 @@ function fireScene(){p=[];fx.draw=()=>{const note=team=>{const d=AGAIN[team?'tea
 say('Prone, alone: '+note(false),12,18,14,'left');say('Prone, with loader: '+note(true),402,18,14,'left');say('Sandbags, alone',12,180,14,'left');say('Sandbags, with loader',402,180,14,'left');
 [['low',148],['kneel',G]].forEach(([place,y])=>[false,true].forEach(team=>{const x=(team?390:0)+(team?172:130);
 man(x,y,.8,()=>fighting(place,team,t));man((team?390:0)+(team?347:345),y,S,()=>fighting(place,team,t))}));ground(148)}}
+// ===== SUPPRESSED (start). Heavy fire near them: every man keeps doing exactly what he does, at the same speed, only a little lower. Look only =====
+{
+// HOW MUCH, at full suppression. hip: how far the hips sink, neck: how far the head sinks between the shoulders (both in figure units, a man is
+// 147 tall, so x .245 is game pixels), tip: how far the body leans in and nod: how much the head tips toward the gun, on top of that (radians).
+// gun: how far the gun is held up again, so it still clears the bags
+const BOW={A:{stand:{hip:5,tip:.07,neck:5,nod:.07,gun:0},standBags:{hip:10,tip:.07,neck:5,nod:.07,gun:0},kneelBags:{hip:3,tip:.05,neck:6,nod:.07,gun:3},
+gunnerBags:{hip:4,tip:.06,neck:6,nod:.07},loaderBags:{hip:4,tip:.1,neck:6,nod:.03},gunnerOpen:{hip:0,tip:.04,neck:6,nod:.06},loaderOpen:{hip:3,tip:.12,neck:6,nod:.03}},
+B:{stand:{hip:10,tip:.13,neck:9,nod:.13,gun:0},standBags:{hip:20,tip:.13,neck:9,nod:.13,gun:0},kneelBags:{hip:6,tip:.09,neck:10,nod:.13,gun:6},
+gunnerBags:{hip:8,tip:.11,neck:10,nod:.13},loaderBags:{hip:8,tip:.18,neck:10,nod:.06},gunnerOpen:{hip:0,tip:.08,neck:11,nod:.12},loaderOpen:{hip:6,tip:.22,neck:10,nod:.06}}},
+// HOW FAST. SINK: seconds from 0 to 1 while rounds land near, HOLD: how long it stays after the last one, EASE: seconds from 1 back to 0.
+// JOLT: the flinch when a round lands close: extra neck and lean, there in .05 s and gone again in about .3. At most one every half second
+SINK=.3,HOLD=.4,EASE=1.8,JOLT={neck:3,tip:.03};
+// the level from 0 to 1 at time v, the way a game would count it frame by frame. fire: [from, to] of every enemy burst
+const level=(v,fire)=>{let k=0;const d=1/60;for(let a=0;a<v;a+=d)k=fire.some(([x,y])=>a>=x&&a<y+HOLD)?Math.min(1,k+d/SINK):Math.max(0,k-d/EASE);return smooth(k,0,1)};
+const jolted=(v,near)=>near.reduce((m,h)=>Math.max(m,v>h?Math.min(1,(v-h)/.05)*Math.exp(-Math.max(0,v-h-.05)*9):0),0);
+const bow=(look,what,k,j=0)=>{const b=look?BOW[look][what]:null,o={hip:0,tip:0,neck:0,nod:0,gun:0};if(b)for(const n in b)o[n]=b[n]*k;if(b){o.neck+=JOLT.neck*j;o.tip+=JOLT.tip*j}return o};
+// the gun team: the approved poses from working(), lowered. The gun does not move, and a hand stays where it was. Alone at the bags he already
+// sinks to load; f: how much of the lowering is left to add then, so his boots stay on the ground
+const lower=(P,b0,f=1)=>{const b={hip:b0.hip*f,tip:b0.tip*f,nod:b0.nod*f,neck:b0.neck*(.5+.5*f)};return{...P,hip:[P.hip[0],P.hip[1]+b.hip],tip:P.tip+b.tip,head:P.head+b.tip+b.nod,neck:[0,-58+b.neck]}};
+const roll=(P,key,h)=>{const at=shoulder(P,...P[key]),d=far2(at,h);if(d<=51)return P;const k=Math.min(24,d-51)/d,q=rot((h[0]-at[0])*k,(h[1]-at[1])*k,-P.tip);return{...P,[key]:[P[key][0]+q[0],P[key][1]+q[1]]}};
+const bowed=(look,place,k,j)=>{const w=place==='low'?'Open':'Bags',G1=bow(look,'gunner'+w,k,j),L1=bow(look,'loader'+w,k,j);
+return look?{gunner:Q=>{const P=lower(Q,G1,place==='low'?1:Math.max(0,Math.min(1,(-17-Q.hip[1])/15)));return roll(roll(P,'ns',onGun(P.gun,P.nh)),'fs',onGun(P.gun,P.fh))},loader:M=>lower(M,L1)}:null};
+// first load, then the belt, the reload and so on, on the approved clocks. s0: seconds already gone
+function teamWork(place,team,v,look,k,j){const who=team?'team':'alone',low=place==='low',ready=low?READY[who]-START:BAGREADY[who],D=AGAIN[who],all=ready+FIRE+D,u=v%all,sup=bowed(look,place,k,j),L=PLACE[place].L;
+if(u<ready)return working(place,team,low?'setup':'bags',low?START+u*(LAID[who]-START)/ready:u,9,L,0,false,{sup});
+const w=u-ready,busy=w>=FIRE,back=smooth(w,.4,1.8);
+working(place,team,busy?'reload':'setup',busy?(w-FIRE)*LOADED[who]/D:9,busy?9:since(w,VOLLEY),L,0,false,busy?{loop:true,sup}:{...swing(w,feeding(w,VOLLEY)),...(all-ready<v?{back,spare:back}:{}),sup})}
+const teamNote=(place,team,v)=>{const who=team?'team':'alone',ready=place==='low'?READY[who]-START:BAGREADY[who],u=v%(ready+FIRE+AGAIN[who]);return u<ready?'loading':u<ready+FIRE?'firing':'reloading'};
+// one rifleman or assault trooper: fires, reloads, fires again
+const CYCLE=6.6,SHOTAT={Rifleman:[.3,1.3,2.3,5.5],Assault:[.3,1.3,2.3,5.5].flatMap(a=>[0,1,2].map(i=>a+i*SHOTGAP))};
+function trooper(u,v,look,what,k,j){const c=v%CYCLE,from=2.8,q=c>from&&c<from+RELOAD[u]?(c-from)/RELOAD[u]:null;
+g.save();g.scale(-1,1);drawPose({x:780,y:0,u,kneel:what==='kneelBags'?1:0,reload:q,fire:since(c,SHOTAT[u]),sup:bow(look,what,k,j)});g.restore()}
+// at the game's own wall, in game pixels: he stands where the squad stands, near its front end so his legs show
+function atBags(u,v,look,k,j){const kneel=u==='Rifleman',row=27,step=kneel?2:0,L=wallPieces(2).filter(w=>w.y>=16);
+L.push({y:row,f:()=>{g.save();g.translate(-(kneel?WALL.front+1:WALL.back)-row*WALL.slant-step,row);g.scale(S,S);trooper(u,v,look,kneel?'kneelBags':'standBags',k,j);g.restore()}});L.sort((a,b)=>a.y-b.y).forEach(o=>o.f())}
+
+// ---- the scenes
+const LOOKS3=[[null,'Normal'],['A','A: slight'],['B','B: clearer (PICK)']];
+const write=(s,x,y,size=14,align='left')=>{g.save();g.translate(780-x,y);g.scale(-1,1);g.fillStyle='#3d2f17';g.font='600 '+size+'px system-ui,sans-serif';g.textAlign=align;g.fillText(s,0,0);g.restore()};
+const sand=(...ys)=>{box('#c9bd94',-60,-40,900,440);ys.forEach(y=>box('#b9ab7e',-60,y,900,1.5))};
+// the enemy's rounds, with the real trails and hits (look B). at: seconds, to: where they land, from: far off to the right, all in game pixels
+const rounds=(list,hit='dirt')=>list.map(([at,x,y=0],n)=>BULLETS.kit.shot({look:'B',gun:'mg',n,at,from:[x+330,-26],to:[x,y],hit,ground:y}));
+const hits=(l,v)=>l.forEach(s=>BULLETS.kit.shotDraw(s,v)),flights=(l,v)=>BULLETS.kit.trails(l,v),px=f=>{g.save();g.scale(1/S,1/S);f();g.restore()};
+const NEARBY=[1,2.7,4.6,6.2];
+function openMen(){p=[];const v=t%CYCLE,j=jolted(v,NEARBY),l=rounds(NEARBY.map((a,i)=>[a,[34,29,38,31][i],[2,-1,3,1][i]]));fx.draw=()=>{sand(G,72);
+['Rifleman','Assault'].forEach((u,i)=>LOOKS3.forEach(([look,name],n)=>{const x=58+i*390+n*125;write(name,x+8,108,12,'center');
+[[G,1],[72,S]].forEach(([y,z])=>man(x,y,z,()=>{trooper(u,v,look,'stand',1,j);if(look)px(()=>hits(l,v))}))}))}}
+function bagMen(){p=[];const v=t%CYCLE,j=jolted(v,NEARBY),l=rounds(NEARBY.map((a,i)=>[a,[-1,2,-2,1][i]-6,[-3,2,0,4][i]]),'bag');fx.draw=()=>{sand();
+['Rifleman','Assault'].forEach((u,i)=>LOOKS3.forEach(([look,name],n)=>{const x=92+i*390+n*127;write(name,x-10,122,12,'center');
+[[x,235,2.9],[x,52,1]].forEach(([cx,cy,z])=>man(cx,cy,z,()=>{atBags(u,v,look,1,j);if(look)hits(l,v)}))}))}}
+const teamScene=place=>()=>{p=[];const v=t,ys=[166,328],near=[1.1,4.2,7.7,10.4,13.6,16.9,20.2],c=v%23.5,j=jolted(c,near),l=rounds(near.map((a,i)=>[a,place==='low'?[50,46,54,48][i%4]:[14,24,18,30][i%4],place==='low'?2:-15]),place==='low'?'dirt':'bag');fx.draw=()=>{sand(...ys);
+LOOKS3.forEach(([look,name],n)=>{const x=n*260;write(name,x+12,20,15);[true,false].forEach((team,r)=>{write((team?'With loader: ':'Alone: ')+teamNote(place,team,v),x+12,ys[r]-124,12);
+box('#b9ab7e',780-x-256,ys[r]-88,82,1.5);[[x+(team?104:70),ys[r],.62],[x+(team?215:208),ys[r]-88,S]].forEach(([cx,cy,z])=>man(cx,cy,z,()=>{teamWork(place,team,v,look,1,j);if(look)px(()=>hits(l,v))}))})})}};
+// bursts and pauses. The same eleven rounds a burst against each of them; the level bar shows what the game would count
+const T_=15,BURSTS=[[1.2,2.7],[4,5.2],[9,10.5]],FLINCH=[1.2,1.9,2.5,4,4.7,9,9.6,10.3];
+const INCOMING=BURSTS.flatMap(([a,b],n)=>Array.from({length:Math.floor((b-a)/.133)+1},(_,i)=>[a+i*.133,i+n*5]));
+function waveScene(){p=[];const v=t%T_,k=level(v,BURSTS),j=jolted(v,FLINCH)*Math.max(.3,k),ys=[172,334],on=BURSTS.some(([a,b])=>v>=a&&v<b+.1);
+const l=INCOMING.map(([a,i],n)=>{const [x,y,hit]=[[52,2,'dirt'],[96,-2,'dirt'],[163,-14,'bag'],[45,4,'dirt'],[170,-15,'bag'],[104,3,'dirt']][i%6];return BULLETS.kit.shot({look:'B',gun:'mg',n,at:a,from:[x+400,-34],to:[x,y],hit,ground:y})});
+fx.draw=()=>{sand(...ys);write(on?'Enemy fires':k>.02?'Pause: they ease back up':'Quiet',390,22,15,'center');
+['A','B'].forEach((look,r)=>{const y=ys[r];write(look==='A'?'A: slight':'B: clearer (PICK)',12,y-128,14);
+const row=()=>{px(()=>{});[['Rifleman',12],['Assault',72]].forEach(([u,x])=>{g.save();g.translate(x,0);g.scale(S,S);trooper(u,v,look,'stand',k,j);g.restore()});g.save();g.translate(142,0);g.scale(S,S);teamWork('kneel',true,v+1,look,k,j);g.restore();hits(l,v)};
+g.save();g.beginPath();g.rect(780-560,y-122,560,150);g.clip();man(14,y,2.62,()=>{row();flights(l,v)});g.restore();
+g.save();g.beginPath();g.rect(0,y-122,212,150);g.clip();man(572,y,1,()=>{row();flights(l,v)});g.restore();
+write('suppressed',576,y-86,11);box('#a99c72',780-746,y-94,100,8);box('#8a2f1c',780-646-100*k,y-94,100*k,8)})}}
+function glance(){p=[];const v=.8,who=[['Rifleman',L_=>trooper('Rifleman',v,L_,'stand',1,0)],['Assault',L_=>trooper('Assault',v,L_,'stand',1,0)],['Rifle, bags',L_=>px(()=>atBags('Rifleman',v,L_,1,0))],['Assault, bags',L_=>px(()=>atBags('Assault',v,L_,1,0))],
+...[['kneel',true,'Team, bags'],['kneel',false,'Alone, bags'],['low',true,'Team, open'],['low',false,'Alone, open']].map(([pl,team,n])=>[n,L_=>teamWork(pl,team,(pl==='low'?READY[team?'team':'alone']-START:BAGREADY[team?'team':'alone'])+.9,L_,1,0)])],X_=[78,152,246,336,436,532,632,716];
+const all=y0=>LOOKS3.forEach(([look],r)=>who.forEach(([,f],i)=>man(X_[i],y0+r*52-(i===2||i===3?26:0),S,()=>f(look))));
+fx.draw=()=>{sand();who.forEach(([n],i)=>write(n,X_[i]+(i>5?0:4),16,11,'center'));LOOKS3.forEach(([l],r)=>[74,238].forEach(y=>write(l||'Normal',10,y+r*52-10,12)));all(74);
+SIL=SIL||document.createElement('canvas');SIL.width=cv.width;SIL.height=cv.height;const m=g.getTransform(),q=SIL.getContext('2d');g.save();g.setTransform(1,0,0,1,0,0);q.drawImage(cv,0,0);g.clearRect(0,0,cv.width,cv.height);g.restore();
+all(238);g.save();g.globalCompositeOperation='source-atop';box('#2a2113',-60,-40,900,440);g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='destination-over';g.drawImage(SIL,0,0);g.restore()}}
+let SIL=null;
+E.push(['Suppressed: rifleman and assault, open','Normal beside suppressed. They fire and reload at the same speed, knees a little bent, shoulders in, head down to the gun. A small flinch when a round lands close. Small ones are game size.',openMen],
+['Suppressed: rifleman and assault, sandbags','The same at the bags: the rifleman kneels, the assault trooper stands with his knees bent. Both still fire over the top. Small ones are game size.',bagMen],
+['Suppressed: gun team, sandbags','The approved loading, firing and reloading at normal speed. Only their heads and shoulders are lower. Small ones are game size.',teamScene('kneel')],
+['Suppressed: gun team, open','The same for the team lying in the open. Small ones are game size.',teamScene('low')],
+['Suppressed: bursts and pauses','They sink in 0.3 seconds when a burst comes in, stay down 0.4 after the last round and ease up over 1.8. If the next burst comes early they go down again from where they are. The red bar is the level from 0 to 1. Right: game size.',waveScene],
+['Suppressed at a glance','Every class at game size: normal, A and B, in color and as plain shapes.',glance]);
+}
+// ===== SUPPRESSED (end) =====
 return{optionA,draw,carry,carryDraw,urgent,follow,loader,fighting,load,hurried,READY,AGAIN,STRETCH,COUNT,N,PRONE,BAGS,buttons:[
 ['Ammo box and belt','The .30 caliber M1 can up close: what the last mockup had, the new one closed, and open with the belt coming out. Small ones are game size.',boxScene],
 ['Loader belt: A or B','Two ways to work it with a loader, prone on top and at the sandbags below. A: he carries the can up under the feed and drops back, the belt is short with level cartridges. B: the can stays by him and the belt drapes to the gun. Small ones are game size.',optionScene],
@@ -1677,6 +1757,133 @@ return[['Knees: down and up','Old on the left, new on the right. The new legs st
 ['Knees: front knee choice','A draws the raised front leg over the body, so you can see the knee. B keeps it behind the body like the walking legs.',downUp(THREE)]]})();
 {const h=document.createElement('h2');h.textContent='Kneeling: old and new';const row=document.createElement('div');row.className='row';row.id='kneecmp';document.getElementById('units').previousElementSibling.before(h,row);add('kneecmp',KN)}
 // ===== KNEELING COMPARISONS (end) =====
+// ===== BULLET TRAILS (start). Self-contained: trails, near misses and their scenes. Look only, not the game yet =====
+// Nothing here is a particle. A shot is one small record and all of its drawing is worked out from its age, so a game keeps a list of shots
+// and drops each one after LASTS seconds. Every size is in game pixels (a man is 36 tall), speeds in game pixels a second, times in seconds
+const BULLETS=(()=>{
+const S=36/147,GAP=.133,LASTS=1.6,PACE_=JOG.speed*S;
+const box=(k,x,y,w,h)=>{g.fillStyle=k;g.fillRect(x,y,w,h)};
+// speed, len: length of the streak, w: thickness, a: how solid, head and tail: the two flat colours (the front third is the head).
+// every: one round in so many is a tracer, the others use plain. plain null: not drawn at all
+// The rules land the damage on the same tick as the shot, so the round flies at 5000: 300 pixels in 0.06 seconds, and it is already on its
+// way in the first frame. Everything sits on whole game pixels, so a slanted streak is a row of flat steps
+const FAST=5000,FIRST=1/60,PALE='#fff8e4',mgLook=(every,tracer,plain)=>({every,speed:FAST,tracer,plain}),one=(len,w,a)=>({speed:FAST,plain:{len,w,a,head:PALE,tail:PALE}});
+const LOOKS_={
+A:{mg:mgLook(5,{len:50,w:1,a:1,head:PALE,tail:'#ef9f27'},null),rifle:one(36,1,.45),smg:one(26,1,.4),puff:{mg:.75,rifle:.75,smg:.6},scar:0},
+B:{mg:mgLook(3,{len:90,w:2,a:1,head:PALE,tail:'#e8641b'},{len:60,w:1,a:.6,head:PALE,tail:PALE}),rifle:one(60,1,.75),smg:one(40,1,.6),puff:{mg:1.15,rifle:1,smg:.75},scar:1.1}},PICK='B';
+const px=(k,x,y,w,h)=>box(k,Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));
+// a flat streak between two distances along the shot, one block for each pixel row it crosses
+function streak(k,s,a,b,w){const [x0,y0]=s.from,c=Math.cos(s.turn),n=Math.sin(s.turn),xa=Math.round(x0+c*a),xb=Math.round(x0+c*b),m=n/c,y=x=>Math.round(y0+m*(x-x0)-w/2),d=xb>=xa?1:-1;g.fillStyle=k;
+for(let x=xa;x!==xb;){const row=y(x+d/2);let e=x+d;while(e!==xb&&y(e+d/2)===row)e+=d;g.fillRect(Math.min(x,e),row,Math.abs(e-x),w);x=e}}
+// the streak: from the muzzle to where it lands, and never past it. age: seconds since the shot
+function trail(s,age){const G_=LOOKS_[s.look][s.gun],T=s.n%(G_.every||1)===0&&G_.tracer||G_.plain;if(!T)return;
+const at=(age+FIRST)*G_.speed,tip=Math.min(s.D,at),end=Math.max(0,at-T.len);if(tip<=end)return;const cut=Math.max(end,Math.min(tip,at-T.len*.35));
+g.save();g.globalAlpha*=T.a;if(cut>end)streak(T.tail,s,end,cut,T.w);if(tip>cut)streak(T.head,s,cut,tip,T.w);g.restore()}
+// dirt: a spout of three blocks that jumps up and drops back, three loose bits, and a dark mark that stays for a second (B only; on a bag it
+// is a small dark hole). PUFF seconds in all
+const PUFF=.38,DIRT=['#7a5a34','#a8814c','#5c4326'],DUST=['#fff8e4','#7d6231','#fff8e4'];
+function puff(s,age){const z=LOOKS_[s.look].puff[s.gun],scar=LOOKS_[s.look].scar,r=i=>rnd(s.n*7+i+s.to[0]),way=Math.cos(s.turn)<0?-1:1,[x,y]=s.to;
+if(scar&&age<scar){g.save();g.globalAlpha*=Math.min(s.hit==='dirt'?.8:1,(scar-age)*2.5);s.hit==='dirt'?px(DIRT[2],x-3*z,y-1,6*z,2):px(DIRT[2],x-1,y-1,2,2);g.restore()}
+if(age>PUFF)return;const q=age/PUFF;
+if(s.hit==='dirt'){const h=(10+4*r(1))*z*Math.sin(Math.PI*Math.min(1,Math.sqrt(q+.04))),b=Math.max(1,Math.round(2*z));
+[[5,0],[4,1],[2.6,0]].forEach(([w,c],i)=>px(DIRT[c],x-w*z/2+i*way*z,y-h*(i+1)/3,w*z,h/3+.5));
+for(let i=0;i<3;i++){const vx=way*(-14+34*r(i+3))*z,vy=-(52+34*r(i+6))*z;px(DIRT[i%2],x+vx*age-b/2,Math.min(y-b,y-3+vy*age+230*age*age),b,b)}}
+else{// off a sandbag the dust jumps up and back toward the shooter, clear of the pale bags, in white and dark flat blocks
+g.save();g.globalAlpha*=Math.min(1,(1-q)*2.5);for(let i=0;i<5;i++){const vx=-way*(16+15*i+10*r(i+3))*z,vy=-(62-9*i+14*r(i+6))*z,b=(i%2?2:3)*z;px(DUST[i%3],x+vx*age-b/2,y+vy*age+110*age*age-b/2,b,b)}g.restore()}}
+// from, to: muzzle and landing spot. ground: the ground line it lands on, to draw it before or after the men around it
+const shot=(o)=>{const dx=o.to[0]-o.from[0],dy=o.to[1]-o.from[1],D=Math.hypot(dx,dy);return{ground:o.to[1],...o,D,turn:Math.atan2(dy,dx),land:o.at+Math.max(0,D/LOOKS_[o.look][o.gun].speed-FIRST)}};
+const shotDraw=(s,v)=>{const a=v-s.at;if(a<0||a>LASTS)return;if(s.hit!=='man'&&v>=s.land)puff(s,v-s.land)};
+// a trail goes over every man and bag, or the walls it crosses on the way to another lane would swallow it. The puffs are sorted in among the men
+const trails=(list,v)=>list.forEach(s=>{const a=v-s.at;if(a>=0&&a<.2)trail(s,a)});
+// ---- the men. x runs right, y down. dir 1 looks right, -1 left
+const spot=(x,y,dir,f)=>{g.save();g.translate(x,y);g.scale(dir*S,S);f();g.restore()};
+const posed=o=>{g.save();g.scale(-1,1);drawPose({x:780,y:0,...o});g.restore()};
+const stand=(u,x,y,dir,fire,kneel=0)=>spot(x,y,dir,()=>posed({u,fire,kneel}));
+const tipOf=u=>{MIX=0;const [px,py]=gunPush(u);return[(Math.max(...UNITS[u][2].map(q=>q[0]+q[2]))-8+px)*S,(-96.5+py)*S]};
+const muzzle=(u,x,y,dir=1)=>{const [a,b]=u==='mg'?[153*S,-32*S]:tipOf(u);return[x+dir*a,y+b]};
+const NONE=9,ago=(v,list)=>since(v,list);
+// the machine gunner lying behind his gun, the page's own, with his can and belt. shots: when each round leaves
+function mgMan(x,y,v,shots){const fire=ago(v,shots),fired=shots.reduce((n,a)=>n+Math.max(0,Math.min(1,(v-a)/.11)),0),feed=[67,-31];
+spot(x,y,1,()=>MGP.draw(MGP.PRONE,{fire,brass:0,can:[72,0,1,1,1],front:true,belt:[[72,-19.5],feed,{travel:fired*3.6,sway:0}]}))}
+// a rifleman jogging at the gun. at0: where he is at 0 seconds. hitAt: when a round gets him, duck: when he brakes and drops low
+const jogger=(at0,y,off)=>({at0,y,off,x:t=>at0-PACE_*t});
+function run(m,v){const was=unit;unit='Rifleman';const step=stepOf(JOG);
+if(m.hitAt!=null)spot(m.x(m.hitAt),m.y,-1,()=>jogDeath('A',v-m.hitAt));
+else{const u=m.duck==null?-1:v-m.duck,go=u<0?1:Math.max(0,1-u/BRAKE),slid=u<0?0:brakeLeft(JOG,1)-brakeLeft(JOG,go),far=JOG.speed*Math.min(v,m.duck??1e9)+slid;
+spot(m.at0-far*S,m.y,-1,()=>{if(u<BRAKE){g.scale(-1,1);g.translate(-780,-G);drawWalker(unit,0,far/step+m.off,go>0?0:1,9,0,null,go>0?JOG:null,go)}
+else posed({u:unit,style:'B',pin:smooth(u,BRAKE,BRAKE+.28)+.05*Math.exp(-((u+m.off)%.8)*5)*Math.min(1,((u+m.off)%.8)*12)})})}
+unit=was}
+// a list of rounds, each one [which man, 'hit'], [which man, 'kill'] for the hit that drops him, or a miss [which man, dx, dy]: how far from his
+// feet it strikes the ground, dx + is past him. He is hit in the same instant as the shot, as in the rules
+function volley(look,gun,from,times,men,list){return list.map(([m,dx,dy=0],i)=>{const M=men[m],at=times[i],x=M.x(Math.min(at,M.hitAt??1e9,M.duck!=null?M.duck+.2:1e9)),o={look,gun,n:i,at,from};
+if(dx==='hit'||dx==='kill'){if(dx==='kill')M.hitAt=at;return shot({...o,hit:'man',to:[x-4,M.y-(M.duck!=null&&at>M.duck+.5?14:19)],ground:M.y+.1})}
+return shot({...o,hit:'dirt',to:[x+dx,M.y+dy]})})}
+const times=(a,n,gap=GAP)=>Array.from({length:n},(_,i)=>a+i*gap);
+// everything in one list, from the top of the screen down
+const paint=(things,list,v)=>{things.sort((a,b)=>a.y-b.y).forEach(o=>o.f());trails(list,v)};
+const frame_=(x,y,z,f)=>{g.save();g.translate(780-x,y);g.scale(-z,z);f();g.restore()};
+const sand=()=>box('#c9bd94',-60,-40,900,440);
+const say=(s,x,y,size=14)=>{g.save();g.translate(780-x,y);g.scale(-1,1);g.fillStyle='#3d2f17';g.font='600 '+size+'px system-ui,sans-serif';g.textAlign='left';g.fillText(s,0,0);g.restore()};
+const clip=(x,y,w,h,f)=>{g.save();g.beginPath();g.rect(780-x-w,y,w,h);g.clip();f();g.restore()};
+const laneLine=(y,x=0,w=780)=>box('#b9ab7e',780-x-w,y,w,1.5);
+// ---- the squad in the open: sixteen rounds that start short, walk in and through them, then come back over the ones who dropped
+const ROWS=[0,8,-7,10,-10];
+function sweep(look){const gx=28,from=muzzle('mg',gx,0),men=ROWS.map((y,i)=>jogger(431+i*17+(i%2?3:0),y,i*.37)),at=times(.9,16);
+men[2].duck=1.75;men[4].duck=1.95;
+const list=volley(look,'mg',from,at,men,[[0,-44,3],[0,-26,-2],[0,-12,5],[0,'hit'],[0,'kill'],[1,-10,5],[1,'hit'],[1,'kill'],[2,-13,-3],[2,14,3],[3,'hit'],[3,'kill'],[4,-14,4],[4,'hit'],[4,24,5],[2,-15,-4]]);
+return{T:5.6,men,list,draw:v=>paint([{y:0,f:()=>mgMan(gx,0,v,at)},...men.map(m=>({y:m.y,f:()=>run(m,v)})),...list.map(s=>({y:s.ground,f:()=>shotDraw(s,v)}))],list,v)}}
+let SWEEP=null;
+function sweepScene(){p=[];SWEEP=SWEEP||sweep(PICK);const v=t%SWEEP.T;fx.draw=()=>{sand();laneLine(88);say('Game size, at 330 pixels',12,20);say('The same, closer',12,136);
+frame_(0,72,1,()=>SWEEP.draw(v));frame_(-8,300,1.55,()=>SWEEP.draw(v))}}
+// ---- A and B side by side
+const wallBits=()=>wallPieces(2).filter(w=>w.y>=-9&&w.y<=9);
+let OPT=null;
+function options(){return Object.fromEntries(['A','B'].map(look=>{
+const mg=(()=>{const gx=16,from=muzzle('mg',gx,0),men=[0,1,2].map(i=>jogger(342+i*19,ROWS[i],i*.4)),at=times(.6,12);men[1].duck=1.5;
+const list=volley(look,'mg',from,at,men,[[0,-40,4],[0,-22,-3],[0,'hit'],[0,-10,5],[0,'kill'],[1,-12,-4],[1,'hit'],[1,12,5],[2,-14,-3],[2,'hit'],[2,'kill'],[2,24,4]]);
+return v=>paint([{y:0,f:()=>mgMan(gx,0,v,at)},...men.map(m=>({y:m.y,f:()=>run(m,v)})),...list.map(s=>({y:s.ground,f:()=>shotDraw(s,v)}))],list,v)})();
+const rifle=(()=>{const gx=22,from=muzzle('Rifleman',gx,0),wx=335,at=times(.4,6,1.2),to=[[wx-24,4,'dirt'],[wx-9,-9,'bag'],[wx+43,-6,'dirt'],[wx-7,-14,'bag'],[wx+16,-24,'man'],[wx-10,-6,'bag']],
+list=to.map(([x,y,hit],n)=>shot({look,gun:'rifle',n,at:at[n],from,to:[x,y],hit,ground:hit==='bag'?50:y}));
+return v=>paint([{y:0,f:()=>stand('Rifleman',gx,0,1,ago(v,at))},{y:-1,f:()=>stand('Rifleman',wx+20,0,-1,ago(v,[1,2.2,3.4,4.6,5.8]),1)},
+{y:1,f:()=>{g.save();g.translate(wx,0);wallBits().forEach(w=>w.f());g.restore()}},...list.map(s=>({y:s.ground,f:()=>shotDraw(s,v)}))],list,v)})();
+const smg=(()=>{const gx=110,from=muzzle('Assault',gx,0),men=[jogger(345,0,.2)],at=[.6,1.6,2.6].flatMap(a=>times(a,3,SHOTGAP)),
+list=volley(look,'smg',from,at,men,[[0,-24,4],[0,-13,-3],[0,'hit'],[0,-14,5],[0,'hit'],[0,20,-5],[0,'hit'],[0,14,-4],[0,'kill']]);
+return v=>paint([{y:0,f:()=>stand('Assault',gx,0,1,ago(v,at))},...men.map(m=>({y:m.y,f:()=>run(m,v)})),...list.map(s=>({y:s.ground,f:()=>shotDraw(s,v)}))],list,v)})();
+return[look,{mg,rifle,smg}]}))}
+function optionScene(){p=[];OPT=OPT||options();const v=t%7.2;fx.draw=()=>{sand();[['A','A: subtle',0],['B','B: stronger (PICK)',390]].forEach(([k,name,x])=>clip(x,0,390,360,()=>{say(name,x+12,22,16);
+[['mg','Machine gun',102],['rifle','Rifle',212],['smg','Thompson',326]].forEach(([w,label,y])=>{say(label,x+12,y-56,13);laneLine(y+14,x,390);frame_(x,y,1,()=>OPT[k][w](v))})}));box('#8f8258',389,0,2,360)}}
+// ---- the real map: ground lines 70 apart at 290, 360 and 430, walls where they stand in the game, drawn pixel for pixel. Shown: x 90 to 870.
+// The machine gun in the middle lane fires up into the top lane and one rifleman down into the bottom lane, everybody about 300 from his target
+let LANES=null;const Y=[290,360,430],WALLS=[[320,640],[380,580],[315,645]];
+function lanes(look){const gx=226,from=muzzle('mg',gx,Y[1]),men=[0,1,2,3].map(i=>jogger(622+i*18,Y[0]+ROWS[i],i*.37)),low=[jogger(622,Y[2]+4,.1),jogger(644,Y[2]-7,.6)],at=times(.8,14),list=[],guys=[];
+men[1].duck=1.75;men[3].duck=2.4;low[1].duck=4.3;
+list.push(...volley(look,'mg',from,at,men,[[0,-42,5],[0,-24,-3],[0,'hit'],[0,-11,6],[0,'kill'],[1,-13,-4],[1,'hit'],[2,'hit'],[2,-12,4],[2,'kill'],[3,-14,5],[3,'hit'],[1,15,6],[1,-13,4]]));
+// one man and all he fires. aims: the men he shoots at with volley(), or spots [x, y, what it hits]
+const add_=(u,x,y,dir,kneel,ts,aims,at_)=>{const f=muzzle(u,x,y,dir),gun=u==='Assault'?'smg':'rifle';if(kneel)f[1]+=6;guys.push([u,x,y,dir,kneel,ts]);
+list.push(...(at_?volley(look,gun,f,ts,at_,aims):ts.map((a,n)=>{const [X_,Y_,hit]=aims[n%aims.length];return shot({look,gun,n:n+x,at:a,from:f,to:[X_,Y_],hit,ground:hit==='bag'?Y_+60:Y_+(hit==='man'?30:0)})})))};
+add_('Rifleman',290,Y[1]-20,1,0,times(.5,5,1.2),[[0,-20,5],[0,'hit'],[0,18,-5],[0,'kill'],[1,-14,5]],low); // across, into the bottom lane
+add_('Rifleman',295,Y[2],1,0,times(.9,4,1.2),[[1,-18,-3],[1,'hit'],[0,-15,5],[1,'hit']],low);
+add_('Rifleman',297,Y[2]-13.5,1,0,times(1.4,4,1.2),[[0,'hit'],[1,-24,4],[1,'hit'],[1,16,-4]],low);
+add_('Assault',395,Y[2]+3,1,0,[1,2,3].flatMap(a=>times(a,3,SHOTGAP)),[[0,-22,3],[0,'hit'],[0,-12,-5],[0,15,5],[0,'hit'],[0,-16,6],[1,-10,-4],[1,'hit'],[1,18,3]],low);
+// behind the bags one round in seven gets through
+const W=580,L=Y[1];add_('Rifleman',275,L+30,1,0,times(1.1,4,1.2),[[W-8,L-8,'bag'],[W-26,L+4,'dirt'],[W-7,L-13,'bag'],[W+14,L-24,'man']]);
+add_('Rifleman',W+20,L,-1,0,times(.7,4,1.2),[[gx+66,L+5,'dirt'],[gx-26,L-6,'dirt'],[gx+2,L-9,'man'],[gx+52,L-5,'dirt']]);add_('Rifleman',W+22,L-13.5,-1,0,times(1.3,4,1.2),[[gx+58,L-3,'dirt'],[gx+3,L-9,'man'],[gx-34,L+6,'dirt'],[gx+70,L+8,'dirt']]);
+const walls=WALLS.flatMap((xs,i)=>xs.flatMap((x,k)=>wallPieces(i*2+k+1).map(w=>({y:Y[i]+w.y,f:()=>{g.save();g.translate(x,Y[i]);w.f();g.restore()}}))));
+return{T:6.2,draw:v=>paint([...walls,{y:Y[1],f:()=>mgMan(gx,Y[1],v,at)},...guys.map(([u,x,y,dir,kneel,ts])=>({y,f:()=>stand(u,x,y,dir,ago(v,ts),kneel)})),...[...men,...low].map(m=>({y:m.y,f:()=>run(m,v)})),...list.map(s=>({y:s.ground,f:()=>shotDraw(s,v)}))],list,v)}}
+function laneScene(){p=[];LANES=LANES||lanes(PICK);const v=t%LANES.T;fx.draw=()=>{sand();box('#cfdde2',-60,-40,900,170);frame_(-90,-118,1,()=>LANES.draw(v))}}
+// ---- where a round lands, close up: on the ground around a man, and on his sandbags
+function closeScene(){p=[];const v=t%4;fx.draw=()=>{sand();[['A','A: subtle',0],['B','B: stronger (PICK)',390]].forEach(([look,name,x])=>clip(x,0,390,360,()=>{say(name,x+12,22,16);
+const go=(cy,z,cx,things,list)=>frame_(x+cx,cy,z,()=>paint(things,list,v));
+const far=[[-26,5],[-12,7],[14,-6],[27,5]].map((q,n)=>shot({look,gun:'mg',n,at:.3+n*.9,from:[-330,-8],to:q,hit:'dirt'}));
+const bag=[[-9,-6],[-8,-13],[-9,-9],[-6,-16]].map((q,n)=>shot({look,gun:'rifle',n,at:.5+n*.9,from:[-330,-23],to:q,hit:'bag',ground:50}));
+go(160,3.2,195,[{y:0,f:()=>spot(0,0,-1,()=>posed({u:'Rifleman',style:'B',pin:1}))},...far.map(s=>({y:s.ground,f:()=>shotDraw(s,v)}))],far);
+go(330,3.2,185,[{y:0,f:()=>stand('Rifleman',19,0,-1,9,1)},{y:1,f:()=>wallBits().forEach(w=>w.f())},...bag.map(s=>({y:s.ground,f:()=>shotDraw(s,v)}))],bag)}));box('#8f8258',389,0,2,360)}}
+return Object.assign([['Bullet trails: options','A and B side by side at game size. Machine gun into men jogging in the open, a rifle at a man behind sandbags, a Thompson at a jogging man. About half the rounds hit in the open, one in six at the bags. The rest kick up dirt or bag dust where they land. B is my pick.',optionScene],
+['Machine gun sweeping a squad','One burst of 16 rounds, 7 of them hits, into five riflemen jogging in the open, about 330 pixels away at game size, and the same moment closer. The dirt walks in, through the squad and back. Three fall, two drop low.',sweepScene],
+['Bullet trails: across lanes','Game size on the game’s own lanes, walls and colours. Shooters stand about 300 pixels off. The machine gun in the middle fires up into the top lane while rifles and a Thompson shoot along and across the lanes.',laneScene],
+['Bullet hits up close','Where the rounds land, about three times game size: dirt around a pinned man, and dust off his sandbags. A left, B right.',closeScene]],{kit:{shot,shotDraw,trails}})})();
+{const h=document.createElement('h2');h.textContent='Bullets';const row=document.createElement('div');row.className='row';row.id='bullets';document.getElementById('units').previousElementSibling.before(h,row);add('bullets',BULLETS)}
+// ===== BULLET TRAILS (end) =====
 const sb=document.createElement('button');sb.textContent='Surprise me';let lastX=-1;sb.onclick=()=>{let i;do i=Math.floor(R(0,E.length));while(i===lastX);lastX=i;play(E[i],btns[W.length+i]);document.getElementById('desc').textContent=E[i][0]+': '+E[i][1]};document.getElementById('extras').append(sb);
 Object.keys(UNITS).forEach(n=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',n===unit);b.onclick=()=>{unit=n;[...b.parentNode.children].forEach(x=>x.setAttribute('aria-pressed',x===b));make()};document.getElementById('units').append(b)});
 document.getElementById('slow').onclick=e=>{slow=!slow;e.target.setAttribute('aria-pressed',slow)};
