@@ -59,27 +59,32 @@ Waiting for the user: whether they like it after playing.
 
 ## The user's list of 2026-12-25
 1. [x] Slide A for men killed while jogging. Later: a few more variations of it.
-2. [x] The jog is 35 (proposed) instead of 41.6.
-3. [x] The wall a squad will take turns whitish bag by bag. Waiting for the user: which strength, 0.3, 0.5 (now) or 0.7.
+2. [x] The jog is slower. First 35 instead of 41.6, then the user asked for 32 (proposed).
+3. [x] The wall a squad will take turns whitish bag by bag. The user picked 0.35.
 4. [x] What the animation page has that the game does not: a list for the user, nothing built.
+
+### For later, from the user. Do not build yet
+* Step 5: pinned men shake as on the animation page ("Knees: pinned"). This replaces "He does not shake" under Pinned in the spec.
+* Spamming one lane got stronger with the slower jog, see the battles below. Look at the balance again, in step 5 at the latest.
+* Another session builds the kneeling legs with knees and the deaths behind a wall, on its own branch. Leave those alone here.
 
 ### What the animation page has that the game does not
 Checked on 2026-12-25. Nothing here is built. Things for later steps (other weapons, the bazooka, tanks) are left out.
 * New kneeling legs with knees, also while getting down, behind a wall and reloading ("Knees" scenes). CLAUDE.md and the spec still say legs only bend while a man walks, jogs or climbs. "Front knee choice" has an A and a B.
 * Three deaths for men kneeling behind a wall: over the bags, slides down, knocked back.
 * Tiny: the arm is about 2 units longer when he aims, and shorter during recoil. The new clip goes into the rifle tilted. The slide leaves small skid marks.
-* On purpose: the jog on the page is 41.6, in the game 35. The near edge of the sandbags.
-* For step 5: the page's new pinned pose is a deep squat that shakes. The spec says curled low and no shaking.
+* On purpose: the jog on the page is 41.6, in the game 32. The near edge of the sandbags.
+* For step 5: the page's new pinned pose is a deep squat that shakes. The user wants the shaking, see above.
 
 ### The Code Reviewer's findings on this list
-It checked 9834ebe up to the wall mark. Nothing serious. Waiting for the user to say what to fix.
-1. [ ] A jogging man who was hit just before he is killed snaps upright in one frame as his slide starts, up to 8 pixels. Half of 120 slides moved more than 2. In `soldiers.ts` the killing hit resets his flinch. Fix: leave the flinch as it is for a fatal hit and for a slide, and add a test with an earlier hit.
-2. [ ] The helmet of a sliding man can end up in the sandbags. It flies up to 55 pixels, and he slides if the middle of the wall is 58 away. About 1 in 10 slides is close enough. Fix: raise `needsRoom` of `slideDeath` to about 71.
-3. [ ] Small: a comment in `units.ts` says all gaits match the page, "The jog is 41.6" further up is old, `slide.ts` repeats two boot sizes from `figure.ts`, and the page still calls the slide "not the game yet".
+It checked 9834ebe up to the wall mark. Nothing serious. The user said to fix all three.
+1. [x] A jogging man who was hit just before he is killed snaps upright in one frame as his slide starts, up to 8 pixels. Half of 120 slides moved more than 2. In `soldiers.ts` the killing hit resets his flinch. Fix: leave the flinch as it is for a fatal hit and for a slide, and add a test with an earlier hit.
+2. [x] The helmet of a sliding man can end up in the sandbags. It flies up to 55 pixels, and he slides if the middle of the wall is 58 away. About 1 in 10 slides is close enough. `needsRoom` of `slideDeath` is 70 now, and the closest helmet still has about 2 pixels to the bags.
+3. [x] Small: a comment in `units.ts` says all gaits match the page, "The jog is 41.6" further up is old, `slide.ts` repeats two boot sizes from `figure.ts`, and the page still calls the slide "not the game yet".
 
 ### The Code Reviewer's findings on this branch
 It checked d29ddb2..c7789b5. The user said to fix 1 to 5, 10 and 11, and to leave 7 and 8.
-1. [x] Squads stopped dead from a full jog, mostly when they came in close to an enemy. In 12 battles about 1,020 men did, now 6, none of them from more than 19 pixels a second. The jog is 41.6.
+1. [x] Squads stopped dead from a full jog, mostly when they came in close to an enemy. In 12 battles about 1,020 men did, now 6, none of them from more than 19 pixels a second. The jog was 41.6 then.
 2. [x] Boots slid or jumped when a stop was interrupted. `src/render/feet.ts` now keeps a boot where it stands.
 3. [x] Men could fall forward into a wall their squad did not hold.
 4. [x] A climbing man could get "Rolling helmet".
@@ -93,7 +98,7 @@ It checked d29ddb2..c7789b5. The user said to fix 1 to 5, 10 and 11, and to leav
 
 Also found and fixed: a squad could stand still beside its wall forever if a man further back got there first. That jammed a lane in 6 of 30 long test battles, and in 0 of 54 now.
 
-Left for later: a few more variations of dying while jogging. There is only one, so men in a jogging squad can fall the same way right after each other. It is 6 to 18 in 100 deaths in normal battles, and about half when the player spams one lane. Option B on the page (knee skid) was not picked.
+Left for later: a few more variations of dying while jogging. There is only one, so men in a jogging squad can fall the same way right after each other. It is about 1 in 10 deaths in normal battles, and about half when the player spams one lane. Option B on the page (knee skid) was not picked.
 
 Also left for later: special deaths for men behind a wall, "Out of his boots" (step 6), and an answer to spamming (step 5).
 
@@ -160,35 +165,35 @@ It also saw two men from different squads overlap for about a second, once, with
 All with rifles only.
 
 ### Battles
-16 battles of 5 minutes per row, men lost / killed. "End" is how many battles a player's squad reached the enemy's edge in, and after how many seconds on average. "Jog 41.6" is the first jog, "Jog 35" the slower one, together with the two small rule fixes that came with it (see below).
+16 battles of 5 minutes per row, men lost / killed. "End" is how many battles a player's squad reached the enemy's edge in, and after how many seconds on average. "Jog 41.6" is the first jog, "Jog 35" and "Jog 32" the slower ones, each with the small rule fixes that came with it (see below). The game uses 32.
 
-| Player | Rule | Before the jog | End | Jog 41.6 | End | Jog 35 | End |
-|---|---|---|---|---|---|---|---|
-| Never orders | Climbing, limit off | 570 / 2284 | 15, 89 s | 336 / 2387 | 16, 72 s | 534 / 2264 | 16, 77 s |
-| Random orders | Climbing, limit off | 1210 / 2035 | 15, 84 s | 1158 / 1865 | 14, 54 s | 1463 / 1694 | 13, 58 s |
-| Same simple orders as the enemy | Climbing, limit off | 1178 / 2056 | 14, 106 s | 799 / 2178 | 15, 85 s | 915 / 2083 | 13, 84 s |
-| Spams the middle lane | Climbing, limit off | 182 / 2370 | 16, 79 s | 245 / 2388 | 16, 59 s | 173 / 2375 | 16, 62 s |
-| Never orders | Climbing, limit on | 922 / 2154 | 0 | 542 / 2339 | 0 | 632 / 2323 | 0 |
-| Random orders | Climbing, limit on | 927 / 2193 | 15, 82 s | 1242 / 1767 | 12, 56 s | 1504 / 1738 | 12, 57 s |
-| Same simple orders as the enemy | Climbing, limit on | 1082 / 2214 | 13, 151 s | 786 / 2354 | 16, 143 s | 972 / 2266 | 14, 149 s |
-| Spams the middle lane | Climbing, limit on | 870 / 1780 | 0 | 1602 / 1206 | 0 | 1613 / 1212 | 0 |
-| Never orders | Waiting rule | 795 / 2237 | 0 | 1025 / 2182 | 0 | 839 / 2156 | 0 |
-| Random orders | Waiting rule | 1009 / 2069 | 15, 77 s | 1282 / 1799 | 13, 65 s | 1215 / 1895 | 13, 72 s |
-| Same simple orders as the enemy | Waiting rule | 1291 / 2034 | 13, 113 s | 864 / 2183 | 15, 70 s | 897 / 2187 | 14, 99 s |
-| Spams the middle lane | Waiting rule | 1935 / 740 | 0 | 2080 / 643 | 0 | 2035 / 629 | 0 |
+| Player | Rule | Before the jog | End | Jog 41.6 | End | Jog 35 | End | Jog 32 | End |
+|---|---|---|---|---|---|---|---|---|---|
+| Never orders | Climbing, limit off | 570 / 2284 | 15, 89 s | 336 / 2387 | 16, 72 s | 534 / 2264 | 16, 77 s | 553 / 2297 | 16, 78 s |
+| Random orders | Climbing, limit off | 1210 / 2035 | 15, 84 s | 1158 / 1865 | 14, 54 s | 1463 / 1694 | 13, 58 s | 1435 / 1653 | 12, 53 s |
+| Same simple orders as the enemy | Climbing, limit off | 1178 / 2056 | 14, 106 s | 799 / 2178 | 15, 85 s | 915 / 2083 | 13, 84 s | 917 / 2108 | 14, 94 s |
+| Spams the middle lane | Climbing, limit off | 182 / 2370 | 16, 79 s | 245 / 2388 | 16, 59 s | 173 / 2375 | 16, 62 s | 184 / 2388 | 16, 63 s |
+| Never orders | Climbing, limit on | 922 / 2154 | 0 | 542 / 2339 | 0 | 632 / 2323 | 0 | 726 / 2265 | 0 |
+| Random orders | Climbing, limit on | 927 / 2193 | 15, 82 s | 1242 / 1767 | 12, 56 s | 1504 / 1738 | 12, 57 s | 1268 / 1894 | 12, 54 s |
+| Same simple orders as the enemy | Climbing, limit on | 1082 / 2214 | 13, 151 s | 786 / 2354 | 16, 143 s | 972 / 2266 | 14, 149 s | 1126 / 2064 | 13, 130 s |
+| Spams the middle lane | Climbing, limit on | 870 / 1780 | 0 | 1602 / 1206 | 0 | 1613 / 1212 | 0 | 1466 / 1301 | 0 |
+| Never orders | Waiting rule | 795 / 2237 | 0 | 1025 / 2182 | 0 | 839 / 2156 | 0 | 967 / 2193 | 0 |
+| Random orders | Waiting rule | 1009 / 2069 | 15, 77 s | 1282 / 1799 | 13, 65 s | 1215 / 1895 | 13, 72 s | 1445 / 1708 | 12, 63 s |
+| Same simple orders as the enemy | Waiting rule | 1291 / 2034 | 13, 113 s | 864 / 2183 | 15, 70 s | 897 / 2187 | 14, 99 s | 1009 / 1964 | 12, 87 s |
+| Spams the middle lane | Waiting rule | 1935 / 740 | 0 | 2080 / 643 | 0 | 2035 / 629 | 0 | 1985 / 688 | 0 |
 
-With the rules as they are now (climbing on, limit off), the slower jog costs a player who gives no orders or random orders more men, and reaching the end takes a few seconds longer. **Spamming one lane is still the strongest plan**, by more than before. Step 5 is meant to answer that, and the numbers are in the spec there. Keep the limit off until then, as the user asked.
+With the rules as they are now (climbing on, limit off), the slower jog costs every player but the spamming one more men than 41.6 did. 35 and 32 are about the same. **Spamming one lane is still the strongest plan**, and got stronger: about 10 killed for each man lost at 41.6, about 13 at 32. Step 5 is meant to answer that, and the numbers are in the spec there. Keep the limit off until then, as the user asked.
 
 ### Walls
 How often the attackers win, 400 attacks each (top / middle / bottom lane), climbing rule:
 
-| Attack | Before the jog | Jog 41.6 | Jog 35 |
-|---|---|---|---|
-| One squad alone | 0 / 0 / 0% | 0 / 0 / 0% | 0 / 0 / 0% |
-| Two against one, support from the wall behind | 98 / 98 / 89% | 99 / 100 / 88% | 98 / 98 / 88% |
-| Two against one, support from the next lane | 93 / 97 / 92% | 98 / 97 / 98% | 97 / 97 / 97% |
-| Two against two | 43 / 79 / 32% | 47 / 76 / 30% | 44 / 77 / 34% |
-| Three against two | 100 / 100 / 100% | 100 / 100 / 99% | 100 / 100 / 100% |
+| Attack | Before the jog | Jog 41.6 | Jog 35 | Jog 32 |
+|---|---|---|---|---|
+| One squad alone | 0 / 0 / 0% | 0 / 0 / 0% | 0 / 0 / 0% | 0 / 0 / 0% |
+| Two against one, support from the wall behind | 98 / 98 / 89% | 99 / 100 / 88% | 98 / 98 / 88% | 98 / 99 / 91% |
+| Two against one, support from the next lane | 93 / 97 / 92% | 98 / 97 / 98% | 97 / 97 / 97% | 96 / 97 / 96% |
+| Two against two | 43 / 79 / 32% | 47 / 76 / 30% | 44 / 77 / 34% | 49 / 77 / 32% |
+| Three against two | 100 / 100 / 100% | 100 / 100 / 99% | 100 / 100 / 100% | 100 / 100 / 100% |
 
 The speed of the jog hardly changes attacks on walls.
 
@@ -199,6 +204,8 @@ The speed of the jog hardly changes attacks on walls.
 * Fixed: a man called off his wall while still sidestepping popped 3 pixels up onto it.
 
 At 35, also checked again: no standing squads inside each other in 3 battles, one each of random, spam and flood, no climb jump over 2 pixels in 635 climbs, no sliding or jumping boot in the 12 battles, and nobody newly stuck. The numbers below are from 41.6.
+
+At 32, 12 battles again: 7 men stopped dead, all below walking pace, so nobody does from a jog any more. The fix: men coming up to a wall now brake for friends who still climb off it, instead of stopping dead behind their front man. The other checks were run again with the same results, 630 climbs this time. Once in a 10 minute battle a man stood still on top of a wall for a moment (`stillOnWall10f` in `checks.ts`). It also showed up at 35 with the waiting rule. Nobody looked into it.
 
 ### Other checks, with the jog at 41.6
 * No standing squads inside each other in 26 battles: 4 random and 4 spam of 10 minutes, and 18 of 5 minutes with a squad every 3 seconds in one lane. No men of one squad stuck in one spot.
