@@ -378,7 +378,6 @@ function fight(soldier: Soldier, room: number, down: boolean, world: World, dt: 
   const { weapon } = soldier.unit
   if (soldier.state !== 'fighting') {
     soldier.state = 'fighting'
-    soldier.burst = 0
     // A small random wait, so two soldiers who meet do not fire in sync.
     const ready = (1 - soldier.raised) * weapon.raiseTime + world.random() * weapon.intervalSpread
     soldier.cooldown = Math.max(soldier.cooldown, ready)
@@ -388,7 +387,7 @@ function fight(soldier: Soldier, room: number, down: boolean, world: World, dt: 
     soldier.cooldown = Math.max(soldier.cooldown, world.random() * weapon.intervalSpread)
   }
   soldier.idle = !soldier.target
-  if (soldier.idle) soldier.burst = 0
+  if (soldier.idle) cutBurst(soldier, world.random)
   soldier.raised = Math.min(1, soldier.raised + dt / weapon.raiseTime)
   const coasting = coast(world, soldier, false, dt)
   soldier.stepping = coasting || room !== 0 || soldier.shift !== undefined
@@ -414,6 +413,14 @@ function countBurst(soldier: Soldier, { min, max, pauseMin, pauseMax }: BurstDef
   if (soldier.burst === 0) soldier.cooldown = pauseMin + random() * (pauseMax - pauseMin)
 }
 
+/** Ends a burst early, with the same pause as after a whole one. */
+function cutBurst(soldier: Soldier, random: () => number): void {
+  const { burst } = soldier.unit.weapon
+  if (!burst || soldier.burst === 0) return
+  soldier.burst = 1
+  countBurst(soldier, burst, random)
+}
+
 /** Lets a jogging man brake to a stop once his squad stops to fight or has no way on. Returns whether he did in this step. */
 function coast(world: World, soldier: Soldier, lining: boolean, dt: number): boolean {
   if (!soldier.jogs || soldier.speed === 0) {
@@ -432,6 +439,7 @@ function coast(world: World, soldier: Soldier, lining: boolean, dt: number): boo
 function advance(world: World, soldier: Soldier, room: number, lining: boolean, lead: number, dt: number): void {
   soldier.stepping = false
   if (soldier.state === 'fighting') soldier.state = 'lowering'
+  cutBurst(soldier, world.random)
   soldier.raised = Math.max(0, soldier.raised - dt / soldier.unit.weapon.raiseTime)
   bend(soldier, false, world.rules, dt)
   drop(soldier, false, dt)

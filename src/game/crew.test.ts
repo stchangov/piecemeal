@@ -311,6 +311,16 @@ describe('friends close to the target', () => {
     expect(gunner.target).toBe(beside.men[0])
   })
 
+  it('make it pause even if they are gone at once', () => {
+    const { world, gunner } = facing({ burst: { min: 6, max: 6, pauseMin: 0.5, pauseMax: 0.5 } })
+    while (gunner.burst !== 3) stepWorld(world, STEP)
+    const friend = friendAt(world, 185)
+    stepWorld(world, STEP)
+    friend.men[0].health = 0
+    takeEvents(world)
+    expect(run(world, 1)[0].at).toBeGreaterThan(0.45)
+  })
+
   it('make it start a whole new burst afterward', () => {
     const { world, gunner } = facing({ burst: { min: 6, max: 6, pauseMin: 0.5, pauseMax: 0.5 } })
     while (gunner.burst !== 3) stepWorld(world, STEP)
