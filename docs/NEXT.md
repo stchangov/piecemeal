@@ -49,7 +49,7 @@ The user dropped the run completely:
 This came after the big message. Where they disagree, this counts. The spec has it too, marked as not built.
 
 ## What is left
-1. [ ] Fixes 1 to 5 from the Code Reviewer, below. None are started.
+1. [x] Fixes 1 to 5 from the Code Reviewer, below.
 2. [ ] Moving faster: the jog, see above. Other details are in the message.
 3. [ ] New legs. Details are in the message.
 4. [ ] More rifle deaths. Details are in the message.
@@ -77,9 +77,9 @@ CLAUDE.md now allows pushing: this branch after each finished piece, main only a
 The user has not yet said whether they like the climbing rule or the new looks after playing them.
 
 ## The Code Reviewer's findings
-It checked f0c3790..d29ddb2. **The user said to fix 1 to 5 and leave 6.** None are done yet. Line numbers are from d29ddb2.
+It checked f0c3790..d29ddb2. **The user said to fix 1 to 5 and leave 6.** All five are done. Line numbers are from d29ddb2.
 
-### 1. [ ] Standing men jump up onto the wall in one step
+### 1. [x] Standing men jump up onto the wall in one step
 * Where: `climbFrom` in `src/game/line.ts:91`, seen through `src/render/soldiers.ts:194`.
 * When a squad is ordered off its wall, the three men who stood 20 behind it walk to 12 and then snap about 8 pixels up in one step. The two kneeling men, who start at 12, rise smoothly.
 * Why: `climbFrom` starts the climb at 12 for the whole squad, the smallest `behind` in the line. At 12 the wall height is already about half. The slow start (`pace`, `getGoing`) hides it only for the kneeling men.
@@ -87,7 +87,7 @@ It checked f0c3790..d29ddb2. **The user said to fix 1 to 5 and leave 6.** None a
 * Fix: start each man's climb from his own place, `max(climb.from, -his own behind)`, remembered in `breakLine` before `place` and `inLine` are cleared. A trial cut the biggest step from 8.2 to 0.8 pixels, and the jumps from 241 to 32. The rest are probably men who had not reached their place yet, because the trial used 12 for them. Use their real distance from the wall.
 * Check with `node sims/review/climbJumps.ts`, and add a test on the biggest height change per step.
 
-### 2. [ ] The enemy leaves its wall when friends already hold the next one
+### 2. [x] The enemy leaves its wall when friends already hold the next one
 * Where: `squadsToSend` in `src/game/orders.ts:85`.
 * Example: the enemy holds both walls in a lane, a third squad fights in the open past them, and a new one comes in. The code takes the "two held up squads" branch and orders the squad off the first wall, which then stands empty.
 * That branch is only meant for when the player holds the enemy's first wall, but it never checks that.
@@ -95,7 +95,7 @@ It checked f0c3790..d29ddb2. **The user said to fix 1 to 5 and leave 6.** None a
 * Fix: only take the branch when the side's own squad does not hold its first wall: `firstWall(world, lane, direction)?.holder?.direction !== direction && mine.some(...)`. In a trial, all 61 orders then went to a free wall and the tests still passed.
 * Check with `node sims/review/route.ts` (`order:nextHeldByFriend` should be gone), and add a test.
 
-### 3. [ ] Test gaps
+### 3. [x] Test gaps
 Each of these was broken on purpose and all 237 tests outside the long battles still passed.
 
 Rules:
@@ -112,10 +112,10 @@ Drawing:
 * A fallen gun really being drawn above the cubes in `soldiers.ts`. Only the helper is tested.
 * Every block of a dropped gun falling. Dropping just one block passes.
 
-### 4. [ ] Outdated lines about guns breaking
+### 4. [x] Outdated lines about guns breaking
 `docs/SPEC.md:208` and the comment at the top of `src/data/ww2/guns.ts` still say a gun breaks into blocks when the man dies. Only a shell or bomb right on him does that.
 
-### 5. [ ] Spec wording on climbing
+### 5. [x] Spec wording on climbing
 The spec says each man starts slowly, and that squads sent past a friend's wall climb the same way. Squads that walk up to a wall climb at full speed. It looks smooth, so change only the text.
 
 ### 6. Leave this one
