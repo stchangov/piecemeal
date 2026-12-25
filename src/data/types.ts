@@ -399,6 +399,8 @@ export interface MapDef {
   /** Units on the player's bar, left to right. */
   cards: UnitDef[]
   waves: WaveDef
+  /** Enemy squads already there when the battle starts, each on its side's first wall in a lane. */
+  enemyHolds: { unit: UnitDef; lane: number }[]
   /** The one kind of cover on this map. */
   cover: CoverDef
   /** Top to bottom. Later lanes are drawn in front. */

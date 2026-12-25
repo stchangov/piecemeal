@@ -4,7 +4,7 @@ import { testUnit } from '../data/testUnit.ts'
 import { testMap } from '../data/ww2/maps/test.ts'
 import { type Battle, createBattle, deploy, stepBattle } from './battle.ts'
 import { STEP } from './clock.ts'
-import { fakeMap, withoutWalls } from './testMap.ts'
+import { fakeMap, seeded, withoutWalls } from './testMap.ts'
 import { addSquad, createWorld, stepWorld, type Squad } from './world.ts'
 
 describe('cards', () => {
@@ -86,6 +86,34 @@ describe('enemy orders', () => {
     }
     expect(squad.ordered).toBe(true)
     expect(settledFor).toBeCloseTo(battle.world.map.waves.orderDelay, 1)
+  })
+})
+
+describe('the heavy weapon the enemy starts with', () => {
+  it('stands on its middle wall and never leaves it, while riflemen are sent on past it', () => {
+    const battle = createBattle(testMap, seeded(4))
+    const { world } = battle
+    const [holder] = world.squads
+    expect(world.squads).toHaveLength(1)
+    expect(holder).toMatchObject({ lane: 1, direction: -1, wall: { x: testMap.lanes[1].walls[1] } })
+    expect(holder.crew).toBeDefined()
+    let passed = false
+    for (let step = 0; step < 90 / STEP; step++) {
+      stepBattle(battle, STEP)
+      expect(holder.ordered).toBe(false)
+      passed ||= world.squads.some((squad) => squad.lane === 1 && squad !== holder && squad.men[0].x < holder.men[0].x)
+    }
+    expect(passed).toBe(true)
+    expect(holder.wall?.holder).toBe(holder)
+    expect(holder.crew!.loaded).toBe(1)
+  })
+
+  it('is set up before the first of the player\'s squads is in its range', () => {
+    const battle = createBattle(testMap, seeded(4))
+    deploy(battle, battle.cards[0], 1)
+    const [holder, squad] = battle.world.squads
+    while (holder.crew!.loaded < 1) stepBattle(battle, STEP)
+    expect(holder.men[0].x - squad.men[0].x).toBeGreaterThan(holder.men[0].unit.weapon.range)
   })
 })
 

@@ -1,4 +1,5 @@
 import type { MapDef, UnitDef } from '../data/types.ts'
+import { garrison } from './garrison.ts'
 import { isLaneFull, orderAdvance, squadsToSend } from './orders.ts'
 import { addSquad, createWorld, stepWorld, type Squad, type World } from './world.ts'
 
@@ -21,8 +22,10 @@ export interface Battle {
 }
 
 export function createBattle(map: MapDef, random?: () => number): Battle {
+  const world = createWorld(map, random)
+  for (const { unit, lane } of map.enemyHolds) garrison(world, unit, lane, -1)
   return {
-    world: createWorld(map, random),
+    world,
     cards: map.cards.map((unit) => ({ unit, wait: 0 })),
     untilWave: map.waves.first,
     laneOrder: [],
@@ -72,10 +75,10 @@ function nextLane({ world, laneOrder }: Battle): number | undefined {
   return lane
 }
 
-/** The enemy gives the same order as the player, after a short wait. */
+/** The enemy gives the same order as the player, after a short wait. It leaves its heavy weapons where they are. */
 function orderEnemy(battle: Battle, dt: number): void {
   const { world, waited } = battle
-  const ready = squadsToSend(world, -1)
+  const ready = squadsToSend(world, -1).filter(({ crew }) => !crew)
   for (const squad of waited.keys()) if (!ready.includes(squad)) waited.delete(squad)
   for (const squad of ready) {
     const time = (waited.get(squad) ?? 0) + dt

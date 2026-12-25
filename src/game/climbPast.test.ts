@@ -6,7 +6,7 @@ import { STEP } from './clock.ts'
 import { formLine, landingOf } from './line.ts'
 import { canOrder, isLaneFull, orderAdvance, squadsToSend } from './orders.ts'
 import { lookAhead } from './spacing.ts'
-import { garrison } from './testMap.ts'
+import { garrison, onlyRifles } from './testMap.ts'
 import { routeOf } from './walls.ts'
 import { addSquad, createWorld, stepWorld, type Direction, type Squad, type World } from './world.ts'
 
@@ -264,7 +264,7 @@ describe('the lane limit', () => {
 
 it('never puts squads inside each other, even when many are sent into one lane', () => {
   let seed = 7
-  const battle = createBattle(testMap, () => (seed = (seed * 16807) % 2147483647) / 2147483647)
+  const battle = createBattle(onlyRifles(testMap), () => (seed = (seed * 16807) % 2147483647) / 2147483647)
   const { world } = battle
   world.rules = { ...squadRules, climbsPastFriends: true, limitsLanes: false }
   for (let step = 0; step < 150 / STEP; step++) {
