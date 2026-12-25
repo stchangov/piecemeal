@@ -174,6 +174,29 @@ describe.each([1, -1] as const)('nobody stops dead from a jog, moving %i', (dire
     neverStopsDead(world, 3, squad.men)
   })
 
+  it('and a squad has its free spot past a friend before it is too late to brake, and keeps it', () => {
+    const world = newWorld(withoutWalls(testMap))
+    const friend = addSquad(world, still, 0, direction)
+    friend.entering = false
+    friend.halted = true
+    friend.men.forEach((man, rank) => Object.assign(man, { x: 480 - direction * 14 * rank, speed: 0, jogs: false }))
+    // Somebody to fight, so the friend stays where he is.
+    const enemy = addSquad(world, { ...still, health: 1e6 }, 0, -direction as Direction)
+    enemy.entering = false
+    enemy.men.forEach((man, rank) => (man.x = 480 + direction * (270 + 14 * rank)))
+    const squad = addSquad(world, harmless, 0, direction)
+    squad.entering = false
+    squad.men.forEach((man, rank) => (man.x = 480 - direction * (56 + 50 + 14 * rank)))
+    const gap = () => (friend.men[4].x - squad.men[0].x) * direction
+    for (let i = 0; i < 200 && squad.passingTo === undefined; i++) stepWorld(world, STEP)
+    expect(gap()).toBeGreaterThan(squadRules.gap + (jogSpeed * squadRules.brakeTime) / 2 - 1)
+    const spot = squad.passingTo
+    while (gap() > -10) {
+      stepWorld(world, STEP)
+      expect(squad.passingTo).toBe(spot)
+    }
+  })
+
   it('and squads stop behind a friend who stands in the way instead of inside him', () => {
     const world = newWorld(withoutWalls(testMap))
     const friend = addSquad(world, still, 0, direction)

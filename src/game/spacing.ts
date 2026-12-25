@@ -109,10 +109,12 @@ const friendsOf = (world: World, squad: Squad): Squad[] =>
 /** Ends a squad's way past its friends once it is clear of them all. */
 export function finishPassing(world: World, squad: Squad): void {
   if (squad.passingTo === undefined) return
-  const mine = spanOf(squad)
+  const { rear, front } = spanOf(squad)
   // On its free spot it need not wait for others who are only passing through to a spot further on.
   const { passingTo } = squad
-  const isThere = mine.front >= passingTo - SLACK
+  const isThere = front >= passingTo - SLACK
+  // Before that, friends it would run into while braking are still to be passed.
+  const mine = { rear, front: isThere ? front : front + brakeRoom(world, squad.men[0]) }
   const inTheWay = friendsOf(world, squad).filter((other) => !(isThere && other.passingTo !== undefined && other.passingTo > passingTo))
   if (!inTheWay.some((other) => overlaps(world, mine, other.settled ? obstacleOf(world, other) : spanOf(other)))) squad.passingTo = undefined
 }
@@ -187,7 +189,12 @@ export function mayAdvance(world: World, squad: Squad, distance: number): boolea
     squad.passingTo = undefined
     return false
   }
-  const ahead = lookAhead(world, squad, step)
+  let ahead = lookAhead(world, squad, step)
+  if (ahead === 'clear' && !squad.halted) {
+    // At a jog he takes the spot while he could still brake, so nobody can take it when it is too late for that.
+    const soon = lookAhead(world, squad, nextStep(world, squad, distance + brakeRoom(world, squad.men[0])))
+    if (typeof soon !== 'string') ahead = soon
+  }
   if (typeof ahead === 'string') return ahead === 'clear'
   // A squad that is itself fighting only steps forward.
   if (squad.halted) return false
