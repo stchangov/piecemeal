@@ -190,6 +190,13 @@ export interface TeamWeapon {
   reloadAlone: number
   /** Seconds before the helper can use the weapon after the gunner has died. */
   takeOverTime: number
+  /** How often shots hit the team, compared with other men: down the same lane, and from a neighboring one. */
+  hitShare: {
+    /** In the open, once the gunner lies down. */
+    prone: { front: number; side: number }
+    /** Behind a wall, on top of what the wall does. */
+    onWall: { front: number; side: number }
+  }
 }
 
 export interface WeaponDef {

@@ -158,12 +158,17 @@ export function meetFaceToFace({ squads, rules }: World): void {
   }
 }
 
-/** How often a shot hits because of cover, compared with a man in the open. Covers everybody in place in the line. */
+/**
+ * How often a shot hits because of cover, compared with a man in the open. A wall covers everybody in
+ * place in the line. A team with a heavy weapon is harder to hit, there and once its gunner lies down.
+ */
 export function coverShare({ map }: World, shooter: Soldier, target: Soldier): number {
-  const { wall, faced } = target.squad
-  if (!wall || !target.inLine || faced.has(shooter.squad)) return 1
-  const { front, side } = map.cover.hitShare
-  return shooter.lane === target.lane ? front : side
+  const { wall, faced, crew } = target.squad
+  if (faced.has(shooter.squad)) return 1
+  const from = shooter.lane === target.lane ? 'front' : 'side'
+  const team = target.unit.weapon.team?.hitShare
+  if (wall && target.inLine) return map.cover.hitShare[from] * (team?.onWall[from] ?? 1)
+  return team && crew?.gunner.prone === 1 ? team.prone[from] : 1
 }
 
 /** Frees the walls of squads that are gone. */

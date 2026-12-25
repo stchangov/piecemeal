@@ -5,6 +5,7 @@ import { machineGunner } from '../data/ww2/units.ts'
 import { STEP } from './clock.ts'
 import { orderAdvance } from './orders.ts'
 import { fakeMap, fakeRules, garrison } from './testMap.ts'
+import { coverShare } from './walls.ts'
 import { addSquad, createWorld, stepWorld, takeEvents, type Direction, type Squad, type World } from './world.ts'
 
 const map: MapDef = { ...fakeMap, width: 400, player: { enter: 50, stop: 330 }, enemy: { enter: 350, stop: 70 } }
@@ -12,6 +13,7 @@ const walled: MapDef = { ...map, lanes: map.lanes.map((lane) => ({ ...lane, wall
 
 const team: TeamWeapon = {
   dropTime: 0.5, loadInOpen: { helped: 2, alone: 3 }, loadOnWall: { helped: 1, alone: 1.5 }, reloadAlone: 6, takeOverTime: 1,
+  hitShare: { prone: { front: 0.6, side: 0.9 }, onWall: { front: 0.5, side: 0.7 } },
 }
 const gunners = (weapon: Partial<WeaponDef> = {}): UnitDef => ({
   ...testUnit, squadSize: 2,
@@ -241,6 +243,38 @@ describe('a team on the move', () => {
     squad.halted = true
     run(world, 4, () => expect(gunner.x).toBe(160))
     expect(gunner.prone).toBe(1)
+  })
+})
+
+describe('how hard a team is to hit', () => {
+  it('counts for both men in the open, once the gunner is down', () => {
+    const { world, squad, enemy, gunner } = facing()
+    const beside = place(world, harmless, -1, 195, 1)
+    const shares = (from: Squad) => squad.men.map((man) => coverShare(world, from.men[0], man))
+    run(world, 0.3)
+    expect(gunner.prone).toBeGreaterThan(0)
+    expect(shares(enemy)).toEqual([1, 1])
+    run(world, 0.5)
+    expect(shares(enemy)).toEqual([0.6, 0.6])
+    expect(shares(beside)).toEqual([0.9, 0.9])
+  })
+
+  it('comes on top of the wall it is on, and other men on a wall get only the wall', () => {
+    const world = newWorld(walled)
+    const squad = garrison(world, gunners(), 0, 1)
+    const others = garrison(world, harmless, 1, 1)
+    const enemy = place(world, harmless, -1, 200)
+    expect(squad.men.map((man) => coverShare(world, enemy.men[0], man))).toEqual([0.25, 0.25])
+    expect(coverShare(world, enemy.men[0], others.men[0])).toBe(0.8)
+    const beside = place(world, harmless, -1, 200, 1)
+    expect(coverShare(world, beside.men[0], squad.men[0])).toBeCloseTo(0.8 * 0.7)
+  })
+
+  it('is gone face to face', () => {
+    const { world, squad, enemy } = facing()
+    run(world, 1)
+    squad.faced.add(enemy)
+    expect(coverShare(world, enemy.men[0], squad.men[0])).toBe(1)
   })
 })
 

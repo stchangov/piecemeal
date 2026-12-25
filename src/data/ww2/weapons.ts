@@ -43,6 +43,8 @@ export const beltGun: WeaponDef = {
     loadOnWall: { helped: 2, alone: 2.7 },
     reloadAlone: 11.5,
     takeOverTime: 1.5,
+    // On sandbags, a rifle's 55 percent becomes about 13 from the front and 22 from a neighboring lane.
+    hitShare: { prone: { front: 0.6, side: 0.85 }, onWall: { front: 0.6, side: 0.75 } },
   },
   action: machineGunAction,
   casing: machineGunCasing,
