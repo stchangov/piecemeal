@@ -343,7 +343,7 @@ Build in this order and stop after each step so it can be played:
    * 4e: squads climb over a wall friends hold instead of waiting behind it. See Cover and orders. (proposed)
 5. Machine gunner, assault squad and pinning.
    * Goal: a player who only spams squads should lose to machine guns and pinning, and orders should clearly matter. If they don't, we look at the lane limit again.
-   * Today, with rifles only, putting every squad in one lane is the strongest plan. In 16 battles of 5 minutes the spamming player lost 182 men, killed 2364 and reached the enemy's edge in all 16, after about 66 seconds. That is about 13 killed for each man lost. Any lane without orders gives about 5, the enemy's own simple orders about 2, and random orders about 1. Step 5 has to change that.
+   * Today, with rifles only, putting every squad in one lane is the strongest plan. In 16 battles of 5 minutes the spamming player lost 182 men, killed 2364 and reached the enemy's edge in all 16, after about 66 seconds. That is about 13 killed for each man lost. Over 32 battles, any lane without orders gives about 5, the enemy's own simple orders about 2, and random orders about 1. Step 5 has to change that.
    * Before this step, use the Game Designer agent on two points: how to keep pin and close from becoming a recipe, and how to avoid both sides being stuck pinned.
    * Settle this before building it: there has to be a right moment to charge. In simulations, charging at once works best and waiting only hurts. Two ideas to test (proposed):
      * The enemy machine gunner's reload is the opening. Charging while he is firing should usually fail, and charging while he reloads should usually work.
