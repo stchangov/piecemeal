@@ -191,10 +191,10 @@ export const slideDeath: Death = {
   flinch: 0, blocks: [5, 5],
   moves: {},
   fallAt: 0.34, fallTime: 0.2, fallAngle: 0, lyingNod: 0, lieHeight: 0,
-  weaponAt: 0.1, weapon: { back: -120, up: 190, spin: -1.4 },
-  helmetAt: 0.46, helmet: { back: -85, up: 170, spin: -13 },
-  // His arms and helmet reach further than in the other falls, and he slides up to 11 pixels.
-  needsRoom: 58,
+  weaponAt: 0.1, weapon: { back: -110, up: 190, spin: -1.4 },
+  helmetAt: 0.46, helmet: { back: -78, up: 170, spin: -13 },
+  // His helmet comes to rest up to 53 pixels ahead, and the bags start 16 before the middle of a wall.
+  needsRoom: 70,
   slide: {
     slowing: 0.3, stepLift: 6,
     keys: [

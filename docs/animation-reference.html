@@ -890,7 +890,7 @@ g.restore()}});
 L.sort((a,b)=>a.y-b.y).forEach(o=>o.f());g.restore()})})}
 E.push(['Behind a wall deaths','Three ways to die kneeling behind a wall. A folds over the bags, B slides down behind them, C is knocked back. The small ones are game size.',wallDeaths]);
 // ===== DEATHS BEHIND A WALL (end) =====
-// ===== JOG DEATHS (start). A rifleman killed while jogging carries on a little as he falls. Look only, not the game yet =====
+// ===== JOG DEATHS (start). A rifleman killed while jogging carries on a little as he falls. The game uses A =====
 // Everything here works from t alone, so it loops the same every time. x runs forward from the spot where he is hit, y down, 0 is the ground.
 const JD=(()=>{
 const HIT=2,T=5.4,GRAV=1100,CT=[41,-83]; // CT: the middle of the gun, in its own blocks
@@ -957,7 +957,7 @@ function drawJog(x){g.save();g.scale(-1,1);g.translate(-780,-G);drawWalker(unit,
 // one man through the whole loop. v: seconds into it
 function scene(kind,v){MIX=1;const u=v-HIT,c=UNITS[unit];
 if(u<0){drawJog(JOG.speed*u);return}
-if(kind==='now'){ // what happens now: he is standing still the moment he is hit, then goes over backward
+if(kind==='now'){ // how it was before: he is standing still the moment he is hit, then goes over backward
 const f=Math.pow(Math.max(0,Math.min(1,(u-.35)/.45)),2),P={x:0,y:-46,tip:0,arm:onGrip(unit)?[Math.atan2(15+gunPush(unit)[1],24+gunPush(unit)[0]),Math.hypot(24+gunPush(unit)[0],15+gunPush(unit)[1])+9]:[.55,44],gun:[gunPush(unit)[0],-78+gunPush(unit)[1],0],legs:[[-5,-13],[5,14]].map(([hip,ax])=>({hip,knee:[(hip+ax)/2,-27],ankle:[ax,-9],boot:[ax+1,0,0,0]}))};
 const q=u-.35;g.save();g.translate(0,-31*f);g.rotate(-1.49*f);figure(P,{hit:true,flash:u<.05,gun:q<0});g.restore();
 if(q>=0){const s=gunAt(P),a=thrown(q,s[0],s[1],s[2],-20,-160,0,-9);gunShape(a[0],a[1],a[2])}
@@ -972,11 +972,11 @@ chunks(jogPose(0),u);
 if(gunGone){const s=gunAt(pose(f,f.gunAt)),a=thrown(u-f.gunAt,s[0],s[1],s[2],JOG.speed*.85,-190,0,-9);gunShape(a[0],a[1],a[2])}
 if(hatGone){const P1=pose(f,f.helmetAt),s=onBody(P1,0,-138.5),a=thrown(u-f.helmetAt,s[0],s[1],P1.tip,JOG.speed*.6,-170,Math.PI*2,-8.5);g.save();g.translate(a[0],a[1]);g.rotate(a[2]);block(c[1],-22,-8.5,44,17);g.restore()}
 dust(u-f.thud,slide(f,f.thud)+75,12,3)}
-const NAMES=[['now','now: stops dead'],['A','A: stumble and slide'],['B','B: knee skid, then face down']];
+const NAMES=[['now','before: stops dead'],['A','A: stumble and slide'],['B','B: knee skid, then face down']];
 const words=(s,x,y)=>{g.save();g.translate(780-x,y);g.scale(-1,1);g.fillStyle=getComputedStyle(cv).color;g.font='600 16px system-ui,sans-serif';g.textAlign='left';g.fillText(s,0,0);g.restore()};
 return()=>{p=[];fx.draw=()=>{const v=t%T;NAMES.forEach(([kind,name],i)=>{const y=G-214+i*107;words(name,10,y-78);if(i<2)block('#878787',-10,y,800,3);
 [[340,.62],[660,36/147]].forEach(([x,z])=>{g.save();g.translate(780-x,y);g.scale(-z,z);scene(kind,v);g.restore()})})}}})();
-E.push(['Killed while jogging','His run carries him on as he falls. Top: what happens now, he stops on the spot. A: a stumbling step, then he pitches onto his face and slides. B: he drops to his knees, skids on them and goes down. Small ones are game size.',JD]);
+E.push(['Killed while jogging','His run carries him on as he falls. Top: how it was before, he stops on the spot. A, the one in the game: a stumbling step, then he pitches onto his face and slides. B: he drops to his knees, skids on them and goes down. Small ones are game size.',JD]);
 // ===== JOG DEATHS (end) =====
 const btns=[];let shots='',passes=0,bursts=0,rockets=0;
 function play(a,b){cur=a;make();btns.forEach(x=>x.setAttribute('aria-pressed',x===b));document.getElementById('desc').textContent=a[1];last=null}

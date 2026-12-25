@@ -291,9 +291,10 @@ function seesEnemy(world: World, squad: Squad): boolean {
 /**
  * Whether a man goes straight to his own place behind the wall. Once the front man is in place everybody
  * does, and a man who comes in at a jog before that, so he does not have to stop on the way.
+ * If the front man has to stop short of it, the others still brake for whoever stands in their own way.
  */
-const isLining = ({ squad, jogs }: Soldier, advancing: boolean): boolean =>
-  squad.wall !== undefined && (squad.settled || (advancing && jogs && !squad.halted))
+const isLining = ({ squad, jogs, speed }: Soldier, advancing: boolean): boolean =>
+  squad.wall !== undefined && (squad.settled || ((advancing || speed > 0) && jogs && !squad.halted))
 
 /** Whether it is still up against an enemy squad it met face to face. */
 export const isFacing = ({ faced }: Squad): boolean => [...faced].some((other) => other.men.length > 0)
