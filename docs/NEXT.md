@@ -79,6 +79,19 @@ Nothing is built. The Game Designer looks at the points in the spec first, and t
 * Reloads of about 7.5 seconds with a loader and 10.5 alone, so there is a real chance to charge. The spec still says 5.5 and 8.
 * **Do not build any machine gun looks until the user has updated docs/animation-reference.html.** They are not final.
 
+#### What the Game Designer suggests for step 5
+From 2026-12-25. All (proposed), **the user has not decided anything yet**. It tested a rough version in a copy outside the project, with 24 to 60 tries per number, so a result can be off by 15 to 20 points.
+* Machine gun: stops at 300, shoots to 360. Bursts of 4 to 8, 50 rounds a belt (about 15 seconds). 45% to hit per round, 13 to 17 damage. Ready in 2 seconds on sandbags and 4.7 in the open (0.7 to drop, 4 to load), about 6.5 alone.
+* Reload 8.5 seconds with a loader and 11.5 alone, instead of the user's 7.5 and 10.5. At 7.5 with the order 1 second late, assault troops got the gun in 40 / 100 / 22 of 100 tries (top, middle, bottom lane). At 8.5 it was 100 / 100 / 97. At 5.5, the spec's number, only the middle lane works.
+* Pinning: about 7 rounds or 2 seconds, longer from a neighboring lane. It lasts 3 seconds after the last round. Only machine guns pin, and not within 100 pixels of the gun. The gun presses every squad with a man within 60 pixels of its target. A whole squad is pinned together. Pinned men shoot 1/8 as often. From the front and beyond 150 pixels they are hit 1/4 as often (the spec says half).
+* Assault squad: 4 men, jog 36, range 120, 1.5 times as long to pin. Cards wait 10 seconds for rifles, 20 for assault, 30 for the gun.
+* The enemy starts with one machine gun on its middle wall. No lane limit. Guns climb past friends like everyone.
+* The moment to charge: when everyone who can shoot at that path is pinned or reloading. With a rifle squad on the neighboring wall, charging the gun won 0 to 3 of 100, even during its reload.
+* Both sides stuck pinned did not happen: about 10 seconds at most.
+* Wins in 24 battles each: rifles only in one lane 4%, all cards in one lane 67%, sensible without orders 83%, sensible with charges 88%.
+* Not solved: all cards in one lane still wins 67%, and 96% without the enemy's starting gun. Rifle spam with as many squads as the enemy won 83% of 12. Good orders were not clearly better than none.
+* Order to build: gun team rules, pinning, the enemy's starting gun, assault troops, balance, and later a rifleman who fills the empty spot in the team (he jogs, the spec says he runs).
+
 ### For later, from the user. Do not build yet
 * Step 5: pinned men shake as on the animation page ("Knees: pinned"). The spec has it.
 * Step 5: try assault troops jogging a bit faster than riflemen, so they are the squad that charges a machine gun during its reload. Once pinning works, have the Game Designer agent balance assault speed, reload length and pin recovery together, and test it with simulations.
