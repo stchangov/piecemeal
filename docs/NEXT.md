@@ -2,9 +2,9 @@
 
 For a new session: read this first, then docs/SPEC.md. Keep it current as pieces get finished. Last updated 2026-12-25.
 
-The user played `jog-and-deaths` on 2026-12-25 and is happy with it, so it is merged into main, together with `kneel-and-deaths`. That covers the jog, the new legs and knees, all the new deaths and the wall mark. All 353 tests pass and the build works. Start the next batch of work on a new branch from main.
+The user played `jog-and-deaths` on 2026-12-25 and is happy with it, so it is merged into main, together with `kneel-and-deaths`. That covers the jog, the new legs and knees, all the new deaths and the wall mark. All 353 tests pass and the build works. Work goes on in the branch `machine-gun-and-pinning`, started from main at 4ebc1f6.
 
-Not built yet: 4d (gathered attacks, needs a new design first) and step 5 (machine gunner, assault squad, pinning). Ask the user which comes next, and read "For later, from the user" below before step 5.
+Not built yet: 4d (gathered attacks, needs a new design first) and step 5 (machine gunner, assault squad, pinning). The user picked step 5. Read "For later, from the user" below too.
 
 ## The user's big message, word for word
 Pasted by the user on 2026-12-24.
@@ -69,6 +69,15 @@ The user played it and is happy.
 It checked dfe50fd up to the notes for the jog at 32. Nothing serious. Both are left as they are for now.
 1. [ ] A man can still stop dead from a jog if an enemy past the wall stops his friends while they climb off it, and his own squad stops to fight in the same moment (`canBrake` in `pace.ts`). It never came up in 29 normal battles, only in situations set up for it. The simple fix put men inside friends in 3 of 2,500 cases, so the reviewer would leave it.
 2. [ ] With a squad forced into one lane every 3 seconds, a few squads stood inside each other, with the old and the new braking rule. `inside.ts` in flood mode found none. Look at it together with spamming.
+
+### Step 5, being designed on the branch `machine-gun-and-pinning`
+Nothing is built. The Game Designer looks at the points in the spec first, and the user decides. These ideas are the user's, from 2026-12-25, all (proposed):
+* The machine gun never fires standing. In the open the gunner drops prone, and behind a wall he rests it on the sandbags.
+* Prone and sandbags are equally accurate, but sandbags protect better and set up faster.
+* Getting caught in the open should be punishing: the drop is quick, but loading takes a while.
+* The loader hands the belt to the gunner. Alone, the gunner loads it himself, which is slower.
+* Reloads of about 7.5 seconds with a loader and 10.5 alone, so there is a real chance to charge. The spec still says 5.5 and 8.
+* **Do not build any machine gun looks until the user has updated docs/animation-reference.html.** They are not final.
 
 ### For later, from the user. Do not build yet
 * Step 5: pinned men shake as on the animation page ("Knees: pinned"). The spec has it.
