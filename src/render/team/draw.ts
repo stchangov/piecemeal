@@ -281,8 +281,6 @@ export function drawGun(ctx: CanvasRenderingContext2D, look: TeamLook, blocks: r
 }
 
 const NO_HOP: HopAt = { up: 0, skid: 0, rock: 0, splay: 0, back: 0 }
-/** A little grit off each foot as it comes down. */
-const GRIT = { time: 0.09, color: '#b9b3a2', size: 4 }
 
 /** A hit jerks his body and head back. His hands stay where they are. */
 const flinching = <T extends BodyStance>(pose: T, { flinch }: ManLook, team: TeamLook): T => {
@@ -331,13 +329,14 @@ export function drawTeam(ctx: CanvasRenderingContext2D, look: TeamLook, scene: T
   if (pose.under && !isHidden) farFist()
   if (can?.behind) drawCan(ctx, look, can)
   drawGun(ctx, look, man.figure.parts.filter(({ kind }) => kind === 'gun'), gun, { lid: pose.lid, pull: pose.pull + boltAt(weapon, sinceShot), sinceShot, hop, jump })
-  if (hop.landed && hop.landed.age < GRIT.time) {
-    const share = hop.landed.age / GRIT.time
+  // A little grit off each foot as it comes down.
+  if (hop.landed && hop.landed.age < look.grit.time) {
+    const share = hop.landed.age / look.grit.time
     ctx.save()
     ctx.globalAlpha *= 0.9 * (1 - share)
     feet.forEach((foot, index) => {
       const [x, y] = onGun(pose.gun, foot)
-      drawBox(ctx, { x: x - hop.landed!.x - 2 + (index === 0 ? 1 : -1) * (3 + 5 * share), y: y - 4 - 3 * share, w: GRIT.size, h: GRIT.size, color: GRIT.color })
+      drawBox(ctx, { x: x - hop.landed!.x - 2 + (index === 0 ? 1 : -1) * (3 + 5 * share), y: y - 4 - 3 * share, w: look.grit.size, h: look.grit.size, color: look.grit.color })
     })
     ctx.restore()
   }

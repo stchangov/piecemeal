@@ -33,9 +33,6 @@ interface Pieces {
   casings: ReturnType<typeof createCasings>
 }
 
-/** Dust off the ground where something comes down. */
-const DUST = { pieces: 6, size: [5, 10], speed: [-95, 95], rise: [30, 120], color: '#a8a294', stay: 0.2, fade: 0.2 } as const
-
 const teamLookOf = ({ weapon }: UnitDef): TeamLook | undefined => weapon.team?.look
 const scaleOf = ({ height, figure }: UnitDef): number => height / figure.height
 const gunOf = ({ figure }: UnitDef): FigurePart[] => figure.parts.filter(({ kind }) => kind === 'gun')
@@ -81,7 +78,7 @@ export function createTeams({ debris, guns, casings }: Pieces) {
       const place = placeOf(state.gunner)
       const scale = scaleOf(state.gunner.unit)
       if (threw) throwCan(look, place, scale, look[threw.where].toss, threw)
-      for (const spot of landed) addDust(place, scale, spot)
+      for (const spot of landed) addDust(look, place, scale, spot)
     }
   }
 
@@ -91,15 +88,15 @@ export function createTeams({ debris, guns, casings }: Pieces) {
     // Never quite the same spot twice.
     const to = toss[who] + between([-toss.spread / 2, toss.spread / 2])
     const { stay, fade, high } = look.thrown
-    left.push({ look, place, scale, age: 0, stay, fade, draw: (ctx, age) => drawTurnedCan(ctx, look, { ...tumbleAt(from, to, high[who], dir, age), dir }) })
+    left.push({ look, place, scale, age: 0, stay, fade, draw: (ctx, age) => drawTurnedCan(ctx, look, { ...tumbleAt(look.thrown, from, to, high[who], dir, age), dir }) })
   }
 
-  function addDust({ x, groundY, direction }: Place, scale: number, spot: Spot): void {
-    for (let i = 0; i < DUST.pieces; i++) {
-      const size = between(DUST.size)
+  function addDust({ dust }: TeamLook, { x, groundY, direction }: Place, scale: number, spot: Spot): void {
+    for (let i = 0; i < dust.pieces; i++) {
+      const size = between(dust.size)
       debris.add({
-        x: x + spot[0] * scale * direction, y: groundY - (size / 2) * scale, groundY, scale, w: size, h: size, color: DUST.color,
-        vx: between(DUST.speed), vy: -between(DUST.rise), stay: DUST.stay, fade: DUST.fade,
+        x: x + spot[0] * scale * direction, y: groundY - (size / 2) * scale, groundY, scale, w: size, h: size, color: dust.color,
+        vx: between(dust.speed), vy: -between(dust.rise), stay: dust.stay, fade: dust.fade,
       })
     }
   }
@@ -126,7 +123,7 @@ export function createTeams({ debris, guns, casings }: Pieces) {
     const state = teams.get(man.squad)
     const { casing } = man.unit.weapon
     if (!state?.drawn) return
-    noteShot(state)
+    noteShot(state, man.unit.weapon.team!.look!)
     if (!casing) return
     const [x, y] = onGun(state.drawn.gunner.gun, [casing.x, casing.y])
     const scale = scaleOf(man.unit)

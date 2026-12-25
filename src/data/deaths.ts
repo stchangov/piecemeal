@@ -79,6 +79,8 @@ export interface Limp {
   tip: number
   nod: number
   arm: { angle: number; length: number }
+  /** His arm as he still holds what he lay behind. */
+  held: { angle: number; length: number }
 }
 
 /** A death where he falls in one piece. */
@@ -321,7 +323,7 @@ export const headshotDeath: Death = {
 /** For whoever lies behind his weapon. His weapon stays where it is. */
 export const proneDeath: Death = {
   flinch: 0, blocks: [1, 2], blocksFrom: 'head', hitHeight: [115, 130],
-  moves: {}, limp: { time: 0.35, hips: -24, tip: 1.5, nod: 0.25, arm: { angle: -1.35, length: 47 } },
+  moves: {}, limp: { time: 0.35, hips: -24, tip: 1.5, nod: 0.25, arm: { angle: -1.35, length: 47 }, held: { angle: -1.1, length: 50 } },
   fallAt: 0, fallTime: 0.35, fallAngle: 0, lyingNod: 0, forward: 0, lieHeight: 0,
   weaponAt: Infinity, weapon: { back: 0, up: 0, spin: 0 }, letGoTime: 0.1,
   helmetAt: 0.05, helmet: { back: 60, up: 160, spin: 6 },

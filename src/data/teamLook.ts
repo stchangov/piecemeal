@@ -1,3 +1,4 @@
+import type { Range } from './effects.ts'
 import type { FigurePart } from './types.ts'
 
 // Shapes of the data for how a team works a heavy weapon, for the drawing only. Distances are in figure units,
@@ -47,6 +48,11 @@ export interface HelperStance extends BodyStance {
 
 /** A stance somewhere on the way, so many seconds in. */
 export type StanceKey<T> = readonly [at: number, stance: T]
+
+/** A moment on his way up, given as what is different from how he was down there. Sinks is how far he has gone toward the deepest he sinks. */
+export type RiseKey = readonly [at: number, change: Partial<GunnerStance> & { sinks?: number }]
+/** The same for the helper. Lifts is how high his near hand is above the can he picks up. */
+export type HelperRiseKey = readonly [at: number, change: Partial<HelperStance> & { lifts?: number }]
 
 /** Spots a hand goes to while loading. All but the last few are places on the ground plan worked out from the stance. */
 export type LoadSpot =
@@ -117,6 +123,10 @@ export interface TeamLook {
   /** The hand of a gunner who is alone sets his can down on the way. */
   setsDown: readonly (readonly [at: number, spot: Spot])[]
   heave: { open: { helped: Heave; alone: Heave }; wall: { helped: Heave; alone: Heave } }
+  /** Getting up. The last moment is however he stands or walks then, so it is not given. */
+  rising: { open: { helped: readonly RiseKey[]; alone: readonly RiseKey[] }; wall: { helped: readonly RiseKey[]; alone: readonly RiseKey[] } }
+  /** The helper starts this long after the gunner. Takes is when the can comes along with his hand. */
+  helperRising: { lag: number; keys: readonly HelperRiseKey[]; takes: readonly [number, number] }
   /** Throwing himself down in the open carries him this far forward. */
   slides: number
   /** The deepest he sinks beside the weapon to reach the ground. */
@@ -136,10 +146,15 @@ export interface TeamLook {
   farBlocks: readonly number[]
   /** An ammo can, standing at 0, 0 with its lid to the front. The lid is given from its hinge at the back. */
   can: { box: readonly ColorBox[]; open: readonly ColorBox[]; lid: readonly ColorBox[]; latch: { open: ColorBox; shut: ColorBox } }
-  /** Seconds a thrown can lies there, then seconds it takes to fade, and how high each throw goes. */
-  thrown: { stay: number; fade: number; high: { helped: number; alone: number } }
+  /** Seconds a thrown can lies there, then seconds it takes to fade, and how high each throw goes. Swing is how long he swings it before he lets go. Then it flies, hops once and skids, with its lid this far open. */
+  thrown: { stay: number; fade: number; high: { helped: number; alone: number }; swing: number; flies: number; hops: number; skids: number; lid: number }
+  /** Dust off the ground where he or a can comes down, and grit off each foot of the weapon as it hops. */
+  dust: { pieces: number; size: Range; speed: Range; rise: Range; color: string; stay: number; fade: number }
+  grit: { time: number; size: number; color: string }
   /** How the weapon jumps with every shot. Wall is the share of the hops left on the bags. */
   hop: { air: number; wall: number; push: number; up: number; turn: number; decay: number }
+  /** Seconds: to get from one picture into another that does not follow from it, for the slide as he throws himself down, to swing the weapon to another lane, and without a shot until a burst is over. */
+  times: { blend: number; slide: number; level: number; burstGap: number }
   belt: { color: string; wide: number; tracer: string; every: number; perRound: number }
   /** A hit that does not kill jerks a man's body back by this share of what it does to a man with a rifle. */
   flinch: number

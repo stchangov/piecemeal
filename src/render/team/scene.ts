@@ -62,15 +62,8 @@ export interface TeamState {
   clock: number
 }
 
-/** Seconds to get from one picture into another that does not follow from it, and further apart than this. */
-const BLEND_TIME = 0.25
+/** Two pictures further apart than this, in figure units, do not follow from each other. */
 const JUMP = 6
-/** A burst is over after this long. */
-const BURST_GAP = 0.3
-/** How the page has him slide on as he throws himself down. */
-const SLIDE_TIME = 0.13
-/** Seconds to put the weapon on another lane. */
-const LEVEL_TIME = 0.2
 
 export const createTeamState = (gunner: Soldier): TeamState => ({
   gunner, helped: gunner.squad.men.length > 1, share: 0, isRising: false, where: 'open', settled: 0, loadedFrom: 0, planTime: 0, isAgain: false,
@@ -80,8 +73,8 @@ export const createTeamState = (gunner: Soldier): TeamState => ({
 const alongOf = ({ x, direction, unit }: Soldier): number => (x * direction * unit.figure.height) / unit.height
 
 /** A shot: the weapon hops, and a burst walks it back a little. */
-export function noteShot(state: TeamState): void {
-  if (state.sinceShot > BURST_GAP) state.walkedBack = 0
+export function noteShot(state: TeamState, { times: { burstGap } }: TeamLook): void {
+  if (state.sinceShot > burstGap) state.walkedBack = 0
   else state.walkedBack += stepOf(state.shots)
   state.shots++
   state.sinceShot = 0
@@ -183,12 +176,12 @@ export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Sold
     state.level = 0
   } else {
     // Only a ready weapon points into another lane.
-    state.level = Math.min(1, Math.max(0, state.level + (canFire(gunner) && gunner.reload === undefined ? dt : -dt) / LEVEL_TIME))
+    state.level = Math.min(1, Math.max(0, state.level + (canFire(gunner) && gunner.reload === undefined ? dt : -dt) / look.times.level))
     drawn.gunner = swung(look, drawn.gunner, laneTurn * ease(state.level, 0, 1))
   }
 
   // Throwing himself down carries him on a little. He takes it back as he gets up.
-  const slid = where === 'wall' ? 0 : state.isRising ? ease(share, 0, 1) : 1 - Math.exp((-share * look.dropTime) / SLIDE_TIME)
+  const slid = where === 'wall' ? 0 : state.isRising ? ease(share, 0, 1) : 1 - Math.exp((-share * look.dropTime) / look.times.slide)
   const along = look.slides * slid
 
   if (helper) addHelper(state, look, helper, walkingOf(helper), drawn, { along, mode, x }, dt)
@@ -196,7 +189,7 @@ export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Sold
   if (along) moveAll(drawn, along)
 
   mode += `${where}${count}${gunner.id}${state.settled >= helperDropTime(look)}`
-  blend(state, drawn, mode, shift, dt)
+  blend(state, look, drawn, mode, shift, dt)
   state.helped = helped
   state.x = x
   if (news.threw) news.threw.from = [news.threw.from[0] + along, news.threw.from[1]]
@@ -362,7 +355,7 @@ function jumpOf(from: Drawn, to: Drawn, shift: number): number {
 }
 
 /** If the new picture does not follow from the last one, he moves over into it, even if he was still on his way into that one. */
-function blend(state: TeamState, drawn: Drawn, mode: string, shift: number, dt: number): void {
+function blend(state: TeamState, look: TeamLook, drawn: Drawn, mode: string, shift: number, dt: number): void {
   if (state.drawn && mode !== state.mode && (state.blend || jumpOf(state.drawn, drawn, shift) > JUMP)) {
     state.blend = { from: state.drawn, x: shift, time: 0 }
   } else if (state.blend) state.blend.x += shift
@@ -370,7 +363,7 @@ function blend(state: TeamState, drawn: Drawn, mode: string, shift: number, dt: 
   const { blend: going } = state
   if (going) {
     going.time += dt
-    const share = ease(going.time, 0, BLEND_TIME)
+    const share = ease(going.time, 0, look.times.blend)
     if (share < 1) {
       drawn.gunner = mixGunner(movedGunner(going.from.gunner, going.x), drawn.gunner, share)
       const { can } = going.from

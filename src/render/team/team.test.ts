@@ -387,10 +387,10 @@ describe('the ammo belt', () => {
 describe('a can that is thrown away', () => {
   it('comes to rest where it was thrown to, and never sinks into the ground', () => {
     for (const to of [-137, -150, -163]) {
-      for (let time = 0; time < 1; time += 0.05) expect(tumbleAt([-77, -24], to, 34, 1, time).y).toBeLessThanOrEqual(-10)
-      const rest = tumbleAt([-77, -24], to, 34, 1, 3)
+      for (let time = 0; time < 1; time += 0.05) expect(tumbleAt(look.thrown, [-77, -24], to, 34, 1, time).y).toBeLessThanOrEqual(-10)
+      const rest = tumbleAt(look.thrown, [-77, -24], to, 34, 1, 3)
       expect(rest.x).toBeCloseTo(to)
-      expect(tumbleAt([-77, -24], to, 34, 1, 0.9)).toEqual(rest)
+      expect(tumbleAt(look.thrown, [-77, -24], to, 34, 1, 0.9)).toEqual(rest)
     }
   })
 })

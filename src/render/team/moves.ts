@@ -80,35 +80,19 @@ export function helperDroppingAt(look: TeamLook, place: 'open' | 'wall', from: H
 /** Seconds that takes. */
 export const helperDropTime = ({ helperDropping: keys, helperLag }: TeamLook): number => keys[keys.length - 1][0] + helperLag
 
-/** Both feet under him, half way up. */
-const FEET: Pick<BodyStance, 'near' | 'far'> = {
-  near: { knee: [8, -27], ankle: [7, -10], boot: [10, -7, 0] }, far: { knee: [-2, -27], ankle: [-9, -10], boot: [-7, -7, 0] },
-}
-
 /** Gathers himself, pushes up and swings the weapon back onto his shoulder, so many seconds in. To is how he stands or walks then. */
 export function risingAt(look: TeamLook, place: 'open' | 'wall', helped: boolean, to: GunnerPose, time: number): { pose: GunnerPose; can?: Spot } {
-  const { riseTime, dropping } = look
+  const { riseTime } = look
   const laid = look[place].gunner
-  const [tucked, gathered, low] = dropping.map(([, stance]) => stance)
+  const who = helped ? 'helped' : 'alone'
   const from: GunnerStance = { ...laid, gun: [laid.gun[0], laid.gun[1], laid.gun[2] + LEVEL] }
-  const end = stanceOf(to)
-  const sunk = (share: number): GunnerStance => ({ ...from, ...mixBody(from, look.sunk, share) })
-  const [hipX] = laid.hip
-  let keys: StanceKey<GunnerStance>[]
-  if (place === 'open' && helped) {
-    const push = { ...from, hip: [-21, -23] as const, tip: 0.98, head: 0.05, gun: [36, -42, LEVEL + 0.05] as const, near: low.near, far: low.far }
-    keys = [[0, from], [0.3, { ...from, tip: 1.36, head: 0.2 }], [0.66, push], [0.93, gathered], [1.12, tucked], [riseTime, end]]
-  } else if (place === 'open') {
-    keys = [[0, from], [0.25, { ...from, hip: [hipX + 3, -19], tip: 1.44, head: 0.28 }], [0.55, low], [0.85, gathered], [1.08, tucked], [riseTime, end]]
-  } else {
-    keys = [
-      [0, from], ...(helped ? [[0.28, { ...from, hip: [-3, -29], tip: 0.24, head: 0.18 }] as const] : [[0.28, sunk(0.55)] as const, [0.58, sunk(1)] as const]),
-      [helped ? 0.68 : 0.84, { ...from, hip: [-3, -33], tip: 0.12, head: 0, gun: [6, -108, 5.6] }],
-      [1.02, { ...tucked, hip: [-1, -37], tip: 0.2, ...FEET }], [riseTime, end],
-    ]
-  }
+  const keys: StanceKey<GunnerStance>[] = [
+    [0, from],
+    ...look.rising[place][who].map(([at, { sinks = 0, ...change }]) => [at, { ...from, ...mixBody(from, look.sunk, sinks), ...change }] as const),
+    [riseTime, stanceOf(to)],
+  ]
   const now = curve(keys, time)
-  const { lift, turn: turns } = look.heave[place][helped ? 'helped' : 'alone']
+  const { lift, turn: turns } = look.heave[place][who]
   // The weight pulls him down as he lifts it, and again as it lands on his shoulder.
   const settles = Math.sin(HALF * ease(time, turns[1] - 0.09, riseTime))
   const sag = 1.6 * Math.sin(HALF * ease(time, lift[0] - 0.16, lift[0] + 0.26)) + 3.2 * settles
@@ -151,15 +135,13 @@ function heaved(look: TeamLook, pose: GunnerPose, to: GunnerPose, laid: GunnerSt
 export function helperRisingAt(look: TeamLook, place: 'open' | 'wall', to: HelperStance, time: number): { pose: HelperStance; can: Spot } {
   const from = look[place].helper
   const canX = look[place].can.helped
-  const at = time - 0.1
+  const { lag, keys, takes } = look.helperRising
+  const at = time - lag
   const pose = curve<HelperStance>([
-    [0, from], [0.28, { ...from, tip: 0.84, head: 0.2, nearHand: [canX, -27] }], [0.52, { ...from, tip: 0.74, nearHand: [canX, -30] }],
-    [0.9, {
-      hip: [-102, -36], tip: 0.42, head: 0, nearHand: [-68, -38], farHand: [-84, -42],
-      near: { knee: [-86, -30], ankle: [-88, -10], boot: [-85, -6, 0] }, far: { knee: [-108, -18], ankle: [-124, -12], boot: [-129, -12, 1] },
-    }],
-    [look.riseTime - 0.1, to],
+    [0, from],
+    ...keys.map(([when, { lifts, ...change }]) => [when, { ...from, ...(lifts !== undefined && { nearHand: [canX, -lifts] as const }), ...change }] as const),
+    [look.riseTime - lag, to],
   ], at)
   const hand = reachFor(onBody(pose, [-12, -43]), pose.nearHand)
-  return { pose, can: mixSpot([canX, 0], canUnder(hand), ease(at, 0.34, 0.66)) }
+  return { pose, can: mixSpot([canX, 0], canUnder(hand), ease(at, ...takes)) }
 }

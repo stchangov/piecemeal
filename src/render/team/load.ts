@@ -38,9 +38,8 @@ function lidTip(x: number, y: number, open: number, dir: 1 | -1): Spot {
   return [x + dir * (a - 16), y - 20 + b]
 }
 
-/** Swinging the empty can away: he lets go this long after he has picked it up. */
-const SWING = 0.11
-const throwsAt = ({ canOff }: LoadPlan): number => (canOff ?? Infinity) + SWING
+/** When he lets go of the empty can. */
+const throwsAt = ({ thrown: { swing } }: TeamLook, { canOff }: LoadPlan): number => (canOff ?? Infinity) + swing
 
 /** Every spot his hands go to, for one place and one way of loading. */
 function spotsOf(look: TeamLook, where: 'open' | 'wall', helped: boolean) {
@@ -60,7 +59,7 @@ function spotsOf(look: TeamLook, where: 'open' | 'wall', helped: boolean) {
 export function tossOf(look: TeamLook, where: 'open' | 'wall', helped: boolean): { from: Spot; at: number } {
   const plan = look[where].again[helped ? 'helped' : 'alone']
   const { at } = spotsOf(look, where, helped)
-  const time = throwsAt(plan)
+  const time = throwsAt(look, plan)
   return { from: canUnder(path((plan.helper ?? plan.gunner).map(([t, spot]) => [t, at(spot)] as const), time)), at: time }
 }
 
@@ -115,8 +114,8 @@ export function loadingAt(look: TeamLook, where: 'open' | 'wall', helped: boolea
     const share = ease(time, down - 0.18, down)
     loading.can = { x: mix(handX, x, share), y: mix(handY, 0, share), open: 0, dir }
   }
-  if (time >= plan.canOff && time < throwsAt(plan)) {
-    const share = ease(time, plan.canOff, throwsAt(plan))
+  if (time >= plan.canOff && time < throwsAt(look, plan)) {
+    const share = ease(time, plan.canOff, throwsAt(look, plan))
     loading.empty = { at: [handX, handY - 10], turn: -0.5 * share, open: 1 - 0.65 * share }
   }
   return loading
@@ -148,38 +147,32 @@ function pushed({ tip }: GunnerPose, shoulder: Spot, from: Spot, to: Spot, share
   return [shoulder[0] + a, shoulder[1] + b]
 }
 
-/** How long a thrown can is in the air, hops once, and skids. */
-const FLIES = 0.42
-const HOPS = 0.2
-const SKIDS = 0.2
-const LID_OPEN = 0.35
-
 /** A thrown empty can: it flies, turning over, hits on a corner, hops, skids and lies where it stops. It never rights itself. */
-export function tumbleAt(from: Spot, to: number, high: number, dir: 1 | -1, time: number): { x: number; y: number; turn: number; open: number } {
+export function tumbleAt({ flies, hops, skids, lid }: TeamLook['thrown'], from: Spot, to: number, high: number, dir: 1 | -1, time: number): { x: number; y: number; turn: number; open: number } {
   let x: number
   let turn: number
   let up = 0
-  if (time < FLIES) {
-    const k = time / FLIES
+  if (time < flies) {
+    const k = time / flies
     x = mix(from[0], to, 0.78 * k)
     up = mix(-from[1], 0, k) + high * 4 * k * (1 - k)
     turn = mix(-0.5, -3.9, k)
-  } else if (time < FLIES + HOPS) {
-    const k = (time - FLIES) / HOPS
+  } else if (time < flies + hops) {
+    const k = (time - flies) / hops
     x = mix(from[0], to, 0.78 + 0.15 * k)
     up = 11 * 4 * k * (1 - k)
     turn = mix(-3.9, -4.9, k)
   } else {
-    const k = Math.min(1, (time - FLIES - HOPS) / SKIDS)
+    const k = Math.min(1, (time - flies - hops) / skids)
     const eased = 1 - (1 - k) ** 2
     x = mix(from[0], to, 0.93 + 0.07 * eased)
     turn = mix(-4.9, -1.5 * Math.PI, eased)
   }
   // However it is turned, no corner of it or of its lid goes into the ground.
-  const tip = lidTip(0, 10, LID_OPEN, dir)
+  const tip = lidTip(0, 10, lid, dir)
   const corners: Spot[] = [[-18, -10], [18, -10], [-18, 10], [18, 10], tip, [tip[0] * 0.6, tip[1] - 6]]
   const low = Math.max(...corners.map(([a, b]) => a * Math.sin(turn) + b * Math.cos(turn)))
-  return { x, y: Math.min(-low, -10 - up), turn, open: LID_OPEN }
+  return { x, y: Math.min(-low, -10 - up), turn, open: lid }
 }
 
 export const helperReach = (pose: HelperStance): Spot => reachFor(onBody(pose, NEAR_SHOULDER), pose.nearHand)

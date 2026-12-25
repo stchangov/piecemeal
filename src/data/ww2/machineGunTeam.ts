@@ -1,4 +1,4 @@
-import type { BodyStance, ColorBox, GunnerStance, HelperStance, LegSpots, LoadPlan, StanceKey, TeamLook } from '../teamLook.ts'
+import type { BodyStance, ColorBox, GunnerStance, HelperStance, LegSpots, LoadPlan, RiseKey, StanceKey, TeamLook } from '../teamLook.ts'
 
 // How the machine gun team moves. Every number matches the machine gun part of docs/animation-reference.html.
 
@@ -151,6 +151,26 @@ const aloneAgain: LoadPlan = {
   sinks: { down: [1.4, 2.25], up: [7.1, 8] },
 }
 
+/** Both feet under him, half way up. */
+const feetUnder = { near: leg([8, -27], [7, -10], [10, -7, 0]), far: leg([-2, -27], [-9, -10], [-7, -7, 0]) }
+const [tucked, gathered, low] = dropping.map(([, stance]) => stance)
+const upFromWall: RiseKey[1] = { hip: [-3, -33], tip: 0.12, head: 0, gun: [6, -108, 5.6] }
+const outOfWall: RiseKey = [1.02, { ...tucked, hip: [-1, -37], tip: 0.2, ...feetUnder }]
+
+const rising: TeamLook['rising'] = {
+  open: {
+    helped: [
+      [0.3, { tip: 1.36, head: 0.2 }], [0.66, { hip: [-21, -23], tip: 0.98, head: 0.05, gun: [36, -42, LEVEL + 0.05], near: low.near, far: low.far }],
+      [0.93, gathered], [1.12, tucked],
+    ],
+    alone: [[0.25, { hip: [HIP + 3, -19], tip: 1.44, head: 0.28 }], [0.55, low], [0.85, gathered], [1.08, tucked]],
+  },
+  wall: {
+    helped: [[0.28, { hip: [-3, -29], tip: 0.24, head: 0.18 }], [0.68, upFromWall], outOfWall],
+    alone: [[0.28, { sinks: 0.55 }], [0.58, { sinks: 1 }], [0.84, upFromWall], outOfWall],
+  },
+}
+
 const again = { helped: helpedAgain, alone: aloneAgain }
 
 /** For the Browning M1919A6. */
@@ -174,6 +194,18 @@ export const machineGunTeam: TeamLook = {
     open: { helped: { lift: [0.5, 0.92], turn: [0.56, 1.2] }, alone: { lift: [0.42, 0.88], turn: [0.5, 1.2] } },
     wall: { helped: { lift: [0.12, 0.6], turn: [0.34, 1.18] }, alone: { lift: [0.6, 0.9], turn: [0.62, 1.2] } },
   },
+  rising,
+  // He leans down for his can first, then comes up with it.
+  helperRising: {
+    lag: 0.1, takes: [0.34, 0.66],
+    keys: [
+      [0.28, { tip: 0.84, head: 0.2, lifts: 27 }], [0.52, { tip: 0.74, lifts: 30 }],
+      [0.9, {
+        hip: [-102, -36], tip: 0.42, head: 0, nearHand: [-68, -38], farHand: [-84, -42],
+        near: leg([-86, -30], [-88, -10], [-85, -6, 0]), far: leg([-108, -18], [-124, -12], [-129, -12, 1]),
+      }],
+    ],
+  },
   slides: 22,
   sunk,
   freeHand: [5, -13],
@@ -195,7 +227,10 @@ export const machineGunTeam: TeamLook = {
     ],
     latch: { open: box(31, -5, 4, 7, '#1f2414'), shut: box(31, -5, 4, 10, '#1f2414') },
   },
-  thrown: { stay: 2.5, fade: 0.7, high: { helped: 34, alone: 78 } },
+  thrown: { stay: 2.5, fade: 0.7, high: { helped: 34, alone: 78 }, swing: 0.11, flies: 0.42, hops: 0.2, skids: 0.2, lid: 0.35 },
+  dust: { pieces: 6, size: [5, 10], speed: [-95, 95], rise: [30, 120], color: '#a8a294', stay: 0.2, fade: 0.2 },
+  grit: { time: 0.09, size: 4, color: '#b9b3a2' },
+  times: { blend: 0.25, slide: 0.13, level: 0.2, burstGap: 0.3 },
   hop: { air: 0.075, wall: 0.45, push: 9, up: 5, turn: 0.03, decay: 22 },
   belt: { color: '#d0a03a', wide: 6.5, tracer: '#b8432c', every: 5, perRound: 3.6 },
   flinch: 0.4,
