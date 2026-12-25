@@ -58,8 +58,9 @@ export function roomBehindFriends(world: World, man: Soldier): number {
   for (const other of friendsOf(world, man.squad)) {
     for (const { x, state } of other.men) {
       const ahead = (x - man.x) * direction
-      // Those he only passes on the way do not count.
-      if (state !== 'walking' && ahead > 0 && x * direction >= from) room = Math.min(room, ahead - world.rules.gap)
+      // Those he only passes on the way do not count, but the helper of a team that was sent off this wall does.
+      const isInTheWay = x * direction >= from ? state !== 'walking' : wall !== undefined && other.leaving === wall && other.crew !== undefined
+      if (ahead > 0 && isInTheWay) room = Math.min(room, ahead - world.rules.gap)
     }
   }
   return Math.max(0, room)

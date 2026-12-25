@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { testUnit } from '../data/testUnit.ts'
 import type { MapDef, TeamWeapon, UnitDef, WeaponDef } from '../data/types.ts'
-import { machineGunner } from '../data/ww2/units.ts'
+import { squadRules } from '../data/rules.ts'
+import { testMap } from '../data/ww2/maps/test.ts'
+import { machineGunner, rifleman } from '../data/ww2/units.ts'
 import { STEP } from './clock.ts'
 import { orderAdvance } from './orders.ts'
-import { fakeMap, fakeRules, garrison } from './testMap.ts'
+import { fakeMap, fakeRules, garrison, seeded } from './testMap.ts'
 import { coverShare } from './walls.ts'
 import { addSquad, createWorld, stepWorld, takeEvents, type Direction, type Squad, type World } from './world.ts'
 
@@ -258,6 +260,44 @@ describe('a team on a wall', () => {
     gunner.health = 0
     run(world, 1)
     expect(helper.x).toBeCloseTo(x)
+  })
+
+  it.each([1, -1] as const)('has a squad waiting for its wall stop a gap behind the helper, moving %i', (direction) => {
+    // New squads wait behind a friend's wall.
+    expect(fakeRules.climbsPastFriends).toBe(false)
+    const world = newWorld(walled)
+    const { men: [, helper] } = garrison(world, gunners(), 0, direction)
+    const waiting = addSquad(world, { ...harmless, walkSpeed: 20, jogSpeed: 20, squadSize: 2 }, 0, direction)
+    run(world, 8)
+    expect(waiting.settled).toBe(true)
+    expect(waiting.wall).toBeUndefined()
+    expect((helper.x - waiting.men[0].x) * direction).toBeCloseTo(fakeRules.gap)
+  })
+
+  it('keeps the next squad for its wall out of the helper after it was sent off', () => {
+    const [, x] = testMap.lanes[1].walls
+    for (const away of [72, 68, 64]) {
+      const world = createWorld(testMap, seeded(3), squadRules)
+      const wall = world.walls.find((other) => other.lane === 1 && other.x === x)!
+      const team = garrison(world, { ...machineGunner, health: 1e9 }, 1, 1)
+      team.wall!.holder = undefined
+      Object.assign(team, { wall })
+      wall.holder = team
+      team.men.forEach((man, index) => (man.x = x - 20 - squadRules.gap * index))
+      const next = place(world, { ...rifleman, health: 1e9 }, 1, x - 210, 1)
+      next.men.forEach((man, rank) => (man.x = x - 210 - squadRules.gap * rank))
+      // The gunner has to get his weapon down first, so the next squad catches up with his helper.
+      place(world, harmless, -1, x + 200, 1)
+      while (next.men[0].x < x - away) stepWorld(world, STEP)
+      expect(next.men[0].speed).toBeGreaterThan(0)
+      expect(orderAdvance(world, team)).toBe(true)
+      let nearest = Infinity
+      run(world, 12, () => {
+        if (next.wall) nearest = Math.min(nearest, ...next.men.flatMap((man) => team.men.map((other) => Math.abs(man.x - other.x))))
+      })
+      expect(next.settled).toBe(true)
+      expect(nearest).toBeGreaterThan(squadRules.gap - 2)
+    }
   })
 })
 
