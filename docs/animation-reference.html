@@ -1087,9 +1087,12 @@ const feet=g.getTransform(),nh1=hold(ns,nh),fh1=hold(fs,fh);
 if(o.under)o.under();
 legOf(P.hip,P.far,tint(D,-.18),'#363636');legOf(P.hip,P.near,D,'#444');
 line(FAR,11,[fs,bend(fs,fh1,P.fe),fh1]);
+// a free left hand hangs at his far side: while it is at the body it is drawn behind it, so nothing shows
+const byBody=P.tuck&&(([x,y])=>Math.abs(x)<32&&y>-66&&y<18)(rot(fh1[0]-P.hip[0],fh1[1]-P.hip[1],-P.tip));if(byBody)fists(FAR,fh1);
 g.save();g.translate(P.hip[0]-5*k-back,P.hip[1]-1.5*k);g.rotate(P.tip);box(C,-24,-58,48,58);box(D,-16,-48,32,28);g.restore();
 g.save();{const [x,y]=onBody(0,-58);g.translate(x-3*k,y)}g.rotate(P.head-.13*k);box('#ef9f27',-15,-30,30,31);box(D,-22,-43,44,17);g.restore();
 if(o.mid)o.mid();
+if(P.under&&!byBody)fists(FAR,fh1); // leaving the ground or the bags it passes behind the gun
 if(o.can&&!o.front)can(...o.can);
 const gun=GUN();g.save();g.translate(P.gun[0],P.gun[1]);g.rotate(P.gun[2]);g.scale(P.gun[3],1);g.translate(-4,78);
 // empty cases drop out of the bottom of the receiver, just ahead of the grip. brass: how high above his feet they land
@@ -1109,7 +1112,7 @@ if(o.fire<.035){box('#ef9f27',126,-99,13,11);box('#ef9f27',126,-73,13,11);box('#
 // a little grit kicked off where each bipod foot comes down, the ground or the bags
 if(hop&&hop.land&&hop.land.age<.09){const q=hop.land.age/.09;g.save();g.globalAlpha*=.9*(1-q);[[[108,-51],1],[[87,-49],-1]].forEach(([foot,side])=>{const [x,y]=onGun(rest,foot);box('#b9b3a2',x-hop.land.x*soft-2+side*(3+5*q),y-4-3*q,4,4)});g.restore()}
 if(o.can&&o.front){if(o.shadow)box('rgba(40,30,10,.3)',o.can[0]-19,o.can[1]-1,38,4);can(...o.can)}
-fists(FAR,fh1);
+if(!byBody&&!P.under)fists(FAR,fh1);
 line(NEAR,11,[ns,bend(ns,nh1,P.ne),nh1]);fists(NEAR,nh1);
 if(o.belt){const [M,A,b]=o.belt;rope(M,o.holds?A:kicked([A[0]-back,A[1]]),{...b,sway:(b.sway||0)+5*k});if(o.holds)fists(NEAR,nh1)}}
 const base={lid:0,pull:0,ns:[-12,-43],fs:[8,-42],ne:1,fe:1};
@@ -1282,6 +1285,8 @@ return[[0,first],
 [HURRY,END]]}
 function urgent(u,ph0){if(u<=0)return carry('B',ph0+u*JOG.speed/stepOf(JOG));const keys=urgentKeys(ph0),P=curve(keys,u),[x,y,d]=P.gun,was=keys[0][1].gun[2],left=Math.max(0,Math.min(1,(TAU-d)/(TAU-was)));
 return{...base,...P,gun:left&&u<.42?[x,y,d-TAU,1,-Math.cos(Math.PI*smooth(1-left,.15,.8)),left]:unmuzzle(P.gun)}}
+// with a loader the left hand holds nothing, so it hangs at his far side, hidden by his body. out: 0 hidden, 1 at the spot it is wanted
+const besideHim=P=>shoulder(P,5,-13),freeHand=(P,out,to)=>({...P,fhw:mix(besideHim(P),to,out),tuck:true});
 // ---- getting up: gather himself, push up, swing the gun back over onto his shoulder, then off. UP seconds, nothing sudden
 const UP=1.3,GOES=1.55,LEGS=x=>({near:{k:[x+8,-27],a:[x+7,-10],b:flat(x+10,-7,0)},far:{k:[x-2,-27],a:[x-9,-10],b:flat(x-7,-7,0)}});
 const poseKey=P=>key(P.hip,P.tip,P.head,P.near.k,P.near.a,P.near.b,P.far.k,P.far.a,P.far.b,(([x,y,d])=>[x,y,d<Math.PI/2?d+TAU:d])(muzzle(P.gun)),P.nh,P.fh,P.ns,P.fs);
@@ -1302,9 +1307,9 @@ over=Math.sin(Math.PI*smooth(u,a1-.09,UP)),
 hand=mix(at0,[sh[0]+end[0]-sEnd[0],sh[1]+end[1]-sEnd[1]+13*Math.sin(Math.PI*turn)],lift),
 ang=(stand.gun[2]-Math.PI)*turn-.07*over,side=Math.cos(Math.PI*smooth(turn,.25,.85)),q=rot(grip[0]-4,(grip[1]+78)*side,ang);
 P={...P,nh:grip,gun:[hand[0]-q[0],hand[1]-q[1],ang,1,...turn>0?[side,turnAt(u-.03)]:[]]}}
-// left hand: off the gun, planted on the ground or the top bag, held there while he pushes, then back to the gun
-const onIt=[-6,-81],plant=low?[35,-6]:[50,-66],leftHand=Q=>{const down=smooth(u,.04,.3),back=smooth(u,.76,1.22),h=mix(mix(onGun(Q.gun,Q.fh),plant,down),onGun(Q.gun,onIt),back);
-const w=[h[0],h[1]-12*Math.sin(Math.PI*back)];return u<UP?{...Q,fhw:w}:{...Q,fh:inGun(Q.gun,w)}};
+// left hand: off the gun, planted on the ground or the top bag, held there while he pushes, then straight back behind his body
+const plant=low?[35,-6]:[50,-66],leftHand=Q=>{const down=smooth(u,.04,.3),back=smooth(u,.76,1),h=mix(mix(onGun(Q.gun,Q.fh),plant,down),besideHim(Q),back);
+return{...Q,fhw:[h[0],h[1]-5*Math.sin(Math.PI*back)],tuck:back>0,under:back>0}};
 // the loader, a beat behind: he leans down for the can first, then comes up with it
 const ul=u-.1,man0=W.L,x=-114,tall={hip:[x,-45],tip:.18,head:.04,...LEGS(x),nh:[x+18,-46],fh:[x+2,-50]},cx=W.team[0];
 const his=[[0,man0],[.28,{...man0,tip:.84,head:.2,nh:[cx,-27]}],[.52,{...man0,tip:.74,nh:[cx,-30]}],[.9,{hip:[-102,-36],tip:.42,head:0,near:{k:[-86,-30],a:[-88,-10],b:flat(-85,-6,0)},far:{k:[-108,-18],a:[-124,-12],b:flat(-129,-12,1)},nh:[-68,-38],fh:[-84,-42]}],[UP,tall]];
@@ -1329,7 +1334,7 @@ g.save();g.translate(slide,0);const kick=3*Math.exp(-fire*16),M=follow(u,ph0),do
 const his=[mix(M.nh[0],W.team[0],down),mix(Math.min(0,M.nh[1]+28),0,down)];
 if(u>=START){const two=team&&u>=.82;if(team&&!two)loader(M);working('low',two,'setup',laid,fire,LLOW,kick,team&&!two,swing(u,feeding(u,burst(ready))));if(team&&!two)can(...his)}
 else{let P=urgent(u,ph0),c=his;
-if(team){loader(M)}else{const R=carry('B',ph0+Math.min(0,u)*JOG.speed/stepOf(JOG)),h0=onGun(R.gun,R.fh),h=u<=0?onGun(P.gun,P.fh):path(u,[[0,h0],[.3,[34,-44]],[.66,[W.alone[0]-5,-23]],[9,[W.alone[0]-5,-23]]]);
+if(team){loader(M);const out=smooth(u,.16,.4);if(out<1)P=freeHand(P,out,onGun(P.gun,P.fh))}else{const R=carry('B',ph0+Math.min(0,u)*JOG.speed/stepOf(JOG)),h0=onGun(R.gun,R.fh),h=u<=0?onGun(P.gun,P.fh):path(u,[[0,h0],[.3,[34,-44]],[.66,[W.alone[0]-5,-23]],[9,[W.alone[0]-5,-23]]]);
 c=[h[0],Math.min(0,h[1]+28)];const far=hold(shoulder(P,...P.fs),h);P=P.gun[4]===undefined?{...P,fh:inGun(P.gun,far)}:{...P,fhw:far}}
 draw(P,{fire,can:team?null:[c[0]+5*smooth(u,.3,.66),c[1],0,1,-1]});if(team)can(...c)}
 dust(u-.34,GX+95,7);dust(u-.46,HX+50,9);g.restore()}
