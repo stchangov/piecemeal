@@ -12,7 +12,7 @@ const map: MapDef = { ...fakeMap, width: 400, player: { enter: 50, stop: 330 }, 
 const walled: MapDef = { ...map, lanes: map.lanes.map((lane) => ({ ...lane, walls: [150, 250] })) }
 
 const team: TeamWeapon = {
-  dropTime: 0.5, loadInOpen: { helped: 2, alone: 3 }, loadOnWall: { helped: 1, alone: 1.5 }, reloadAlone: 6, takeOverTime: 1,
+  dropTime: 0.5, loadInOpen: { helped: 2, alone: 3 }, loadOnWall: { helped: 1, alone: 1.5 }, reloadAlone: 6, takeOverTime: 1, holdFireNear: 12,
   hitShare: { prone: { front: 0.6, side: 0.9 }, onWall: { front: 0.5, side: 0.7 } },
 }
 const gunners = (weapon: Partial<WeaponDef> = {}): UnitDef => ({
@@ -45,7 +45,7 @@ function run(world: World, seconds: number, each: () => void = () => {}): { at: 
   for (let i = 1; i <= Math.round(seconds / STEP); i++) {
     stepWorld(world, STEP)
     each()
-    for (const event of takeEvents(world)) if (event.type === 'shot' && event.soldier.direction === 1) shots.push({ at: i * STEP, by: event.soldier.id })
+    for (const event of takeEvents(world)) if (event.type === 'shot' && event.soldier.squad.crew) shots.push({ at: i * STEP, by: event.soldier.id })
   }
   return shots
 }
@@ -246,6 +246,55 @@ describe('a team on the move', () => {
   })
 })
 
+describe('friends close to the target', () => {
+  /** A friend who stands still ahead of the team. */
+  const friendAt = (world: World, x: number, lane = 0) => place(world, harmless, 1, x, lane)
+
+  it('stop it from firing down its own lane, until they are gone', () => {
+    const { world, squad, gunner } = facing()
+    run(world, 3)
+    const friend = friendAt(world, 185)
+    expect(run(world, 2)).toEqual([])
+    // It stays down and ready.
+    expect(gunner).toMatchObject({ prone: 1, target: undefined })
+    expect(squad).toMatchObject({ halted: true, crew: { loaded: 1 } })
+    friend.men[0].health = 0
+    expect(run(world, 1).length).toBeGreaterThan(0)
+  })
+
+  it('do not matter if they are far enough from the target, behind the gunner or in another lane', () => {
+    const { world } = facing()
+    friendAt(world, 180)
+    friendAt(world, 185, 1)
+    expect(run(world, 4).length).toBeGreaterThan(0)
+    const other = facing()
+    other.enemy.men[0].x = 168
+    friendAt(other.world, 158)
+    expect(run(other.world, 4).length).toBeGreaterThan(0)
+  })
+
+  it('do not stop it from firing into the next lane', () => {
+    const { world, gunner } = facing()
+    run(world, 3)
+    friendAt(world, 185)
+    const beside = place(world, harmless, -1, 195, 1)
+    friendAt(world, 190, 1)
+    expect(run(world, 1).length).toBeGreaterThan(0)
+    expect(gunner.target).toBe(beside.men[0])
+  })
+
+  it('make it start a whole new burst afterward', () => {
+    const { world, gunner } = facing({ burst: { min: 6, max: 6, pauseMin: 0.5, pauseMax: 0.5 } })
+    while (gunner.burst !== 3) stepWorld(world, STEP)
+    const friend = friendAt(world, 185)
+    run(world, 1)
+    friend.men[0].health = 0
+    const shots = run(world, 1.5)
+    const pause = shots.findIndex(({ at }, index) => index > 0 && at - shots[index - 1].at > 0.4)
+    expect(pause).toBe(6)
+  })
+})
+
 describe('how hard a team is to hit', () => {
   it('counts for both men in the open, once the gunner is down', () => {
     const { world, squad, enemy, gunner } = facing()
@@ -283,5 +332,6 @@ it('sets up the real machine gun in the times of the spec', () => {
   expect(real!.dropTime + real!.loadInOpen.helped).toBeCloseTo(4.7)
   expect(real!.dropTime + real!.loadInOpen.alone).toBeCloseTo(6.5)
   expect([real!.loadOnWall.helped, reloadTime, real!.reloadAlone, magazine]).toEqual([2, 8.5, 11.5, 50])
+  expect(real!.holdFireNear).toBe(80)
   expect(burst).toEqual({ min: 4, max: 8, pauseMin: 0.7, pauseMax: 1.5 })
 })

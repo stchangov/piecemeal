@@ -59,10 +59,18 @@ export function chooseTargets(world: World, squad: Squad): void {
   }
 }
 
+/** Whether a gunner would fire down his own lane past friends who are close to his target. */
+function endangersFriends(world: World, gunner: Soldier, target: Soldier): boolean {
+  const near = gunner.unit.weapon.team!.holdFireNear
+  const isInTheWay = (man: Soldier) =>
+    man.direction === gunner.direction && man.lane === gunner.lane && man.squad !== gunner.squad && isAhead(gunner, man) && Math.abs(man.x - target.x) < near
+  return target.lane === gunner.lane && world.soldiers.some(isInTheWay)
+}
+
 /** Only the gunner aims. He keeps his target during a burst, and picks the nearest again before the next. */
 function aimTeam(world: World, gunner: Soldier, men: Soldier[], reach: number): void {
   for (const man of men) if (man !== gunner) man.target = undefined
-  const choices = world.soldiers.filter((other) => canReach(gunner, other, reach))
+  const choices = world.soldiers.filter((other) => canReach(gunner, other, reach) && !endangersFriends(world, gunner, other))
   if (gunner.burst > 0 && gunner.target && choices.includes(gunner.target)) return
   gunner.target = pick(world, gunner, choices, new Map())
 }

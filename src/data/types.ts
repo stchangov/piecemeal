@@ -190,6 +190,8 @@ export interface TeamWeapon {
   reloadAlone: number
   /** Seconds before the helper can use the weapon after the gunner has died. */
   takeOverTime: number
+  /** He does not fire down his own lane at an enemy with a friend this close to him. */
+  holdFireNear: number
   /** How often shots hit the team, compared with other men: down the same lane, and from a neighboring one. */
   hitShare: {
     /** In the open, once the gunner lies down. */
