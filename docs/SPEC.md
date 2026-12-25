@@ -20,7 +20,7 @@ Pin them, then finish them up close or from a neighboring lane.
 * Units advance on their own, stop to fight, and use cover. The player never controls single soldiers.
 * Every unit jogs across open ground, assault troops too: when it comes in and when it is sent on. Nobody runs.
   * Each unit has its own jog speed number in its data. They are all the same for now, so assault troops can be made a bit faster in step 5.
-  * The jog is 30 pixels per second and the walk 24.5. (proposed) The animation page jogs at about 41.6, which was too fast for men with heavy gear. The game keeps the rhythm of its legs and makes the step shorter.
+  * The jog is 30 pixels per second and the walk 24.5. The animation page jogs at about 41.6, which was too fast for men with heavy gear. The game keeps the rhythm of its legs and makes the step shorter.
   * They brake to a stop in 0.4 seconds, over about 6 pixels, and start early enough to stop on the right spot: at the wall, at the end of the lane, or 300 pixels from an enemy. Nobody shoots before he stands.
   * Nobody stops dead from a full jog. A squad that comes in close to an enemy brakes so that it stands as soon as its last man is on the map. If something gets in the way too late, men still brake as fast as they can, even if that takes them a little past their place, and step back.
   * A jogging squad that will pass a friend takes its free spot while it can still brake, so nobody can take it at the last moment. (proposed)
@@ -174,7 +174,7 @@ Built in step 5. The look is on the animation page under Gunner and loader.
 ## Pinned
 Built in step 5. The look is on the animation page under Standing, kneeling, pinned.
 * A pinned man is curled low with his gun hanging down and a hand on his helmet.
-* He breathes slowly, with a small duck now and then. He does not shake.
+* He breathes slowly, with a small duck now and then. He shakes, as in Knees: pinned on the animation page.
 
 ## Deploying
 * Lanes are invisible during play, so the ground looks like one open battlefield. When the player has picked a ready card, a faint, pale blue white arrow lies on the ground of the lane under the mouse, pointing the way the squad will go: small flat tiles that get stronger toward a small blocky head, with a very faint pulse. It switches lanes at once, and only fades after deploying, canceling or leaving the lanes. The whole lane area is clickable.

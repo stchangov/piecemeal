@@ -2,7 +2,9 @@
 
 For a new session: read this first, then docs/SPEC.md. Keep it current as pieces get finished. Last updated 2026-12-25.
 
-Branch: `jog-and-deaths`, started from main at d29ddb2. Everything in the big message below is built and pushed. It is not merged: the user has to play it and like it first.
+The user played `jog-and-deaths` on 2026-12-25 and is happy with it, so it is merged into main, together with `kneel-and-deaths`. That covers the jog, the new legs and knees, all the new deaths and the wall mark. All 353 tests pass and the build works. Start the next batch of work on a new branch from main.
+
+Not built yet: 4d (gathered attacks, needs a new design first) and step 5 (machine gunner, assault squad, pinning). Ask the user which comes next, and read "For later, from the user" below before step 5.
 
 ## The user's big message, word for word
 Pasted by the user on 2026-12-24.
@@ -55,28 +57,27 @@ This came after the big message. Where they disagree, this counts. The spec has 
 4. [x] Five more rifle deaths. All deaths, and how often each happens, are in `src/data/deaths.ts`. `src/render/deaths.ts` picks one and `fallen.ts` plays it.
 5. [x] Tested again, see the results below.
 
-Waiting for the user: whether they like it after playing.
+The user played it and is happy.
 
 ## The user's list of 2026-12-25
 1. [x] Slide A for men killed while jogging. Later: a few more variations of it.
-2. [x] The jog is slower. First 35 instead of 41.6, then the user asked for 32, and after that for 30 (proposed).
+2. [x] The jog is slower. First 35 instead of 41.6, then the user asked for 32, and after that for 30.
 3. [x] The wall a squad will take turns whitish bag by bag. The user picked 0.35, and then 0.25.
 4. [x] What the animation page has that the game does not: a list for the user, nothing built.
 
 ### The Code Reviewer's findings on the jog at 32
-It checked dfe50fd up to the notes for the jog at 32. Nothing serious. Nothing is changed yet, the user decides.
+It checked dfe50fd up to the notes for the jog at 32. Nothing serious. Both are left as they are for now.
 1. [ ] A man can still stop dead from a jog if an enemy past the wall stops his friends while they climb off it, and his own squad stops to fight in the same moment (`canBrake` in `pace.ts`). It never came up in 29 normal battles, only in situations set up for it. The simple fix put men inside friends in 3 of 2,500 cases, so the reviewer would leave it.
 2. [ ] With a squad forced into one lane every 3 seconds, a few squads stood inside each other, with the old and the new braking rule. `inside.ts` in flood mode found none. Look at it together with spamming.
 
 ### For later, from the user. Do not build yet
-* Step 5: pinned men shake as on the animation page ("Knees: pinned"). This replaces "He does not shake" under Pinned in the spec.
+* Step 5: pinned men shake as on the animation page ("Knees: pinned"). The spec has it.
 * Step 5: try assault troops jogging a bit faster than riflemen, so they are the squad that charges a machine gun during its reload. Once pinning works, have the Game Designer agent balance assault speed, reload length and pin recovery together, and test it with simulations.
 * One or two more simple death animations, including more variations of the slide. Not much needed.
 * Spamming one lane got stronger with the slower jog, see the battles below. Look at the balance again, in step 5 at the latest.
-* The kneeling legs with knees and the deaths behind a wall are built and merged into `jog-and-deaths`, see below.
 
 ### From the branch `kneel-and-deaths`, merged into `jog-and-deaths`
-Started from `jog-and-deaths` at dfe50fd, with the latest of that branch merged in. Pushed, not merged into main: the user has to play it and like it first.
+Started from `jog-and-deaths` at dfe50fd.
 1. [x] Kneeling men have bent knees, front knee A from the page (over the body). They lift one foot after the other on the way down and up. The numbers are `kneeling` in `src/data/effects.ts`, the drawing is `kneelingLeg` in `src/render/figure.ts`. The spec has it. So does CLAUDE.md.
 2. [x] Three deaths for men kneeling behind a wall, equally often. (proposed) The numbers are `overWallDeath`, `downWallDeath` and `offWallDeath` in `src/data/deaths.ts`, played by `src/render/wallFall.ts`. In 12 battles of 5 minutes they were 85 of 2255 deaths, about 4 in 100.
 3. [x] Found on the way and fixed: a man who had walked up to shoot could glide a few pixels on his knee when his squad set off at a jog. `stops.test.ts` now also follows the boots of men who go down or get up.
@@ -123,7 +124,7 @@ Left for later: a few more variations of dying while jogging. There is only one,
 
 Also left for later: "Out of his boots" (step 6), and an answer to spamming (step 5).
 
-## Done, all on main
+## Done before the jog, all on main
 * Clicking a man always means his own squad. Squads don't leave a wall when friends stand still just past it.
 * New looks: sandbags, Garand, Browning, Thompson with its sling, 2.4 second rifle reload, casings, guns that fall in one piece, exact screen pixels. Nobody carries the Browning or Thompson until step 5.
 * New squads climb over a wall friends hold. Settings in `src/data/rules.ts`: `climbsPastFriends` (on) and `limitsLanes` (off).
@@ -132,8 +133,6 @@ Also left for later: "Out of his boots" (step 6), and an answer to spamming (ste
 * At d29ddb2 all 243 tests pass and the build works.
 
 CLAUDE.md now allows pushing: this branch after each finished piece, main only after the user has played it and likes it. The user's cut off line about knees was finished with "animation page".
-
-The user has not yet said whether they like the climbing rule or the new looks after playing them.
 
 ## The Code Reviewer's findings on main
 It checked f0c3790..d29ddb2. **The user said to fix 1 to 5 and leave 6.** All five are done. Line numbers are from d29ddb2.
