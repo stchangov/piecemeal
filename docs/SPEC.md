@@ -237,7 +237,7 @@ Decided: zones plus losses. All numbers are (proposed).
 ## How each weapon breaks a soldier
 | Weapon | Result |
 |---|---|
-| Rifle | A few cubes chip off, he falls in one piece. There are six ways to fall and one more for a man who is jogging, see Rifle deaths |
+| Rifle | A few cubes chip off, he falls in one piece. There are six ways to fall, one more for a man who is jogging and three for a man kneeling behind a wall, see Rifle deaths |
 | Rifle headshot | His helmet pops off high, a few blocks chip off his head, and he drops straight down. His head stays on. The head coming off is saved for the sniper |
 | Machine gun | Fires in bursts. Each burst takes more blocks and slows him. He ends as a heap |
 | Sniper | One big hit to a random spot that blows a hole or removes a part. Random extra blocks and loose parts break off, so no two look the same |
@@ -271,7 +271,11 @@ All of them are on the animation page under the same names. How often each one h
 * The shots in Last shots are only for looks. They hit nobody and use no ammo from the rules.
 * A man never gets the same death as the last man who died near him (within 90 pixels). Headshots and men who jog don't follow this, because they have only one death.
 * Some deaths don't suit every man. Nobody tips forward into a wall within 45 pixels ahead of him, whoever holds it, a man climbing a wall only falls normally or spins, a kneeling man does not lean on his rifle or fire last shots, and last shots need a loaded gun. (proposed)
-* Special deaths for men behind a wall come later.
+* A man killed on one knee in his place behind a wall gets one of three deaths of his own, all equally often. (proposed) They are under Behind a wall deaths on the animation page:
+  * Over the bags: he comes up off his knee and folds forward over the wall. His rifle and helmet land on the far side.
+  * Slides down: his legs give out and he slumps against the bags. His rifle stays lying on top and he keeps his helmet.
+  * Knocked back: he is thrown on his back off the wall, and his rifle flies back over him.
+  * They replace the other deaths for him, but a headshot still drops him on the spot. Men who stand behind the wall, or are still getting down or up, die like anyone else.
 
 ## Reactions
 Only soldiers who are not firing react.

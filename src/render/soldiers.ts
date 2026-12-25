@@ -16,6 +16,7 @@ import { drawFigure, locate, limbsOf, looseEmpty, STANDING, type Place, type Pos
 import { between, ease, wholeBetween } from './random.ts'
 import { nearLeads } from './slide.ts'
 import { cycleLength, feetAt, mixGaits, settleFeet, type Braking } from './walk.ts'
+import { wallStartOf } from './wallFall.ts'
 import { wallPieces } from './walls.ts'
 
 /** What the drawing remembers about one soldier. The rules know nothing of this. */
@@ -135,12 +136,13 @@ export function createSoldierView() {
         onFeet: soldier.kneel === 0 && !climbs,
         room: roomToWall(world, soldier),
         jogs: soldier.jogs && soldier.speed >= soldier.unit.walkSpeed,
+        behindWall: soldier.kneel === 1 && soldier.inLine && soldier.squad.wall !== undefined,
         loaded: soldier.rounds > 0 && soldier.reload === undefined,
       },
       fallen.map(({ body }) => ({ death: body.death, x: body.place.x, y: body.place.groundY, age: body.age })),
     )
-    // A slide goes on from exactly how he was, even if he was still rocked back by an earlier hit.
-    if (!death.slide) look.flinch = death.flinch
+    // A slide or a fall behind a wall goes on from exactly how he was, even if he was still rocked back by an earlier hit.
+    if (!death.slide && !death.wallFall) look.flinch = death.flinch
     breakOff(soldier, look, world, death.blocksFrom, death.blocks, death.hitHeight)
     looks.delete(soldier.id)
     const place = placeOf(soldier, world)
@@ -154,6 +156,7 @@ export function createSoldierView() {
       const speed = (soldier.speed * soldier.unit.figure.height) / soldier.unit.height
       body.slideFrom = { limbs: limbsOf(soldier.unit, body.pose), speed, nearLeads: nearLeads(look.phase) }
     }
+    if (death.wallFall) body.wallFrom = wallStartOf(soldier.unit, body.pose)
     fallen.push({ body, look })
   }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { fallDeath, headshotDeath, kneeDeath, lastShotsDeath, leanDeath, rollingHelmetDeath, slideDeath, smallArmsDeaths, spinDeath, type Death } from '../data/deaths.ts'
 import { chooseDeath, type Dying, type Earlier } from './deaths.ts'
 
-const man: Dying = { headshot: false, x: 100, y: 300, onFeet: true, climbs: false, jogs: false, room: Infinity, loaded: true }
+const man: Dying = { headshot: false, x: 100, y: 300, onFeet: true, climbs: false, jogs: false, behindWall: false, room: Infinity, loaded: true }
 const rare: Death[] = [lastShotsDeath, leanDeath, rollingHelmetDeath]
 const often: Death[] = [fallDeath, kneeDeath, spinDeath]
 
@@ -53,6 +53,17 @@ describe('choosing how a man dies', () => {
     expect(possible({ ...jogger, headshot: true })).toEqual(new Set([headshotDeath]))
     expect(possible({ ...jogger, room: slideDeath.needsRoom! - 1 })).not.toContain(slideDeath)
     expect(possible(man)).not.toContain(slideDeath)
+  })
+
+  it('gives a man kneeling behind a wall one of the three made for that, never the same as the last man near him', () => {
+    const kneeler = { ...man, onFeet: false, behindWall: true, room: 12 }
+    const three = smallArmsDeaths.behindWall.map(({ death }) => death as Death)
+    expect(possible(kneeler)).toEqual(new Set(three))
+    for (const death of three) {
+      expect(possible(man)).not.toContain(death)
+      expect(possible(kneeler, [died(death, { x: man.x + 20 })])).toEqual(new Set(three.filter((one) => one !== death)))
+    }
+    expect(possible({ ...kneeler, headshot: true })).toEqual(new Set([headshotDeath]))
   })
 
   it('always finds one, even for a man climbing a wall next to one who just fell', () => {

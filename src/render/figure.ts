@@ -8,7 +8,7 @@ import { ease } from './random.ts'
 import { feetAt, hipsAt, mixGaits, settleFeet, type Braking, type Foot } from './walk.ts'
 
 // Measurements in figure units, from drawWalker() in docs/animation-reference.html.
-const LEG_LENGTH = 46
+export const LEG_LENGTH = 46
 export const ANKLE_HEIGHT = 9
 /** Length of a thigh or a shin, which only show while he moves or kneels. */
 const SHANK = 18.7
@@ -35,9 +35,9 @@ const SHOULDER_DROP = 4
 /** The spot on the weapon he holds at a jog once it is level. */
 const JOG_AIM = { x: 35, y: -69 }
 /** The arm reaches this far past the spot it holds, and is never drawn longer than the limit. */
-const HAND = 9
+export const HAND = 9
 const JOG_HAND = 8
-const LONGEST_ARM = 54
+export const LONGEST_ARM = 54
 /** Angle of an arm that has let go, just short of straight down. */
 const HANGING = 1.3
 /** A flailing arm: its shoulder, its length, and how soon it is off the weapon. */
@@ -64,10 +64,14 @@ export interface Limbs {
   tip: number
   /** How far his head turns forward on top of that. */
   nod: number
-  /** The angle and length of his arm, from the shoulder on. */
-  arm: { angle: number; length: number }
+  /** The angle and length of his arm, from the shoulder on, and how much lower his shoulder is while he aims. */
+  arm: { angle: number; length: number; low?: number }
   near: LimbsLeg
   far: LimbsLeg
+  /** He is on one knee, so his raised near leg is in front of his body. */
+  kneels?: boolean
+  /** Where he holds his weapon and how it is turned, if it no longer goes with his body. */
+  weapon?: Point & { angle: number }
 }
 
 export interface Pose {
@@ -207,7 +211,7 @@ function solve(unit: UnitDef, pose: Pose) {
       mix(carried + pose.laneAim * pose.aim + pose.droop - 0.1 * recoil, tip.angle, tip.share) -
       kneeling.lean * pose.kneel - climbing.weaponUp * pose.climb + (crouching.weaponDown - crouching.lean) * pose.crouch,
   }
-  const weapon = shift(grip, -GRIP.x, -GRIP.y)
+  const weapon = shift(limbs?.weapon ? { ...inside(upper, limbs.weapon), angle: limbs.weapon.angle - upper.angle } : grip, -GRIP.x, -GRIP.y)
   const level = { x: ARM_REST.x - kick, y: grip.y + mix(ARM_REST.y - GRIP.y, ARM_REST.y + ARM_REST.aimY - GRIP.y - GRIP.aimY, pose.aim) }
   // Then his hand turns with the weapon, so it is always on it.
   const held = shift(weapon, mix(carry.grip.x, JOG_AIM.x, pose.aim), mix(carry.grip.y, JOG_AIM.y, pose.aim))
@@ -254,8 +258,8 @@ function framePart(part: FigurePart, pose: Pose, solved: Solved): { frame: Frame
       const x = mix(part.x + SHOULDER_INSET + climbing.shoulder * pose.climb, FLAIL.x, free)
       const y = part.y + part.h / 2
       if (pose.limbs) {
-        const { angle, length } = pose.limbs.arm
-        return { frame: shift(turn(shift(upper, x, y), angle), -part.x - SHOULDER_INSET, -y), w: length, h: part.h }
+        const { angle, length, low = 0 } = pose.limbs.arm
+        return { frame: shift(turn(shift(upper, x, y + low), angle), -part.x - SHOULDER_INSET, -y), w: length, h: part.h }
       }
       const shoulderY = mix(y + SHOULDER_DROP * pose.aim, FLAIL.y, free)
       const reachX = solved.hand.x - x
@@ -317,7 +321,7 @@ type PlacedLeg = Omit<LimbsLeg, 'hip'> & { top: Point }
  * A leg of a man on one knee, or on his way down or up. Part is the leg or its boot. One foot after the
  * other is lifted over to its new spot, so no boot is dragged along the ground.
  */
-function kneelingLeg(part: FigurePart, { kneel }: Pose, { near, far, whole, drop, straight }: Solved): PlacedLeg {
+function kneelingLeg(part: FigurePart, { kneel }: Pick<Pose, 'kneel'>, { near, far, whole, drop, straight }: Pick<Solved, 'near' | 'far' | 'whole' | 'drop' | 'straight'>): PlacedLeg {
   const isNearLeg = isNear(part)
   const foot = isNearLeg ? near : far
   const to = kneeling[isNearLeg ? 'near' : 'far']
@@ -376,7 +380,8 @@ export function drawFigure(
   ctx.save()
   ctx.translate(place.x, place.groundY)
   ctx.scale(scale * place.direction, scale)
-  for (const part of pose.kneel > 0 && !pose.limbs ? kneelingOrder(parts) : parts) {
+  const kneels = pose.limbs ? pose.limbs.kneels : pose.kneel > 0
+  for (const part of kneels ? kneelingOrder(parts) : parts) {
     // The sling hangs behind the whole gun.
     if (part === guns[0] && !pose.hideWeapon) drawSling(ctx, unit, pose, solved)
     if (part.kind === 'sling' || (part.kind === 'gun' && pose.hideWeapon) || (part.kind === 'helmet' && pose.hideHelmet)) continue
@@ -389,7 +394,7 @@ export function drawFigure(
     if (part.kind === 'leg' && pose.limbs) {
       ctx.restore()
       const { x, hips: y, [isNear(part) ? 'near' : 'far']: leg } = pose.limbs
-      drawLimb(ctx, part, { top: { x: x + leg.hip, y }, ...leg }, LIMB_OVERLAP, pose.flash)
+      drawLimb(ctx, part, { top: { x: x + leg.hip, y }, ...leg }, kneels && !isNear(part) ? HIP_OVERLAP : LIMB_OVERLAP, pose.flash)
       continue
     }
     if (part.kind === 'leg' && pose.kneel > 0) {
@@ -471,7 +476,30 @@ export function limbsOf(unit: UnitDef, pose: Pose): Limbs {
   }
   const arm = parts.find(({ kind }) => kind === 'arm')!
   const held = framePart(arm, pose, solved)
-  return { x: hips.x, hips: hips.y, tip: upper.angle, nod: head.angle - upper.angle, arm: { angle: held.frame.angle - upper.angle, length: held.w }, near: leg(true, near), far: leg(false, far) }
+  return { x: hips.x, hips: hips.y, tip: upper.angle, nod: head.angle - upper.angle, arm: { angle: held.frame.angle - upper.angle, length: held.w, low: SHOULDER_DROP * pose.aim }, near: leg(true, near), far: leg(false, far) }
+}
+
+/** Both legs of a man on one knee with his hips this far down and his body at x. */
+export function legsOnKnee({ figure }: UnitDef, x: number, drop: number): Pick<Limbs, 'near' | 'far'> {
+  const still = { near: { x: 0, lift: 0, tilt: 0 }, far: { x: 0, lift: 0, tilt: 0 }, whole: { x: 0, y: 0, angle: 0 }, drop, straight: 0 }
+  const leg = (isNearLeg: boolean): LimbsLeg => {
+    const part = figure.parts.find((one) => one.kind === 'leg' && isNear(one) === isNearLeg)!
+    const { top, ...rest } = kneelingLeg(part, { kneel: 1 }, still)
+    return { hip: top.x - x, ...rest }
+  }
+  return { near: leg(true), far: leg(false) }
+}
+
+/** Where he holds his weapon and how it is turned, in figure units from where he stands. */
+export function gripOf(unit: UnitDef, pose: Pose): Point & { angle: number } {
+  const { upper, weapon } = solve(unit, pose)
+  return within(upper, shift(weapon, GRIP.x, GRIP.y))
+}
+
+/** The shoulder his arm turns around, seen from his body. */
+export function shoulderOf({ figure }: UnitDef): Point {
+  const arm = figure.parts.find(({ kind }) => kind === 'arm')!
+  return { x: arm.x + SHOULDER_INSET, y: arm.y + arm.h / 2 }
 }
 
 /** Thigh and shin with a knee, for a man on the move. Returns false for a straight leg, which is one block. Drawn in the frame of that block. */

@@ -9,6 +9,7 @@ import { drawFigure, locate, looseStraps, type Place, type Pose } from './figure
 import { between, ease } from './random.ts'
 import { slidingLimbs, type SlideStart } from './slide.ts'
 import { settleFeet } from './walk.ts'
+import { wallLimbs, type WallStart } from './wallFall.ts'
 
 /** A dead soldier, from the killing hit until he fades away. */
 export interface Fallen {
@@ -28,6 +29,8 @@ export interface Fallen {
   landed: boolean
   /** How he was jogging, if he slides. */
   slideFrom?: SlideStart
+  /** How he knelt, if he falls behind a wall. */
+  wallFrom?: WallStart
 }
 
 type Debris = ReturnType<typeof createDebris>
@@ -64,7 +67,7 @@ export function stepFallen(body: Fallen, pose: Pose, { debris, guns, casings }: 
   }
   if (!body.landed && body.age >= death.fallAt + death.fallTime) {
     body.landed = true
-    addDust(body, debris)
+    if (death.wallFall?.lands !== false) addDust(body, debris)
   }
 }
 
@@ -149,9 +152,11 @@ function movedBy({ death: { moves, sways = [] }, age }: Fallen, move: Move): num
 
 /** Adds the fall to the pose he died in. */
 export function fallingPose(body: Fallen): Pose {
-  const { death, age, pose, droppedWeapon, lostHelmet, slideFrom } = body
-  if (death.slide && slideFrom) {
-    return { ...pose, limbs: slidingLimbs(death.slide, slideFrom, age), letGo: 1, hideWeapon: droppedWeapon, hideHelmet: lostHelmet, hideEmpty: true }
+  const { death, age, pose, droppedWeapon, lostHelmet, slideFrom, wallFrom } = body
+  const limbs = death.slide && slideFrom ? slidingLimbs(death.slide, slideFrom, age)
+    : death.wallFall && wallFrom ? wallLimbs(body.soldier.unit, death.wallFall, wallFrom, age) : undefined
+  if (limbs) {
+    return { ...pose, limbs, letGo: 1, hideWeapon: droppedWeapon, hideHelmet: lostHelmet, hideEmpty: true }
   }
   const fall = Math.min(1, Math.max(0, (age - death.fallAt) / death.fallTime)) ** 2
   const upright = 1 - fall

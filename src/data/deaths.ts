@@ -51,6 +51,25 @@ export interface Slide {
   keys: readonly SlideKey[]
 }
 
+/**
+ * What moves when a man on one knee dies behind a wall. shift: his body goes forward. hips: they come down.
+ * tip and nod: his body and his head turn forward. hand: where it reaches, seen from his body. gun: his weapon
+ * goes forward, down, and turns muzzle down, whatever his body does.
+ */
+export type WallMove = 'shift' | 'hips' | 'tip' | 'nod' | 'handX' | 'handY' | 'gunX' | 'gunY' | 'gunTurn'
+
+/** Like Eased. A fall gets faster and faster instead of easing. */
+export type WallEased = readonly [by: number, from: number, to: number, how?: 'falls']
+
+/** He stays down on his knee while the rest of him falls, all from the pose of a man kneeling to shoot. */
+export interface WallFall {
+  moves: Partial<Record<WallMove, readonly WallEased[]>>
+  /** Seconds in which what he was doing when he was hit, such as reloading, gives way to that pose. */
+  settle: number
+  /** He ends up on the ground and not on the wall, so he throws up dust. */
+  lands: boolean
+}
+
 /** A death where he falls in one piece. */
 export interface Death {
   /** How hard the hit snaps him back. 1 is a full flinch. */
@@ -98,6 +117,8 @@ export interface Death {
   needsRoom?: number
   /** Only for a man who is jogging. Then only this, the pieces that come off and the dust are used. */
   slide?: Slide
+  /** Only for a man kneeling in his place behind a wall. Then only this, the pieces that come off and the weapon and helmet he throws are used. */
+  wallFall?: WallFall
 }
 
 /** What they share: the bullet lands in the chest and a few blocks break off. */
@@ -214,6 +235,64 @@ export const slideDeath: Death = {
   },
 }
 
+/** What the three deaths behind a wall share. They use none of the other moves. */
+const wallHit = { ...chestHit, flinch: 0, blocks: [6, 6], moves: {}, fallAngle: 0, lyingNod: 0, lieHeight: 0 } as const
+/** He keeps his helmet, or his weapon stays on the wall. */
+const NEVER = Infinity
+const NOT_THROWN: Throw = { back: 0, up: 0, spin: 0 }
+
+/** "Behind a wall", A: the hit brings him up off his knee and he folds forward over the bags. His weapon goes over the wall. */
+export const overWallDeath: Death = {
+  ...wallHit,
+  fallAt: 0.22, fallTime: 0.53,
+  // It has come down on the far side by then.
+  weaponAt: 0.95, weapon: NOT_THROWN,
+  helmetAt: 0.55, helmet: { back: -200, up: 190, spin: -9 },
+  wallFall: {
+    settle: 0.2, lands: false,
+    moves: {
+      shift: [[14, 0.22, 0.75]], hips: [[-14, 0, 0.22]],
+      tip: [[-0.25, 0, 0.22], [1.3, 0.22, 0.75]], nod: [[-0.3, 0, 0.22], [0.75, 0.75, 0.95]],
+      handX: [[35, 0.22, 0.75]], handY: [[38, 0.22, 0.75]],
+      gunX: [[162, 0.22, 0.75]], gunY: [[-30, 0.22, 0.485], [30, 0.485, 0.75], [56, 0.55, 0.95]], gunTurn: [[3.14, 0.15, 0.9]],
+    },
+  },
+}
+
+/** "Behind a wall", B: his legs give out and he slides down the bags. His weapon stays on top. */
+export const downWallDeath: Death = {
+  ...wallHit,
+  fallAt: 0.25, fallTime: 0.75,
+  weaponAt: NEVER, weapon: NOT_THROWN,
+  helmetAt: NEVER, helmet: NOT_THROWN,
+  wallFall: {
+    settle: 0.2, lands: false,
+    moves: {
+      shift: [[6, 0.25, 1]], hips: [[10, 0.25, 1]],
+      tip: [[-0.3, 0, 0.12], [0.3, 0.12, 0.35], [0.42, 0.25, 1], [0.3, 1.15, 1.45]],
+      nod: [[-0.5, 0, 0.12], [0.5, 0.12, 0.35], [0.55, 0.25, 1], [0.3, 1.15, 1.45]],
+      handX: [[3, 0.25, 1]], handY: [[54, 0.25, 1]],
+      gunX: [[24, 0.2, 0.6]], gunY: [[-3, 0.2, 0.6]], gunTurn: [[-0.3, 0.2, 0.6]],
+    },
+  },
+}
+
+/** "Behind a wall", C: a hard hit knocks him back off the wall, and his weapon flies back over him. */
+export const offWallDeath: Death = {
+  ...wallHit,
+  fallAt: 0, fallTime: 0.5,
+  weaponAt: 0, weapon: { back: 185, up: 330, spin: 7.85 },
+  helmetAt: 0.42, helmet: { back: 170, up: 170, spin: 10 },
+  wallFall: {
+    settle: 0.2, lands: true,
+    moves: {
+      shift: [[-10, 0, 0.5, 'falls']], hips: [[-2, 0, 0.5, 'falls']],
+      tip: [[-1.56, 0, 0.5, 'falls'], [0.1, 0.5, 0.625], [-0.1, 0.625, 0.75]], nod: [[-0.5, 0, 0.15], [0.5, 0.5, 0.7]],
+      handX: [[-71, 0, 0.5, 'falls']], handY: [[-28, 0, 0.5, 'falls']],
+    },
+  },
+}
+
 /** A headshot. A smaller version of the sniper's head hit: the head stays on and he drops where he stands. */
 export const headshotDeath: Death = {
   flinch: 0.4, blocks: [3, 3], blocksFrom: 'head', hitHeight: [118, 130],
@@ -240,6 +319,12 @@ export const smallArmsDeaths = {
   ],
   /** For a man who is jogging and has room to slide, instead of all the others. */
   jogging: [{ death: slideDeath, share: 1 }],
+  /** For a man kneeling in his place behind a wall, instead of all the others. */
+  behindWall: [
+    { death: overWallDeath, share: 1 },
+    { death: downWallDeath, share: 1 },
+    { death: offWallDeath, share: 1 },
+  ],
   /** Few is at most this many others who were hit in the last so many seconds. */
   few: { others: 1, seconds: 2.5 },
   /** Two men this close together, in screen pixels, never get the same death right after one another. */
