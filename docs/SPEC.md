@@ -20,7 +20,7 @@ Pin them, then finish them up close or from a neighboring lane.
 * Units advance on their own, stop to fight, and use cover. The player never controls single soldiers.
 * Every unit jogs across open ground, assault troops too: when it comes in and when it is sent on. Nobody runs.
   * Each unit has its own jog speed number in its data. They are all the same for now, so assault troops can be made a bit faster in step 5.
-  * The jog is 32 pixels per second and the walk 24.5. (proposed) The animation page jogs at about 41.6, which was too fast for men with heavy gear. The game keeps the rhythm of its legs and makes the step shorter.
+  * The jog is 30 pixels per second and the walk 24.5. (proposed) The animation page jogs at about 41.6, which was too fast for men with heavy gear. The game keeps the rhythm of its legs and makes the step shorter.
   * They brake to a stop in 0.4 seconds, over about 6 pixels, and start early enough to stop on the right spot: at the wall, at the end of the lane, or 300 pixels from an enemy. Nobody shoots before he stands.
   * Nobody stops dead from a full jog. A squad that comes in close to an enemy brakes so that it stands as soon as its last man is on the map. If something gets in the way too late, men still brake as fast as they can, even if that takes them a little past their place, and step back.
   * A jogging squad that will pass a friend takes its free spot while it can still brake, so nobody can take it at the last moment. (proposed)
@@ -343,7 +343,7 @@ Build in this order and stop after each step so it can be played:
    * 4e: squads climb over a wall friends hold instead of waiting behind it. See Cover and orders. (proposed)
 5. Machine gunner, assault squad and pinning.
    * Goal: a player who only spams squads should lose to machine guns and pinning, and orders should clearly matter. If they don't, we look at the lane limit again.
-   * Today, with rifles only, putting every squad in one lane is the strongest plan. In 16 battles of 5 minutes the spamming player lost 184 men, killed 2388 and reached the enemy's edge in all 16, after about 63 seconds. That is about 13 killed for each man lost. Any lane without orders gives about 4, the enemy's own simple orders about 2, and random orders about 1. Step 5 has to change that.
+   * Today, with rifles only, putting every squad in one lane is the strongest plan. In 16 battles of 5 minutes the spamming player lost 182 men, killed 2364 and reached the enemy's edge in all 16, after about 66 seconds. That is about 13 killed for each man lost. Any lane without orders gives about 5, the enemy's own simple orders about 2, and random orders about 1. Step 5 has to change that.
    * Before this step, use the Game Designer agent on two points: how to keep pin and close from becoming a recipe, and how to avoid both sides being stuck pinned.
    * Settle this before building it: there has to be a right moment to charge. In simulations, charging at once works best and waiting only hurts. Two ideas to test (proposed):
      * The enemy machine gunner's reload is the opening. Charging while he is firing should usually fail, and charging while he reloads should usually work.
