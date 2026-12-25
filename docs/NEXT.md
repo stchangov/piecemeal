@@ -70,6 +70,7 @@ It checked dfe50fd up to the notes for the jog at 32. Nothing serious. Nothing i
 
 ### For later, from the user. Do not build yet
 * Step 5: pinned men shake as on the animation page ("Knees: pinned"). This replaces "He does not shake" under Pinned in the spec.
+* Step 5: try assault troops jogging a bit faster than riflemen, so they are the squad that charges a machine gun during its reload. Once pinning works, have the Game Designer agent balance assault speed, reload length and pin recovery together, and test it with simulations.
 * Spamming one lane got stronger with the slower jog, see the battles below. Look at the balance again, in step 5 at the latest.
 * The kneeling legs with knees and the deaths behind a wall are built and merged into `jog-and-deaths`, see below.
 
