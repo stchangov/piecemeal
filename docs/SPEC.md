@@ -233,7 +233,7 @@ Decided: zones plus losses. All numbers are (proposed).
 ## How each weapon breaks a soldier
 | Weapon | Result |
 |---|---|
-| Rifle | A few cubes chip off, he falls in one piece |
+| Rifle | A few cubes chip off, he falls in one piece. There are six ways to fall, see Rifle deaths |
 | Rifle headshot | His helmet pops off high, a few blocks chip off his head, and he drops straight down. His head stays on. The head coming off is saved for the sniper |
 | Machine gun | Fires in bursts. Each burst takes more blocks and slows him. He ends as a heap |
 | Sniper | One big hit to a random spot that blows a hole or removes a part. Random extra blocks and loose parts break off, so no two look the same |
@@ -256,6 +256,15 @@ Rules for all of them:
 * Use short versions when many soldiers die at once. Save the long ones for a lone soldier. (proposed)
 * Never give neighbors in a squad the same variation.
 * Machine gunners really do pause between bursts, so a hurt soldier can sometimes reach cover. (proposed)
+
+### Rifle deaths
+All six are on the animation page under the same names. How often each one happens is in `src/data/deaths.ts`.
+* Often: the normal fall (4 parts), Down on one knee (3 parts) and Spun around (3 parts).
+* Rare, only when at most one other man was hit in the last 2.5 seconds: Last shots, Leaning on his rifle and Rolling helmet (0.7 parts each). When it is calm, about one death in six is a rare one. (numbers proposed)
+* The shots in Last shots are only for looks. They hit nobody and use no ammo from the rules.
+* A man never gets the same death as the last man who died near him (within 90 pixels). Headshots don't follow this, because they have only one death.
+* Some deaths don't suit every man. Nobody tips forward into a wall he stands behind, a man climbing a wall only falls normally or spins, a kneeling man does not lean on his rifle or fire last shots, and last shots need a loaded gun. (proposed)
+* Special deaths for men behind a wall come later.
 
 ## Reactions
 Only soldiers who are not firing react.

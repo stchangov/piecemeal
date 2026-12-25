@@ -1,13 +1,14 @@
-import { climbing as climbLook, crouching, fallDeath, headshotDeath, jogging, laneAim, smallArms, type Death, type Range } from '../data/effects.ts'
+import { climbing as climbLook, crouching, jogging, laneAim, smallArms, type Range } from '../data/effects.ts'
 import { climbing } from '../game/line.ts'
 import { brakeRoom } from '../game/pace.ts'
 import { takeEvents, type GameEvent, type Soldier, type World } from '../game/world.ts'
 import { nearestBlocks, type HitArea } from './blocks.ts'
-import { createCasings } from './casings.ts'
+import { createCasings, throwCasing } from './casings.ts'
+import { chooseDeath } from './deaths.ts'
 import { createDebris } from './debris.ts'
 import { createDroppedGuns } from './droppedGuns.ts'
 import { drawFallen, isGone, stepFallen, type Fallen } from './fallen.ts'
-import { drawFigure, locate, looseEmpty, onWeapon, STANDING, type Place, type Pose } from './figure.ts'
+import { drawFigure, locate, looseEmpty, STANDING, type Place, type Pose } from './figure.ts'
 import { between, ease, wholeBetween } from './random.ts'
 import { cycleLength, mixGaits, type Braking } from './walk.ts'
 import { wallPieces } from './walls.ts'
@@ -83,7 +84,7 @@ export function createSoldierView() {
     }
     for (const { body, look } of fallen) {
       age(look, dt)
-      stepFallen(body, livingPose(body.soldier, look), debris, guns, dt)
+      stepFallen(body, livingPose(body.soldier, look), { debris, guns, casings }, dt)
     }
     fallen = fallen.filter(({ body }) => !isGone(body))
     debris.step(dt)
@@ -97,7 +98,7 @@ export function createSoldierView() {
     const look = lookOf(soldier)
     if (event.type === 'shot') {
       look.sinceShot = 0
-      throwCasing(soldier, look, world)
+      throwCasing(casings, soldier.unit, placeOf(soldier, world), livingPose(soldier, look))
     }
     if (event.type === 'hit') {
       look.flinch = 1
@@ -105,24 +106,22 @@ export function createSoldierView() {
       // The death decides what the killing hit breaks off.
       if (!event.fatal) breakOff(soldier, look, world, 'torso', smallArms.blocksPerHit, smallArms.hitHeight)
     }
-    if (event.type === 'died') die(soldier, look, world, event.headshot ? headshotDeath : fallDeath)
+    if (event.type === 'died') die(soldier, look, world, event.headshot)
   }
 
-  function throwCasing(soldier: Soldier, look: Look, world: World): void {
-    const { unit, direction } = soldier
-    const { casing } = unit.weapon
-    if (!casing) return
-    const place = placeOf(soldier, world)
-    const { x, y } = onWeapon(unit, place, livingPose(soldier, look), casing.x, casing.y)
-    const around = (speed: number, spread: number) => speed + between([-spread / 2, spread / 2])
-    casings.add({
-      x, y, groundY: place.groundY, scale: unit.height / unit.figure.height, w: casing.w, h: casing.h,
-      vx: around(casing.ahead, casing.aheadSpread) * direction,
-      vy: -around(casing.up, casing.upSpread),
-    })
-  }
-
-  function die(soldier: Soldier, look: Look, world: World, death: Death): void {
+  function die(soldier: Soldier, look: Look, world: World, headshot: boolean): void {
+    const { x, groundY: y } = placeOf(soldier, world)
+    const { wall } = soldier.squad
+    const climbs = look.climb > 0
+    const death = chooseDeath(
+      {
+        headshot, x, y, climbs,
+        onFeet: soldier.kneel === 0 && !climbs,
+        behindWall: wall !== undefined && soldier.place !== undefined && Math.abs(soldier.x - wall.x) < world.map.cover.reach,
+        loaded: soldier.rounds > 0 && soldier.reload === undefined,
+      },
+      fallen.map(({ body }) => ({ death: body.death, x: body.place.x, y: body.place.groundY, age: body.age })),
+    )
     look.flinch = death.flinch
     breakOff(soldier, look, world, death.blocksFrom, death.blocks, death.hitHeight)
     looks.delete(soldier.id)
@@ -131,7 +130,7 @@ export function createSoldierView() {
     if (empty) debris.add({ ...empty, groundY: place.groundY, scale: soldier.unit.height / soldier.unit.figure.height })
     const body: Fallen = {
       soldier, death, place, pose: livingPose(soldier, look), missing: look.missing,
-      age: 0, droppedWeapon: false, lostHelmet: false, landed: false,
+      age: 0, shots: 0, droppedWeapon: false, lostHelmet: false, landed: false,
     }
     fallen.push({ body, look })
   }

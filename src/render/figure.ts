@@ -39,6 +39,8 @@ const JOG_HAND = 8
 const LONGEST_ARM = 54
 /** Angle of an arm that has let go, just short of straight down. */
 const HANGING = 1.3
+/** A flailing arm: its shoulder, its length, and how soon it is off the weapon. */
+const FLAIL = { x: -28, y: -98, length: 43, soon: 2.5 }
 
 export interface Pose {
   /** Position in the walk cycle, counted in whole cycles. */
@@ -74,6 +76,9 @@ export interface Pose {
   sink: number
   /** 0 arm on the weapon, 1 hanging loose. */
   letGo: number
+  /** How far his free arm swings forward and up from hanging down, and how far his weapon droops, in radians. */
+  flail: number
+  droop: number
   /** The whole figure moved back, raised and tipped backward, for falling. */
   back: number
   up: number
@@ -87,7 +92,7 @@ export interface Pose {
 }
 
 export const STANDING: Readonly<Pose> = {
-  phase: 0, jog: 0, stand: 1, aim: 0, kneel: 0, crouch: 0, pinned: 0, climb: 0, hold: { x: 0, y: 0 }, laneAim: 0, sinceShot: Infinity, lean: 0, look: 0, spread: 0, sink: 0, letGo: 0,
+  phase: 0, jog: 0, stand: 1, aim: 0, kneel: 0, crouch: 0, pinned: 0, climb: 0, hold: { x: 0, y: 0 }, laneAim: 0, sinceShot: Infinity, lean: 0, look: 0, spread: 0, sink: 0, letGo: 0, flail: 0, droop: 0,
   back: 0, up: 0, tip: 0, flash: false, hideWeapon: false, hideHelmet: false, hideEmpty: false,
 }
 
@@ -169,7 +174,7 @@ function solve(unit: UnitDef, pose: Pose) {
     x: mix(GRIP.x - kick + GRIP.aimX * pose.aim, tip.x, tip.share) + slap.x,
     y: mix(GRIP.y + GRIP.aimY * pose.aim + low, tip.y, tip.share) + slap.y + crouching.weaponDrop * pose.crouch,
     angle:
-      mix(carried + pose.laneAim * pose.aim - 0.1 * recoil, tip.angle, tip.share) -
+      mix(carried + pose.laneAim * pose.aim + pose.droop - 0.1 * recoil, tip.angle, tip.share) -
       kneeling.lean * pose.kneel - climbing.weaponUp * pose.climb + (crouching.weaponDown - crouching.lean) * pose.crouch,
   }
   const weapon = shift(grip, -GRIP.x, -GRIP.y)
@@ -212,12 +217,13 @@ function framePart(part: FigurePart, pose: Pose, solved: Solved): { frame: Frame
       if (part.tilt) frame = turnAround(frame, part.x + part.w / 2, part.y, part.tilt)
       break
     case 'arm': {
-      const x = part.x + SHOULDER_INSET + climbing.shoulder * pose.climb
+      const free = Math.min(1, Math.abs(pose.flail) * FLAIL.soon)
+      const x = mix(part.x + SHOULDER_INSET + climbing.shoulder * pose.climb, FLAIL.x, free)
       const y = part.y + part.h / 2
-      const shoulderY = y + SHOULDER_DROP * pose.aim
+      const shoulderY = mix(y + SHOULDER_DROP * pose.aim, FLAIL.y, free)
       const reachX = solved.hand.x - x
       const reachY = solved.hand.y - shoulderY
-      const angle = mix(Math.atan2(reachY, reachX), HANGING, pose.letGo)
+      const angle = mix(mix(Math.atan2(reachY, reachX), HANGING, pose.letGo), Math.PI / 2 - pose.flail, free)
       const length = Math.min(LONGEST_ARM, Math.hypot(reachX, reachY) + HAND)
       w = mix(part.w, Math.min(LONGEST_ARM, Math.hypot(reachX, reachY) + JOG_HAND), solved.onGrip * (1 - pose.letGo))
       if (pose.reload !== undefined) w = mix(length, part.w, pose.letGo)
@@ -225,6 +231,7 @@ function framePart(part: FigurePart, pose: Pose, solved: Solved): { frame: Frame
         const reach = Math.min(climbing.longestArm, Math.hypot(reachX, reachY) + climbing.reach)
         w = mix(part.w, reach, solved.planted * (1 - pose.letGo))
       }
+      w = mix(w, FLAIL.length, free)
       frame = shift(turn(shift(upper, x, shoulderY), angle), -part.x - SHOULDER_INSET, -y)
       break
     }

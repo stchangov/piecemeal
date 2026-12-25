@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { casing, fallDeath } from '../data/effects.ts'
+import { fallDeath } from '../data/deaths.ts'
+import { casing } from '../data/effects.ts'
 import { rifleGun } from '../data/ww2/guns.ts'
 import { testMap } from '../data/ww2/maps/test.ts'
 import { rifleman } from '../data/ww2/units.ts'
