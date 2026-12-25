@@ -68,10 +68,10 @@ export interface SquadRules {
   /** Seconds after the last round until a squad that is not pinned yet starts to calm down, and the longest that takes. */
   pinFadeAfter: number
   pinFade: number
-  /** How often pinned men shoot, compared with others. */
+  /** How often pinned men shoot, compared with others. A team at its weapon has its own numbers. */
   pinnedFire: number
-  /** How often they are hit down their own lane from further away than this, compared with others. */
-  pinnedHit: number
+  /** How often they are hit down their own lane from further away than this, compared with others: behind a wall, and in the open. */
+  pinnedHit: { covered: number; open: number }
   pinnedFar: number
   /** Squads of one side that fit in a lane up to its first wall if they wait there: one on the wall and one waiting. */
   squadsBeforeFull: number
@@ -111,7 +111,7 @@ export const squadRules: SquadRules = {
   pinFadeAfter: 1.6,
   pinFade: 3,
   pinnedFire: 1 / 8,
-  pinnedHit: 0.25,
+  pinnedHit: { covered: 0.25, open: 0.75 },
   pinnedFar: 150,
   squadsBeforeFull: 2,
 }

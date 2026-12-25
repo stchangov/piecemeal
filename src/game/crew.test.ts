@@ -15,7 +15,7 @@ const map: MapDef = { ...fakeMap, width: 400, player: { enter: 50, stop: 330 }, 
 const walled: MapDef = { ...map, lanes: map.lanes.map((lane) => ({ ...lane, walls: [150, 250] })) }
 
 const team: TeamWeapon = {
-  helperBehind: 5, dropTime: 0.5, riseTime: 0.8, loadInOpen: { helped: 2, alone: 3 }, loadOnWall: { helped: 1, alone: 1.5 }, reloadAlone: 6, takeOverTime: 1, holdFireNear: 12,
+  pinned: { speed: 0.5, hit: 0.6, burst: { min: 2, max: 3, pauseMin: 1, pauseMax: 1.5 } }, helperBehind: 5, dropTime: 0.5, riseTime: 0.8, loadInOpen: { helped: 2, alone: 3 }, loadOnWall: { helped: 1, alone: 1.5 }, reloadAlone: 6, takeOverTime: 1, holdFireNear: 12,
   hitShare: { prone: { front: 0.6, side: 0.9 }, onWall: { front: 0.5, side: 0.7 } },
 }
 const gunners = (weapon: Partial<WeaponDef> = {}): UnitDef => ({
@@ -537,5 +537,5 @@ it('sets up the real machine gun in the times of the spec', () => {
   expect([reloadTime, real!.reloadAlone, magazine]).toEqual([8.5, 11.5, 50])
   expect([real!.dropTime, real!.riseTime]).toEqual([0.7, 1.3])
   expect(real!.holdFireNear).toBe(80)
-  expect(burst).toEqual({ min: 4, max: 8, pauseMin: 0.7, pauseMax: 1.5 })
+  expect(burst).toEqual({ min: 10, max: 18, pauseMin: 0.7, pauseMax: 1.5 })
 })

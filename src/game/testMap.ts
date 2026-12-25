@@ -23,7 +23,7 @@ export const fakeMap: MapDef = {
   colors: { sky: '', ground: '', bar: '' },
 }
 
-export const fakeRules: SquadRules = { gap: 5, extraReach: 20, menPerTarget: 2, neighborAccuracy: 0.5, closest: 10, closestEntering: 5, faceToFace: 12, moveOnRoom: 8, patience: 0.5, spreadTime: 0.2, regroupTime: 0.2, sideBySide: 2, setOffGap: 0.1, getGoing: 0.1, brakeTime: 0, creep: 0.25, jogFrom: 0, holdBack: 1, fallInSpeed: 0.6, climbsPastFriends: false, limitsLanes: false, squadsPerLane: 2, waitingHoldsFire: false, waitingRange: 15, kneelers: 2, kneelTime: 0.5, kneelAccuracy: 1, pinTime: 1, pinFadeAfter: 0.6, pinFade: 1, pinnedFire: 1 / 8, pinnedHit: 0.25, pinnedFar: 20, squadsBeforeFull: 2 }
+export const fakeRules: SquadRules = { gap: 5, extraReach: 20, menPerTarget: 2, neighborAccuracy: 0.5, closest: 10, closestEntering: 5, faceToFace: 12, moveOnRoom: 8, patience: 0.5, spreadTime: 0.2, regroupTime: 0.2, sideBySide: 2, setOffGap: 0.1, getGoing: 0.1, brakeTime: 0, creep: 0.25, jogFrom: 0, holdBack: 1, fallInSpeed: 0.6, climbsPastFriends: false, limitsLanes: false, squadsPerLane: 2, waitingHoldsFire: false, waitingRange: 15, kneelers: 2, kneelTime: 0.5, kneelAccuracy: 1, pinTime: 1, pinFadeAfter: 0.6, pinFade: 1, pinnedFire: 1 / 8, pinnedHit: { covered: 0.25, open: 0.75 }, pinnedFar: 20, squadsBeforeFull: 2 }
 
 export { garrison } from './garrison.ts'
 

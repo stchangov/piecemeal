@@ -5,7 +5,8 @@ import type { MapDef, UnitDef, WeaponDef } from '../data/types.ts'
 import { testMap } from '../data/ww2/maps/test.ts'
 import { machineGunner, rifleman } from '../data/ww2/units.ts'
 import { STEP } from './clock.ts'
-import { climbing } from './line.ts'
+import { canFire } from './crew.ts'
+import { climbing, isInPlace } from './line.ts'
 import { canOrder, orderAdvance } from './orders.ts'
 import { isPinned, press } from './pin.ts'
 import { fakeMap, fakeRules, garrison, seeded } from './testMap.ts'
@@ -153,7 +154,7 @@ describe('a pin', () => {
     expect(share(from)).toBe(1)
     fire(world, from, squad, 4)
     stepWorld(world, STEP)
-    expect([from, close, beside].map(share)).toEqual([0.25, 1, 1])
+    expect([from, close, beside].map(share)).toEqual([0.75, 1, 1])
   })
 
   it('comes on top of cover', () => {
@@ -316,7 +317,7 @@ describe('a squad pinned right after it was sent off its wall', () => {
     stepWorld(world, STEP)
     expect(squad.wall).toBe(world.walls[0])
     expect(squad.men.map(({ inLine }) => inLine)).toEqual([true, true, false])
-    expect(coverShare(world, from.men[0], late)).toBe(0.25)
+    expect(coverShare(world, from.men[0], late)).toBe(0.75)
     run(world, 0.8)
     expect(isPinned(squad)).toBe(true)
     expect(late.x).toBeCloseTo(spot)
@@ -390,10 +391,13 @@ describe('a squad pinned right after it was sent off its wall', () => {
     const { team } = machineGunner.weapon
     const crewed = armed(2, { team: { ...team!, loadOnWall: { helped: 0.5, alone: 0.5 } } })
     const { world, squad, wall } = sentOff(crewed, 0)
-    expect(squad).toMatchObject({ wall, crew: { loaded: 0 } })
+    expect(squad).toMatchObject({ wall })
+    expect(squad.crew!.loaded).toBeLessThan(0.05)
+    // Half as fast while the pin lasts.
     run(world, 0.9)
-    expect(squad.crew!.loaded).toBe(0)
-    run(world, 0.7)
+    expect(isPinned(squad)).toBe(true)
+    expect(squad.crew!.loaded).toBeCloseTo(0.9, 1)
+    run(world, 0.3)
     expect(squad.crew!.loaded).toBe(1)
   })
 })
@@ -479,7 +483,7 @@ describe('a pin on the real map', () => {
   })
 })
 
-describe('a pinned gun team', () => {
+describe('a gun team pinned in the open', () => {
   it('does not fire, load or reload until the pin ends', () => {
     const world = newWorld()
     const { team } = machineGunner.weapon
@@ -540,7 +544,7 @@ describe('a gun team pinned in the middle of something', () => {
     expect(shots.findIndex((at, index) => index > 0 && at - shots[index - 1] > 0.4)).toBe(6)
   })
 
-  it('has the helper take over only once the pin ends', () => {
+  it('has the helper take over in the open only once the pin ends', () => {
     const { world, squad, from, shotsIn } = ready()
     squad.men[0].health = 0
     fire(world, from, squad, 4)
@@ -551,10 +555,113 @@ describe('a gun team pinned in the middle of something', () => {
   })
 })
 
+describe('a gun team pinned on its wall', () => {
+  /** A real team in place with an enemy in range who only stands there. Under says whether it is held under fire the whole time. */
+  function onWall(under: boolean, weapon: Partial<WeaponDef> = {}) {
+    const world = createWorld(testMap, seeded(4), squadRules)
+    const squad = garrison(world, { ...machineGunner, health: 1e9, weapon: { ...machineGunner.weapon, headshotChance: 0, ...weapon } }, 1, 1)
+    const enemy = place(world, { ...rifleman, health: 1e9, walkSpeed: 0, jogSpeed: 0, weapon: { ...rifleman.weapon, range: -100 } }, -1, squad.men[0].x + 120, 1)
+    let hits = 0
+    /** Runs on until something is so, or for so many seconds, and says how long that took. */
+    const until = (done: () => boolean, most = 60, each: () => void = () => {}) => {
+      let time = 0
+      for (; time < most && !done(); time += STEP) {
+        if (under) Object.assign(squad.pin, { pressure: 1, quiet: 0 })
+        stepWorld(world, STEP)
+        each()
+      }
+      return time
+    }
+    const shots = (seconds: number) => {
+      const times: number[] = []
+      let time = 0
+      takeEvents(world)
+      until(() => false, seconds, () => {
+        time += STEP
+        for (const { type, soldier } of takeEvents(world)) {
+          if (type === 'shot' && soldier.squad === squad) times.push(time)
+          if (type === 'hit' && soldier.squad === enemy) hits++
+        }
+      })
+      return { times, hits }
+    }
+    return { world, squad, enemy, until, shots }
+  }
+
+  it.each([['with his loader', true, 4], ['alone', false, 4.5]] as const)('takes twice as long to set up under fire: %s', (_, helped, usual) => {
+    for (const under of [false, true]) {
+      const { squad, until } = onWall(under)
+      if (!helped) squad.men[1].health = 0
+      expect(until(() => squad.crew!.loaded === 1)).toBeCloseTo(under ? 2 * usual : usual, 0)
+    }
+  })
+
+  it('takes twice as long to reload under fire', () => {
+    for (const under of [false, true]) {
+      const { squad, until } = onWall(under)
+      until(() => squad.crew!.loaded === 1)
+      squad.men[0].rounds = 1
+      until(() => squad.men[0].reload !== undefined)
+      expect(until(() => squad.men[0].reload === undefined)).toBeCloseTo(under ? 17 : 8.5, 1)
+    }
+  })
+
+  it('has the loader get to the gun and take it over about half as fast under fire', () => {
+    const took = [false, true].map((under) => {
+      const { world, squad, until, shots } = onWall(under)
+      until(() => squad.crew!.loaded === 1)
+      const [, loader] = squad.men
+      squad.men[0].health = 0
+      const isDown = () => squad.crew!.gunner === loader && squad.crew!.takeOver === 0 && loader.kneel === 1 && canFire(loader)
+      const time = until(isDown)
+      expect(isInPlace(world, loader)).toBe(true)
+      expect(shots(6).times.length).toBeGreaterThan(0)
+      return time
+    })
+    expect(took[0]).toBeGreaterThan(1.5)
+    expect(took[0]).toBeLessThan(2.5)
+    expect(took[1] / took[0]).toBeGreaterThan(1.7)
+    expect(took[1] / took[0]).toBeLessThan(2.3)
+  })
+
+  it('fires short bursts with long pauses that hit less often, and long ones again after the pin', () => {
+    const tireless = { magazine: 1e6, firstMagazine: 1e6 }
+    const fired = [false, true].map((under) => {
+      const { squad, until, shots } = onWall(under, tireless)
+      until(() => squad.crew!.loaded === 1)
+      return shots(400)
+    })
+    const burstsOf = (times: number[]) => {
+      const starts = times.flatMap((at, i) => (i === 0 || at - times[i - 1] > 0.4 ? [i] : []))
+      return starts.slice(0, -1).map((start, i) => ({ rounds: starts[i + 1] - start, pause: times[starts[i + 1]] - times[starts[i + 1] - 1] })).slice(1)
+    }
+    const { burst, team } = machineGunner.weapon
+    for (const [{ times }, wanted] of [[fired[0], burst!], [fired[1], team!.pinned.burst]] as const) {
+      const bursts = burstsOf(times)
+      expect(Math.min(...bursts.map(({ rounds }) => rounds))).toBe(wanted.min)
+      expect(Math.max(...bursts.map(({ rounds }) => rounds))).toBe(wanted.max)
+      expect(Math.min(...bursts.map(({ pause }) => pause))).toBeGreaterThan(wanted.pauseMin - 0.01)
+      expect(Math.max(...bursts.map(({ pause }) => pause))).toBeLessThan(wanted.pauseMax + 0.05)
+    }
+    const [usual, pinned] = fired.map(({ times, hits }) => hits / times.length)
+    expect(Math.abs(pinned / usual - team!.pinned.hit)).toBeLessThan(0.1)
+  })
+
+  it('cuts a long burst short when the pin takes hold', () => {
+    const { squad, until } = onWall(false)
+    const { burst, team } = machineGunner.weapon
+    until(() => squad.men[0].burst >= burst!.max - 4)
+    Object.assign(squad.pin, { pressure: 1, quiet: 0 })
+    until(() => isPinned(squad))
+    expect(squad.men[0].burst).toBeLessThanOrEqual(team!.pinned.burst.max)
+    expect(squad.men[0].burst).toBeGreaterThan(0)
+  })
+})
+
 it('has the numbers of the spec, and only the machine gun pins', () => {
   expect(machineGunner.weapon.pins).toEqual({ rounds: 7, area: 60, tooClose: 100, sideShare: 0.7 })
   expect(rifleman.weapon.pins).toBeUndefined()
-  expect(squadRules).toMatchObject({ pinTime: 3, pinFade: 3, pinnedFire: 1 / 8, pinnedHit: 0.25, pinnedFar: 150 })
+  expect(squadRules).toMatchObject({ pinTime: 3, pinFade: 3, pinnedFire: 1 / 8, pinnedHit: { covered: 0.25, open: 0.75 }, pinnedFar: 150 })
   // A pause between bursts never lets the pressure fade.
   expect(squadRules.pinFadeAfter).toBeGreaterThan(machineGunner.weapon.burst!.pauseMax)
 })

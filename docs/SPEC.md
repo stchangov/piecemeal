@@ -184,7 +184,7 @@ Part of step 5. Built, rules and looks. The user picked the reload times, the ti
 * When the belt runs out, the loader tosses the empty can, takes a new one from his back, and hands over the belt. Alone, the gunner does it all himself. A gunner alone on sandbags keeps his ammo can on the ground beside him. The empty can never lands in quite the same spot.
 * While it fires, the feet of the gun hop a little and the belt runs in, one round for each shot.
 * The looks match these buttons on the animation page: Gun on the move (B), Loader belt (B), Going prone, Sandbags first load, Prone and sandbags, and Getting up. Lifting the gun onto the bags is the getting up played backward, and the belt just goes away before he gets up, until the user draws them.
-* It stops at 300 and shoots to 360, like rifles. Each round hits 45 percent of the time for 13 to 17 damage, so 6 to 8 hits to kill. Rounds are 0.133 seconds apart. 1 percent of hits are headshots.
+* It stops at 300 and shoots to 360, like rifles. It fires 10 to 18 rounds at a time, with 0.7 to 1.5 seconds in between. Each round hits 45 percent of the time for 13 to 17 damage, so 6 to 8 hits to kill. Rounds are 0.133 seconds apart. 1 percent of hits are headshots.
 * The gunner picks the closest enemy again before each burst. The team never steps forward to reach someone.
 * How often the team is hit, compared with men in the open. It counts for both men, and not from a squad they are face to face with:
 
@@ -205,10 +205,11 @@ Part of step 5. The rules are built, the look is not. It is on the animation pag
 * It builds up: about 7 rounds, or 2 seconds of fire. From a neighboring lane it takes about 1.4 times as long. Every round counts, also those that miss. 1.6 seconds after the last round it starts to fade, over about 3 seconds.
 * The gun presses every squad in the target's lane with a man within 60 pixels of the target.
 * A pin lasts 3 seconds after the last round. It does not work on a squad with a man within 100 pixels of the gun.
-* Pinned men stop and shoot 1/8 as often. A pinned gun team does not shoot, set up, reload or take over the gun at all. It carries on when the pin ends.
+* Pinned men stop and shoot 1/8 as often. A gun team pinned on sandbags still works its gun, see below. In the open it does nothing until the pin ends.
+* Pinned on sandbags, a team sets up, reloads and takes over the gun at half speed: about 8 seconds to set up with a loader, 17 to reload and 3 to take over. Once the gun is loaded it still fires, 3 to 6 rounds at a time with 1.5 to 2.5 seconds in between, and hits 0.6 times as often. (proposed)
 * Pinned men behind a wall stay in their places and only close up afterward. Riflemen still reload.
 * Nobody is held on top of a wall, inside friends, or too fast to stop before a wall. The pin takes hold as soon as the squad is clear.
-* From the front and more than 150 pixels away, pinned men are hit a quarter as often. From closer or from a neighboring lane, as often as usual.
+* From the front and more than 150 pixels away, men pinned behind a wall are hit a quarter as often, and men pinned in the open three quarters as often. From closer or from a neighboring lane, as often as usual.
 * A pinned squad keeps its order and goes on when the pin ends, but takes no new ones.
 * If a squad that was sent off its wall is pinned before anybody has started climbing, however long after the order, the order is canceled and it gets its wall and cover back, unless somebody else has taken the wall. Anyone out of place walks back into cover during the pin, even if nobody is in place. It has to be sent again after the pin. A gun team has to set up again.
 * If a squad is pinned while it takes a wall for the first time and one man is already in place, the others still walk to their places. If nobody is in place yet, they all stop where they are, even just short of cover.

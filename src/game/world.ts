@@ -4,7 +4,7 @@ import { chooseShift, climbing, closeUp, kneelsInLine, nextClimb, resetClimb, ro
 import { brake, brakeRoom, canBrake, chooseGait, isStopping, isTooSudden, leadSpeed, speedOf } from './pace.ts'
 import { createPin, isPinned, press, stepPins, type Pin } from './pin.ts'
 import { finishPassing, lookAhead, mayAdvance, nextStep, onMap } from './spacing.ts'
-import { canFire, createCrew, handOver, isGunner, kneelsAtWeapon, liesDown, reloadTimeOf, stepCrew, type Crew } from './crew.ts'
+import { aimOf, burstOf, canFire, createCrew, handOver, isGunner, kneelsAtWeapon, liesDown, reloadTimeOf, stepCrew, type Crew, workRate } from './crew.ts'
 import { chooseTargets, isAhead, isThreat, reachOf } from './targets.ts'
 import { claimWalls, coverShare, createWalls, freeWalls, frontOf, goalOf, isRushing, meetFaceToFace, settle, type Wall } from './walls.ts'
 
@@ -238,11 +238,14 @@ export function stepWorld(world: World, dt: number): void {
   const shots: Shot[] = []
   world.squads.forEach((squad, index) => {
     const pinned = isPinned(squad)
+    // A team pinned behind a wall still works its weapon, only more slowly.
+    const rate = pinned && squad.crew ? workRate(squad) : 0
     squad.men.forEach((man, place) => {
-      man.cooldown = Math.max(0, man.cooldown - (pinned ? dt * world.rules.pinnedFire : dt))
+      const works = rate > 0 && isGunner(man)
+      man.cooldown = Math.max(0, man.cooldown - (pinned && !works ? dt * world.rules.pinnedFire : dt))
       if (man.reload !== undefined) keepReloading(man, dt)
-      // Pinned men stay down in their places, even if somebody next to them falls.
-      const staysPut = pinned && man.inLine
+      // Pinned men stay down in their places, even if somebody next to them falls. Only a helper still goes to the weapon.
+      const staysPut = pinned && man.inLine && !works
       if (!staysPut) chooseShift(world, man, !advancing[index])
       const climb = climbing(world, man)
       const lining = isLining(man, advancing[index])
@@ -257,7 +260,7 @@ export function stepWorld(world: World, dt: number): void {
       if (!squad.halted || climb || (lining && !man.inLine)) advance(world, man, room, lining, speeds[index], dt)
       else {
         const down = lining ? kneelsInLine(world, man) : place < world.rules.kneelers && !advancing[index]
-        if (fight(man, room, down, world, dt) && man.target) shots.push({ shooter: man, target: man.target })
+        if (fight(man, room, down, world, works && !man.jogs ? dt * rate : dt) && man.target) shots.push({ shooter: man, target: man.target })
       }
       if (lining && !man.shift && Math.abs(slotFor(world, squad.wall!, man) - man.x * man.direction) < TINY) man.inLine = true
     })
@@ -400,7 +403,10 @@ function fight(soldier: Soldier, room: number, down: boolean, world: World, dt: 
     soldier.cooldown = Math.max(soldier.cooldown, world.random() * weapon.intervalSpread)
   }
   soldier.idle = !soldier.target
-  if (soldier.idle || isPinned(soldier.squad)) cutBurst(soldier, world.random)
+  const burst = burstOf(soldier)
+  if (soldier.idle || (isPinned(soldier.squad) && !canFire(soldier))) cutBurst(soldier, world.random)
+  // Pinned in the middle of a long burst, he makes it a short one.
+  else if (burst) soldier.burst = Math.min(soldier.burst, burst.max)
   soldier.raised = Math.min(1, soldier.raised + dt / weapon.raiseTime)
   const coasting = coast(world, soldier, false, dt)
   soldier.stepping = coasting || room !== 0 || soldier.shift !== undefined
@@ -411,7 +417,7 @@ function fight(soldier: Soldier, room: number, down: boolean, world: World, dt: 
   if (soldier.reload !== undefined || !canFire(soldier)) return false
   soldier.cooldown = weapon.interval + (world.random() * 2 - 1) * weapon.intervalSpread
   soldier.rounds--
-  if (weapon.burst) countBurst(soldier, weapon.burst, world.random)
+  if (burst) countBurst(soldier, burst, world.random)
   if (soldier.rounds <= 0) {
     soldier.reload = 0
     soldier.burst = 0
@@ -428,7 +434,7 @@ function countBurst(soldier: Soldier, { min, max, pauseMin, pauseMax }: BurstDef
 
 /** Ends a burst early, with the same pause as after a whole one. */
 function cutBurst(soldier: Soldier, random: () => number): void {
-  const { burst } = soldier.unit.weapon
+  const burst = burstOf(soldier)
   if (!burst || soldier.burst === 0) return
   soldier.burst = 1
   countBurst(soldier, burst, random)
@@ -502,7 +508,7 @@ function land(world: World, { shooter, target }: Shot): 'headshot' | undefined {
   world.events.push({ type: 'shot', soldier: shooter })
   const accuracy = shooter.lane === target.lane ? 1 : world.rules.neighborAccuracy
   const steady = shooter.kneel === 1 && !isGunner(shooter) ? world.rules.kneelAccuracy : 1
-  if (world.random() >= weapon.hitChance * steady * accuracy * coverShare(world, shooter, target)) return
+  if (world.random() >= weapon.hitChance * steady * aimOf(shooter) * accuracy * coverShare(world, shooter, target)) return
   const wasAlive = target.health > 0
   const headshot = wasAlive && world.random() < weapon.headshotChance
   const damage = weapon.damageMin + world.random() * (weapon.damageMax - weapon.damageMin)

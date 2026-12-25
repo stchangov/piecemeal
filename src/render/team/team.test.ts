@@ -197,9 +197,12 @@ describe('a gun team that loses a man', () => {
       expect(squad.pin.pinned).toBe(true)
       expect(apart(spotsOf(now())[1], before)).toBeLessThan(12)
     })
-    // He stays down where he was, behind it.
-    expect(now().drawn!.gunner.hip[1]).toBeGreaterThan(-40)
-    until(() => now().taking === undefined, 8)
+    // Under fire he still gets there, only more slowly.
+    until(() => {
+      pin()
+      return now().taking === undefined
+    }, 8)
+    expect(squad.pin.pinned).toBe(true)
     expect(apart(spotsOf(now())[1], before)).toBeLessThan(12)
   })
 

@@ -35,13 +35,14 @@ export const beltGun: WeaponDef = {
   // Eight steps of the rules.
   interval: 0.133,
   intervalSpread: 0,
-  burst: { min: 4, max: 8, pauseMin: 0.7, pauseMax: 1.5 },
+  burst: { min: 10, max: 18, pauseMin: 0.7, pauseMax: 1.5 },
   pins: { rounds: 7, area: 60, tooClose: 100, sideShare: 0.7 },
   raiseTime: 0.5,
   magazine: 50,
   reloadTime: 8.5,
   firstMagazine: 50,
   team: {
+    pinned: { speed: 0.5, hit: 0.6, burst: { min: 3, max: 6, pauseMin: 1.5, pauseMax: 2.5 } },
     helperBehind: 23,
     dropTime: 0.7,
     riseTime: 1.3,

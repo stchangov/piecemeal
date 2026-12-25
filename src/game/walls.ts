@@ -180,9 +180,9 @@ export function coverShare({ map, rules }: World, shooter: Soldier, target: Sold
   const from = shooter.lane === target.lane ? 'front' : 'side'
   const team = target.unit.weapon.team?.hitShare
   const isLow = isPinned(target.squad) && from === 'front' && Math.abs(shooter.x - target.x) > rules.pinnedFar
-  const low = isLow ? rules.pinnedHit : 1
-  if (wall && target.inLine) return low * map.cover.hitShare[from] * (team?.onWall[from] ?? 1)
-  return low * (team && crew?.gunner.prone === 1 ? team.prone[from] : 1)
+  const low = (share: number) => (isLow ? share : 1)
+  if (wall && target.inLine) return low(rules.pinnedHit.covered) * map.cover.hitShare[from] * (team?.onWall[from] ?? 1)
+  return low(rules.pinnedHit.open) * (team && crew?.gunner.prone === 1 ? team.prone[from] : 1)
 }
 
 /** Frees the walls of squads that are gone. */

@@ -1,4 +1,4 @@
-import type { TeamTime } from '../data/types.ts'
+import type { BurstDef, TeamTime } from '../data/types.ts'
 import { isBehindOldWall } from './line.ts'
 import { isPinned } from './pin.ts'
 import type { Soldier, Squad, World } from './world.ts'
@@ -30,20 +30,41 @@ export const kneelsAtWeapon = (man: Soldier): boolean => isGunner(man) && isOnWa
 export const liesDown = (world: World, man: Soldier): boolean =>
   isGunner(man) && !isOnWall(man.squad, man) && !isBehindOldWall(world, man)
 
+/**
+ * How fast a team works at its weapon, compared with usual. Pinned behind a wall it goes on more slowly,
+ * and pinned in the open it does nothing.
+ */
+export function workRate(squad: Squad): number {
+  const { crew } = squad
+  if (!crew || !isPinned(squad)) return 1
+  return isOnWall(squad, crew.gunner) ? crew.gunner.unit.weapon.team!.pinned.speed : 0
+}
+
+const isWorkingPinned = (squad: Squad): boolean => squad.crew !== undefined && isPinned(squad) && workRate(squad) > 0
+
+/** The bursts a man fires as things are now, if his weapon fires in bursts. */
+export function burstOf({ squad, unit: { weapon } }: Soldier): BurstDef | undefined {
+  return weapon.burst && isWorkingPinned(squad) ? weapon.team!.pinned.burst : weapon.burst
+}
+
+/** How often a team hits as things are now, compared with usual. */
+export const aimOf = ({ squad, unit: { weapon } }: Soldier): number => (isWorkingPinned(squad) ? weapon.team!.pinned.hit : 1)
+
 /** Whether a man's weapon is ready, apart from reloads. Always true if it takes no team. He never fires it while he is still getting down. */
 export function canFire(man: Soldier): boolean {
   const { crew } = man.squad
   if (!crew) return true
-  if (isPinned(man.squad)) return false
+  if (workRate(man.squad) === 0) return false
   return crew.gunner === man && crew.loaded === 1 && crew.takeOver === 0 && (man.prone === 1 || (man.kneel === 1 && isOnWall(man.squad, man)))
 }
 
 const timeFor = ({ men }: Squad, { helped, alone }: TeamTime): number => (men.length > 1 ? helped : alone)
 
-/** Seconds a whole reload takes as things are now. It stands still while a helper takes over or they are pinned. */
+/** Seconds a whole reload takes as things are now. It stands still while a helper takes over or they are pinned in the open. */
 export function reloadTimeOf({ squad, unit: { weapon } }: Soldier): number {
   if (!squad.crew || !weapon.team) return weapon.reloadTime
-  return squad.crew.takeOver > 0 || isPinned(squad) ? Infinity : timeFor(squad, { helped: weapon.reloadTime, alone: weapon.team.reloadAlone })
+  const rate = squad.crew.takeOver > 0 ? 0 : workRate(squad)
+  return timeFor(squad, { helped: weapon.reloadTime, alone: weapon.team.reloadAlone }) / rate
 }
 
 /** Takes the weapon down, so it has to be loaded again. */
@@ -59,16 +80,15 @@ export function stepCrew(squad: Squad, dt: number): void {
   if (!crew) return
   const { gunner } = crew
   const { team, magazine } = gunner.unit.weapon
-  // Pinned men do nothing at the weapon.
-  const pinned = isPinned(squad)
-  if (!pinned) crew.takeOver = Math.max(0, crew.takeOver - dt)
+  const worked = dt * workRate(squad)
+  crew.takeOver = Math.max(0, crew.takeOver - worked)
   const onWall = isOnWall(squad, gunner)
   if (!onWall && (gunner.stepping || (gunner.state !== 'fighting' && gunner.prone === 0))) {
     unload(squad)
     return
   }
-  if (pinned || crew.loaded === 1 || crew.takeOver > 0 || !(onWall || gunner.prone === 1)) return
-  crew.loaded = Math.min(1, crew.loaded + dt / timeFor(squad, onWall ? team!.loadOnWall : team!.loadInOpen))
+  if (worked === 0 || crew.loaded === 1 || crew.takeOver > 0 || !(onWall || gunner.prone === 1)) return
+  crew.loaded = Math.min(1, crew.loaded + worked / timeFor(squad, onWall ? team!.loadOnWall : team!.loadInOpen))
   if (crew.loaded === 1) gunner.rounds = magazine
 }
 

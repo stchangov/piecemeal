@@ -208,6 +208,8 @@ export interface TeamTime {
  * open and rests it on the wall behind one, and it has to be loaded there before it can fire.
  */
 export interface TeamWeapon {
+  /** What a pinned team still does behind a wall: how fast it works and moves, how often it hits, and its bursts. In the open it does nothing. */
+  pinned: { speed: number; hit: number; burst: BurstDef }
   /** How far behind the gunner his helper kneels, behind a wall. In the open he stays as far back as when they walk. */
   helperBehind: number
   /** Seconds to lie down with it, and to get up again, also from behind a wall. */
