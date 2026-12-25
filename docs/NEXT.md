@@ -87,7 +87,7 @@ It checked the knees, the deaths behind a wall and the gliding fix, and found no
 4. [ ] Left for now: when a kneeling man gets "Down on one knee", a corner of his boot dips up to 4 pixels into the ground as he tips over. It was about 3 before the new knees.
 5. [ ] Left for now: a man dying behind a wall takes about three times as long to draw as a standing one, 3.3 against 1.0 ms for 300 men. There are very few at once.
 
-Not measured yet: whether the gliding fix shifts the balance. It is in `coast()` in `src/game/world.ts` and changes how some battles play out. The battle and wall tables below are from before it. Run `sims/battle.ts` and `sims/walls.ts` again to find out.
+Measured at jog 30: the gliding fix (in `coast()` in `src/game/world.ts`) does not shift the balance. Men lost / killed over 32 battles, without it and with it: 942 / 4649 and 936 / 4649 without orders, 3077 / 3294 and 3118 / 3329 with random orders, 1904 / 4429 and 2062 / 4246 with simple orders, 365 / 4740 and 371 / 4739 when spamming. The wall attacks came out the same. The "Jog 30" columns below include the fix, the older ones don't.
 
 ### What the animation page has that the game does not
 Checked on 2026-12-25. Nothing here is built. The knees and the deaths behind a wall were on this list and are done. Things for later steps (other weapons, the bazooka, tanks) are left out.
