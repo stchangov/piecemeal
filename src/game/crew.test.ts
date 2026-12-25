@@ -7,6 +7,7 @@ import { machineGunner, rifleman } from '../data/ww2/units.ts'
 import { STEP } from './clock.ts'
 import { orderAdvance } from './orders.ts'
 import { fakeMap, fakeRules, garrison, seeded } from './testMap.ts'
+import { roomBehindFriends } from './spacing.ts'
 import { coverShare } from './walls.ts'
 import { addSquad, createWorld, stepWorld, takeEvents, type Direction, type Squad, type World } from './world.ts'
 
@@ -272,6 +273,22 @@ describe('a team on a wall', () => {
     expect(waiting.settled).toBe(true)
     expect(waiting.wall).toBeUndefined()
     expect((helper.x - waiting.men[0].x) * direction).toBeCloseTo(fakeRules.gap)
+  })
+
+  it('makes only a helper who still has to leave the wall count for whoever takes it over', () => {
+    const room = (unit: UnitDef) => {
+      const world = newWorld(walled)
+      const friends = garrison(world, unit, 0, 1)
+      orderAdvance(world, friends)
+      const next = place(world, { ...harmless, squadSize: 1 }, 1, 120)
+      next.wall = world.walls[0]
+      // Only the last man is left, further back than the line.
+      friends.men.splice(0, 1)
+      friends.men[0].x = 140
+      return roomBehindFriends(world, next.men[0])
+    }
+    expect(room(gunners())).toBe(20 - fakeRules.gap)
+    expect(room({ ...harmless, squadSize: 2 })).toBe(Infinity)
   })
 
   it('keeps the next squad for its wall out of the helper after it was sent off', () => {

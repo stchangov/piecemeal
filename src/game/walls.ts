@@ -140,6 +140,8 @@ export function returnToWall(world: World, squad: Squad): void {
   if (!squad.men.every((man) => isBehindOldWall(world, man))) return
   take(wall, squad)
   restoreLine(world, squad, wall)
+  // Also if they all have to walk back, or they would lie short of their places until the pin ends.
+  squad.settled = true
 }
 
 /** Notes when a squad is in place, or when the wall it was waiting for is no longer a friend's. */

@@ -266,7 +266,7 @@ describe('a squad pinned right after it was sent off its wall', () => {
     expect(squad.leaving).toBeUndefined()
     expect(wall.holder).toBe(squad)
     for (const man of squad.men) {
-      expect(man).toMatchObject({ ...spots.get(man), inLine: true, setOff: 0 })
+      expect(man).toMatchObject({ ...spots.get(man), inLine: true, setOff: 0, pace: 1, fallingIn: false })
       expect(coverShare(world, from.men[0], man)).toBe(0.5 * 0.25)
     }
     run(world, 3)
@@ -286,6 +286,49 @@ describe('a squad pinned right after it was sent off its wall', () => {
     expect(front.x).toBeCloseTo(spots.get(front)!.x)
     expect(front.inLine).toBe(true)
     expect(squad.wall).toBe(wall)
+  })
+
+  it('has everybody walk into cover during the pin, even if nobody is in his place after a loss', () => {
+    const { squad, world, wall } = sentOff(armed(2, { team: machineGunner.weapon.team }), 0.2, (on, { men }) => {
+      men[0].health = 0
+      stepWorld(on, STEP)
+    })
+    const [helper] = squad.men
+    expect(squad.men).toHaveLength(1)
+    expect(squad.wall).toBe(wall)
+    expect(helper.inLine).toBe(false)
+    run(world, 0.8)
+    expect(isPinned(squad)).toBe(true)
+    expect(helper.inLine).toBe(true)
+    expect(helper.x).toBeCloseTo(145)
+  })
+
+  it('gives no cover to a man who had not reached his place, until he gets there', () => {
+    const world = newWorld(walled)
+    const squad = garrison(world, armed(3), 0, 1)
+    const from = place(world, gun, -1, 300)
+    const late = squad.men[2]
+    const spot = late.x
+    Object.assign(late, { x: spot - 8, inLine: false })
+    expect(orderAdvance(world, squad)).toBe(true)
+    fire(world, from, squad, 4)
+    stepWorld(world, STEP)
+    expect(squad.wall).toBe(world.walls[0])
+    expect(squad.men.map(({ inLine }) => inLine)).toEqual([true, true, false])
+    expect(coverShare(world, from.men[0], late)).toBe(0.25)
+    run(world, 0.8)
+    expect(isPinned(squad)).toBe(true)
+    expect(late.x).toBeCloseTo(spot)
+    expect(coverShare(world, from.men[0], late)).toBe(0.5 * 0.25)
+  })
+
+  it('does not get its wall back while two others fight over it', () => {
+    const { squad, wall } = sentOff(armed(1), 0, (world) => {
+      world.walls[0].rivals = [place(world, armed(1), 1, 60), place(world, armed(1), -1, 200)]
+    })
+    expect(wall.holder).toBeUndefined()
+    expect(squad.wall).toBeUndefined()
+    expect(squad.ordered).toBe(true)
   })
 
   it('goes on once somebody is climbing', () => {

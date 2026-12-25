@@ -59,6 +59,7 @@ export function roomBehindFriends(world: World, man: Soldier): number {
     for (const { x, state } of other.men) {
       const ahead = (x - man.x) * direction
       // Those he only passes on the way do not count, but the helper of a team that was sent off this wall does.
+      // Only a helper stands further back than the line. Others there are still coming in and go on by themselves.
       const isInTheWay = x * direction >= from ? state !== 'walking' : wall !== undefined && other.leaving === wall && other.crew !== undefined
       if (ahead > 0 && isInTheWay) room = Math.min(room, ahead - world.rules.gap)
     }
