@@ -49,11 +49,11 @@ export const rifleman: UnitDef = {
   health: 100,
   weapon: rifle,
   walkSpeed: 24.5,
-  jogSpeed: 32,
+  jogSpeed: 30,
   kneels: true,
   gaits: {
     walk: { reach: 43.56, planted: 0.56, shift: 2, tilt: 0.55, lift: 6, lead: -2, sit: 0.6, bounce: -0.8, lean: 0 },
-    jog: { reach: 32.06, planted: 0.36, shift: 4, tilt: 0.65, lift: 15, lead: -6, sit: 0.8, bounce: 1.6, lean: 0.15 },
+    jog: { reach: 30.06, planted: 0.36, shift: 4, tilt: 0.65, lift: 15, lead: -6, sit: 0.8, bounce: 1.6, lean: 0.15 },
   },
   settleTime: 0.5,
   carryAngle: 0.24,
