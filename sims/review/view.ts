@@ -4,7 +4,7 @@ import {garrison} from '../../src/game/testMap.ts'
 import {createWorld,stepWorld} from '../../src/game/world.ts'
 // real view: track the vertical position of the helmet through a mock ctx with matrix
 function mock(){let m=[1,0,0,1,0,0];const st:any[]=[];const out:any[]=[];let calls=0
- const ctx:any={save(){st.push([...m])},restore(){m=st.pop()},translate(x:number,y:number){m[4]+=m[0]*x+m[2]*y;m[5]+=m[1]*x+m[3]*y},scale(x:number,y:number){m[0]*=x;m[1]*=x;m[2]*=y;m[3]*=y},rotate(a:number){const c=Math.cos(a),s=Math.sin(a);m=[m[0]*c+m[2]*s,m[1]*c+m[3]*s,-m[0]*s+m[2]*c,-m[1]*s+m[3]*c,m[4],m[5]]},fillRect(x:number,y:number,w:number,h:number){calls++;if(w===44&&h===17)out.push([m[4]+m[0]*x+m[2]*y,m[5]+m[1]*x+m[3]*y])},set fillStyle(v:any){},set globalAlpha(v:any){},get globalAlpha(){return 1}}
+ const ctx:any={save(){st.push([...m])},restore(){m=st.pop()},translate(x:number,y:number){m[4]+=m[0]*x+m[2]*y;m[5]+=m[1]*x+m[3]*y},scale(x:number,y:number){m[0]*=x;m[1]*=x;m[2]*=y;m[3]*=y},rotate(a:number){const c=Math.cos(a),s=Math.sin(a);m=[m[0]*c+m[2]*s,m[1]*c+m[3]*s,-m[0]*s+m[2]*c,-m[1]*s+m[3]*c,m[4],m[5]]},fillRect(x:number,y:number,w:number,h:number){calls++;if(w===44&&h===17)out.push([m[4]+m[0]*x+m[2]*y,m[5]+m[1]*x+m[3]*y])},set fillStyle(v:any){},beginPath(){},moveTo(){},lineTo(){},stroke(){},set strokeStyle(v:any){},set lineWidth(v:any){},set lineJoin(v:any){},set globalAlpha(v:any){},get globalAlpha(){return 1}}
  return{ctx,out,calls:()=>calls}}
 const w=createWorld(L.testMap,()=>0.5,{...L.squadRules});const g=garrison(w,L.testMap.cards[0],0,1);L.orderAdvance(w,g)
 const v=createSoldierView();let prev:number[]=[];
