@@ -41,9 +41,9 @@ export const beltGun: WeaponDef = {
   firstMagazine: 50,
   team: {
     dropTime: 0.7,
-    riseTime: 1,
+    riseTime: 1.3,
     loadInOpen: { helped: 4, alone: 5.8 },
-    loadOnWall: { helped: 2, alone: 2.7 },
+    loadOnWall: { helped: 3, alone: 3.5 },
     reloadAlone: 11.5,
     takeOverTime: 1.5,
     holdFireNear: 80,

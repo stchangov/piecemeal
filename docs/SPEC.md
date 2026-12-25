@@ -166,7 +166,7 @@ Built in step 4b. All of it is (proposed).
 * Long reloads must be easy to see on both sides.
 
 ## The machine gun team
-Part of step 5. The rules come first. The looks wait until the user has updated the animation page. The user picked the reload times and that guns climb past friends. The other numbers are (proposed), from the Game Designer.
+Part of step 5. The rules come first. The looks wait until the user has updated the animation page. The user picked the reload times, the time to set up on sandbags and to get up, and that guns climb past friends. The other numbers are (proposed), from the Game Designer.
 * The machine gunner is a team of two, a gunner and a loader. Only the gunner fires.
 * The gun holds men down more than it kills. One gun alone should lose to a rifle squad.
 * It never fires standing. In the open the gunner drops prone, and behind a wall he rests it on the sandbags. Both are equally accurate.
@@ -175,12 +175,12 @@ Part of step 5. The rules come first. The looks wait until the user has updated 
 
 | | With a loader | Alone |
 |---|---|---|
-| On sandbags | 2 seconds | 2.7 seconds |
+| On sandbags | 3 seconds | 3.5 seconds |
 | In the open | 4.7 seconds: 0.7 to drop, 4 to load | 6.5 seconds |
 | Reload | 8.5 seconds | 11.5 seconds |
 
 * Every time they set up they start with a fresh belt. On a wall they set up as soon as they are in place, even with no enemy near.
-* Once they move, they have to set up again. The gunner first gets up, which takes 1 second.
+* Once they move, they have to set up again. The gunner first gets up, which takes 1.3 seconds. The gun is carried on the shoulder while they move.
 * When the belt runs out, the loader tosses the empty can, takes a new one from his back, hands over the belt and pats the gunner when he is ready. Alone, the gunner does it all himself.
 * It stops at 300 and shoots to 360, like rifles. Each round hits 45 percent of the time for 13 to 17 damage, so 6 to 8 hits to kill. Rounds are 0.133 seconds apart. 1 percent of hits are headshots.
 * The gunner picks the closest enemy again before each burst. The team never steps forward to reach someone.
