@@ -272,7 +272,9 @@ export function stepWorld(world: World, dt: number): void {
 function shouldHalt(world: World, squad: Squad, dt: number): boolean {
   const { rules, soldiers } = world
   const far = reachOf(world, squad, rules.extraReach)
-  const anyReach = () => squad.men.some((man) => soldiers.some((other) => isThreat(world, man, other, far)))
+  // Only the gunner of a team counts, or it would stay for an enemy nobody can shoot.
+  const shooters = squad.crew ? [squad.crew.gunner] : squad.men
+  const anyReach = () => shooters.some((man) => soldiers.some((other) => isThreat(world, man, other, far)))
   const rushing = isRushing(world, squad)
   if (squad.halted) {
     if (!anyReach()) return false

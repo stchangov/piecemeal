@@ -236,6 +236,18 @@ describe('a team on the move', () => {
     expect(gunner.x).toBeGreaterThan(helper.x)
   })
 
+  it('moves on if the only enemy left is ahead of the helper but behind the gunner', () => {
+    const { world, squad, gunner, helper, enemy } = facing()
+    run(world, 3)
+    const beside = place(world, harmless, -1, 157, 1)
+    expect(beside.men[0].x).toBeLessThan(gunner.x)
+    expect(beside.men[0].x).toBeGreaterThan(helper.x)
+    enemy.men[0].health = 0
+    run(world, 2)
+    expect(squad.halted).toBe(false)
+    expect(gunner.x).toBeGreaterThan(160)
+  })
+
   it('never edges forward to reach someone, which would cost it its place', () => {
     const { world, gunner, squad, enemy } = facing()
     // Another enemy only the helper could not reach.
