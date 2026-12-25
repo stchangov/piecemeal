@@ -147,6 +147,7 @@ Built in step 4b. All of it is (proposed).
 * A kneeling man stands up before he steps forward or walks on.
 * Kneeling raises the chance to hit from 55 to about 60 percent.
 * It takes about half a second to kneel or stand up.
+* On one knee both legs are bent, as in the Knees scenes on the animation page: the front knee is up and drawn over his body, the back knee is on the ground. On the way down and up he lifts one foot after the other, so no boot slides.
 * Assault troops never kneel.
 * Kneeling must look clearly different from being pinned: gun up and steady when kneeling, curled low with the gun down when pinned.
 
@@ -212,7 +213,7 @@ Decided: zones plus losses. All numbers are (proposed).
 * Tanks and strongpoints are the exception: short plain text fades out above them when a part is knocked out, such as Tracks disabled, Main gun disabled, Hull machine gun grazed, Tank destroyed. Bazooka crew messages are also allowed, such as Loader down.
 * Each unit type needs its own silhouette and weapon.
 * The first enemy has the rifleman's body and rifle in the gray the animation page uses for the pillbox crew.
-* Soldiers use the plain block style in docs/animation-reference.html: one rectangle per leg and one arm, with no elbows or hands. The only joint is the knee: while a man walks, jogs or climbs, each leg is a thigh and a shin that bend at the knee, and a standing leg is one block. They stand upright, except when kneeling or pinned.
+* Soldiers use the plain block style in docs/animation-reference.html: one rectangle per leg and one arm, with no elbows or hands. The only joint is the knee: while a man walks, jogs, climbs or kneels, each leg is a thigh and a shin that bend at the knee, and a standing leg is one block. They stand upright, except when kneeling or pinned.
 * Every soldier has one arm block, a little darker than his torso, and it is always visible. It rests on the weapon and leaves it only to do something, such as covering his helmet, holding his chest, flailing or loading. It can break off when he is hit.
 * Guns are built from chunky blocks too, in the shapes on the animation page. They only break into those blocks when a shell or bomb lands right on the man. In every other death they fall in one piece.
 * If a detail can't be seen at game size, leave it out. Put the detail into how things break.

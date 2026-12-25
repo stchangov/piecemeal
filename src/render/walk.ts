@@ -69,7 +69,6 @@ export function brakingFoot(foot: Foot, stance: number, { go, left }: Braking, f
 /** Where the feet rest when standing still, forward of each hip. */
 const NEAR_STANCE = 9
 const FAR_STANCE = -8
-export const stanceOf = (isNear: boolean): number => (isNear ? NEAR_STANCE : FAR_STANCE)
 
 /** Blends a walking foot toward its place when standing still. */
 const settleFoot = (foot: Foot, stance: number, stand: number): Foot =>

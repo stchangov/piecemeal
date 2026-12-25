@@ -21,6 +21,7 @@ function barrelSlope(draw: (ctx: CanvasRenderingContext2D) => void): number {
     translate() {},
     scale: (x: number) => (flip *= Math.sign(x)),
     rotate: (by: number) => (angle += by),
+    beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
     fillRect() {
       if (ctx.fillStyle === BARREL.color) slope = angle
     },

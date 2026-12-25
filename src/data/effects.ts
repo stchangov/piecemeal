@@ -101,13 +101,16 @@ export const footwork = {
   lost: 40,
 } as const
 
-/** Down on one knee to shoot. Matches style A of "Kneeling and reloading" on the page. */
+/** Down on one knee to shoot. Matches the new knees under "Kneeling: old and new" on the page. */
 export const kneeling = {
   /** How far the hips sink. */
   drop: 24,
-  /** Each leg from hip to ankle, then the middle of the boot and its turn. */
-  near: { hip: { x: 9, y: -26 }, ankle: { x: 23, y: -10 }, boot: { x: 25, y: -6, angle: 0 } },
-  far: { hip: { x: -4, y: -13 }, ankle: { x: -32, y: -8 }, boot: { x: -39, y: -10, angle: 1.57 } },
+  /**
+   * Each leg: how far forward its hip is, the ankle, then the middle of the boot and its turn. Step is when
+   * on the way down that foot goes to its spot, from 0 to 1, and lift how high. The near knee is up, the far one on the ground.
+   */
+  near: { hip: 8, ankle: { x: 28, y: -9 }, boot: { x: 29, y: -6, angle: 0 }, step: [0, 0.45] as Range, lift: 6 },
+  far: { hip: -4, ankle: { x: -35, y: -8 }, boot: { x: -39, y: -10, angle: 1.57 }, step: [0.45, 1] as Range, lift: 5 },
   /** He leans forward a little, and holds head and weapon level. */
   lean: 0.05,
   /** Share of the recoil that kneeling takes away. */
