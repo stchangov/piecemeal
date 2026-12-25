@@ -59,7 +59,7 @@ Built in steps 4a, 4c and 4e. All of it is (proposed).
 * A squad waiting behind a wall holds its fire unless an enemy is within 150 of one of its men, and then only shoots at enemies that close. This is for both sides. It is one on/off setting, `waitingHoldsFire` in the rules data. When it is off, waiting squads fight like the one on the wall.
 * Waiting men crouch low with their guns pointing at the ground, and now and then one looks up over his friends. It must look different from kneeling to fire (gun level) and from being pinned (curled up).
 * One unit fits behind a wall, whatever its size. There is one wall size, about 32 thick at the bottom, 54 long and 16 tall, and two walls per lane. Each is a pile of straight blocks, three bags high and piled differently from its own fixed number, so a wall looks the same every time.
-* When the squad on the wall is sent on, its men climb over one after another, middle man first: one hand on top of the bags, gun held up in the other, legs tucked over. Each man starts slowly, so he climbs up onto the bags first and then across. Then they go back to a row. Squads sent past a friend's wall climb over it the same way.
+* When the squad on the wall is sent on, its men climb over one after another, middle man first: one hand on top of the bags, gun held up in the other, legs tucked over. Each man starts slowly from his place, so he climbs up onto the bags first and then across. Then they go back to a row. A squad that comes up to a friend's wall from behind climbs over in the same pose, but doesn't stop first: it goes over at its climbing speed.
 * A man climbing over is not in cover and can't shoot. Nobody stops on top of a wall: a man only starts to climb if there is room on the far side. If the squad is stopped right after the wall, men who come down too close to each other stand side by side.
 * A squad takes no order to go over a wall when an enemy or a friend leaves no room to land on the far side. Its arrow goes away. This is for both sides.
 * Men, bodies, wall pieces and debris are drawn in order from the top of the screen to the bottom.
@@ -208,7 +208,7 @@ Decided: zones plus losses. All numbers are (proposed).
 * The first enemy has the rifleman's body and rifle in the gray the animation page uses for the pillbox crew.
 * Soldiers use the plain block style in docs/animation-reference.html: one rectangle per leg and one arm, with no knees, elbows or hands. They stand upright, except when kneeling or pinned.
 * Every soldier has one arm block, a little darker than his torso, and it is always visible. It rests on the weapon and leaves it only to do something, such as covering his helmet, holding his chest, flailing or loading. It can break off when he is hit.
-* Guns are built from chunky blocks too, in the shapes on the animation page. They break into those blocks when the soldier dies.
+* Guns are built from chunky blocks too, in the shapes on the animation page. They only break into those blocks when a shell or bomb lands right on the man. In every other death they fall in one piece.
 * If a detail can't be seen at game size, leave it out. Put the detail into how things break.
 * The weapon is lowered slightly while moving. When they stop to aim it comes up level at the shoulder, with the arm supporting it from below.
 * Each shot rocks the whole upper body back from the hips. The barrel jumps, the helmet hops, and the feet stay planted. Rifles kick hardest per shot. Automatic weapons shake in smaller, faster kicks.

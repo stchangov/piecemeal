@@ -1,7 +1,8 @@
 import type { CasingLook, FigurePart, GunAction } from '../types.ts'
 
 // Shapes and colors match the guns in UNITS in docs/animation-reference.html. Each is cut into
-// chunky blocks, which fly apart when the man holding it dies. The tip of the barrel comes last.
+// chunky blocks, which only fly apart when a shell or bomb lands right on the man holding it. The
+// tip of the barrel comes last.
 
 const block = (x: number, y: number, w: number, h: number, color: string): FigurePart => ({ kind: 'gun', x, y, w, h, color })
 
