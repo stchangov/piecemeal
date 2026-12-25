@@ -170,6 +170,28 @@ export interface BurstDef {
   pauseMax: number
 }
 
+/** Seconds something takes with a helper, and for one man alone. */
+export interface TeamTime {
+  helped: number
+  alone: number
+}
+
+/**
+ * A heavy weapon worked by a gunner and a helper. Only the gunner fires. He lies down with it in the
+ * open and rests it on the wall behind one, and it has to be loaded there before it can fire.
+ */
+export interface TeamWeapon {
+  /** Seconds to lie down with it, or to get up again. */
+  dropTime: number
+  /** Loading it after lying down in the open, and once in place behind a wall. */
+  loadInOpen: TeamTime
+  loadOnWall: TeamTime
+  /** The reload time of a man alone. With a helper it is the weapon's own. */
+  reloadAlone: number
+  /** Seconds before the helper can use the weapon after the gunner has died. */
+  takeOverTime: number
+}
+
 export interface WeaponDef {
   id: string
   range: number
@@ -185,6 +207,8 @@ export interface WeaponDef {
   intervalSpread: number
   /** Without it he fires single shots, all this far apart. */
   burst?: BurstDef
+  /** Set for a weapon that takes a team. */
+  team?: TeamWeapon
   /** Seconds to bring the weapon up level, or to lower it again. */
   raiseTime: number
   /** Shots before he has to reload, and the seconds that takes. */

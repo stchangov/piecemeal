@@ -1,6 +1,6 @@
 import type { Figure, UnitDef } from '../types.ts'
 import { rifleGun } from './guns.ts'
-import { rifle } from './weapons.ts'
+import { beltGun, rifle } from './weapons.ts'
 
 // Shapes and colors match UNITS and drawWalker() in docs/animation-reference.html, and the walk matches GAITS.
 // The jog does too, but it is slower, because these men carry heavy gear. The step is shorter by the same share, so the legs keep the page's rhythm.
@@ -58,6 +58,19 @@ export const rifleman: UnitDef = {
   settleTime: 0.5,
   carryAngle: 0.24,
   figure: riflemanFigure(GREEN),
+}
+
+/**
+ * A gunner and a loader. No card has them yet, because their looks are not final. Until then they
+ * stand in as riflemen, so the rules can be tested.
+ */
+export const machineGunner: UnitDef = {
+  ...rifleman,
+  id: 'machine-gunner',
+  name: 'Machine gunner',
+  squadSize: 2,
+  cooldown: 30,
+  weapon: beltGun,
 }
 
 export const enemyRifleman: UnitDef = {

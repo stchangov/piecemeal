@@ -70,10 +70,13 @@ export function closeUp(world: World, { men, wall }: Squad): void {
   standing.forEach((man, index) => (man.place = best[index]))
 }
 
-/** Sends the men off one after another: the middle man first, then outward, then any who had not got there yet. */
-export function breakLine(world: World, { men, wall }: Squad): void {
+/**
+ * Sends the men off one after another: the middle man first, then outward, then any who had not got
+ * there yet. In a team the gunner always goes first, so the helper stays behind him.
+ */
+export function breakLine(world: World, { men, wall, crew }: Squad): void {
   const turn = ({ inLine, place }: Soldier) => (inLine ? place! : placesOf(world).length)
-  men.sort((a, b) => turn(a) - turn(b) || (b.x - a.x) * a.direction)
+  if (!crew) men.sort((a, b) => turn(a) - turn(b) || (b.x - a.x) * a.direction)
   men.forEach((man, index) => {
     man.climbsFrom = wall && past(world, wall, man)
     man.place = undefined

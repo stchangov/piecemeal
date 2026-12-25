@@ -1,0 +1,253 @@
+import { describe, expect, it } from 'vitest'
+import { testUnit } from '../data/testUnit.ts'
+import type { MapDef, TeamWeapon, UnitDef, WeaponDef } from '../data/types.ts'
+import { machineGunner } from '../data/ww2/units.ts'
+import { STEP } from './clock.ts'
+import { orderAdvance } from './orders.ts'
+import { fakeMap, fakeRules, garrison } from './testMap.ts'
+import { addSquad, createWorld, stepWorld, takeEvents, type Direction, type Squad, type World } from './world.ts'
+
+const map: MapDef = { ...fakeMap, width: 400, player: { enter: 50, stop: 330 }, enemy: { enter: 350, stop: 70 } }
+const walled: MapDef = { ...map, lanes: map.lanes.map((lane) => ({ ...lane, walls: [150, 250] })) }
+
+const team: TeamWeapon = {
+  dropTime: 0.5, loadInOpen: { helped: 2, alone: 3 }, loadOnWall: { helped: 1, alone: 1.5 }, reloadAlone: 6, takeOverTime: 1,
+}
+const gunners = (weapon: Partial<WeaponDef> = {}): UnitDef => ({
+  ...testUnit, squadSize: 2,
+  weapon: { ...testUnit.weapon, hitChance: 0, interval: 0.1, raiseTime: 0.2, magazine: 1000, firstMagazine: 1000, reloadTime: 4, team, ...weapon },
+})
+const harmless: UnitDef = { ...testUnit, walkSpeed: 0, jogSpeed: 0, health: 1e6, weapon: { ...testUnit.weapon, hitChance: 0 } }
+
+const newWorld = (on = map) => createWorld(on, () => 0.5, fakeRules)
+
+function place(world: World, unit: UnitDef, direction: Direction, x: number, lane = 0): Squad {
+  const squad = addSquad(world, unit, lane, direction)
+  squad.entering = false
+  squad.men.forEach((man, rank) => (man.x = x - direction * fakeRules.gap * rank))
+  return squad
+}
+
+/** A team in the open with an enemy in range who stays there. */
+function facing(weapon?: Partial<WeaponDef>) {
+  const world = newWorld()
+  const squad = place(world, gunners(weapon), 1, 160)
+  const enemy = place(world, harmless, -1, 195)
+  const [gunner, helper] = squad.men
+  return { world, squad, enemy, gunner, helper }
+}
+
+/** Runs on and returns when each of the team's shots fell, and who fired. */
+function run(world: World, seconds: number, each: () => void = () => {}): { at: number; by: number }[] {
+  const shots: { at: number; by: number }[] = []
+  for (let i = 1; i <= Math.round(seconds / STEP); i++) {
+    stepWorld(world, STEP)
+    each()
+    for (const event of takeEvents(world)) if (event.type === 'shot' && event.soldier.direction === 1) shots.push({ at: i * STEP, by: event.soldier.id })
+  }
+  return shots
+}
+
+describe('setting up a team weapon', () => {
+  it('takes lying down and then loading in the open, and only the gunner fires', () => {
+    const { world, gunner, helper } = facing()
+    const shots = run(world, 4)
+    expect(shots[0].at).toBeCloseTo(2.5, 1)
+    expect(new Set(shots.map(({ by }) => by))).toEqual(new Set([gunner.id]))
+    expect(gunner).toMatchObject({ prone: 1, kneel: 0 })
+    expect(helper).toMatchObject({ prone: 0, kneel: 1, target: undefined })
+    // The helper stays one place behind him.
+    expect(gunner.x - helper.x).toBeCloseTo(fakeRules.gap)
+  })
+
+  it('never fires unless he is all the way down', () => {
+    const { world, gunner } = facing()
+    run(world, 5, () => {
+      if (world.events.some(({ type, soldier }) => type === 'shot' && soldier === gunner)) expect(gunner.prone).toBe(1)
+    })
+  })
+
+  it('takes longer alone', () => {
+    const { world, squad, helper } = facing()
+    helper.health = 0
+    const shots = run(world, 5)
+    expect(squad.men).toHaveLength(1)
+    expect(shots[0].at).toBeCloseTo(3.5, 1)
+  })
+
+  it('is quicker on a wall, where he rests it on top and does not lie down', () => {
+    const world = newWorld(walled)
+    const squad = garrison(world, gunners(), 0, 1)
+    place(world, harmless, -1, 180)
+    const shots = run(world, 2, () => expect(squad.men[0].prone).toBe(0))
+    expect(shots[0].at).toBeCloseTo(1, 1)
+  })
+
+  it('happens on a wall before any enemy is near', () => {
+    const world = newWorld(walled)
+    const squad = garrison(world, gunners(), 0, 1)
+    run(world, 1.1)
+    expect(squad.crew!.loaded).toBe(1)
+    place(world, harmless, -1, 180)
+    // Only raising it is left.
+    expect(run(world, 1)[0].at).toBeLessThan(0.3)
+  })
+
+  it('starts over once the team has moved, with a full magazine', () => {
+    const { world, squad, enemy, gunner } = facing({ magazine: 30, firstMagazine: 30 })
+    run(world, 3)
+    expect(gunner.rounds).toBeLessThan(30)
+    const { x } = gunner
+    enemy.men[0].health = 0
+    // He gets up before he walks.
+    run(world, 0.4)
+    expect(gunner.prone).toBeGreaterThan(0)
+    expect(gunner.x).toBe(x)
+    run(world, 0.6)
+    expect(gunner.x).toBeGreaterThan(x)
+    expect(squad.crew!.loaded).toBe(0)
+    place(world, harmless, -1, gunner.x + 30)
+    const shots = run(world, 4)
+    expect(shots[0].at).toBeCloseTo(2.5, 1)
+    expect(gunner.rounds).toBe(30 - shots.length)
+  })
+
+  it('is lost if he gives up a reload to move', () => {
+    const { world, squad, enemy, gunner } = facing({ magazine: 5, firstMagazine: 5 })
+    while (gunner.reload === undefined) stepWorld(world, STEP)
+    enemy.men[0].health = 0
+    run(world, 1)
+    expect(gunner.reload).toBeUndefined()
+    expect(squad.crew!.loaded).toBe(0)
+  })
+
+  it('is kept if a new enemy shows up before he is back on his feet', () => {
+    const { world, squad, enemy, gunner } = facing()
+    run(world, 3)
+    enemy.men[0].health = 0
+    run(world, 0.4)
+    expect(gunner.prone).toBeGreaterThan(0)
+    place(world, harmless, -1, 195)
+    const shots = run(world, 1, () => {
+      if (world.events.some(({ type, soldier }) => type === 'shot' && soldier === gunner)) expect(gunner.prone).toBe(1)
+    })
+    expect(shots[0].at).toBeGreaterThan(0.3)
+    expect(shots[0].at).toBeLessThan(0.6)
+    expect(squad.crew!.loaded).toBe(1)
+  })
+})
+
+describe('reloading a team weapon', () => {
+  const belt = { magazine: 5, firstMagazine: 5 }
+  /** Seconds between the last shot of one magazine and the first of the next. */
+  const pauseIn = (shots: { at: number }[]) => shots[5].at - shots[4].at
+
+  it('is quicker with a helper', () => {
+    expect(pauseIn(run(facing(belt).world, 9))).toBeCloseTo(4, 1)
+    const { world, helper } = facing(belt)
+    helper.health = 0
+    expect(pauseIn(run(world, 12))).toBeCloseTo(6, 1)
+  })
+
+  it('goes on from where it was at the slower speed if the helper dies', () => {
+    const { world, gunner, helper } = facing(belt)
+    while (gunner.reload === undefined || gunner.reload < 0.5) stepWorld(world, STEP)
+    takeEvents(world)
+    helper.health = 0
+    expect(run(world, 4)[0].at).toBeCloseTo(3, 1)
+  })
+})
+
+describe('losing the gunner', () => {
+  it('puts the helper at the weapon as it is, after a moment', () => {
+    const { world, squad, gunner, helper } = facing()
+    run(world, 3)
+    gunner.health = 0
+    stepWorld(world, STEP)
+    expect(squad.crew!.gunner).toBe(helper)
+    expect(helper.rounds).toBe(gunner.rounds)
+    takeEvents(world)
+    const shots = run(world, 2)
+    expect(shots[0]).toMatchObject({ by: helper.id })
+    expect(shots[0].at).toBeCloseTo(1, 1)
+    expect(helper).toMatchObject({ prone: 1, kneel: 0 })
+  })
+
+  it('holds up a reload until the helper is there, then goes on at the slower speed', () => {
+    const { world, gunner, helper } = facing({ magazine: 5, firstMagazine: 5 })
+    while (gunner.reload === undefined || gunner.reload < 0.5) stepWorld(world, STEP)
+    gunner.health = 0
+    stepWorld(world, STEP)
+    expect(helper.reload).toBeCloseTo(0.5, 1)
+    takeEvents(world)
+    expect(run(world, 5)[0].at).toBeCloseTo(4, 1)
+  })
+
+  it('holds up loading the same way', () => {
+    const { world, squad, gunner, helper } = facing()
+    while (squad.crew!.loaded < 0.5) stepWorld(world, STEP)
+    gunner.health = 0
+    stepWorld(world, STEP)
+    takeEvents(world)
+    // A second to take over, then half of the three it takes alone.
+    const shots = run(world, 4)
+    expect(shots[0]).toMatchObject({ by: helper.id })
+    expect(shots[0].at).toBeCloseTo(2.5, 1)
+  })
+
+  it('works on a wall too', () => {
+    const world = newWorld(walled)
+    const squad = garrison(world, gunners(), 0, 1)
+    const [gunner, helper] = squad.men
+    place(world, harmless, -1, 180)
+    run(world, 2)
+    gunner.health = 0
+    const shots = run(world, 2)
+    expect(shots[0].by).toBe(helper.id)
+    expect(shots[0].at).toBeCloseTo(1, 1)
+    expect(helper.prone).toBe(0)
+  })
+})
+
+it('keeps its target through a burst, and picks the nearest again before the next', () => {
+  const { world, gunner, enemy } = facing({ burst: { min: 6, max: 6, pauseMin: 0.5, pauseMax: 0.5 } })
+  while (gunner.burst !== 3) stepWorld(world, STEP)
+  const near = place(world, harmless, -1, 185, 1)
+  let switched = -1
+  run(world, 1, () => {
+    if (gunner.target === near.men[0] && switched < 0) switched = gunner.burst
+    if (gunner.burst > 0 && switched < 0) expect(gunner.target).toBe(enemy.men[0])
+  })
+  expect(switched).toBe(0)
+})
+
+describe('a team on the move', () => {
+  it('climbs off its wall with the gunner in front, even if only the helper had reached his place', () => {
+    const world = newWorld(walled)
+    const squad = garrison(world, gunners(), 0, 1)
+    const [gunner, helper] = squad.men
+    gunner.inLine = false
+    expect(orderAdvance(world, squad)).toBe(true)
+    expect(squad.men).toEqual([gunner, helper])
+    run(world, 3)
+    expect(gunner.x).toBeGreaterThan(155)
+    expect(gunner.x).toBeGreaterThan(helper.x)
+  })
+
+  it('never edges forward to reach someone, which would cost it its place', () => {
+    const { world, gunner, squad, enemy } = facing()
+    // Another enemy only the helper could not reach.
+    enemy.men[0].x = 160 + 58
+    squad.halted = true
+    run(world, 4, () => expect(gunner.x).toBe(160))
+    expect(gunner.prone).toBe(1)
+  })
+})
+
+it('sets up the real machine gun in the times of the spec', () => {
+  const { reloadTime, team: real, magazine, burst } = machineGunner.weapon
+  expect(real!.dropTime + real!.loadInOpen.helped).toBeCloseTo(4.7)
+  expect(real!.dropTime + real!.loadInOpen.alone).toBeCloseTo(6.5)
+  expect([real!.loadOnWall.helped, reloadTime, real!.reloadAlone, magazine]).toEqual([2, 8.5, 11.5, 50])
+  expect(burst).toEqual({ min: 4, max: 8, pauseMin: 0.7, pauseMax: 1.5 })
+})

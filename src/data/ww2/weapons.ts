@@ -1,5 +1,5 @@
 import type { WeaponDef } from '../types.ts'
-import { rifleAction, rifleCarry, rifleCasing } from './guns.ts'
+import { machineGunAction, machineGunCarry, machineGunCasing, rifleAction, rifleCarry, rifleCasing } from './guns.ts'
 import { clipReload } from './reloads.ts'
 
 export const rifle: WeaponDef = {
@@ -20,4 +20,32 @@ export const rifle: WeaponDef = {
   casing: rifleCasing,
   carry: rifleCarry,
   recoil: 1,
+}
+
+/** It holds men down more than it kills, so one alone loses to a rifle squad. */
+export const beltGun: WeaponDef = {
+  id: 'belt-gun',
+  range: 300,
+  damageMin: 13,
+  damageMax: 17,
+  hitChance: 0.45,
+  headshotChance: 0.01,
+  interval: 0.12,
+  intervalSpread: 0,
+  burst: { min: 4, max: 8, pauseMin: 0.7, pauseMax: 1.5 },
+  raiseTime: 0.5,
+  magazine: 50,
+  reloadTime: 8.5,
+  firstMagazine: 50,
+  team: {
+    dropTime: 0.7,
+    loadInOpen: { helped: 4, alone: 5.8 },
+    loadOnWall: { helped: 2, alone: 2.7 },
+    reloadAlone: 11.5,
+    takeOverTime: 1.5,
+  },
+  action: machineGunAction,
+  casing: machineGunCasing,
+  carry: machineGunCarry,
+  recoil: 0.65,
 }

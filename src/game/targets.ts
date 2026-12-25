@@ -42,6 +42,10 @@ export function chooseTargets(world: World, squad: Squad): void {
     aimedAt.set(target, (aimedAt.get(target) ?? 0) + 1)
   }
   const reach = reachOf(world, squad, world.rules.extraReach)
+  if (squad.crew) {
+    aimTeam(world, squad.crew.gunner, squad.men, reach)
+    return
+  }
   const choosing: { man: Soldier; choices: Soldier[] }[] = []
   for (const man of squad.men) {
     const choices = world.soldiers.filter((other) => canReach(man, other, reach))
@@ -53,6 +57,14 @@ export function chooseTargets(world: World, squad: Squad): void {
     const best = pick(world, man, choices, aimedAt)
     if (best) aim(man, best)
   }
+}
+
+/** Only the gunner aims. He keeps his target during a burst, and picks the nearest again before the next. */
+function aimTeam(world: World, gunner: Soldier, men: Soldier[], reach: number): void {
+  for (const man of men) if (man !== gunner) man.target = undefined
+  const choices = world.soldiers.filter((other) => canReach(gunner, other, reach))
+  if (gunner.burst > 0 && gunner.target && choices.includes(gunner.target)) return
+  gunner.target = pick(world, gunner, choices, new Map())
 }
 
 /** The nearest enemy who still has room for another shooter, or else the one with the fewest. His own lane wins a tie. */
