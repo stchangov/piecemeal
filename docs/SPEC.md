@@ -155,7 +155,7 @@ Built in step 4b. All of it is (proposed).
 * Kneeling must look clearly different from being pinned: gun up and steady when kneeling, curled low with the gun down when pinned.
 
 ## Firing and reloading
-* Machine gunner: bursts of 4 to 8 rounds with random pauses of 0.7 to 1.5 seconds, always shorter than a pin. He reloads after 50 rounds, about 15 seconds of fire, for longer than a pin. See The machine gun team. (proposed)
+* Machine gunner: bursts of 4 to 8 rounds with random pauses of 0.7 to 1.5 seconds, always shorter than a pin. He reloads after 50 rounds, about 14 seconds of fire, for longer than a pin. See The machine gun team. (proposed)
 * The machine gunner stops firing down his own lane when friends are within 80 pixels of the target. He can keep firing from the next lane. (proposed)
 * Riflemen reload after 8 shots, for about 2.4 seconds, each on his own timing. The bolt stays open while the rifle is empty, and at the end he winds up and slaps it shut. (proposed)
   * The barrel tips up, the empty clip hops out and a new one goes in the top. See Reloads on the animation page.
@@ -182,7 +182,7 @@ Part of step 5. The rules come first. The looks wait until the user has updated 
 * Every time they set up they start with a fresh belt. On a wall they set up as soon as they are in place, even with no enemy near.
 * Once they move, they have to set up again. The gunner first gets up, which takes as long as dropping.
 * When the belt runs out, the loader tosses the empty can, takes a new one from his back, hands over the belt and pats the gunner when he is ready. Alone, the gunner does it all himself.
-* It stops at 300 and shoots to 360, like rifles. Each round hits 45 percent of the time for 13 to 17 damage, so 6 to 8 hits to kill. Rounds are 0.12 seconds apart. 1 percent of hits are headshots.
+* It stops at 300 and shoots to 360, like rifles. Each round hits 45 percent of the time for 13 to 17 damage, so 6 to 8 hits to kill. Rounds are 0.133 seconds apart. 1 percent of hits are headshots.
 * The gunner picks the closest enemy again before each burst. The team never steps forward to reach someone.
 * How often the team is hit, compared with men in the open. It counts for both men, and not from a squad they are face to face with:
 

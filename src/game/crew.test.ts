@@ -356,7 +356,9 @@ describe('how hard a team is to hit', () => {
 })
 
 it('sets up the real machine gun in the times of the spec', () => {
-  const { reloadTime, team: real, magazine, burst } = machineGunner.weapon
+  const { reloadTime, team: real, magazine, burst, interval } = machineGunner.weapon
+  // The number in the data is how it really plays.
+  expect(Math.ceil(interval / STEP) * STEP).toBeCloseTo(interval, 3)
   expect(real!.dropTime + real!.loadInOpen.helped).toBeCloseTo(4.7)
   expect(real!.dropTime + real!.loadInOpen.alone).toBeCloseTo(6.5)
   expect([real!.loadOnWall.helped, reloadTime, real!.reloadAlone, magazine]).toEqual([2, 8.5, 11.5, 50])

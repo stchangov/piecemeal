@@ -30,7 +30,8 @@ export const beltGun: WeaponDef = {
   damageMax: 17,
   hitChance: 0.45,
   headshotChance: 0.01,
-  interval: 0.12,
+  // Eight steps of the rules.
+  interval: 0.133,
   intervalSpread: 0,
   burst: { min: 4, max: 8, pauseMin: 0.7, pauseMax: 1.5 },
   raiseTime: 0.5,
