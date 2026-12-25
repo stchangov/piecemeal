@@ -181,8 +181,9 @@ export interface TeamTime {
  * open and rests it on the wall behind one, and it has to be loaded there before it can fire.
  */
 export interface TeamWeapon {
-  /** Seconds to lie down with it, or to get up again. */
+  /** Seconds to lie down with it, and to get up again. */
   dropTime: number
+  riseTime: number
   /** Loading it after lying down in the open, and once in place behind a wall. */
   loadInOpen: TeamTime
   loadOnWall: TeamTime

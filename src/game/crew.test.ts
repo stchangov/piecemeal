@@ -12,7 +12,7 @@ const map: MapDef = { ...fakeMap, width: 400, player: { enter: 50, stop: 330 }, 
 const walled: MapDef = { ...map, lanes: map.lanes.map((lane) => ({ ...lane, walls: [150, 250] })) }
 
 const team: TeamWeapon = {
-  dropTime: 0.5, loadInOpen: { helped: 2, alone: 3 }, loadOnWall: { helped: 1, alone: 1.5 }, reloadAlone: 6, takeOverTime: 1, holdFireNear: 12,
+  dropTime: 0.5, riseTime: 0.8, loadInOpen: { helped: 2, alone: 3 }, loadOnWall: { helped: 1, alone: 1.5 }, reloadAlone: 6, takeOverTime: 1, holdFireNear: 12,
   hitShare: { prone: { front: 0.6, side: 0.9 }, onWall: { front: 0.5, side: 0.7 } },
 }
 const gunners = (weapon: Partial<WeaponDef> = {}): UnitDef => ({
@@ -105,13 +105,22 @@ describe('setting up a team weapon', () => {
     run(world, 0.4)
     expect(gunner.prone).toBeGreaterThan(0)
     expect(gunner.x).toBe(x)
-    run(world, 0.6)
+    run(world, 0.9)
     expect(gunner.x).toBeGreaterThan(x)
     expect(squad.crew!.loaded).toBe(0)
     place(world, harmless, -1, gunner.x + 30)
     const shots = run(world, 4)
     expect(shots[0].at).toBeCloseTo(2.5, 1)
     expect(gunner.rounds).toBe(30 - shots.length)
+  })
+
+  it('takes its own time to get up from', () => {
+    const { world, enemy, gunner } = facing()
+    run(world, 3)
+    enemy.men[0].health = 0
+    let up = 0
+    run(world, 2, () => { if (gunner.prone > 0) up += STEP })
+    expect(up).toBeCloseTo(0.8, 1)
   })
 
   it('is lost if he gives up a reload to move', () => {
@@ -127,7 +136,7 @@ describe('setting up a team weapon', () => {
     const { world, squad, enemy, gunner } = facing()
     run(world, 3)
     enemy.men[0].health = 0
-    run(world, 0.4)
+    run(world, 0.6)
     expect(gunner.prone).toBeGreaterThan(0)
     place(world, harmless, -1, 195)
     const shots = run(world, 1, () => {
@@ -401,6 +410,7 @@ it('sets up the real machine gun in the times of the spec', () => {
   expect(real!.dropTime + real!.loadInOpen.helped).toBeCloseTo(4.7)
   expect(real!.dropTime + real!.loadInOpen.alone).toBeCloseTo(6.5)
   expect([real!.loadOnWall.helped, reloadTime, real!.reloadAlone, magazine]).toEqual([2, 8.5, 11.5, 50])
+  expect([real!.dropTime, real!.riseTime]).toEqual([0.7, 1])
   expect(real!.holdFireNear).toBe(80)
   expect(burst).toEqual({ min: 4, max: 8, pauseMin: 0.7, pauseMax: 1.5 })
 })

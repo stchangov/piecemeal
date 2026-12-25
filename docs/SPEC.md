@@ -180,7 +180,7 @@ Part of step 5. The rules come first. The looks wait until the user has updated 
 | Reload | 8.5 seconds | 11.5 seconds |
 
 * Every time they set up they start with a fresh belt. On a wall they set up as soon as they are in place, even with no enemy near.
-* Once they move, they have to set up again. The gunner first gets up, which takes as long as dropping.
+* Once they move, they have to set up again. The gunner first gets up, which takes 1 second.
 * When the belt runs out, the loader tosses the empty can, takes a new one from his back, hands over the belt and pats the gunner when he is ready. Alone, the gunner does it all himself.
 * It stops at 300 and shoots to 360, like rifles. Each round hits 45 percent of the time for 13 to 17 damage, so 6 to 8 hits to kill. Rounds are 0.133 seconds apart. 1 percent of hits are headshots.
 * The gunner picks the closest enemy again before each burst. The team never steps forward to reach someone.

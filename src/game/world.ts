@@ -362,7 +362,7 @@ function keepReloading(soldier: Soldier, dt: number): void {
 /** Lies down with his weapon or gets up. */
 function drop(soldier: Soldier, down: boolean, dt: number): void {
   const { team } = soldier.unit.weapon
-  if (team) soldier.prone = Math.min(1, Math.max(0, soldier.prone + (down ? dt : -dt) / team.dropTime))
+  if (team) soldier.prone = Math.min(1, Math.max(0, soldier.prone + (down ? dt / team.dropTime : -dt / team.riseTime)))
 }
 
 /** Goes down on one knee or gets up. */
