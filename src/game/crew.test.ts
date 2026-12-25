@@ -342,6 +342,8 @@ describe('a team on a wall', () => {
     run(world, 6)
     expect(squad.wall).toBeDefined()
     expect((last.x - squad.men[0].x) * direction).toBeGreaterThan(squadRules.gap - 1)
+    // His helper waits a step behind him.
+    expect((squad.men[0].x - squad.men[1].x) * direction).toBeGreaterThan(squadRules.gap - 2)
     // Once they are gone it goes on to its place.
     world.squads = [squad]
     world.soldiers = squad.men

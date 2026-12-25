@@ -85,7 +85,9 @@ export function speedOf(world: World, man: Soldier, room: number, lining: boolea
   const walk = walkSpeed * man.pace * (man.fallingIn ? rules.fallInSpeed : 1)
   const brakes = brakesOf(world, man)
   // Friends can still stand where his place is, if they have no way on from the wall either.
-  const free = lining && !settled ? Math.min(room, roomBehindFriends(world, man)) : room
+  const beside = lining && !settled ? Math.min(room, roomBehindFriends(world, man)) : room
+  // A helper does not walk into his gunner, who may be waiting for them short of his own place.
+  const free = crew && lining && man !== men[0] && !men[0].inLine ? Math.min(beside, (men[0].x - man.x) * man.direction - rules.gap) : beside
   // A team takes up more room than the line, so it waits until they are gone.
   if (crew && lining && room > 0 && free <= TINY && (!man.jogs || man.speed === 0)) return 0
   if (!man.jogs) return climbing(world, man) || man.speed <= walk ? walk : Math.max(walk, man.speed - brakes * dt)
