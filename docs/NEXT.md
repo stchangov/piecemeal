@@ -55,7 +55,23 @@ This came after the big message. Where they disagree, this counts. The spec has 
 4. [x] Five more rifle deaths. All deaths, and how often each happens, are in `src/data/deaths.ts`. `src/render/deaths.ts` picks one and `fallen.ts` plays it.
 5. [x] Tested again, see the results below.
 
-Waiting for the user: whether they like it after playing, and what to do about the Code Reviewer's findings on this branch.
+Waiting for the user: whether they like it after playing.
+
+### The Code Reviewer's findings on this branch
+It checked d29ddb2..c7789b5. The user said to fix 1 to 5, 10 and 11, and to leave 7 and 8.
+1. [x] Squads stopped dead from a full jog, mostly when they came in close to an enemy. In 12 battles about 1,020 men did, now 6, none of them from more than 19 pixels a second. The jog is 41.6.
+2. [x] Boots slid or jumped when a stop was interrupted. `src/render/feet.ts` now keeps a boot where it stands.
+3. [x] Men could fall forward into a wall their squad did not hold.
+4. [x] A climbing man could get "Rolling helmet".
+5. [x] Tests for all of these. `stops.test.ts` follows every boot in real battles, and `dying.test.ts` checks what the game says about a man who dies.
+6. [x] "Leaning on his rifle" and "Last shots" went from 0.7 to 1.2 parts. In 10 battles with random orders they came up 6 and 13 times before, and about 10 and 20 times now.
+7. [ ] Left for now: a squad in the open can stop and wait more than 4 seconds for friends behind it who are passing it (`nextFreeFront` and `lookAhead` in `spacing.ts`). It now brakes instead of freezing. 1 to 4 squads in 4 battles.
+8. [ ] Left for now: some short moves are jogged, because `chooseGait` in `pace.ts` measures to the end of the lane or the next wall, not to the friend in front. About 5 in 100 short moves.
+9. [ ] A man killed while jogging stops on the spot. The user wants to see a slide on the animation page before anything is built.
+10. [x] Numbers moved into the data: `creep` in the rules, `stopping` and `footwork` in `effects.ts`.
+11. [x] The line about sliding feet, see the results below.
+
+Also found and fixed: a squad could stand still beside its wall forever if a man further back got there first. That jammed a lane in 6 of 30 long test battles, and in 0 of 54 now.
 
 Left for later: special deaths for men behind a wall, "Out of his boots" (step 6), and an answer to spamming (step 5).
 
@@ -122,14 +138,14 @@ It also saw two men from different squads overlap for about a second, once, with
 All with rifles only.
 
 ### Battles
-16 battles of 5 minutes per row, men lost / killed. "End" is how many battles a player's squad reached the enemy's edge in, and after how many seconds on average. "Before" for the climbing rule without limit is right before the jog, with fixes 1 to 5 in. The other rows were last measured at d29ddb2, before the fixes too.
+16 battles of 5 minutes per row, men lost / killed. "End" is how many battles a player's squad reached the enemy's edge in, and after how many seconds on average. "Before" for the climbing rule without limit is right before the jog, with fixes 1 to 5 in. The other rows were last measured at d29ddb2, before the fixes too. "With the jog" is after the review fixes for the climbing rule without limit. The other rows are from just before those.
 
 | Player | Rule | Before the jog | End | With the jog | End |
 |---|---|---|---|---|---|
-| Never orders | Climbing, limit off | 570 / 2284 | 15, 89 s | 331 / 2400 | 16, 70 s |
-| Random orders | Climbing, limit off | 1210 / 2035 | 15, 84 s | 1321 / 1699 | 13, 57 s |
-| Same simple orders as the enemy | Climbing, limit off | 1178 / 2056 | 14, 106 s | 823 / 2235 | 16, 82 s |
-| Spams the middle lane | Climbing, limit off | 182 / 2370 | 16, 79 s | 267 / 2378 | 16, 60 s |
+| Never orders | Climbing, limit off | 570 / 2284 | 15, 89 s | 336 / 2387 | 16, 72 s |
+| Random orders | Climbing, limit off | 1210 / 2035 | 15, 84 s | 1158 / 1865 | 14, 54 s |
+| Same simple orders as the enemy | Climbing, limit off | 1178 / 2056 | 14, 106 s | 799 / 2178 | 15, 85 s |
+| Spams the middle lane | Climbing, limit off | 182 / 2370 | 16, 79 s | 245 / 2388 | 16, 59 s |
 | Never orders | Climbing, limit on | 922 / 2154 | 0 | 542 / 2339 | 0 |
 | Random orders | Climbing, limit on | 927 / 2193 | 15, 82 s | 1242 / 1767 | 12, 56 s |
 | Same simple orders as the enemy | Climbing, limit on | 1082 / 2214 | 13, 151 s | 786 / 2354 | 16, 143 s |
@@ -139,7 +155,7 @@ All with rifles only.
 | Same simple orders as the enemy | Waiting rule | 1291 / 2034 | 13, 113 s | 864 / 2183 | 15, 70 s |
 | Spams the middle lane | Waiting rule | 1935 / 740 | 0 | 2080 / 643 | 0 |
 
-What the jog changed, with the rules as they are now (climbing on, limit off): battles are decided about 20 to 27 seconds sooner. Bad orders cost more, because a squad sent off at the wrong time is out in front of its friends sooner. **Spamming one lane is still the strongest plan.** Step 5 is meant to answer that, and the numbers are in the spec there. Keep the limit off until then, as the user asked.
+What the jog changed, with the rules as they are now (climbing on, limit off): battles are decided about 17 to 30 seconds sooner. Bad orders cost more, because a squad sent off at the wrong time is out in front of its friends sooner. **Spamming one lane is still the strongest plan.** Step 5 is meant to answer that, and the numbers are in the spec there. Keep the limit off until then, as the user asked.
 
 ### Walls
 How often the attackers win, 400 attacks each (top / middle / bottom lane), climbing rule:
@@ -155,8 +171,10 @@ How often the attackers win, 400 attacks each (top / middle / bottom lane), clim
 The jog hardly changes attacks on walls.
 
 ### Other checks, with the jog
-* No standing squads inside each other in 20 battles of 10 minutes: 8 random, 6 spam, and 6 with a squad every 3 seconds in one lane. No men of one squad stuck in one spot.
-* No jump over 2 pixels in 536 climbs. No planted foot slides, from the jog to the stop (a test in `walk.test.ts`).
+* No standing squads inside each other in 26 battles: 4 random and 4 spam of 10 minutes, and 18 of 5 minutes with a squad every 3 seconds in one lane. No men of one squad stuck in one spot.
+* 54 more long battles of 10 minutes, with all three rule sets: nobody stuck, crossed or inside another.
+* No jump over 2 pixels in 559 climbs.
+* No boot slides more than a tenth of a pixel, and none jumps, while men walk, jog, stop, stop halfway, stop again or step sideways: 12 battles of 5 minutes with `sims/stops.ts`, and four real battles in `stops.test.ts`. On purpose not counted: going down on a knee drags a boot up to 5 pixels, as on the animation page, and a man who is killed pulls his feet together.
 * A big battle runs at a steady 60 frames a second, about 3.4 ms of work per frame. At most 71 casings were out, the cap is 160.
 * On a mirrored map neither direction has an advantage: in 96 battles per rule, one side had more kills in 43 against 53 without the limit, and 48 against 48 with it. 24 battles are too few to tell.
 * The lane arrow is right about as often as before the jog. The misses are walls that changed hands on the way.
@@ -178,6 +196,8 @@ The battle scripts are in `sims/`, run from the project folder. They are quick t
 | `node sims/review/route.ts 0 1-6 quiet` | One rule set and some seeds, without orders from the player. Without `quiet` there are random orders, without anything it runs all, which is slow. Finding 2, and where new squads end up compared with the lane arrow. Random orders change where squads go, so many differences are normal then. |
 | `node sims/review/checks.ts 6 600` | Stuck, overlapping and too close squads (battles, seconds). |
 | `node sims/review/fair.ts 0 1-16` | Whether one direction has an advantage: rule set and seeds. Use about 100 seeds, in parts. |
+| `node sims/stops.ts random 1-2 3` | Men who stop dead from a jog, and boots that slide or jump. Modes `never`, `random`, `spam`. The last number shows that many examples of each. |
+| `node sims/deathCount.ts random 1-3` | How often each death comes up, and whether anyone falls into a wall. |
 | `node sims/jogTrace.ts in` | Where a squad's men are, how fast they go and who jogs. Also `sent`, `past`, `fight`. |
 | `node sims/review/view.ts` | Time per rules step and per drawing with up to 640 men. |
 
