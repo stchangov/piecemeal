@@ -26,7 +26,7 @@ it.each([
   const found: string[] = []
   let movedOn = 0
   let brakedAgain = 0
-  for (let step = 0; step < 100 / STEP; step++) {
+  for (let step = 0; step < 130 / STEP; step++) {
     deploy(battle, battle.cards[0], player === 'spams one lane' ? 1 : Math.floor(random() * 3))
     if (player === 'gives random orders') {
       const ready = world.squads.filter((squad) => squad.direction === 1 && canOrder(world, squad))
