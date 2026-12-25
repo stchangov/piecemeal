@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { fallDeath, headshotDeath, kneeDeath, lastShotsDeath, leanDeath, rollingHelmetDeath, smallArmsDeaths, spinDeath, type Death } from '../data/deaths.ts'
+import { fallDeath, headshotDeath, kneeDeath, lastShotsDeath, leanDeath, rollingHelmetDeath, slideDeath, smallArmsDeaths, spinDeath, type Death } from '../data/deaths.ts'
 import { chooseDeath, type Dying, type Earlier } from './deaths.ts'
 
-const man: Dying = { headshot: false, x: 100, y: 300, onFeet: true, climbs: false, behindWall: false, loaded: true }
+const man: Dying = { headshot: false, x: 100, y: 300, onFeet: true, climbs: false, jogs: false, room: Infinity, loaded: true }
 const rare: Death[] = [lastShotsDeath, leanDeath, rollingHelmetDeath]
 const often: Death[] = [fallDeath, kneeDeath, spinDeath]
 
@@ -40,14 +40,23 @@ describe('choosing how a man dies', () => {
 
   it('leaves out what does not suit him', () => {
     expect(possible({ ...man, loaded: false })).not.toContain(lastShotsDeath)
-    const covered = possible({ ...man, behindWall: true })
+    const covered = possible({ ...man, room: 40 })
     for (const death of [kneeDeath, leanDeath]) expect(covered).not.toContain(death)
     const climbing = possible({ ...man, onFeet: false, climbs: true })
     for (const death of [kneeDeath, leanDeath, lastShotsDeath, rollingHelmetDeath]) expect(climbing).not.toContain(death)
   })
 
+  it('makes a man who jogs slide, even after one near him, unless a wall is in the way or it is a headshot', () => {
+    const jogger = { ...man, jogs: true }
+    expect(possible(jogger)).toEqual(new Set([slideDeath]))
+    expect(possible(jogger, [died(slideDeath, { x: man.x + 14 })])).toEqual(new Set([slideDeath]))
+    expect(possible({ ...jogger, headshot: true })).toEqual(new Set([headshotDeath]))
+    expect(possible({ ...jogger, room: slideDeath.needsRoom! - 1 })).not.toContain(slideDeath)
+    expect(possible(man)).not.toContain(slideDeath)
+  })
+
   it('always finds one, even for a man climbing a wall next to one who just fell', () => {
-    const climber = { ...man, onFeet: false, climbs: true, behindWall: true, loaded: false }
+    const climber = { ...man, onFeet: false, climbs: true, jogs: true, room: 40, loaded: false }
     for (const death of often) {
       const near = [died(death, { x: man.x }), died(headshotDeath), died(headshotDeath)]
       for (const choice of possible(climber, near)) expect(choice).toBeDefined()

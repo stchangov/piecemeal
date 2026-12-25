@@ -14,6 +14,8 @@ const ANKLE_HEIGHT = 9
 const SHANK = 18.7
 /** How far a bent leg reaches up into the body. */
 const HIP_OVERLAP = 12
+/** The same for a leg given point by point, along the thigh. */
+const LIMB_OVERLAP = 4
 /** From the back of the boot to the middle of the leg, and from there to the front. */
 const HEEL = 9
 const TOE = 11
@@ -38,6 +40,31 @@ const LONGEST_ARM = 54
 const HANGING = 1.3
 /** A flailing arm: its shoulder, its length, and how soon it is off the weapon. */
 const FLAIL = { x: -28, y: -98, length: 43, soon: 2.5 }
+
+export interface Point {
+  x: number
+  y: number
+}
+
+/** One leg, point by point. Hip is how far it is forward of his middle, and pivot which spot of the boot sits at its place. */
+export interface LimbsLeg {
+  hip: number
+  knee: Point
+  ankle: Point
+  boot: Point & { angle: number; pivot: number }
+}
+
+/** His whole body point by point, in figure units from where he stands, for a fall that no walk or stance describes. */
+export interface Limbs {
+  x: number
+  hips: number
+  /** How far his upper body tips forward. */
+  tip: number
+  /** The angle and length of his arm, from the shoulder on. */
+  arm: { angle: number; length: number }
+  near: LimbsLeg
+  far: LimbsLeg
+}
 
 export interface Pose {
   /** Position in the walk cycle, counted in whole cycles. */
@@ -88,6 +115,8 @@ export interface Pose {
   hideHelmet: boolean
   /** The empty clip is no longer drawn with him. */
   hideEmpty: boolean
+  /** Takes the place of his stance: only the way he holds his weapon still comes from the rest of the pose. */
+  limbs?: Limbs
 }
 
 export const STANDING: Readonly<Pose> = {
@@ -153,11 +182,12 @@ function solve(unit: UnitDef, pose: Pose) {
   const whole: Frame = { x: -pose.back, y: -pose.up, angle: -pose.tip }
   const slap = slapAt(unit.weapon, pose.reload)
   // A shot or a hit rocks the upper body back from the hips.
-  const upper = turnAround(
+  const { limbs } = pose
+  const upper = limbs ? shift({ x: limbs.x, y: limbs.hips, angle: limbs.tip }, 0, LEG_LENGTH) : turnAround(
     shift(whole, -4 * recoil, drop), 0, -LEG_LENGTH, -shot.rockAngle * recoil - pose.lean + kneeling.lean * pose.kneel + climbing.lean * pose.climb + crouching.lean * pose.crouch + slap.lean + tilt,
   )
   const tip = tipAt(unit.weapon, pose.reload)
-  const head = turnAround(
+  const head = limbs ? turnAround(upper, 0, COLLAR_Y, -jogging.headUp * limbs.tip * (1 - ease(limbs.tip, 0.5, 1.4))) : turnAround(
     turnAround(upper, 0, COLLAR_Y, tip.look - kneeling.lean * pose.kneel - crouching.lean * pose.crouch - jogging.headUp * tilt), 0, NECK_Y, -pose.look,
   )
   // At a jog the weapon is held up across his chest and rocks with his steps.
@@ -196,10 +226,16 @@ function framePart(part: FigurePart, pose: Pose, solved: Solved): { frame: Frame
   const foot = isNear(part) ? solved.near : solved.far
   let frame = upper
   let w = part.w
+  const limbs = pose.limbs?.[isNear(part) ? 'near' : 'far']
   switch (part.kind) {
     case 'leg':
       return { w, ...frameLeg(part, foot, whole, drop, pose.kneel) }
     case 'boot':
+      if (limbs) {
+        const { boot } = limbs
+        frame = shift({ x: boot.x, y: boot.y, angle: boot.angle }, -(part.x + HEEL + boot.pivot), 0)
+        break
+      }
       frame = frameBoot(part, foot, whole, pose.kneel)
       break
     case 'head':
@@ -216,6 +252,10 @@ function framePart(part: FigurePart, pose: Pose, solved: Solved): { frame: Frame
       const free = Math.min(1, Math.abs(pose.flail) * FLAIL.soon)
       const x = mix(part.x + SHOULDER_INSET + climbing.shoulder * pose.climb, FLAIL.x, free)
       const y = part.y + part.h / 2
+      if (pose.limbs) {
+        const { angle, length } = pose.limbs.arm
+        return { frame: shift(turn(shift(upper, x, y), angle), -part.x - SHOULDER_INSET, -y), w: length, h: part.h }
+      }
       const shoulderY = mix(y + SHOULDER_DROP * pose.aim, FLAIL.y, free)
       const reachX = solved.hand.x - x
       const reachY = solved.hand.y - shoulderY
@@ -302,6 +342,11 @@ export function drawFigure(
     ctx.translate(frame.x, frame.y)
     ctx.rotate(frame.angle)
     ctx.fillStyle = pose.flash ? smallArms.flashColor : part.color
+    if (part.kind === 'leg' && pose.limbs) {
+      ctx.restore()
+      drawLimb(ctx, part, pose.limbs, pose.flash)
+      continue
+    }
     if (part.kind === 'leg' && drawBentLeg(ctx, part, h, solved.straight, frame.angle)) {
       ctx.restore()
       continue
@@ -328,13 +373,60 @@ export function drawFigure(
   ctx.restore()
 }
 
+/** How far the knee of a leg of some length sticks out forward. 0 for a straight leg. */
+function kneeOf(length: number, straight: number): number {
+  const half = Math.max(length / 2, mix(SHANK, length / 2, straight))
+  const bend = Math.acos(Math.min(1, length / 2 / half))
+  return bend <= 0.01 ? 0 : half * Math.sin(bend)
+}
+
+/** A leg given point by point. */
+function drawLimb(ctx: CanvasRenderingContext2D, part: FigurePart, limbs: Limbs, flash: boolean): void {
+  const { hip, knee, ankle } = limbs[isNear(part) ? 'near' : 'far']
+  const top = { x: limbs.x + hip, y: limbs.hips }
+  const thigh = Math.hypot(top.x - knee.x, top.y - knee.y) || 1
+  ctx.strokeStyle = flash ? smallArms.flashColor : part.color
+  ctx.lineWidth = part.w
+  ctx.lineJoin = 'bevel'
+  ctx.beginPath()
+  ctx.moveTo(top.x + ((top.x - knee.x) / thigh) * LIMB_OVERLAP, top.y + ((top.y - knee.y) / thigh) * LIMB_OVERLAP)
+  ctx.lineTo(top.x, top.y)
+  ctx.lineTo(knee.x, knee.y)
+  ctx.lineTo(ankle.x, ankle.y)
+  ctx.stroke()
+}
+
+/** Where every part of him is in a pose, point by point, so a fall can go on from there. */
+export function limbsOf(unit: UnitDef, pose: Pose): Limbs {
+  const solved = solve(unit, pose)
+  const { upper, near, far, whole, drop, straight } = solved
+  const { parts } = unit.figure
+  const hips = shift(upper, 0, -LEG_LENGTH)
+  const leg = (isNearLeg: boolean, foot: Foot): LimbsLeg => {
+    const part = parts.find((one) => one.kind === 'leg' && isNear(one) === isNearLeg)!
+    const boot = parts.find((one) => one.kind === 'boot' && isNear(one) === isNearLeg)!
+    const { frame, h } = frameLeg(part, foot, whole, drop, pose.kneel)
+    const length = h + part.y + LEG_LENGTH
+    const middle = part.x + part.w / 2
+    const at = (x: number, y: number): Point => {
+      const spot = shift(frame, middle + x, y - LEG_LENGTH)
+      return { x: spot.x, y: spot.y }
+    }
+    const pivot = bootPivot(foot)
+    const sole = shift(frameBoot(boot, foot, whole, pose.kneel), boot.x + HEEL + pivot, 0)
+    return { hip: at(0, 0).x - hips.x, knee: at(kneeOf(length, straight), length / 2), ankle: at(0, length), boot: { ...sole, pivot } }
+  }
+  const arm = parts.find(({ kind }) => kind === 'arm')!
+  const held = framePart(arm, pose, solved)
+  return { x: hips.x, hips: hips.y, tip: upper.angle, arm: { angle: held.frame.angle - upper.angle, length: held.w }, near: leg(true, near), far: leg(false, far) }
+}
+
 /** Thigh and shin with a knee, for a man on the move. Returns false for a straight leg, which is one block. Drawn in the frame of that block. */
 function drawBentLeg(ctx: CanvasRenderingContext2D, { x, y, w }: FigurePart, height: number, straight: number, turned: number): boolean {
   // From the hip to the ankle. The knee bends forward by as much as it takes to fit.
   const length = height + y + LEG_LENGTH
-  const half = Math.max(length / 2, mix(SHANK, length / 2, straight))
-  const bend = Math.acos(Math.min(1, length / 2 / half))
-  if (bend <= 0.01) return false
+  const knee = kneeOf(length, straight)
+  if (!knee) return false
   const hip = { x: x + w / 2, y: -LEG_LENGTH }
   ctx.strokeStyle = ctx.fillStyle
   ctx.lineWidth = w
@@ -342,7 +434,7 @@ function drawBentLeg(ctx: CanvasRenderingContext2D, { x, y, w }: FigurePart, hei
   ctx.beginPath()
   ctx.moveTo(hip.x - HIP_OVERLAP * Math.sin(turned), hip.y - HIP_OVERLAP * Math.cos(turned))
   ctx.lineTo(hip.x, hip.y)
-  ctx.lineTo(hip.x + half * Math.sin(bend), hip.y + length / 2)
+  ctx.lineTo(hip.x + knee, hip.y + length / 2)
   ctx.lineTo(hip.x, hip.y + length)
   ctx.stroke()
   return true

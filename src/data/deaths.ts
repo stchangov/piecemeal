@@ -21,6 +21,36 @@ export type Move = 'back' | 'lean' | 'look' | 'spread' | 'sink' | 'flail' | 'dro
 /** Moves by this much between two moments, easing in and out. Several add up. */
 export type Eased = readonly [by: number, from: number, to: number]
 
+/** One leg in a moment of a slide, from his hips on the ground. Boot is its turn. */
+export interface SlideLeg {
+  knee: readonly [x: number, y: number]
+  ankle: readonly [x: number, y: number]
+  boot: number
+  /** The foot stands on the ground here while his body goes past it, measured from the spot of the hit. */
+  planted?: boolean
+}
+
+/** One moment of a slide. Y goes down from the ground, so heights are below 0. */
+export interface SlideKey {
+  at: number
+  /** Height of his hips, and how far his upper body tips forward. */
+  hips: number
+  tip: number
+  arm: { angle: number; length: number }
+  /** The leg he stumbles onto, and the one behind it. */
+  lead: SlideLeg
+  trail: SlideLeg
+}
+
+/** His run carries him on while he falls. He goes from however he was jogging through each moment in turn. */
+export interface Slide {
+  /** The higher, the longer he keeps his speed. He goes this many seconds' worth of his jog in all. */
+  slowing: number
+  /** How high he lifts a foot that has to come forward first. */
+  stepLift: number
+  keys: readonly SlideKey[]
+}
+
 /** A death where he falls in one piece. */
 export interface Death {
   /** How hard the hit snaps him back. 1 is a full flinch. */
@@ -42,8 +72,8 @@ export interface Death {
   fallAngle: number
   /** Head tilt as he lies. */
   lyingNod: number
-  /** Slides forward as he tips, so he can come down on the spot instead of behind it. */
-  slide: number
+  /** Goes forward as he tips, so he can come down on the spot instead of behind it. */
+  forward: number
   /** Raises the body as it turns, so it lies on the ground and not in it. */
   lieHeight: number
   weaponAt: number
@@ -64,12 +94,17 @@ export interface Death {
   onFeet?: boolean
   /** Not for a man climbing a wall. */
   offWalls?: boolean
-  /** Not for a man right behind a wall, because he falls or goes forward. */
-  needsRoom?: boolean
+  /** Falls or goes forward, so he needs this much room up to the middle of the next wall, in screen pixels. */
+  needsRoom?: number
+  /** Only for a man who is jogging. Then only this, the pieces that come off and the dust are used. */
+  slide?: Slide
 }
 
 /** What they share: the bullet lands in the chest and a few blocks break off. */
-const chestHit = { flinch: 1, blocks: [4, 4], blocksFrom: 'torso', hitHeight: [68, 92], lieHeight: 22, slide: 0, letGoTime: 0.3 } as const
+const chestHit = { flinch: 1, blocks: [4, 4], blocksFrom: 'torso', hitHeight: [68, 92], lieHeight: 22, forward: 0, letGoTime: 0.3 } as const
+
+/** Room to fall forward. */
+const ROOM_TO_FALL = 45
 
 /** The usual one: he staggers and falls on his back. */
 export const fallDeath: Death = {
@@ -91,7 +126,7 @@ export const kneeDeath: Death = {
   fallAt: 1.6, fallTime: 0.42, fallAngle: -1.49, lyingNod: 0,
   weaponAt: 0.25, weapon: { back: -40, up: 200, spin: -5 },
   helmetAt: 2.02, helmet: { back: -150, up: 200, spin: 10 },
-  needsRoom: true,
+  needsRoom: ROOM_TO_FALL,
 }
 
 /** "Spun around": the hit whips him around twice and he drops face down. */
@@ -132,7 +167,7 @@ export const leanDeath: Death = {
   fallAt: 1.67, fallTime: 0.4, fallAngle: -1.49, lyingNod: 0,
   weaponAt: 1.65, weapon: { back: -70, up: 60, spin: 4 },
   helmetAt: 2.07, helmet: { back: -160, up: 200, spin: 10 },
-  onFeet: true, needsRoom: true,
+  onFeet: true, needsRoom: ROOM_TO_FALL,
 }
 
 /** "Rolling helmet": he drops, and his helmet rolls away on its rim and rocks to a stop. */
@@ -150,11 +185,40 @@ export const rollingHelmetDeath: Death = {
   offWalls: true,
 }
 
+/** "Killed while jogging", A: a stumbling step, then he pitches onto his face and slides. */
+export const slideDeath: Death = {
+  ...chestHit,
+  flinch: 0, blocks: [5, 5],
+  moves: {},
+  fallAt: 0.34, fallTime: 0.2, fallAngle: 0, lyingNod: 0, lieHeight: 0,
+  weaponAt: 0.1, weapon: { back: -120, up: 190, spin: -1.4 },
+  helmetAt: 0.46, helmet: { back: -85, up: 170, spin: -13 },
+  // His arms and helmet reach further than in the other falls, and he slides up to 11 pixels.
+  needsRoom: 58,
+  slide: {
+    slowing: 0.3, stepLift: 6,
+    keys: [
+      {
+        at: 0.15, hips: -43, tip: -0.04, arm: { angle: 0.25, length: 50 },
+        lead: { knee: [36, -24], ankle: [34, -9], boot: 0, planted: true }, trail: { knee: [-14, -25], ankle: [-30, -10], boot: 0.6 },
+      },
+      {
+        at: 0.34, hips: -30, tip: 0.75, arm: { angle: -0.1, length: 50 },
+        lead: { knee: [20, -13], ankle: [2, -9], boot: 0.3 }, trail: { knee: [4, -9], ankle: [-24, -12], boot: 1.2 },
+      },
+      {
+        at: 0.54, hips: -24, tip: 1.52, arm: { angle: -0.72, length: 47 },
+        lead: { knee: [-18, -9], ankle: [-40, -10], boot: 1.57 }, trail: { knee: [-24, -10], ankle: [-46, -11], boot: 1.57 },
+      },
+    ],
+  },
+}
+
 /** A headshot. A smaller version of the sniper's head hit: the head stays on and he drops where he stands. */
 export const headshotDeath: Death = {
   flinch: 0.4, blocks: [3, 3], blocksFrom: 'head', hitHeight: [118, 130],
   moves: { look: [[0.3, 0, 0.1]], spread: [[26, 0, 0.26]], sink: [[26, 0, 0.26]] },
-  fallAt: 0.16, fallTime: 0.36, fallAngle: 1.5, lyingNod: 0.2, slide: 70, lieHeight: 22,
+  fallAt: 0.16, fallTime: 0.36, fallAngle: 1.5, lyingNod: 0.2, forward: 70, lieHeight: 22,
   weaponAt: 0.08, weapon: { back: -20, up: 60, spin: -3 },
   letGoTime: 0.15,
   helmetAt: 0, helmet: { back: 150, up: 520, spin: 16 },
@@ -174,12 +238,12 @@ export const smallArmsDeaths = {
     { death: leanDeath, share: 1.2 },
     { death: rollingHelmetDeath, share: 0.7 },
   ],
+  /** For a man who is jogging and has room to slide, instead of all the others. */
+  jogging: [{ death: slideDeath, share: 1 }],
   /** Few is at most this many others who were hit in the last so many seconds. */
   few: { others: 1, seconds: 2.5 },
   /** Two men this close together, in screen pixels, never get the same death right after one another. */
   near: 90,
-  /** A man needs this much room up to the next wall to fall forward, in screen pixels. */
-  roomToFall: 45,
 } as const
 
 /** The sparks out of the barrel in "Last shots". */

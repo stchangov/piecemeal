@@ -7,6 +7,7 @@ import type { createDebris } from './debris.ts'
 import type { createDroppedGuns } from './droppedGuns.ts'
 import { drawFigure, locate, looseStraps, type Place, type Pose } from './figure.ts'
 import { between, ease } from './random.ts'
+import { slidingLimbs, type SlideStart } from './slide.ts'
 import { settleFeet } from './walk.ts'
 
 /** A dead soldier, from the killing hit until he fades away. */
@@ -25,6 +26,8 @@ export interface Fallen {
   /** Where his helmet came off, if it rolls away. */
   helmetFrom?: { x: number; y: number; angle: number }
   landed: boolean
+  /** How he was jogging, if he slides. */
+  slideFrom?: SlideStart
 }
 
 type Debris = ReturnType<typeof createDebris>
@@ -146,7 +149,10 @@ function movedBy({ death: { moves, sways = [] }, age }: Fallen, move: Move): num
 
 /** Adds the fall to the pose he died in. */
 export function fallingPose(body: Fallen): Pose {
-  const { death, age, pose, droppedWeapon, lostHelmet } = body
+  const { death, age, pose, droppedWeapon, lostHelmet, slideFrom } = body
+  if (death.slide && slideFrom) {
+    return { ...pose, limbs: slidingLimbs(death.slide, slideFrom, age), letGo: 1, hideWeapon: droppedWeapon, hideHelmet: lostHelmet, hideEmpty: true }
+  }
   const fall = Math.min(1, Math.max(0, (age - death.fallAt) / death.fallTime)) ** 2
   const upright = 1 - fall
   // His knee straightens as he goes down, so he lies like anyone else.
@@ -169,7 +175,7 @@ export function fallingPose(body: Fallen): Pose {
     flail: movedBy(body, 'flail'),
     droop: movedBy(body, 'droop'),
     letGo: ease(age, letGoFrom, letGoFrom + death.letGoTime),
-    back: (movedBy(body, 'back') - death.slide * fall) * way,
+    back: (movedBy(body, 'back') - death.forward * fall) * way,
     // From on top of a wall he comes down to the ground.
     up: pose.up * upright + death.lieHeight * fall,
     tip: death.fallAngle * fall * way,

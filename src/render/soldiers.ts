@@ -1,4 +1,3 @@
-import { smallArmsDeaths } from '../data/deaths.ts'
 import { climbing as climbLook, crouching, footwork, jogging, laneAim, smallArms, stopping, type Range } from '../data/effects.ts'
 import type { Gait } from '../data/types.ts'
 import { climbing } from '../game/line.ts'
@@ -11,8 +10,9 @@ import { createDebris } from './debris.ts'
 import { createDroppedGuns } from './droppedGuns.ts'
 import { drawFallen, fallingPose, isGone, stepFallen, type Fallen } from './fallen.ts'
 import { createFeet, stepFeet, type Feet } from './feet.ts'
-import { drawFigure, locate, looseEmpty, STANDING, type Place, type Pose } from './figure.ts'
+import { drawFigure, locate, limbsOf, looseEmpty, STANDING, type Place, type Pose } from './figure.ts'
 import { between, ease, wholeBetween } from './random.ts'
+import { nearLeads } from './slide.ts'
 import { cycleLength, feetAt, mixGaits, settleFeet, type Braking } from './walk.ts'
 import { wallPieces } from './walls.ts'
 
@@ -130,7 +130,8 @@ export function createSoldierView() {
       {
         headshot, x, y, climbs,
         onFeet: soldier.kneel === 0 && !climbs,
-        behindWall: roomToWall(world, soldier) < smallArmsDeaths.roomToFall,
+        room: roomToWall(world, soldier),
+        jogs: soldier.jogs && soldier.speed >= soldier.unit.walkSpeed,
         loaded: soldier.rounds > 0 && soldier.reload === undefined,
       },
       fallen.map(({ body }) => ({ death: body.death, x: body.place.x, y: body.place.groundY, age: body.age })),
@@ -144,6 +145,10 @@ export function createSoldierView() {
     const body: Fallen = {
       soldier, death, place, pose: livingPose(soldier, look), missing: look.missing,
       age: 0, shots: 0, droppedWeapon: false, lostHelmet: false, landed: false,
+    }
+    if (death.slide) {
+      const speed = (soldier.speed * soldier.unit.figure.height) / soldier.unit.height
+      body.slideFrom = { limbs: limbsOf(soldier.unit, body.pose), speed, nearLeads: nearLeads(look.phase) }
     }
     fallen.push({ body, look })
   }
