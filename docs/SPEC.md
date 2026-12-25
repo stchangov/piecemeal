@@ -191,7 +191,8 @@ Part of step 5. The rules come first. The looks wait until the user has updated 
 | Gunner prone in the open | 0.6 times, so a rifle hits 33 percent | 0.85 times, 33 percent |
 | On sandbags | 0.24 times, 13 percent | 0.56 times, 22 percent |
 
-* If the gunner dies, the loader takes over the gun after 1.5 seconds and works alone. If the loader dies, the gunner goes on alone. On sandbags he steps up to the gunner's place. Setting up or reloading carries on from where it was, at the slower speed. Only if the gunner dies on a wall before the loader is in his place, the loader starts setting up again.
+* If the gunner dies, the loader takes over the gun after 1.5 seconds and works alone. On sandbags the loader steps up to the gunner's place. If the loader dies, the gunner goes on alone. Setting up or reloading carries on from where it was, at the slower speed. Only if the gunner dies on a wall before the loader is in his place, the loader starts setting up again.
+* If the team is sent off its wall but there is no room on the far side yet, it stands behind the wall and cannot fire until there is.
 * Guns climb past friends like every other squad, and stay on their wall until ordered. The enemy never sends its guns on by itself. (the enemy's guns are not built yet)
 * Later: whichever man dies, a nearby rifleman jogs over and takes the empty spot, the same way as in the bazooka team. See When a bazooka team member dies.
 
