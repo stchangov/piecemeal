@@ -441,7 +441,8 @@ function coast(world: World, soldier: Soldier, lining: boolean, dt: number): boo
     return false
   }
   soldier.x += soldier.direction * brake(world, soldier, lining, dt)
-  // Sent off his wall before he had stopped there, he only starts to climb from where he stops.
+  // Sent off his wall before he had stopped there, he only starts to climb from where he stops. Once his turn to go
+  // has come this must not move any more, or a man already on the bags would drop back down.
   if (soldier.setOff > 0) resetClimb(world, soldier)
   soldier.stopping = soldier.jogs
   stepShift(soldier, dt)

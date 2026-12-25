@@ -3,10 +3,12 @@ const R='../src/'
 const { testMap } = await import(R+'data/ww2/maps/test.ts'); const { machineGunner, rifleman } = await import(R+'data/ww2/units.ts')
 const { garrison, seeded, withoutWalls } = await import(R+'game/testMap.ts'); const { addSquad, createWorld, stepWorld, takeEvents } = await import(R+'game/world.ts')
 const runs=+(process.argv[2]??200), lanes=(process.argv[3]??'0,1,2').split(',').map(Number), S=1/60
+// Steps until the gun on its wall is loaded, however long that takes.
+const setUp=(w:any)=>{while(w.squads.some((q:any)=>q.crew&&q.crew.loaded<1))stepWorld(w,S)}
 const setups:any={
  'both walk in, no walls':(w:any,l:number)=>{addSquad(w,machineGunner,l,1);addSquad(w,rifleman,l,-1)},
- 'gun set up on its wall, rifles walk in':(w:any,l:number)=>{garrison(w,machineGunner,l,1);for(let i=0;i<150;i++)stepWorld(w,S);addSquad(w,rifleman,l,-1)},
- 'both on their walls, gun set up':(w:any,l:number)=>{garrison(w,machineGunner,l,1);for(let i=0;i<150;i++)stepWorld(w,S);garrison(w,rifleman,l,-1)},
+ 'gun set up on its wall, rifles walk in':(w:any,l:number)=>{garrison(w,machineGunner,l,1);setUp(w);addSquad(w,rifleman,l,-1)},
+ 'both on their walls, gun set up':(w:any,l:number)=>{garrison(w,machineGunner,l,1);setUp(w);garrison(w,rifleman,l,-1)},
 }
 for(const [name,put] of Object.entries<any>(setups)) console.log(name+': '+lanes.map(lane=>{ let won=0,open=0,killed=0,shots=0,first=0,fired=0
  for(let s=1;s<=runs;s++){ const w=createWorld(name.includes('no walls')?withoutWalls(testMap):testMap,seeded(s*7919)); put(w,lane); const alive=(d:number)=>w.soldiers.filter((m:any)=>m.direction===d).length
