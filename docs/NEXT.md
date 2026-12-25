@@ -108,7 +108,7 @@ For the looks, once the page is updated:
 
 Without pinning, 100 fights per lane of one gun team against one rifle squad (`sims/gun.ts`): the gun lost all of them when both met in the open, and hardly ever got to fire. Set up on sandbags it won 0 to 2 percent and killed about 1 to 2 men. That is as planned, since it is meant to hold men down.
 
-The same with pinning, 60 fights per lane: the gun still wins none, but the fights take much longer. It fires about 90 to 130 rounds instead of 40 to 60 before it is lost, and in the bottom lane nearly half were not over after 3 minutes. Watch at balance that fights with one gun do not drag on.
+The same with pinning, 60 fights per lane: the gun still wins none, but the fights take much longer. It fires about 90 to 130 rounds instead of 40 to 60 before it is lost. In the bottom lane it fires about 250, and nearly half of those fights were not over after 3 minutes. Watch at balance that fights with one gun do not drag on.
 
 **Do not build any machine gun looks, or the enemy's starting gun, until the user has updated docs/animation-reference.html.** Don't merge into main before the user has played it.
 
@@ -121,7 +121,7 @@ The user's ideas from before that, all kept except the reload times:
 
 #### What the Game Designer suggests for step 5
 From 2026-12-25. The user accepted it, see above. It tested a rough version in a copy outside the project, with 24 to 60 tries per number, so a result can be off by 15 to 20 points.
-* Machine gun: stops at 300, shoots to 360. Bursts of 4 to 8, 50 rounds a belt (about 15 seconds). 45% to hit per round, 13 to 17 damage. Ready in 2 seconds on sandbags and 4.7 in the open (0.7 to drop, 4 to load), about 6.5 alone.
+* Machine gun: stops at 300, shoots to 360. Bursts of 4 to 8, 50 rounds a belt (about 15 seconds). 45% to hit per round, 13 to 17 damage. Ready in 2 seconds on sandbags (the user later made it 4) and 4.7 in the open (0.7 to drop, 4 to load), about 6.5 alone.
 * Reload 8.5 seconds with a loader and 11.5 alone, instead of the user's 7.5 and 10.5. At 7.5 with the order 1 second late, assault troops got the gun in 40 / 100 / 22 of 100 tries (top, middle, bottom lane). At 8.5 it was 100 / 100 / 97. At 5.5, the spec's number then, only the middle lane works.
 * Pinning: about 7 rounds or 2 seconds, longer from a neighboring lane. It lasts 3 seconds after the last round. Only machine guns pin, and not within 100 pixels of the gun. The gun presses every squad with a man within 60 pixels of its target. A whole squad is pinned together. Pinned men shoot 1/8 as often. From the front and beyond 150 pixels they are hit 1/4 as often.
 * Assault squad: 4 men, jog 36, range 120, 1.5 times as long to pin. Cards wait 10 seconds for rifles, 20 for assault, 30 for the gun.

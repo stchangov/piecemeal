@@ -207,8 +207,8 @@ Part of step 5. The rules are built, the look is not. It is on the animation pag
 * Nobody is held on top of a wall, inside friends, or too fast to stop before a wall. The pin takes hold as soon as the squad is clear.
 * From the front and more than 150 pixels away, pinned men are hit a quarter as often. From closer or from a neighboring lane, as often as usual.
 * A pinned squad keeps its order and goes on when the pin ends, but takes no new ones.
-* If a squad that was sent off its wall is pinned before anybody has started climbing, however long after the order, the order is canceled and it gets its wall and cover back, unless somebody else has taken the wall. It has to be sent again after the pin. A gun team has to set up again.
-* If a squad is pinned while it takes a wall and one man is already in place, the others still walk to their places. If nobody is in place yet, they all stop where they are, even just short of cover.
+* If a squad that was sent off its wall is pinned before anybody has started climbing, however long after the order, the order is canceled and it gets its wall and cover back, unless somebody else has taken the wall. Anyone out of place walks back into cover during the pin, even if nobody is in place. It has to be sent again after the pin. A gun team has to set up again.
+* If a squad is pinned while it takes a wall for the first time and one man is already in place, the others still walk to their places. If nobody is in place yet, they all stop where they are, even just short of cover.
 * A pinned man is curled low with his gun hanging down and a hand on his helmet.
 * He breathes slowly, with a small duck now and then. He shakes, as in Knees: pinned on the animation page.
 
