@@ -121,7 +121,9 @@ export function finishPassing(world: World, squad: Squad): void {
   const { passingTo } = squad
   const isThere = front >= passingTo - SLACK
   // Before that, friends it would run into while braking are still to be passed.
-  const mine = { rear, front: isThere ? front : front + brakeRoom(world, squad.men[0]) }
+  // Friends beyond a wall still count while it is on top of that wall, or too close to stop before it.
+  const landings = squad.men.map((man) => man.x * man.direction + (climbing(world, man)?.left ?? 0))
+  const mine = { rear, front: isThere ? front : Math.max(front + nextStep(world, squad, brakeRoom(world, squad.men[0])), ...landings) }
   const inTheWay = friendsOf(world, squad).filter((other) => !(isThere && other.passingTo !== undefined && other.passingTo > passingTo))
   if (!inTheWay.some((other) => overlaps(world, mine, other.settled ? obstacleOf(world, other) : spanOf(other)))) squad.passingTo = undefined
 }

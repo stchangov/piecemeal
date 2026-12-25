@@ -62,6 +62,27 @@ describe.each([1, -1] as const)('climbing past friends, moving %i', (direction) 
     expect(Math.abs(rear - landed - squadRules.gap)).toBeLessThan(landingOf(testMap) - testMap.cover.climb.to + 1e-6)
   })
 
+  it('keeps its free spot past friends who stand just beyond the wall while it climbs over', () => {
+    const world = newWorld()
+    const squad = garrison(world, harmless, 0, direction)
+    const { x } = squad.wall!
+    const friends = addSquad(world, { ...harmless, walkSpeed: 0, jogSpeed: 0 }, 0, direction)
+    friends.entering = false
+    // Too close to the wall to land in front of them.
+    friends.men.forEach((man, rank) => (man.x = x + direction * (28 + squadRules.gap * (friends.men.length - 1 - rank))))
+    garrison(world, { ...harmless, squadSize: 1 }, 0, -direction as Direction)
+    friends.halted = true
+    expect(orderAdvance(world, squad)).toBe(true)
+    const isOver = () => Math.min(...squad.men.map((man) => man.x * direction)) > friends.men[0].x * direction
+    let spot: number | undefined
+    run(world, 25, () => {
+      spot ??= squad.passingTo
+      if (spot !== undefined && !isOver()) expect(squad.passingTo).toBe(spot)
+    })
+    expect(spot).toBeDefined()
+    expect(isOver()).toBe(true)
+  })
+
   it('stops for an enemy once it is over, not behind the wall', () => {
     const world = newWorld()
     garrison(world, harmless, 0, direction)
