@@ -2,8 +2,8 @@ import type { Figure, UnitDef } from '../types.ts'
 import { rifleGun } from './guns.ts'
 import { rifle } from './weapons.ts'
 
-// Shapes and colors match UNITS and drawWalker() in docs/animation-reference.html, and the gaits match GAITS.
-// The jog is slower than on the page, because these men carry heavy gear. His step is shorter by the same share, so his legs keep the page's rhythm.
+// Shapes and colors match UNITS and drawWalker() in docs/animation-reference.html, and the walk matches GAITS.
+// The jog does too, but it is slower, because these men carry heavy gear. The step is shorter by the same share, so the legs keep the page's rhythm.
 const LEATHER = '#444'
 const FAR_LEATHER = '#363636'
 const SKIN = '#ef9f27'
@@ -49,11 +49,11 @@ export const rifleman: UnitDef = {
   health: 100,
   weapon: rifle,
   walkSpeed: 24.5,
-  jogSpeed: 35,
+  jogSpeed: 32,
   kneels: true,
   gaits: {
     walk: { reach: 43.56, planted: 0.56, shift: 2, tilt: 0.55, lift: 6, lead: -2, sit: 0.6, bounce: -0.8, lean: 0 },
-    jog: { reach: 35.07, planted: 0.36, shift: 4, tilt: 0.65, lift: 15, lead: -6, sit: 0.8, bounce: 1.6, lean: 0.15 },
+    jog: { reach: 32.06, planted: 0.36, shift: 4, tilt: 0.65, lift: 15, lead: -6, sit: 0.8, bounce: 1.6, lean: 0.15 },
   },
   settleTime: 0.5,
   carryAngle: 0.24,
