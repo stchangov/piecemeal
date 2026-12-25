@@ -63,6 +63,11 @@ Waiting for the user: whether they like it after playing.
 3. [x] The wall a squad will take turns whitish bag by bag. The user picked 0.35.
 4. [x] What the animation page has that the game does not: a list for the user, nothing built.
 
+### The Code Reviewer's findings on the jog at 32
+It checked dfe50fd up to the notes for the jog at 32. Nothing serious. Nothing is changed yet, the user decides.
+1. [ ] A man can still stop dead from a jog if an enemy past the wall stops his friends while they climb off it, and his own squad stops to fight in the same moment (`canBrake` in `pace.ts`). It never came up in 29 normal battles, only in situations set up for it. The simple fix put men inside friends in 3 of 2,500 cases, so the reviewer would leave it.
+2. [ ] With a squad forced into one lane every 3 seconds, a few squads stood inside each other, with the old and the new braking rule. `inside.ts` in flood mode found none. Look at it together with spamming.
+
 ### For later, from the user. Do not build yet
 * Step 5: pinned men shake as on the animation page ("Knees: pinned"). This replaces "He does not shake" under Pinned in the spec.
 * Spamming one lane got stronger with the slower jog, see the battles below. Look at the balance again, in step 5 at the latest.
@@ -219,7 +224,7 @@ The speed of the jog hardly changes attacks on walls.
 
 At 35, also checked again: no standing squads inside each other in 3 battles, one each of random, spam and flood, no climb jump over 2 pixels in 635 climbs, no sliding or jumping boot in the 12 battles, and nobody newly stuck. The numbers below are from 41.6.
 
-At 32, 12 battles again: 7 men stopped dead, all below walking pace, so nobody does from a jog any more. The fix: men coming up to a wall now brake for friends who still climb off it, instead of stopping dead behind their front man. The other checks were run again with the same results, 630 climbs this time. Once in a 10 minute battle a man stood still on top of a wall for a moment (`stillOnWall10f` in `checks.ts`). It also showed up at 35 with the waiting rule. Nobody looked into it.
+At 32, 12 battles again: 7 men stopped dead, all below walking pace and none from a jog. It can still happen, see the review of the jog at 32. The fix: men coming up to a wall now brake for friends who still climb off it, instead of stopping dead behind their front man. The other checks were run again with the same results, 630 climbs this time. Once in a 10 minute battle a man stood still on top of a wall for a moment (`stillOnWall10f` in `checks.ts`). It also showed up at 35 with the waiting rule. Nobody looked into it.
 
 ### Other checks, with the jog at 41.6
 * No standing squads inside each other in 26 battles: 4 random and 4 spam of 10 minutes, and 18 of 5 minutes with a squad every 3 seconds in one lane. No men of one squad stuck in one spot.
