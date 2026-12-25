@@ -92,7 +92,11 @@ export function isTightSpot(world: World, squad: Squad, passingTo: number): bool
 function obstacleOf(world: World, squad: Squad): Span {
   const { map, rules } = world
   const { rear, front } = claimOf(squad)
-  if (!squad.wall) return { rear, front: front + stoppingRoom(world, squad) }
+  if (!squad.wall) {
+    // Men on top of a wall still come down, even if their squad stops now.
+    const landings = squad.men.map((man) => man.x * man.direction + (climbing(world, man)?.left ?? 0))
+    return { rear, front: Math.max(front + stoppingRoom(world, squad), ...landings) }
+  }
   return { rear, front: Math.max(front + stoppingRoom(world, squad), squad.wall.x * squad.direction + landingOf(map) - rules.gap) }
 }
 

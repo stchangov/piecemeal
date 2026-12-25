@@ -44,6 +44,24 @@ describe.each([1, -1] as const)('climbing past friends, moving %i', (direction) 
     expect(stood).toBeLessThan(0.1)
   })
 
+  it('leaves room for friends who are still climbing down', () => {
+    const world = newWorld()
+    const friends = addSquad(world, harmless, 0, direction)
+    friends.halted = true
+    // Its front man is on top of the wall, and nobody else has started climbing.
+    friends.men.forEach((man, rank) => (man.x = first - direction * squadRules.gap * 2 * rank))
+    // So the other squad does not just take the wall.
+    world.walls.find(({ lane, x }) => lane === 0 && x === first)!.holder = friends
+    const squad = addSquad(world, harmless, 0, direction)
+    squad.men.forEach((man, rank) => (man.x = first - direction * (200 + squadRules.gap * rank)))
+    const ahead = lookAhead(world, squad, 100)
+    if (typeof ahead === 'string') throw new Error(`No way past: ${ahead}`)
+    const landed = first * direction + testMap.cover.climb.to
+    const rear = ahead.passTo - squadRules.gap * (squad.men.length - 1)
+    // The wall leans, so men come down a little further on or back than its middle.
+    expect(Math.abs(rear - landed - squadRules.gap)).toBeLessThan(landingOf(testMap) - testMap.cover.climb.to + 1e-6)
+  })
+
   it('stops for an enemy once it is over, not behind the wall', () => {
     const world = newWorld()
     garrison(world, harmless, 0, direction)
