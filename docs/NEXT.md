@@ -4,7 +4,7 @@ For a new session: read this first, then docs/SPEC.md. Keep it current as pieces
 
 The user played `jog-and-deaths` on 2026-12-25 and is happy with it, so it is merged into main, together with `kneel-and-deaths`. That covers the jog, the new legs and knees, all the new deaths and the wall mark. All 353 tests pass and the build works. Work goes on in the branch `machine-gun-and-pinning`, started from main at 4ebc1f6.
 
-Not built yet: 4d (gathered attacks, needs a new design first) and step 5 (machine gunner, assault squad, pinning). The user picked step 5. Read "For later, from the user" below too.
+Not built yet: 4d (gathered attacks, needs a new design first) and most of step 5 (machine gunner, assault squad, pinning), which is being built now. Read "For later, from the user" below too.
 
 ## The user's big message, word for word
 Pasted by the user on 2026-12-24.
@@ -70,27 +70,49 @@ It checked dfe50fd up to the notes for the jog at 32. Nothing serious. Both are 
 1. [ ] A man can still stop dead from a jog if an enemy past the wall stops his friends while they climb off it, and his own squad stops to fight in the same moment (`canBrake` in `pace.ts`). It never came up in 29 normal battles, only in situations set up for it. The simple fix put men inside friends in 3 of 2,500 cases, so the reviewer would leave it.
 2. [ ] With a squad forced into one lane every 3 seconds, a few squads stood inside each other, with the old and the new braking rule. `inside.ts` in flood mode found none. Look at it together with spamming.
 
-### Step 5, being designed on the branch `machine-gun-and-pinning`
-Nothing is built. The Game Designer looks at the points in the spec first, and the user decides. These ideas are the user's, from 2026-12-25, all (proposed):
+### Step 5, on the branch `machine-gun-and-pinning`
+The user went with the Game Designer's picks on all nine questions on 2026-12-25, and the spec has them:
+1. Reload 8.5 seconds with a loader, 11.5 alone.
+2. The enemy starts with one machine gun on its middle wall.
+3. The gun presses every squad close to its target.
+4. A whole squad is pinned together.
+5. Pinned men far away in front are hit a quarter as often.
+6. Assault troops jog at 36.
+7. Guns climb past friends like everyone.
+8. The lane limit stays off.
+9. The enemy gets as many squads as a player who uses all three cards.
+
+The user also decided that the loader stays behind a prone gunner and does not lie down, as on their design page.
+
+The order to build it in:
+1. [ ] The gun team's rules, without looks. No card has the team yet, so nothing changes in the game.
+2. [ ] Pinning.
+3. [ ] The enemy's starting gun, and guns among its squads.
+4. [ ] Assault troops.
+5. [ ] Balance.
+6. [ ] Later: a rifleman fills the empty spot in the team.
+
+**Do not build any machine gun looks until the user has updated docs/animation-reference.html.** Don't merge into main before the user has played it.
+
+The user's ideas from before that, all kept except the reload times:
 * The machine gun never fires standing. In the open the gunner drops prone, and behind a wall he rests it on the sandbags.
 * Prone and sandbags are equally accurate, but sandbags protect better and set up faster.
 * Getting caught in the open should be punishing: the drop is quick, but loading takes a while.
 * The loader hands the belt to the gunner. Alone, the gunner loads it himself, which is slower.
-* Reloads of about 7.5 seconds with a loader and 10.5 alone, so there is a real chance to charge. The spec still says 5.5 and 8.
-* **Do not build any machine gun looks until the user has updated docs/animation-reference.html.** They are not final.
+* Reloads of about 7.5 seconds with a loader and 10.5 alone, so there is a real chance to charge.
 
 #### What the Game Designer suggests for step 5
-From 2026-12-25. All (proposed), **the user has not decided anything yet**. It tested a rough version in a copy outside the project, with 24 to 60 tries per number, so a result can be off by 15 to 20 points.
+From 2026-12-25. The user accepted it, see above. It tested a rough version in a copy outside the project, with 24 to 60 tries per number, so a result can be off by 15 to 20 points.
 * Machine gun: stops at 300, shoots to 360. Bursts of 4 to 8, 50 rounds a belt (about 15 seconds). 45% to hit per round, 13 to 17 damage. Ready in 2 seconds on sandbags and 4.7 in the open (0.7 to drop, 4 to load), about 6.5 alone.
-* Reload 8.5 seconds with a loader and 11.5 alone, instead of the user's 7.5 and 10.5. At 7.5 with the order 1 second late, assault troops got the gun in 40 / 100 / 22 of 100 tries (top, middle, bottom lane). At 8.5 it was 100 / 100 / 97. At 5.5, the spec's number, only the middle lane works.
-* Pinning: about 7 rounds or 2 seconds, longer from a neighboring lane. It lasts 3 seconds after the last round. Only machine guns pin, and not within 100 pixels of the gun. The gun presses every squad with a man within 60 pixels of its target. A whole squad is pinned together. Pinned men shoot 1/8 as often. From the front and beyond 150 pixels they are hit 1/4 as often (the spec says half).
+* Reload 8.5 seconds with a loader and 11.5 alone, instead of the user's 7.5 and 10.5. At 7.5 with the order 1 second late, assault troops got the gun in 40 / 100 / 22 of 100 tries (top, middle, bottom lane). At 8.5 it was 100 / 100 / 97. At 5.5, the spec's number then, only the middle lane works.
+* Pinning: about 7 rounds or 2 seconds, longer from a neighboring lane. It lasts 3 seconds after the last round. Only machine guns pin, and not within 100 pixels of the gun. The gun presses every squad with a man within 60 pixels of its target. A whole squad is pinned together. Pinned men shoot 1/8 as often. From the front and beyond 150 pixels they are hit 1/4 as often.
 * Assault squad: 4 men, jog 36, range 120, 1.5 times as long to pin. Cards wait 10 seconds for rifles, 20 for assault, 30 for the gun.
 * The enemy starts with one machine gun on its middle wall. No lane limit. Guns climb past friends like everyone.
 * The moment to charge: when everyone who can shoot at that path is pinned or reloading. With a rifle squad on the neighboring wall, charging the gun won 0 to 3 of 100, even during its reload.
 * Both sides stuck pinned did not happen: about 10 seconds at most.
 * Wins in 24 battles each: rifles only in one lane 4%, all cards in one lane 67%, sensible without orders 83%, sensible with charges 88%.
 * Not solved: all cards in one lane still wins 67%, and 96% without the enemy's starting gun. Rifle spam with as many squads as the enemy won 83% of 12. Good orders were not clearly better than none.
-* Order to build: gun team rules, pinning, the enemy's starting gun, assault troops, balance, and later a rifleman who fills the empty spot in the team (he jogs, the spec says he runs).
+* Order to build: gun team rules, pinning, the enemy's starting gun, assault troops, balance, and later a rifleman who fills the empty spot in the team (he jogs).
 
 ### For later, from the user. Do not build yet
 * Step 5: pinned men shake as on the animation page ("Knees: pinned"). The spec has it.

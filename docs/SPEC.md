@@ -19,7 +19,7 @@ Pin them, then finish them up close or from a neighboring lane.
 * A bar at the bottom shows the units. The player clicks a ready card, then a lane.
 * Units advance on their own, stop to fight, and use cover. The player never controls single soldiers.
 * Every unit jogs across open ground, assault troops too: when it comes in and when it is sent on. Nobody runs.
-  * Each unit has its own jog speed number in its data. They are all the same for now, so assault troops can be made a bit faster in step 5.
+  * Each unit has its own jog speed number in its data. Assault troops jog at 36, everyone else at 30. (assault troops not built yet)
   * The jog is 30 pixels per second and the walk 24.5. The animation page jogs at about 41.6, which was too fast for men with heavy gear. The game keeps the rhythm of its legs and makes the step shorter.
   * They brake to a stop in 0.4 seconds, over about 6 pixels, and start early enough to stop on the right spot: at the wall, at the end of the lane, or 300 pixels from an enemy. Nobody shoots before he stands.
   * Nobody stops dead from a full jog. A squad that comes in close to an enemy brakes so that it stands as soon as its last man is on the map. If something gets in the way too late, men still brake as fast as they can, even if that takes them a little past their place, and step back.
@@ -100,7 +100,10 @@ Built in steps 4a, 4c and 4e. All of it is (proposed).
 |---|---|---|
 | In the open | 55 percent | 39 percent |
 | Behind cover | about 22 percent | about 29 percent |
-| Ducking behind cover | about 11 percent | about 29 percent |
+| Pinned in the open | about 14 percent | 39 percent |
+| Pinned behind cover | about 6 percent | about 29 percent |
+
+Pinned men are only this hard to hit from more than 150 pixels away. See Pinned.
 
 These are for standing men. Kneeling men hit about 9 percent more often, so 55 becomes about 60, 39 about 42, 22 about 24 and 29 about 31.
 
@@ -152,8 +155,8 @@ Built in step 4b. All of it is (proposed).
 * Kneeling must look clearly different from being pinned: gun up and steady when kneeling, curled low with the gun down when pinned.
 
 ## Firing and reloading
-* Machine gunner (proposed): bursts of 4 to 8 rounds with random pauses of 0.7 to 1.5 seconds, always shorter than a pin. He reloads after about 50 rounds, for longer than a pin. See The machine gun team.
-* The machine gunner stops firing down his own lane when friends get close to the target. He can keep firing from the next lane.
+* Machine gunner: bursts of 4 to 8 rounds with random pauses of 0.7 to 1.5 seconds, always shorter than a pin. He reloads after 50 rounds, about 15 seconds of fire, for longer than a pin. See The machine gun team. (proposed)
+* The machine gunner stops firing down his own lane when friends are within 80 pixels of the target. He can keep firing from the next lane. (proposed)
 * Riflemen reload after 8 shots, for about 2.4 seconds, each on his own timing. The bolt stays open while the rifle is empty, and at the end he winds up and slaps it shut. (proposed)
   * The barrel tips up, the empty clip hops out and a new one goes in the top. See Reloads on the animation page.
   * So a squad does not reload all at once, each man starts with 3 to 8 shots in his first clip, at random. (proposed)
@@ -163,23 +166,58 @@ Built in step 4b. All of it is (proposed).
 * Long reloads must be easy to see on both sides.
 
 ## The machine gun team
-Built in step 5. The look is on the animation page under Gunner and loader.
-* The machine gunner is a team of two, a gunner and a loader.
-* The loader kneels behind the gunner with the ammo can in front of him and holds the belt while the gun fires. He wears an ammo belt around his shoulders and carries spare cans on his back.
-* When the belt runs out, the loader tosses the empty can, takes a new one from his back, hands over the belt and pats the gunner when he is ready.
-* Together a reload takes 5.5 seconds. Alone, the gunner does it all himself in 8. (proposed)
-* If the gunner dies, the loader takes over the gun.
-* Whichever man dies, the empty spot is filled the same way as in the bazooka team: a nearby rifleman runs over and takes it. See When a bazooka team member dies.
+Part of step 5. The rules come first. The looks wait until the user has updated the animation page. The user picked the reload times and that guns climb past friends. The other numbers are (proposed), from the Game Designer.
+* The machine gunner is a team of two, a gunner and a loader. Only the gunner fires.
+* The gun holds men down more than it kills. One gun alone should lose to a rifle squad.
+* It never fires standing. In the open the gunner drops prone, and behind a wall he rests it on the sandbags. Both are equally accurate.
+* The loader stays behind the gunner, also when the gunner is prone, with the ammo can in front of him, and holds the belt while the gun fires. He does not lie down. He wears an ammo belt around his shoulders and carries spare cans on his back.
+* Before it can fire, the team has to set up:
+
+| | With a loader | Alone |
+|---|---|---|
+| On sandbags | 2 seconds | 2.7 seconds |
+| In the open | 4.7 seconds: 0.7 to drop, 4 to load | 6.5 seconds |
+| Reload | 8.5 seconds | 11.5 seconds |
+
+* Every time they set up they start with a fresh belt. On a wall they set up as soon as they are in place, even with no enemy near.
+* Once they move, they have to set up again. The gunner first gets up, which takes as long as dropping.
+* When the belt runs out, the loader tosses the empty can, takes a new one from his back, hands over the belt and pats the gunner when he is ready. Alone, the gunner does it all himself.
+* It stops at 300 and shoots to 360, like rifles. Each round hits 45 percent of the time for 13 to 17 damage, so 6 to 8 hits to kill. Rounds are 0.12 seconds apart. 1 percent of hits are headshots.
+* The gunner picks the closest enemy again before each burst. The team never steps forward to reach someone.
+* How often the team is hit, compared with men in the open. It counts for both men, and not from a squad they are face to face with:
+
+| | From the front | From a neighboring lane |
+|---|---|---|
+| Gunner prone in the open | 0.6 times, so a rifle hits 33 percent | 0.85 times, 33 percent |
+| On sandbags | 0.24 times, 13 percent | 0.56 times, 22 percent |
+
+* If the gunner dies, the loader takes over the gun after 1.5 seconds and works alone. If the loader dies, the gunner goes on alone. Setting up or reloading carries on from where it was, at the slower speed.
+* Guns climb past friends like every other squad, and stay on their wall until ordered. The enemy never sends its guns on by itself. (the enemy's guns are not built yet)
+* Later: whichever man dies, a nearby rifleman jogs over and takes the empty spot, the same way as in the bazooka team. See When a bazooka team member dies.
 
 ## Pinned
-Built in step 5. The look is on the animation page under Standing, kneeling, pinned.
+Part of step 5, not built yet. The look is on the animation page under Standing, kneeling, pinned. The user picked that whole squads are pinned, that the gun presses every squad near its target, and how often pinned men are hit. The other numbers are (proposed).
+* Only machine guns pin, never rifles. A squad is pinned as a whole, not man by man.
+* It builds up: about 7 rounds, or 2 seconds of fire. From a neighboring lane it takes about 1.4 times as long. It fades over about 3 seconds when the fire stops.
+* The gun presses every squad in the target's lane with a man within 60 pixels of the target.
+* A pin lasts 3 seconds after the last round. It does not work on a squad with a man within 100 pixels of the gun.
+* Pinned men stop and shoot 1/8 as often. A pinned gunner does not shoot at all.
+* From the front and more than 150 pixels away, pinned men are hit a quarter as often. From closer or from a neighboring lane, as often as usual.
+* A pinned squad keeps its order and goes on when the pin ends, but takes no new ones.
 * A pinned man is curled low with his gun hanging down and a hand on his helmet.
 * He breathes slowly, with a small duck now and then. He shakes, as in Knees: pinned on the animation page.
 
+## Assault squad
+Part of step 5, not built yet. The user picked the jog. The other numbers are (proposed).
+* 4 men who jog at 36, so they are the squad that charges a gun during its reload. They stop at 120, and take 1.5 times as long to pin.
+* About 3 shots a second, 50 percent to hit, 15 to 21 damage, 20 rounds.
+
 ## Deploying
 * Lanes are invisible during play, so the ground looks like one open battlefield. When the player has picked a ready card, a faint, pale blue white arrow lies on the ground of the lane under the mouse, pointing the way the squad will go: small flat tiles that get stronger toward a small blocky head, with a very faint pulse. It switches lanes at once, and only fades after deploying, canceling or leaving the lanes. The whole lane area is clickable.
-* There are no points and no transports. Each unit card has its own cooldown, 10 seconds for the rifle squad. (proposed)
+* There are no points and no transports. Each unit card has its own cooldown, 10 seconds for the rifle squad, 20 for the assault squad and 30 for the machine gun. (proposed)
 * Enemy squads arrive about every 10 seconds, the first at 6 seconds, spread across the lanes. (proposed)
+* Decided for step 5, not built yet: once the player has all three cards, the enemy gets as many squads as a player who uses every card as soon as it is ready. With the waits above that is one about every 5.5 seconds.
+* Decided for step 5, not built yet: the enemy starts the map with one machine gun on its middle wall.
 
 ## Winning and losing
 Decided: zones plus losses. All numbers are (proposed).
@@ -344,10 +382,10 @@ Build in this order and stop after each step so it can be played:
 5. Machine gunner, assault squad and pinning.
    * Goal: a player who only spams squads should lose to machine guns and pinning, and orders should clearly matter. If they don't, we look at the lane limit again.
    * Today, with rifles only, putting every squad in one lane is the strongest plan. In 16 battles of 5 minutes the spamming player lost 182 men, killed 2364 and reached the enemy's edge in all 16, after about 66 seconds. That is about 13 killed for each man lost. Over 32 battles, any lane without orders gives about 5, the enemy's own simple orders about 2, and random orders about 1. Step 5 has to change that.
-   * Before this step, use the Game Designer agent on two points: how to keep pin and close from becoming a recipe, and how to avoid both sides being stuck pinned.
-   * Settle this before building it: there has to be a right moment to charge. In simulations, charging at once works best and waiting only hurts. Two ideas to test (proposed):
-     * The enemy machine gunner's reload is the opening. Charging while he is firing should usually fail, and charging while he reloads should usually work.
-     * Pinning builds up over a few seconds of fire, so charging too early gets punished.
+   * Build it in this order: the gun team's rules, pinning, the enemy's starting gun and guns among its squads, assault troops, then balance. Later, a rifleman who fills the empty spot in the gun team.
+   * The right moment to charge is when everyone who can shoot at that path is pinned or reloading. The reload is the opening, and the time a pin needs to build up covers the last few meters.
+   * The lane limit stays off. Look at it again once step 5 has been played.
+   * Not solved yet, look at it when balancing: in the designer's tests all cards in one lane still won 67 percent, and good orders were not clearly better than none.
    * Compare piling into one lane with pin and close. If piling wins about as often, change or drop the idea.
    * Signs it is not working:
      * Players send the same two units in the same order every time.
