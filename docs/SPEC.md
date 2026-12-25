@@ -18,7 +18,10 @@ Pin them, then finish them up close or from a neighboring lane.
 * Side view with three lanes. The player deploys on the left and pushes right. Enemies come from the right.
 * A bar at the bottom shows the units. The player clicks a ready card, then a lane.
 * Units advance on their own, stop to fight, and use cover. The player never controls single soldiers.
-* A rifleman walks at 24.5 pixels per second. (proposed)
+* Every unit moves at a jog, assault troops too. Nobody runs. (not built yet: riflemen still walk at 24.5 pixels per second)
+  * Each unit has its own jog speed number in its data. They are all the same for now, so assault troops can be made a bit faster in step 5.
+  * The jog on the animation page is about 41.6 pixels per second at game size. (proposed)
+  * Ignore the scene called Running on the animation page, and the run in Speeds side by side.
 * Enemies walk left by default. Later, map data can mark some as defenders who hold a position.
 * One card deploys a squad. Stronger units come in smaller numbers (proposed): rifleman 5, assault 4, sniper 1, mortar 1, tank 1. The machine gun and the bazooka are two man teams. Sizes live in unit data.
 * Each side has morale. A side loses when its morale reaches zero. See Winning and losing.
