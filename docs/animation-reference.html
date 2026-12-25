@@ -460,38 +460,64 @@ dropGun(2,-90,-60,4);const f=fallOver(2.02,.4,-1);if(f>=1)popHelmet(2.42,-160,-2
 const k=Math.max(0,Math.min(1,(t-H)/.62));if(t<1.2)pose(null,{look:.4*k,stride:Math.sin(t*24)*.3*k,flail:1.9*k});grp.x=175*k;grp.a=1.5*Math.min(1,k*1.35);grp.y=-95*Math.sin(Math.PI*k)-31*k;
 once('thud',H+.62,()=>{shake=12;chips(X+grp.x+70,G-6,'#a8a294',16)});popHelmet(H+.62,210,-330);
 if(t>2.1)p.filter(q=>q.k==='boot').slice(0,1).forEach(q=>{if(!fx.tip){fx.tip=1;q.vy=-90;q.va=4;q.vx=20}})}]];
-// Walking. The same plain blocks as make(): one rectangle per leg, no knees, and one arm resting on the gun. Gun low is moving, gun at the shoulder is shooting.
+// Walking. The same plain blocks as make(): a leg is one block while he stands and bends at the knee while he moves, and one arm rests on the gun. Gun low is moving, gun at the shoulder is shooting.
 // drawWalker works in normal space facing right: x is forward, y is down, 0 is the ground.
 // how hard each gun shoves the man holding it
 const RECOIL={Rifleman:1,Assault:.5,'Machine gunner':.65};
-const WALK={reach:42,lift:6,planted:.54,speed:100,carry:.24,bob:.35,tilt:.42},STEP=WALK.reach/WALK.planted;
+const WALK={reach:42,planted:.54,speed:100,carry:.24},STEP=WALK.reach/WALK.planted;
 const tint=(c,k)=>'#'+[1,3,5].map(i=>Math.min(255,Math.round(parseInt(c.slice(i,i+2),16)*(1+k))).toString(16).padStart(2,'0')).join('');
 // one foot: planted feet slide back under him, lifted feet swing forward. The boot peels up heel first and lands heel first
-function footAt(ph){const c=ph-Math.floor(ph),P=WALK.planted;if(c<P){const e=Math.max(0,(c/P-.72)/.28);return{x:WALK.reach*(.5-c/P),lift:0,tilt:WALK.tilt*e*e}}
-const k=(c-P)/(1-P);return{x:WALK.reach*(k*k*(3-2*k)-.5),lift:WALK.lift*Math.sin(Math.PI*k),tilt:k<.75?WALK.tilt*Math.cos(k/.75*Math.PI/2)-.16*(k/.75):-.16*(1-(k-.75)/.25)}}
+// speeds are in figure units a second, like WALK. planted below half means there is a moment in each step when both feet are off the ground
+// lean: how far the body tips forward, his head stays more upright
+const JOG={reach:44,planted:.38,speed:170,lean:.15},RUN={reach:55,planted:.33,speed:235,lean:.25},stepOf=o=>o.reach/o.planted;
+// how each gun is carried at a jog or run. port: tipped up (-) or down (+), low: how far below the walking height, swing: how much it rocks,
+// sag: how far it sinks after each footfall, grip: the spot on the gun he holds, in the same numbers as its blocks. The Browning is too heavy
+// to hold up, so it hangs low, rocks little and sags a lot
+const CARRY={Rifleman:{port:-.8,low:15,swing:.05,sag:1,grip:[40,-80]},Assault:{port:-.7,low:15,swing:.07,sag:1,grip:[45,-80]},'Machine gunner':{port:.02,low:9,swing:.025,sag:3,grip:[30,-77]}};
+// a planted foot moves back exactly as fast as he moves forward. In the air it starts and ends at that same speed, so it never skids
+function runFoot(ph,o){const c=ph-Math.floor(ph),P=o.planted;if(c<P){const q=c/P,e=Math.max(0,(q-.55)/.45);return{x:o.reach*(.5-q)-(o.shift||0),lift:0,tilt:q<.2?-.15*(1-q/.2):o.tilt*e*e}}
+// the foot kicks up high behind him first, then comes down in front of him
+const k=(c-P)/(1-P);return{x:o.reach*(k*k*(3-2*k)-.5-(1-P)/P*k*(1-k)*(1-2*k))-(o.shift||0)+(o.lead||0)*Math.sin(Math.PI*k)**2,lift:o.lift*Math.sin(Math.PI*Math.pow(k,.75)),tilt:lerp(o.tilt,-.15,smooth(k,.15,.85))}}
+// stopping takes BRAKE seconds. go runs evenly from 1 (full speed) to 0 (standing). brakeLeft: how far he still slides forward from there
+const BRAKE=.4,brakeLeft=(o,go)=>o.speed*BRAKE/2*go*go;
+// both feet, near and far. While he brakes, the foot in the air comes down where he will stand, then the other one steps up beside it
+function runFeet(ph,o,go=1){const left=brakeLeft(o,go),c=ph-(brakeLeft(o,1)-left)/stepOf(o),nearFirst=c-Math.floor(c)>=.5;
+return[[ph,9,nearFirst],[ph+.5,-8,!nearFirst]].map(([a,stand,first])=>{const f=runFoot(a,o),w=first?smooth(1-go,0,.55):smooth(1-go,.4,1);return{x:lerp(f.x,stand+left,w),lift:lerp(f.lift,0,w)+6*Math.sin(Math.PI*w),tilt:lerp(f.tilt,0,w)}})}
+// The legs: thigh and shin with a knee, for walking, jogging and running. The planted leg is almost straight, the other one folds and its heel
+// kicks up behind him. Each keeps its step length (reach/planted) and speed from WALK, JOG and RUN, so the same ph works for all of them.
+// shift: how far behind his hips the foot strides. sit: how much lower his hips are, bounce: how much they rise and fall (- is highest over
+// the planted foot). lead: how far the lifted foot trails (-)
+const gaitSet=(walk,jog,run)=>({walk:{...walk,reach:42/.54*walk.planted,speed:WALK.speed},jog:{...jog,reach:44/.38*jog.planted,speed:JOG.speed},run:{...run,reach:55/.33*run.planted,speed:RUN.speed}});
+const GAITS=gaitSet({planted:.56,shift:2,tilt:.55,lift:6,sit:.6,bounce:-.8,lead:-2},{planted:.36,shift:4,tilt:.65,lift:15,sit:.8,bounce:1.6,lead:-6},{planted:.31,shift:5,tilt:.75,lift:21,sit:.8,bounce:2.4,lead:-9});
+const SHANK=18.7; // length of a thigh or a shin
 // aim: 0 walking, 1 standing with the gun level. fire: seconds since the last shot
 // climb: 0 to 1 while he goes over a wall. hold: the spot on top of it where he puts his hand
-function drawWalker(u,x,ph,aim=0,fire=9,climb=0,hold=null){const [c,d,gun]=UNITS[u],LEG=46,carry=WALK.carry*(1-aim),kick=6*Math.exp(-fire*14),
+// run: JOG or RUN. go: 1 at full speed, down to 0 as he brakes to a stop with his gun level, then draw him with aim 1 and no run
+function drawWalker(u,x,ph,aim=0,fire=9,climb=0,hold=null,run=null,go=1){if(run)aim=smooth(1-go,0,1);const [c,d,gun]=UNITS[u],LEG=46,gait=GAITS[run===RUN?'run':run?'jog':'walk'],how=run?CARRY[u]:null,beat=run?4*Math.PI*(ph-run.planted/2):0,dip=run?Math.sin(Math.PI*go):0,carry=run?(how.port+how.swing*Math.sin(beat))*(1-aim):WALK.carry*(1-aim),kick=6*Math.exp(-fire*14),
 rec=RECOIL[u]*Math.exp(-fire*7.5); // recoil: hits at once, then he settles back over about a third of a second
-const still=(o,at)=>({x:o.x+(at-o.x)*aim,lift:o.lift*(1-aim),tilt:o.tilt*(1-aim)}),near=still(footAt(ph),9),far=still(footAt(ph+.5),-8);if(climb){const tuck=(o,x,l,a)=>{o.x=lerp(o.x,x,climb);o.lift=lerp(o.lift,l,climb);o.tilt=lerp(o.tilt,a,climb)};tuck(near,17,20,-.1);tuck(far,-20,8,.5)}
+const still=(o,at)=>({x:o.x+(at-o.x)*aim,lift:o.lift*(1-aim),tilt:o.tilt*(1-aim)}),[near,far]=run?runFeet(ph,gait,go):[still(runFoot(ph,gait),9),still(runFoot(ph+.5,gait),-8)];if(climb){const tuck=(o,x,l,a)=>{o.x=lerp(o.x,x,climb);o.lift=lerp(o.lift,l,climb);o.tilt=lerp(o.tilt,a,climb)};tuck(near,17,20,-.1);tuck(far,-20,8,.5)}
 const box=(k,a,b,w,h)=>{g.fillStyle=k;g.fillRect(a,b,w,h)};
-const drop=WALK.bob*(1-aim)*Math.min(climb?0:99,...[near,far].filter(o=>o.lift<.01).map(o=>LEG-Math.sqrt(LEG*LEG-o.x*o.x)))+16*climb;
+const drop=(gait.sit+gait.bounce*Math.cos(4*Math.PI*(ph-gait.planted/2)))*(1-aim)*(1-climb)+5*dip+16*climb;
 // the boot turns on its toe while the heel is up, and on its heel while the toe is up
 const leg=(o,hip,k,boot)=>{const px=o.tilt>0?11:-9,ca=Math.cos(o.tilt),sa=Math.sin(o.tilt),fx=hip+o.x+px,ax=fx-px*ca+9*sa,ay=-o.lift-px*sa-9*ca,ty=-LEG+drop,L=Math.hypot(ax-hip,ay-ty);
-g.save();g.translate(hip,ty);g.rotate(-Math.atan2(ax-hip,ay-ty));box(k,-8,-4,16,L+4);g.restore();
+g.save();g.translate(hip,ty);const way=Math.atan2(ax-hip,ay-ty);g.rotate(-way);
+// the knee bends forward by as much as it takes to fit
+const part=Math.max(L/2,lerp(SHANK,L/2,aim)),bend=Math.acos(Math.min(1,L/2/part));
+if(bend>.01){g.strokeStyle=k;g.lineWidth=16;g.lineJoin='bevel';g.beginPath();g.moveTo(12*Math.sin(way),-12*Math.cos(way));g.lineTo(0,0);g.lineTo(part*Math.sin(bend),L/2);g.lineTo(0,L);g.stroke()}else box(k,-8,-4,16,L+4);g.restore();
 g.save();g.translate(fx,-o.lift);g.rotate(o.tilt);box(boot,-9-px,-12,20,12);g.restore()};
 g.save();g.translate(780-x,G);g.scale(-1,1);const feet=g.getTransform();
 leg(far,-5,tint(d,-.18),'#363636');leg(near,5,d,'#444');
 // the shot rocks his upper body back from the hips
-g.translate(-4*rec,drop-46);g.rotate(-.15*rec+.3*climb);g.translate(0,46);
-box(c,-24,-104,48,58);box(d,-16,-94,32,28);box('#ef9f27',-15,-134,30,30);box(d,-22-2*rec,-147-4*rec,44,17);
+g.translate(-4*rec,drop-46);const tip=run?run.lean*(1-aim)-.13*dip:0;g.rotate(-.15*rec+.3*climb+tip);g.translate(0,46);
+box(c,-24,-104,48,58);box(d,-16,-94,32,28);g.save();g.translate(0,-104);g.rotate(-.6*tip);g.translate(0,104);box('#ef9f27',-15,-134,30,30+(run?2*(1-aim):0));box(d,-22-2*rec,-147-4*rec,44,17);g.restore();
 // lowered while moving, level (0) when he stops to aim
 // aiming lifts the gun to his shoulder, the way the bazooka is held
-const up=-13*aim,body=g.getTransform();
+const up=-13*aim+(run?(how.low+how.sag*Math.cos(beat-1))*(1-aim):0),body=g.getTransform();
 g.save();g.translate(4-kick-8*aim,-78+up);g.rotate(carry-.1*rec-.75*climb);g.translate(-4,78);if(!climb)eject(u,fire,feet,BRASS[u].where);drawSling(gun,0,3*Math.sin(ph*Math.PI*4)*(1-aim)-2.5*rec,body);gun.forEach(q=>gunBlock(q,0,boltBack(u,fire)));
 if(fire<.06){const m=Math.max(...gun.map(q=>q[0]+q[2]));box('#ef9f27',m,-91,14,22);box('#ffd56b',m+8,-86,16,12);box('#fff3c4',m+2,-84,12,8)}g.restore();
 // one arm block a little darker than the torso, 13 wide, from the shoulder to the middle of the gun
 {let hx=27-kick,hy=-68-14*aim;const sx=-12+8*climb,sy=-88+4*aim;let len=47;
+if(run){const a=lerp(how.grip[0],35,aim)-4,b=lerp(how.grip[1],-69,aim)+78;hx=4-8*aim+a*Math.cos(carry)-b*Math.sin(carry);hy=-78+up+a*Math.sin(carry)+b*Math.cos(carry);len=Math.min(ARM,Math.hypot(hx-sx,hy-sy)+8)} // his hand turns with the gun, so it is always on it
 if(climb&&hold){const a=-.3*climb,X=hold[0],Y=hold[1]-drop+46,px=X*Math.cos(a)-Y*Math.sin(a),py=X*Math.sin(a)+Y*Math.cos(a)-46,k=Math.min(1,climb*1.6);hx=lerp(hx,px,k);hy=lerp(hy,py,k);len=lerp(47,Math.min(56,Math.hypot(hx-sx,hy-sy)+7),k)}
 g.save();g.translate(sx,sy);g.rotate(Math.atan2(hy-sy,hx-sx));box(tint(c,-.17),-5,-6.5,len,13);g.restore()}g.restore()}
 // walks to x 280 by S, shoots, then moves on at E and starts over after T seconds
@@ -500,6 +526,16 @@ const at=(unit==='Rifleman'?[.9,2.1,3.3]:[.9,2.3].flatMap(v=>(unit==='Assault'?[
 return[x,dist/STEP,e(S-.1,S+.4)*(1-e(E-.4,E+.1)),since]}
 const M0=[
 ['Walking','He crosses with his gun lowered a little, so he reads as moving and not aiming.',()=>{p=[];const d=(WALK.speed*t+130)%920;fx.walk=[[d-70,d/STEP]]}],
+['Jogging','A steady jog, a bit under twice the walking speed. He leans forward with his gun held up across his chest. The machine gunner lets his hang low, it is too heavy to hold up.',()=>{p=[];const d=(JOG.speed*t+130)%920;fx.walk=[[d-70,d/stepOf(JOG),0,9,0,null,JOG]]}],
+['Running','More than twice the walking speed. He leans further, his heels kick up and both feet leave the ground between steps.',()=>{p=[];const d=(RUN.speed*t+130)%920;fx.walk=[[d-70,d/stepOf(RUN),0,9,0,null,RUN]]}],
+['Jog to a stop','He jogs in, brakes over about half a second, straightens up and brings his gun level, ready to shoot. The small one is the size you will see in the game.',()=>{p=[];const T=5.2,v=t%T,at=2.4,goal=330,go=Math.max(0,Math.min(1,(at-v)/BRAKE)),x=goal-brakeLeft(JOG,go)-JOG.speed*Math.max(0,at-BRAKE-v),ph=x/stepOf(JOG)+9.2,fire=since(v,[3.1,4.2].flatMap(a=>Array.from({length:SHOTS[unit]},(_,j)=>a+j*SHOTGAP))),pose=[ph,go>0?0:1,fire,0,null,go>0?JOG:null,go];
+fx.walk=[[x,...pose]];fx.draw=()=>{const S=36/147;g.save();g.translate(780-x,G-205);g.scale(S,S);g.translate(-780,-G);drawWalker(unit,0,...pose);g.restore()}}],
+['Speeds side by side','The real size and speed in the game. All three set off together and head for the first wall, as far away as it is on the test map.',()=>{p=[];const S=36/147,T=16,v=t%T,WALLX=360;fx.draw=()=>{g.save();g.fillStyle='#c9bd94';g.fillRect(-60,0,900,360);
+[['Walk (now)',WALK],['Jog',JOG],['Run',RUN]].forEach(([name,o],i)=>{const y0=80+i*112,need=WALLX-26-40,gait=i?o:null,step=i?stepOf(o):STEP;
+g.save();g.translate(780-WALLX,y0);g.scale(-1,1);wallPieces(i).sort((a,b)=>a.y-b.y).forEach(w=>w.f());g.restore();
+const secs=need/(o.speed*S),front=Math.min(need,o.speed*S*v);[4,3,2,1,0].forEach(n=>{const y=y0+[0,7,-6,9,-9][n],goal=need-n*14,x=Math.min(goal,o.speed*S*v-n*14),there=x>=goal-.01,since=v-(goal+n*14)/(o.speed*S);if(x<-80)return;
+g.save();g.translate(780-(x+40),y);g.scale(S,S);g.translate(-780,-G);drawWalker(unit,0,x/S/step+[0,.37,.71,.18,.55][n],there?Math.min(1,since/.35):0,9,0,null,there?null:gait);g.restore()});
+g.save();g.scale(-1,1);g.translate(-780,0);g.fillStyle='#3d2f17';g.font='600 16px system-ui,sans-serif';g.textAlign='left';g.fillText(name,430,y0-2);g.font='500 15px system-ui,sans-serif';g.fillText(Math.min(v,secs).toFixed(1)+' seconds'+(v>=secs?' to the wall':''),430,y0+19);g.restore()});g.restore()}}],
 ['Stop and fire','He walks in, stops, and brings his gun up level. He fires, lowers it and moves on.',()=>{p=[];fx.walk=[stopFire(3.4,8,13)]}],
 ['Squad walking','Five men, each a little out of step so they never march in time.',()=>{p=[];const d=(WALK.speed*t+430)%1300;fx.walk=[0,1,2,3,4].map(n=>[d-70-n*105+[0,9,-7,5,-4][n],d/STEP+[0,.37,.71,.18,.55][n]])}]];
 // Kneeling, reloading and pinned. Every pose is the same blocks as drawWalker(), one rectangle per leg, moved and turned.
