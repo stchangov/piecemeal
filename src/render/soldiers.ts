@@ -1,4 +1,5 @@
-import { climbing as climbLook, crouching, jogging, laneAim, smallArms, type Range } from '../data/effects.ts'
+import { climbing as climbLook, crouching, footwork, jogging, laneAim, smallArms, stopping, type Range } from '../data/effects.ts'
+import type { Gait } from '../data/types.ts'
 import { climbing } from '../game/line.ts'
 import { brakeRoom } from '../game/pace.ts'
 import { takeEvents, type GameEvent, type Soldier, type World } from '../game/world.ts'
@@ -8,9 +9,10 @@ import { chooseDeath } from './deaths.ts'
 import { createDebris } from './debris.ts'
 import { createDroppedGuns } from './droppedGuns.ts'
 import { drawFallen, isGone, stepFallen, type Fallen } from './fallen.ts'
+import { createFeet, stepFeet, type Feet } from './feet.ts'
 import { drawFigure, locate, looseEmpty, STANDING, type Place, type Pose } from './figure.ts'
 import { between, ease, wholeBetween } from './random.ts'
-import { cycleLength, mixGaits, type Braking } from './walk.ts'
+import { cycleLength, feetAt, mixGaits, settleFeet, type Braking } from './walk.ts'
 import { wallPieces } from './walls.ts'
 
 /** What the drawing remembers about one soldier. The rules know nothing of this. */
@@ -29,8 +31,14 @@ interface Look {
   phase: number
   /** 0 walking, 1 jogging. Changes at a steady rate. */
   jog: number
-  /** Set while he brakes to a stop from a jog, with the speed he had when he started. */
-  braking?: Braking & { from: number }
+  /** Set while he brakes to a stop from a jog, and until he is back in his stride if he moves on after all. */
+  braking?: Braking & { stops: boolean }
+  /** Where his feet are drawn. */
+  feet?: Feet
+  /** Seconds since he last moved. */
+  still: number
+  /** How much of his way goes forward: 1 all of it, 0 sideways, -1 back. */
+  ahead: number
   /** 0 feet moving, 1 feet settled. Changes at a steady rate. */
   settled: number
   sinceShot: number
@@ -56,7 +64,7 @@ export function createSoldierView() {
     let look = looks.get(soldier.id)
     if (!look) {
       look = {
-        lastX: soldier.x, lastAcross: soldier.across, waiting: 0, crouch: 0, climb: 0, up: 0, hold: { x: 0, y: 0 }, phase: startingPhase(soldier), jog: soldier.jogs ? 1 : 0, settled: 0,
+        lastX: soldier.x, lastAcross: soldier.across, waiting: 0, crouch: 0, climb: 0, up: 0, hold: { x: 0, y: 0 }, phase: startingPhase(soldier), jog: soldier.jogs ? 1 : 0, settled: 0, still: 0, ahead: 1,
         sinceShot: Infinity, laneAim: 0, flinch: 0, flash: 0, missing: new Set(),
       }
       looks.set(soldier.id, look)
@@ -72,15 +80,20 @@ export function createSoldierView() {
       look.jog = toward(look.jog, soldier.jogs ? 1 : 0, dt / jogging.changeTime)
       const { gaits } = soldier.unit
       const gait = mixGaits(gaits.walk, gaits.jog, look.jog)
-      look.phase += Math.hypot(soldier.x - look.lastX, soldier.across - look.lastAcross) / cycleLength(soldier.unit, gait)
-      stop(look, soldier, world, dt)
+      const forward = (soldier.x - look.lastX) * soldier.direction
+      const moved = Math.hypot(forward, soldier.across - look.lastAcross)
+      look.phase += moved / cycleLength(soldier.unit, gait)
+      const wasStanding = isStanding(look)
+      look.still = moved > 0 ? 0 : look.still + dt
+      if (moved > 0) look.ahead = toward(look.ahead, forward / moved, dt / footwork.turnTime)
+      const changed = stop(look, soldier, world, forward, dt)
       look.lastX = soldier.x
       look.lastAcross = soldier.across
       crouch(look, soldier, dt)
       climb(look, soldier, world)
       look.laneAim = toward(look.laneAim, laneSide(soldier), dt / laneAim.time)
-      const settling = (soldier.state === 'fighting' && !soldier.stepping) || soldier.state === 'standing'
-      look.settled = toward(look.settled, settling ? 1 : 0, dt / soldier.unit.settleTime)
+      look.settled = toward(look.settled, isStanding(look) ? 1 : 0, dt / soldier.unit.settleTime)
+      plant(look, soldier, gait, changed || wasStanding !== isStanding(look), dt)
     }
     for (const { body, look } of fallen) {
       age(look, dt)
@@ -175,7 +188,10 @@ export function createSoldierView() {
     for (const { draw } of layers.sort((a, b) => a.y - b.y)) draw(ctx)
   }
 
-  return { step, draw, casings: () => casings.all().length }
+  /** How a living man is drawn now, for tests. */
+  const poseOf = (soldier: Soldier): Pose => livingPose(soldier, lookOf(soldier))
+
+  return { step, draw, poseOf, casings: () => casings.all().length }
 }
 
 /** A different point in the walk for each man of a squad, so they never march in time. */
@@ -196,24 +212,45 @@ function crouch(look: Look, { squad, state, rank }: Soldier, dt: number): void {
   else if (look.waiting > rank * crouching.apart) look.crouch = toward(look.crouch, 1, dt / crouching.downTime)
 }
 
-/** Plants his feet where he will stand while he brakes from a jog. If he jogs on after all, they take a moment to get going again. */
-function stop(look: Look, soldier: Soldier, world: World, dt: number): void {
+/** Whether his feet should be side by side. While he brakes, the stop puts them there. */
+const isStanding = ({ still, braking }: Look): boolean => still > footwork.stillAfter && !braking
+
+/**
+ * Follows a stop from a jog, in which his feet come down where he will stand. If he moves on after all, he gets
+ * back into his stride from however far the stop had come. Returns whether he started or gave up a stop just now.
+ */
+function stop(look: Look, soldier: Soldier, world: World, forward: number, dt: number): boolean {
   const { unit, speed } = soldier
-  if (soldier.stopping && speed > 0) {
-    look.braking ??= { from: speed, go: 1, left: 0, nearFirst: look.phase - Math.floor(look.phase) >= 0.5 }
-    look.braking.go = Math.min(1, speed / look.braking.from)
-    look.braking.left = (brakeRoom(world, soldier) * unit.figure.height) / unit.height
-  } else if (look.braking) {
-    if (speed === 0) {
-      // His feet are already where he stands.
-      look.settled = 1
-      look.braking = undefined
-      look.jog = 0
-    } else {
-      look.braking.go += dt / world.rules.brakeTime
-      if (look.braking.go >= 1) look.braking = undefined
-    }
+  const scale = unit.figure.height / unit.height
+  const stops = soldier.stopping && speed > 0
+  const { braking } = look
+  if (!braking) {
+    if (stops) look.braking = { go: 1, left: brakeRoom(world, soldier) * scale, nearFirst: look.phase - Math.floor(look.phase) >= 0.5, stops }
+    return stops
   }
+  // Once he stands, the stop plays out.
+  const wasStopping = braking.stops
+  braking.stops = stops || (wasStopping && speed === 0)
+  braking.left = stops ? brakeRoom(world, soldier) * scale : Math.max(0, braking.left - forward * scale)
+  const goal = braking.stops ? Math.min(1, speed / unit.jogSpeed) : 1
+  braking.go = toward(braking.go, goal, (dt / world.rules.brakeTime) * stopping.catchUp)
+  if (braking.go === 0) {
+    look.settled = 1
+    look.still = Infinity
+    look.jog = 0
+  }
+  if (braking.go === 0 || (braking.go === 1 && !braking.stops)) look.braking = undefined
+  return wasStopping !== braking.stops || !look.braking
+}
+
+/** Moves his feet, and keeps them where they are while they are on the ground. */
+function plant(look: Look, soldier: Soldier, gait: Gait, changed: boolean, dt: number): void {
+  const { unit, x, direction } = soldier
+  const still = isStanding(look)
+  const wanted = settleFeet(feetAt(look.phase, gait, look.braking, look.ahead), still ? 1 : 0)
+  const along = (x * direction * unit.figure.height) / unit.height
+  if (look.feet) stepFeet(look.feet, { along, ...wanted, changed, still, lifted: look.up > footwork.lifted }, dt)
+  else look.feet = createFeet(along, wanted.near, wanted.far)
 }
 
 function climb(look: Look, soldier: Soldier, world: World): void {
@@ -254,6 +291,7 @@ function livingPose(soldier: Soldier, look: Look): Pose {
     phase: look.phase,
     jog: look.jog,
     braking: look.braking,
+    feet: look.feet && { near: look.feet.near.shown, far: look.feet.far.shown },
     stand: ease(look.settled, 0, 1),
     aim: ease(soldier.raised, 0, 1),
     kneel: ease(soldier.kneel, 0, 1),

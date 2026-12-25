@@ -1,4 +1,5 @@
 import type { Gait, UnitDef } from '../data/types.ts'
+import { stopping } from '../data/effects.ts'
 import { ease } from './random.ts'
 
 // The feet of a man who walks, jogs or brakes to a stop. Matches runFoot() and runFeet() in docs/animation-reference.html.
@@ -57,12 +58,37 @@ export function footAt(phase: number, gait: Gait): Foot {
  * while his body still slides forward. First says whether this is the foot that comes down first.
  */
 export function brakingFoot(foot: Foot, stance: number, { go, left }: Braking, first: boolean): Foot {
-  const down = first ? ease(1 - go, 0, 0.55) : ease(1 - go, 0.4, 1)
+  const down = ease(1 - go, ...(first ? stopping.firstFoot : stopping.secondFoot))
   return {
     x: mix(foot.x, stance + left, down),
-    lift: mix(foot.lift, 0, down) + 6 * Math.sin(Math.PI * down),
+    lift: mix(foot.lift, 0, down) + stopping.lift * Math.sin(Math.PI * down),
     tilt: mix(foot.tilt, 0, down),
   }
+}
+
+/** Where the feet rest when standing still, forward of each hip. */
+const NEAR_STANCE = 9
+const FAR_STANCE = -8
+export const stanceOf = (isNear: boolean): number => (isNear ? NEAR_STANCE : FAR_STANCE)
+
+/** Blends a walking foot toward its place when standing still. */
+const settleFoot = (foot: Foot, stance: number, stand: number): Foot =>
+  ({ x: mix(foot.x, stance, stand), lift: foot.lift * (1 - stand), tilt: foot.tilt * (1 - stand) })
+
+export const settleFeet = ({ near, far }: { near: Foot; far: Foot }, stand: number) =>
+  ({ near: settleFoot(near, NEAR_STANCE, stand), far: settleFoot(far, FAR_STANCE, stand) })
+
+/**
+ * Where both feet are at a point in the cycle. Ahead is how much of his way goes forward: 1 all of it,
+ * 0 when he only steps sideways and -1 when he goes back.
+ */
+export function feetAt(phase: number, gait: Gait, braking?: Braking, ahead = 1): { near: Foot; far: Foot } {
+  const at = (cycle: number, stance: number, first?: boolean) => {
+    const step = footAt(cycle, gait)
+    const foot = { ...step, x: step.x * ahead + stance * (1 - Math.abs(ahead)) }
+    return braking ? brakingFoot(foot, stance, braking, braking.nearFirst === first) : foot
+  }
+  return { near: at(phase, NEAR_STANCE, true), far: at(phase + 0.5, FAR_STANCE, false) }
 }
 
 /** How far the hips are below their height when standing, at a point in the cycle. */

@@ -7,6 +7,7 @@ import type { createDebris } from './debris.ts'
 import type { createDroppedGuns } from './droppedGuns.ts'
 import { drawFigure, locate, looseStraps, type Place, type Pose } from './figure.ts'
 import { between, ease } from './random.ts'
+import { settleFeet } from './walk.ts'
 
 /** A dead soldier, from the killing hit until he fades away. */
 export interface Fallen {
@@ -144,7 +145,7 @@ function movedBy({ death: { moves, sways = [] }, age }: Fallen, move: Move): num
 }
 
 /** Adds the fall to the pose he died in. */
-function fallingPose(body: Fallen): Pose {
+export function fallingPose(body: Fallen): Pose {
   const { death, age, pose, droppedWeapon, lostHelmet } = body
   const fall = Math.min(1, Math.max(0, (age - death.fallAt) / death.fallTime)) ** 2
   const upright = 1 - fall
@@ -160,6 +161,7 @@ function fallingPose(body: Fallen): Pose {
     crouch: pose.crouch * upright,
     climb: pose.climb * low,
     stand: Math.max(pose.stand, ease(age, 0, 0.2)),
+    feet: pose.feet && settleFeet(pose.feet, ease(age, 0, 0.2)),
     lean: pose.lean + movedBy(body, 'lean') * upright,
     look: movedBy(body, 'look') * upright + death.lyingNod * fall,
     spread: movedBy(body, 'spread') * upright,

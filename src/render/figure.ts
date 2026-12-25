@@ -1,11 +1,11 @@
-import { climbing, crouching, jogging, kneeling, shot, sling, smallArms, stopping } from '../data/effects.ts'
+import { climbing, crouching, footwork, jogging, kneeling, shot, sling, smallArms, stopping } from '../data/effects.ts'
 import type { FigurePart, ReloadBlock, UnitDef } from '../data/types.ts'
 import type { Direction } from '../game/world.ts'
 import { blocksOf, hasBlocks } from './blocks.ts'
 import { boltAt, handAt, slapAt, tipAt } from './reload.ts'
 import { strapsOf } from './sling.ts'
 import { ease } from './random.ts'
-import { brakingFoot, footAt, hipsAt, mixGaits, type Braking, type Foot } from './walk.ts'
+import { feetAt, hipsAt, mixGaits, settleFeet, stanceOf, type Braking, type Foot } from './walk.ts'
 
 // Measurements in figure units, from drawWalker() in docs/animation-reference.html.
 const LEG_LENGTH = 46
@@ -19,9 +19,6 @@ const HEEL = 9
 const TOE = 11
 /** How much longer a leg is drawn on one knee, so it reaches into the boot. */
 const KNEE = 2
-/** Where the feet rest when standing still, forward of each hip. */
-const NEAR_STANCE = 9
-const FAR_STANCE = -8
 const NECK_Y = -112
 /** Where the head turns when he looks at what his hands do. */
 const COLLAR_Y = -104
@@ -51,6 +48,8 @@ export interface Pose {
   braking?: Braking
   /** 0 feet moving, 1 feet standing. */
   stand: number
+  /** Where his feet are, if they are not simply where the walk has them. */
+  feet?: { near: Foot; far: Foot }
   /** 0 weapon lowered, 1 level at the shoulder. */
   aim: number
   /** 0 on his feet, 1 down on one knee. */
@@ -139,12 +138,9 @@ function solve(unit: UnitDef, pose: Pose) {
   const kick = shot.kick * Math.exp(-pose.sinceShot * shot.kickDecay)
   const { braking } = pose
   const gait = mixGaits(unit.gaits.walk, unit.gaits.jog, pose.jog)
-  const step = (phase: number, stance: number, first?: boolean) => {
-    const foot = footAt(phase, gait)
-    return settleFoot(braking ? brakingFoot(foot, stance, braking, braking.nearFirst === first) : foot, stance, pose.stand)
-  }
-  const near = tuck(step(pose.phase, NEAR_STANCE, true), climbing.near, pose.climb)
-  const far = tuck(step(pose.phase + 0.5, FAR_STANCE, false), climbing.far, pose.climb)
+  const feet = pose.feet ?? settleFeet(feetAt(pose.phase, gait, braking), pose.stand)
+  const near = tuck(feet.near, climbing.near, pose.climb)
+  const far = tuck(feet.far, climbing.far, pose.climb)
   // How much he still moves, and how much of the jog still shows in his body and weapon. In the middle of braking he sinks and leans back.
   const moving = (1 - pose.stand) * (braking ? ease(braking.go, 0, 1) : 1)
   const jog = Math.min(pose.jog * moving, 1 - pose.aim)
@@ -244,11 +240,6 @@ function tuck(foot: Foot, to: Foot, climb: number): Foot {
   return { x: mix(foot.x, to.x, climb), lift: mix(foot.lift, to.lift, climb), tilt: mix(foot.tilt, to.tilt, climb) }
 }
 
-/** Blends a walking foot toward its place when standing still. */
-function settleFoot(foot: Foot, stance: number, stand: number): Foot {
-  return { x: foot.x + (stance - foot.x) * stand, lift: foot.lift * (1 - stand), tilt: foot.tilt * (1 - stand) }
-}
-
 /** The boot turns on its toe while the heel is up, and on its heel while the toe is up. */
 const bootPivot = (foot: Foot): number => (foot.tilt > 0 ? TOE : -HEEL)
 
@@ -262,7 +253,10 @@ function frameBoot(part: FigurePart, foot: Foot, whole: Frame, kneel: number): F
   const middle = { x: part.x + part.w / 2, y: part.y + part.h / 2 }
   const from = shift(standing, middle.x, middle.y)
   const { boot } = kneeling[isNear(part) ? 'near' : 'far']
-  const to = { x: mix(from.x, boot.x, kneel), y: mix(from.y, boot.y, kneel), angle: mix(from.angle, boot.angle, kneel) }
+  // If his foot is not where it stands, he lifts it on the way down instead of dragging it.
+  const astray = Math.min(1, Math.abs(foot.x - stanceOf(isNear(part))) / footwork.offMoving)
+  const lift = footwork.stepLift * astray * Math.sin(Math.PI * kneel)
+  const to = { x: mix(from.x, boot.x, kneel), y: mix(from.y, boot.y, kneel) - lift, angle: mix(from.angle, boot.angle, kneel) }
   return within(whole, shift(to, -middle.x, -middle.y))
 }
 

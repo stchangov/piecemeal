@@ -70,7 +70,36 @@ export const jogging = {
 } as const
 
 /** Halfway through braking from a jog his hips sink and he leans back this far. Matches "Jog to a stop" on the page. */
-export const stopping = { sink: 5, lean: 0.13 } as const
+export const stopping = {
+  sink: 5,
+  lean: 0.13,
+  /** When each foot comes down on the spot where he will stand, as shares of the stop, and how high it is lifted on the way. */
+  firstFoot: [0, 0.55] as Range,
+  secondFoot: [0.4, 1] as Range,
+  lift: 6,
+  /** The pose keeps up with a stop that is this much faster than a full one. */
+  catchUp: 1.5,
+} as const
+
+/** How feet get back in place when he starts, stops or changes his mind in the middle of a step. Distances are in figure units. */
+export const footwork = {
+  /** Seconds and height of a quick step to put a foot right. */
+  stepTime: 0.18,
+  stepLift: 4,
+  /** How far off a foot may be before he takes that step, standing and on the move. */
+  offStanding: 2,
+  offMoving: 10,
+  /** Seconds in which a foot in the air makes up most of what it is off. */
+  airTime: 0.06,
+  /** Seconds to change between stepping forward, sideways and back. */
+  turnTime: 0.15,
+  /** He counts as standing after this many seconds without moving. */
+  stillAfter: 0.05,
+  /** Raised further than this on his way over a wall, his feet are off the ground. */
+  lifted: 1,
+  /** Moved further than this in one step, he was put somewhere else. */
+  lost: 40,
+} as const
 
 /** Down on one knee to shoot. Matches style A of "Kneeling and reloading" on the page. */
 export const kneeling = {
