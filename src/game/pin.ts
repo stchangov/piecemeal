@@ -1,4 +1,6 @@
-import { climbing, TINY } from './line.ts'
+import { climbing, nextClimb, TINY } from './line.ts'
+import { brakeRoom } from './pace.ts'
+import { isInsideFriends } from './spacing.ts'
 import type { Shot, Squad, World } from './world.ts'
 
 // Heavy fire pins squads. It builds up round by round, and a squad is pinned as a whole.
@@ -16,8 +18,13 @@ export const createPin = (): Pin => ({ pressure: 0, quiet: Infinity, pinned: fal
 export const isPinned = ({ pin }: Squad): boolean => pin.pinned
 
 /** Nobody is held on top of a wall, or inside friends he is walking past. The pin takes hold as soon as he is clear. */
-const canStopHere = (world: World, { passingTo, men }: Squad): boolean =>
-  passingTo === undefined && !men.some((man) => climbing(world, man))
+function canStopHere(world: World, squad: Squad): boolean {
+  const { passingTo, men } = squad
+  if (passingTo !== undefined || men.some((man) => climbing(world, man)) || isInsideFriends(world, squad)) return false
+  // A front man too fast to stop before a wall would end up over it alone.
+  const climb = nextClimb(world, men[0])
+  return !climb || climb.start >= brakeRoom(world, men[0]) - TINY
+}
 
 /** Starts and ends pins, and lets the pressure fade once the fire has stopped. */
 export function stepPins(world: World, dt: number): void {

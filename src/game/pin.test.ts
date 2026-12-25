@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { squadRules } from '../data/rules.ts'
 import { testUnit } from '../data/testUnit.ts'
 import type { MapDef, UnitDef, WeaponDef } from '../data/types.ts'
+import { testMap } from '../data/ww2/maps/test.ts'
 import { machineGunner, rifleman } from '../data/ww2/units.ts'
 import { STEP } from './clock.ts'
 import { canOrder, orderAdvance } from './orders.ts'
 import { isPinned, press } from './pin.ts'
-import { fakeMap, fakeRules, garrison } from './testMap.ts'
+import { fakeMap, fakeRules, garrison, seeded } from './testMap.ts'
 import { coverShare } from './walls.ts'
 import { addSquad, createWorld, stepWorld, takeEvents, type Direction, type Squad, type World } from './world.ts'
 
@@ -67,8 +68,9 @@ describe('getting pinned', () => {
 
   it('hits every squad in that lane with a man close to the target, and nobody else', () => {
     const { world, squad, from } = under(1)
-    const near = place(world, armed(2), 1, 111)
-    const far = place(world, armed(1), 1, 105)
+    // Only its front man is close enough.
+    const near = place(world, armed(2), 1, 112)
+    const far = place(world, armed(1), 1, 102)
     const beside = place(world, armed(1), 1, 120, 1)
     fire(world, from, squad, 4)
     stepWorld(world, STEP)
@@ -182,28 +184,49 @@ describe('a pin', () => {
 
   it('waits until everybody is over a wall', () => {
     const world = newWorld(walled)
-    const squad = garrison(world, armed(1), 0, 1)
+    const squad = garrison(world, armed(3), 0, 1)
     const from = place(world, gun, -1, 330)
     orderAdvance(world, squad)
-    while (squad.men[0].x < 149) stepWorld(world, STEP)
-    run(world, 0.5, () => {
+    while (Math.max(...squad.men.map(({ x }) => x)) < 149) stepWorld(world, STEP)
+    let frontWasOver = false
+    while (!isPinned(squad)) {
       fire(world, from, squad, 4)
-      if (squad.men[0].x > 147 && squad.men[0].x < 152.5) expect(isPinned(squad)).toBe(false)
-    })
-    expect(isPinned(squad)).toBe(true)
-    expect(squad.men[0].x).toBeGreaterThanOrEqual(153)
-    expect(squad.men[0].x).toBeLessThan(154)
+      stepWorld(world, STEP)
+      const over = squad.men.filter(({ x }) => x >= 153 - 1e-6).length
+      if (over > 0 && over < 3) frontWasOver = true
+      if (isPinned(squad)) expect(over).toBe(3)
+    }
+    expect(frontWasOver).toBe(true)
+    // It does not go on any further than that.
+    expect(Math.min(...squad.men.map(({ x }) => x))).toBeLessThan(154)
   })
 
   it('waits until a squad is past the friends it is walking past', () => {
     const { world, squad, from } = under(1)
-    squad.passingTo = 140
-    fire(world, from, squad, 4)
-    const friend = place(world, { ...armed(1), walkSpeed: 0, jogSpeed: 0 }, 1, 122)
+    const friend = place(world, { ...armed(1), walkSpeed: 0, jogSpeed: 0 }, 1, 130)
     friend.halted = true
+    // Keeps him fighting where he is.
+    place(world, { ...armed(1), walkSpeed: 0, jogSpeed: 0 }, -1, 175)
+    while (squad.passingTo === undefined) stepWorld(world, STEP)
+    let steps = 0
+    while (!isPinned(squad)) {
+      fire(world, from, squad, 4)
+      stepWorld(world, STEP)
+      if (++steps > 600) throw new Error('It never got pinned')
+    }
+    expect(steps).toBeGreaterThan(5)
+    expect(squad.men[0].x).toBeGreaterThanOrEqual(friend.men[0].x + fakeRules.gap - 0.5)
+  })
+
+  it('takes hold of friends at once while somebody walks past them', () => {
+    const { world, squad, from } = under(1)
+    const friend = place(world, { ...armed(1), walkSpeed: 0, jogSpeed: 0 }, 1, 130)
+    friend.halted = true
+    place(world, { ...armed(1), walkSpeed: 0, jogSpeed: 0 }, -1, 175)
+    while (squad.men[0].x < 129) stepWorld(world, STEP)
+    fire(world, from, friend, 4)
     stepWorld(world, STEP)
-    expect(squad.passingTo).toBe(140)
-    expect(isPinned(squad)).toBe(false)
+    expect([squad, friend].map(isPinned)).toEqual([false, true])
   })
 
   it('keeps men in their places behind a wall instead of closing up', () => {
@@ -217,6 +240,64 @@ describe('a pin', () => {
     run(world, 0.8, () => expect(squad.men.slice(-4).map(({ x, across }) => [x, across])).toEqual(was))
     run(world, 1.5)
     expect(squad.men.map(({ across }) => Math.round(across)).sort((a, b) => a - b)).not.toEqual([-6, -3, 3, 6])
+  })
+})
+
+describe('a pin on the real map', () => {
+  const tough: UnitDef = { ...rifleman, health: 1e9, weapon: { ...rifleman.weapon, headshotChance: 0 } }
+  const realWorld = () => createWorld(testMap, seeded(3), squadRules)
+  /** A squad in a row that starts from a stand. */
+  function standing(world: World, unit: UnitDef, lane: number, x: number): Squad {
+    const squad = place(world, unit, 1, x, lane)
+    squad.men.forEach((man, rank) => Object.assign(man, { x: x - squadRules.gap * rank, speed: 0, jogs: false }))
+    return squad
+  }
+  const hold = ({ pin }: Squad) => Object.assign(pin, { pressure: 1, quiet: 0 })
+  const xs = ({ men }: Squad) => men.map(({ x }) => x)
+
+  it('never stops a squad inside friends, also if it is just taking a free wall past them', () => {
+    const [, wall] = testMap.lanes[1].walls
+    let [taken, pinned] = [0, 0]
+    for (let back = 94; back <= 134; back += 8) {
+      const world = realWorld()
+      const friends = standing(world, tough, 1, wall - back)
+      const squad = standing(world, tough, 1, wall - back - 74)
+      hold(friends)
+      run(world, 15, () => {
+        hold(friends)
+        if (squad.wall && xs(squad).some((x) => x < Math.max(...xs(friends)))) taken++
+        if (squad.passingTo !== undefined || squad.wall) hold(squad)
+        if (!isPinned(squad)) return
+        expect(squad.passingTo).toBeUndefined()
+        pinned++
+        const nearest = Math.min(...xs(squad).flatMap((x) => xs(friends).map((other) => Math.abs(x - other))))
+        expect(nearest).toBeGreaterThan(squadRules.gap - 1)
+      })
+    }
+    // Else this tries nothing.
+    expect(taken).toBeGreaterThan(0)
+    expect(pinned).toBeGreaterThan(0)
+  })
+
+  it('does not stop a squad whose front man is too fast to stop before a wall', () => {
+    const [wall] = testMap.lanes[0].walls
+    let before = 0
+    for (let away = 32; away > 18; away -= 0.5) {
+      const world = realWorld()
+      const friends = garrison(world, tough, 0, 1)
+      const squad = standing(world, tough, 0, 100)
+      while (xs(squad)[0] < wall - away) stepWorld(world, STEP)
+      // The friends it was going to climb past are suddenly gone.
+      squad.passingTo = undefined
+      for (const man of friends.men) man.health = 0
+      hold(squad)
+      run(world, 2.5)
+      if (!isPinned(squad)) continue
+      const ahead = xs(squad).filter((x) => x > wall).length
+      expect([0, 5]).toContain(ahead)
+      if (ahead === 0) before++
+    }
+    expect(before).toBeGreaterThan(0)
   })
 })
 
