@@ -2,6 +2,7 @@
 
 Browser game in TypeScript, HTML canvas and Vite. No game engine and no image files.
 
+* Read docs/NEXT.md at the start of a session, and keep it current as pieces get finished.
 * Read docs/SPEC.md before any feature. If something is marked (proposed) or missing, ask.
 * Build only the current step of the Version 1 list. Put new ideas in docs/IDEAS.md.
 * After each step, run the build, tell me how to try it, and wait.
@@ -11,11 +12,14 @@ Browser game in TypeScript, HTML canvas and Vite. No game engine and no image fi
 * Do not build for later settings yet: no setting picker, no modern units, no plugin system. Just keep names and data out of the shared code.
 
 ## Commits
-* Never add a Co-Authored-By line or mention Claude in commits.
+* Never add a Co-Authored-By line or mention Claude anywhere in commits, branch names or pull requests.
+* Do each batch of work on its own branch with a short plain name. Never commit straight to main. Merge into main only when I say I've played it and like it.
 * Commit small and often: one commit per finished piece (a bug fix, a rule, a new look), as soon as it works and the tests and build pass. Do not save up a whole step for one big commit, and do not mix unrelated changes. You don't need to ask or wait for me to play it first.
 * Say what changed in plain words in each commit message.
 * Commit docs changes separately from code when they are not about the same thing.
-* Never push. I do that.
+* Push the current branch after each finished piece, once the tests and build pass.
+* Push main only after I've said I like it and you've merged the branch into it.
+* Never force push, and never rewrite or delete commits that are already pushed.
 * If I don't like something after playing it, undo it with a new commit. Never rewrite or delete old commits.
 
 ## Agents
@@ -31,5 +35,5 @@ docs/animation-reference.html is an approved prototype. Open it in a browser to 
 * It draws a mirrored scene: inside its code, larger x means further left on screen. Remove that when porting and give every effect a direction instead.
 * Soldiers there are about 147 pixels tall. Scale sizes, speeds and gravity together.
 * It creates about 90 cubes per soldier. In the game use about 15 to 20 larger ones, reuse them from a pool, and cap the total.
-* That page is the final word on how things look. Match its shapes, proportions and colors. Do not add joints, hands or extra detail to make things more realistic. If something can't work in that style, show me options before changing it.
+* That page is the final word on how things look. Match its shapes, proportions and colors. Do not add joints, hands or extra detail to make things more realistic. One exception: legs bend at the knee while a man walks or jogs, as on the animation page. If something can't work in that style, show me options before changing it.
 * Useful parts: pose() for stances, drawWalker() for walking, shatter() for cubes, tear() for .50 cal slabs, wreck() for mortar, relic() for leftovers, blast() and quake() for explosions, and the W and E lists for each scene.
