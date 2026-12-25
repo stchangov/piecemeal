@@ -223,6 +223,35 @@ it('keeps its target through a burst, and picks the nearest again before the nex
   expect(switched).toBe(0)
 })
 
+describe('a team on a wall', () => {
+  it.each([1, -1] as const)('has the helper kneel right behind the gunner, moving %i', (direction) => {
+    const world = newWorld(walled)
+    const squad = addSquad(world, gunners(), 0, direction)
+    run(world, 9)
+    // An enemy in reach, so they get down.
+    place(world, harmless, direction === 1 ? -1 : 1, direction === 1 ? 190 : 210)
+    run(world, 1)
+    const [gunner, helper] = squad.men
+    expect(squad.settled).toBe(true)
+    expect((gunner.x - helper.x) * direction).toBeCloseTo(fakeRules.gap)
+    expect(helper.across).toBe(gunner.across)
+    expect(helper).toMatchObject({ inLine: true, kneel: 1 })
+    expect(gunner.kneel).toBe(0)
+  })
+
+  it('has the helper step up to the weapon if the gunner dies', () => {
+    const world = newWorld(walled)
+    const squad = garrison(world, gunners(), 0, 1)
+    const [gunner, helper] = squad.men
+    place(world, harmless, -1, 180)
+    run(world, 2)
+    const { x } = gunner
+    gunner.health = 0
+    run(world, 1)
+    expect(helper.x).toBeCloseTo(x)
+  })
+})
+
 describe('a team on the move', () => {
   it('climbs off its wall with the gunner in front, even if only the helper had reached his place', () => {
     const world = newWorld(walled)

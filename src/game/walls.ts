@@ -28,9 +28,9 @@ export const frontOf = ({ men, direction }: Squad): number =>
 /** Where a squad coming from its own side is close enough to have a wall. */
 const reachOf = ({ map }: World, wall: Wall, direction: Direction): number => wall.x * direction - map.cover.reach
 
-/** Where the front man of a waiting squad stops, one gap behind his friends' line. */
-const waitingSpot = ({ rules }: World, wall: Wall, direction: Direction): number =>
-  lineSpan(wall, direction).rear - rules.gap
+/** Where the front man of a waiting squad stops, one gap behind his friends' line, or a helper further back. */
+const waitingSpot = (world: World, wall: Wall, direction: Direction): number =>
+  Math.min(lineSpan(wall, direction).rear, ...(wall.holder?.men.map((man) => slotFor(world, wall, man)) ?? [])) - world.rules.gap
 
 /** The first wall a side comes to in a lane. */
 export function firstWall({ walls }: World, lane: number, direction: Direction): Wall | undefined {

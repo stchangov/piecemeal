@@ -27,6 +27,13 @@ const placesOf = ({ map }: World): readonly LinePlace[] => map.cover.line
 
 const placeIn = (world: World, place: number): LinePlace => placesOf(world)[Math.min(place, placesOf(world).length - 1)]
 
+/** A man's own place in the line. The helper of a team is right behind his gunner. */
+export function placeOf(world: World, { place = 0, squad: { crew } }: Soldier): LinePlace {
+  if (!crew || place === 0) return placeIn(world, place)
+  const { across, behind } = placeIn(world, 0)
+  return { across, behind: behind + world.rules.gap, kneels: true }
+}
+
 /** Where a place in the line is along the lane. The wall leans, so it depends on how far across it is. */
 function slotOf({ map }: World, wall: Wall, { behind, across }: LinePlace, direction: number): number {
   return (wall.x - across * map.cover.slant) * direction - behind
@@ -34,9 +41,9 @@ function slotOf({ map }: World, wall: Wall, { behind, across }: LinePlace, direc
 
 /** Where a man stands in his squad's line along the lane. */
 export const slotFor = (world: World, wall: Wall, man: Soldier): number =>
-  slotOf(world, wall, placeIn(world, man.place ?? 0), man.direction)
+  slotOf(world, wall, placeOf(world, man), man.direction)
 
-export const kneelsInLine = (world: World, man: Soldier): boolean => placeIn(world, man.place ?? 0).kneels
+export const kneelsInLine = (world: World, man: Soldier): boolean => placeOf(world, man).kneels
 
 /** How far back from the middle of a wall a full line starts and ends. The same from either side. */
 export function lineDepth({ line, slant }: CoverDef): { nearest: number; furthest: number } {
@@ -171,7 +178,7 @@ export function chooseShift(world: World, man: Soldier, stopped: boolean): void 
   let to: number
   let over: number
   if (wall && man.place !== undefined) {
-    to = placeIn(world, man.place).across
+    to = placeOf(world, man).across
     if (man.inLine) over = Math.abs(to - man.across) / walkSpeed
     else {
       const left = slotFor(world, wall, man) - man.x * man.direction

@@ -89,13 +89,14 @@ The order to build it in:
 2. [ ] Pinning.
 3. [ ] The enemy's starting gun, and guns among its squads.
 4. [ ] Assault troops.
-5. [ ] Balance.
+5. [ ] Balance. Also look again at the loader being as hard to hit as the prone gunner, though he does not lie down. The user keeps it for now.
 6. [ ] Later: a rifleman fills the empty spot in the team.
 
 For the looks, once the page is updated:
 * `prone` on a soldier goes from 0 to 1 while the gunner lies down, like `kneel`. `loaded` and `takeOver` are on the squad's `crew`. The drawing does not use them yet.
-* On a wall the team uses the first two places of the normal line: the gunner in the middle and a bit back, the loader kneeling beside him and closer to the wall. If the page shows the loader behind him there too, or the gunner right at the bags, those places have to change.
-* When the gunner dies, the loader works the gun from where he is, one place further back.
+* On a wall the gunner has the middle place, and the loader kneels 14 pixels behind him (`placeOf` in `line.ts`).
+* When the gunner dies on a wall, the loader steps up to his place. In the open he works the gun from where he is, 14 pixels further back.
+* Later: vary where the thrown empty ammo box lands.
 
 Without pinning, 100 fights per lane of one gun team against one rifle squad (`sims/gun.ts`): the gun lost all of them when both met in the open, and hardly ever got to fire. Set up on sandbags it won 0 to 2 percent and killed about 1 to 2 men. That is as planned, since it is meant to hold men down.
 

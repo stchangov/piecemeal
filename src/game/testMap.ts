@@ -1,7 +1,7 @@
 import { testUnit } from '../data/testUnit.ts'
 import type { SquadRules } from '../data/rules.ts'
 import type { MapDef, UnitDef } from '../data/types.ts'
-import { slotFor } from './line.ts'
+import { placeOf, slotFor } from './line.ts'
 import { firstWall } from './walls.ts'
 import { addSquad, type Direction, type Squad, type World } from './world.ts'
 
@@ -34,7 +34,8 @@ export function garrison(world: World, unit: UnitDef, lane: number, direction: D
   Object.assign(squad, { wall, entering: false, settled: true })
   wall.holder = squad
   squad.men.forEach((man, place) => {
-    Object.assign(man, { place, inLine: true, speed: 0, jogs: false, across: world.map.cover.line[place].across })
+    Object.assign(man, { place, inLine: true, speed: 0, jogs: false })
+    man.across = placeOf(world, man).across
     man.x = slotFor(world, wall, man) * direction
   })
   return squad

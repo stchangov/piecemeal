@@ -170,7 +170,7 @@ Part of step 5. The rules come first. The looks wait until the user has updated 
 * The machine gunner is a team of two, a gunner and a loader. Only the gunner fires.
 * The gun holds men down more than it kills. One gun alone should lose to a rifle squad.
 * It never fires standing. In the open the gunner drops prone, and behind a wall he rests it on the sandbags. Both are equally accurate.
-* The loader stays behind the gunner, also when the gunner is prone, with the ammo can in front of him, and holds the belt while the gun fires. He does not lie down. He wears an ammo belt around his shoulders and carries spare cans on his back.
+* The loader stays behind the gunner, also when the gunner is prone and on sandbags, with the ammo can in front of him, and holds the belt while the gun fires. He does not lie down. He wears an ammo belt around his shoulders and carries spare cans on his back.
 * Before it can fire, the team has to set up:
 
 | | With a loader | Alone |
@@ -191,7 +191,7 @@ Part of step 5. The rules come first. The looks wait until the user has updated 
 | Gunner prone in the open | 0.6 times, so a rifle hits 33 percent | 0.85 times, 33 percent |
 | On sandbags | 0.24 times, 13 percent | 0.56 times, 22 percent |
 
-* If the gunner dies, the loader takes over the gun after 1.5 seconds and works alone. If the loader dies, the gunner goes on alone. Setting up or reloading carries on from where it was, at the slower speed.
+* If the gunner dies, the loader takes over the gun after 1.5 seconds and works alone. If the loader dies, the gunner goes on alone. On sandbags he steps up to the gunner's place. Setting up or reloading carries on from where it was, at the slower speed. Only if the gunner dies on a wall before the loader is in his place, the loader starts setting up again.
 * Guns climb past friends like every other squad, and stay on their wall until ordered. The enemy never sends its guns on by itself. (the enemy's guns are not built yet)
 * Later: whichever man dies, a nearby rifleman jogs over and takes the empty spot, the same way as in the bazooka team. See When a bazooka team member dies.
 
