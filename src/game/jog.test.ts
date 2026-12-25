@@ -174,6 +174,18 @@ describe.each([1, -1] as const)('nobody stops dead from a jog, moving %i', (dire
     neverStopsDead(world, 3, squad.men)
   })
 
+  it('coming up to a wall while friends still climb off it', () => {
+    const wall = direction === 1 ? near : far
+    for (let away = 70; away < 130; away += 3) {
+      const world = newWorld()
+      const friend = garrison(world, harmless, 0, direction)
+      const squad = addSquad(world, harmless, 0, direction)
+      squad.men.forEach((man, rank) => (man.x = wall - direction * (away + 14 * rank)))
+      orderAdvance(world, friend)
+      neverStopsDead(world, 4, squad.men)
+    }
+  })
+
   it('and a squad has its free spot past a friend before it is too late to brake, and keeps it', () => {
     const world = newWorld(withoutWalls(testMap))
     const friend = addSquad(world, still, 0, direction)
