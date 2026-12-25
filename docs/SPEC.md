@@ -260,10 +260,10 @@ Rules for all of them:
 ### Rifle deaths
 All six are on the animation page under the same names. How often each one happens is in `src/data/deaths.ts`.
 * Often: the normal fall (4 parts), Down on one knee (3 parts) and Spun around (3 parts).
-* Rare, only when at most one other man was hit in the last 2.5 seconds: Last shots, Leaning on his rifle and Rolling helmet (0.7 parts each). When it is calm, about one death in six is a rare one. (numbers proposed)
+* Rare, only when at most one other man was hit in the last 2.5 seconds: Last shots (1.2 parts), Leaning on his rifle (1.2 parts) and Rolling helmet (0.7 parts). (proposed) The first two were 0.7 parts and hardly ever came up, because most men die kneeling and those two need a standing man. In a whole battle all rare ones together are about 3 to 4 deaths in 100.
 * The shots in Last shots are only for looks. They hit nobody and use no ammo from the rules.
 * A man never gets the same death as the last man who died near him (within 90 pixels). Headshots don't follow this, because they have only one death.
-* Some deaths don't suit every man. Nobody tips forward into a wall he stands behind, a man climbing a wall only falls normally or spins, a kneeling man does not lean on his rifle or fire last shots, and last shots need a loaded gun. (proposed)
+* Some deaths don't suit every man. Nobody tips forward into a wall within 45 pixels ahead of him, whoever holds it, a man climbing a wall only falls normally or spins, a kneeling man does not lean on his rifle or fire last shots, and last shots need a loaded gun. (proposed)
 * Special deaths for men behind a wall come later.
 
 ## Reactions

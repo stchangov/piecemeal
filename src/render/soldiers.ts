@@ -1,3 +1,4 @@
+import { smallArmsDeaths } from '../data/deaths.ts'
 import { climbing as climbLook, crouching, footwork, jogging, laneAim, smallArms, stopping, type Range } from '../data/effects.ts'
 import type { Gait } from '../data/types.ts'
 import { climbing } from '../game/line.ts'
@@ -8,7 +9,7 @@ import { createCasings, throwCasing } from './casings.ts'
 import { chooseDeath } from './deaths.ts'
 import { createDebris } from './debris.ts'
 import { createDroppedGuns } from './droppedGuns.ts'
-import { drawFallen, isGone, stepFallen, type Fallen } from './fallen.ts'
+import { drawFallen, fallingPose, isGone, stepFallen, type Fallen } from './fallen.ts'
 import { createFeet, stepFeet, type Feet } from './feet.ts'
 import { drawFigure, locate, looseEmpty, STANDING, type Place, type Pose } from './figure.ts'
 import { between, ease, wholeBetween } from './random.ts'
@@ -124,13 +125,12 @@ export function createSoldierView() {
 
   function die(soldier: Soldier, look: Look, world: World, headshot: boolean): void {
     const { x, groundY: y } = placeOf(soldier, world)
-    const { wall } = soldier.squad
     const climbs = look.climb > 0
     const death = chooseDeath(
       {
         headshot, x, y, climbs,
         onFeet: soldier.kneel === 0 && !climbs,
-        behindWall: wall !== undefined && soldier.place !== undefined && Math.abs(soldier.x - wall.x) < world.map.cover.reach,
+        behindWall: roomToWall(world, soldier) < smallArmsDeaths.roomToFall,
         loaded: soldier.rounds > 0 && soldier.reload === undefined,
       },
       fallen.map(({ body }) => ({ death: body.death, x: body.place.x, y: body.place.groundY, age: body.age })),
@@ -188,10 +188,18 @@ export function createSoldierView() {
     for (const { draw } of layers.sort((a, b) => a.y - b.y)) draw(ctx)
   }
 
-  /** How a living man is drawn now, for tests. */
+  /** The dead who still show, and how a living man is drawn now, for tests. */
+  const bodies = (): readonly Fallen[] => fallen.map(({ body }) => body)
+
   const poseOf = (soldier: Soldier): Pose => livingPose(soldier, lookOf(soldier))
 
-  return { step, draw, poseOf, casings: () => casings.all().length }
+  return { step, draw, bodies, bodyPose: fallingPose, poseOf, casings: () => casings.all().length }
+}
+
+/** How far it is to the middle of the next wall ahead of a man, whoever holds it. The walls lean. */
+function roomToWall({ walls, map }: World, { lane, x, across, direction }: Soldier): number {
+  const ahead = walls.filter((wall) => wall.lane === lane).map((wall) => (wall.x - across * map.cover.slant - x) * direction)
+  return Math.min(...ahead.filter((room) => room > 0))
 }
 
 /** A different point in the walk for each man of a squad, so they never march in time. */

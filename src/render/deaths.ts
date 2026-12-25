@@ -33,7 +33,7 @@ export function chooseDeath(man: Dying, earlier: readonly Earlier[], random: () 
     if (death === last) return false
     if (death.shots && !man.loaded) return false
     if (death.needsRoom && man.behindWall) return false
-    return !(death.onFeet && !man.onFeet) && !(death.needsRoom && man.climbs)
+    return !(death.onFeet && !man.onFeet) && !((death.needsRoom || death.offWalls) && man.climbs)
   }
   const choices = [...often, ...(isCalm ? rare : [])].filter(fits)
   let pick = random() * choices.reduce((sum, { share }) => sum + share, 0)

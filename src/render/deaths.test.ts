@@ -43,7 +43,7 @@ describe('choosing how a man dies', () => {
     const covered = possible({ ...man, behindWall: true })
     for (const death of [kneeDeath, leanDeath]) expect(covered).not.toContain(death)
     const climbing = possible({ ...man, onFeet: false, climbs: true })
-    for (const death of [kneeDeath, leanDeath, lastShotsDeath]) expect(climbing).not.toContain(death)
+    for (const death of [kneeDeath, leanDeath, lastShotsDeath, rollingHelmetDeath]) expect(climbing).not.toContain(death)
   })
 
   it('always finds one, even for a man climbing a wall next to one who just fell', () => {

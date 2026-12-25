@@ -62,6 +62,8 @@ export interface Death {
   straightens?: boolean
   /** Not for a man who kneels or climbs. */
   onFeet?: boolean
+  /** Not for a man climbing a wall. */
+  offWalls?: boolean
   /** Not for a man right behind a wall, because he falls or goes forward. */
   needsRoom?: boolean
 }
@@ -145,6 +147,7 @@ export const rollingHelmetDeath: Death = {
     roll: { time: 2.3, along: 235, turn: Math.PI * 3.5, slowing: 2.2 },
     rock: { by: 0.2, speed: 17, decay: 3.2 },
   },
+  offWalls: true,
 }
 
 /** A headshot. A smaller version of the sniper's head hit: the head stays on and he drops where he stands. */
@@ -167,14 +170,16 @@ export const smallArmsDeaths = {
   ],
   /** Only when few men are dying. */
   rare: [
-    { death: lastShotsDeath, share: 0.7 },
-    { death: leanDeath, share: 0.7 },
+    { death: lastShotsDeath, share: 1.2 },
+    { death: leanDeath, share: 1.2 },
     { death: rollingHelmetDeath, share: 0.7 },
   ],
   /** Few is at most this many others who were hit in the last so many seconds. */
   few: { others: 1, seconds: 2.5 },
   /** Two men this close together, in screen pixels, never get the same death right after one another. */
   near: 90,
+  /** A man needs this much room up to the next wall to fall forward, in screen pixels. */
+  roomToFall: 45,
 } as const
 
 /** The sparks out of the barrel in "Last shots". */
