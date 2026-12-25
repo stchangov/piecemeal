@@ -166,11 +166,11 @@ Built in step 4b. All of it is (proposed).
 * Long reloads must be easy to see on both sides.
 
 ## The machine gun team
-Part of step 5. The rules come first. The looks wait until the user has updated the animation page. The user picked the reload times, the time to set up on sandbags and to get up, and that guns climb past friends. The other numbers are (proposed), from the Game Designer.
+Part of step 5. Built, rules and looks. The user picked the reload times, the time to set up on sandbags and to get up, and that guns climb past friends. The other numbers are (proposed), from the Game Designer.
 * The machine gunner is a team of two, a gunner and a loader. Only the gunner fires.
 * The gun holds men down more than it kills. One gun alone should lose to a rifle squad.
 * It never fires standing. In the open the gunner drops prone, and behind a wall he rests it on the sandbags. Both are equally accurate.
-* The loader stays behind the gunner, also when the gunner is prone and on sandbags, with the ammo can in front of him, and holds the belt while the gun fires. He does not lie down. He wears an ammo belt around his shoulders and carries spare cans on his back.
+* The loader stays behind the gunner, also when the gunner is prone and on sandbags, with the ammo can in front of him, and holds the belt while the gun fires. He does not lie down. He carries two spare cans on his back. In the open he kneels 14 pixels back, and at a wall 23. He goes to a wall in the gunner's track, right behind him.
 * Before it can fire, the team has to set up:
 
 | | With a loader | Alone |
@@ -180,8 +180,10 @@ Part of step 5. The rules come first. The looks wait until the user has updated 
 | Reload | 8.5 seconds | 11.5 seconds |
 
 * Every time they set up they start with a fresh belt. On a wall they set up as soon as they are in place, even with no enemy near.
-* Once they move, they have to set up again. The gunner first gets up, which takes 1.3 seconds. The gun is carried on the shoulder while they move.
-* When the belt runs out, the loader tosses the empty can, takes a new one from his back, hands over the belt and pats the gunner when he is ready. Alone, the gunner does it all himself. A gunner alone on sandbags keeps his ammo can on the ground beside him.
+* Once they move, they have to set up again. The gunner first gets up, which takes 1.3 seconds, from the sandbags too. The gun is carried on the shoulder while they move. The loader carries the ammo can, or the gunner if he is alone.
+* When the belt runs out, the loader tosses the empty can, takes a new one from his back, and hands over the belt. Alone, the gunner does it all himself. A gunner alone on sandbags keeps his ammo can on the ground beside him. The empty can never lands in quite the same spot.
+* While it fires, the feet of the gun hop a little and the belt runs in, one round for each shot.
+* The looks match these buttons on the animation page: Gun on the move (B), Loader belt (B), Going prone, Sandbags first load, Prone and sandbags, and Getting up. Lifting the gun onto the bags is the getting up played backward, and the belt just goes away before he gets up, until the user draws them.
 * It stops at 300 and shoots to 360, like rifles. Each round hits 45 percent of the time for 13 to 17 damage, so 6 to 8 hits to kill. Rounds are 0.133 seconds apart. 1 percent of hits are headshots.
 * The gunner picks the closest enemy again before each burst. The team never steps forward to reach someone.
 * How often the team is hit, compared with men in the open. It counts for both men, and not from a squad they are face to face with:
@@ -191,9 +193,10 @@ Part of step 5. The rules come first. The looks wait until the user has updated 
 | Gunner prone in the open | 0.6 times, so a rifle hits 33 percent | 0.85 times, 33 percent |
 | On sandbags | 0.24 times, 13 percent | 0.56 times, 22 percent |
 
-* If the gunner dies, the loader takes over the gun after 1.5 seconds and works alone. On sandbags the loader steps up to the gunner's place. If the loader dies, the gunner goes on alone. Setting up or reloading carries on from where it was, at the slower speed. Only if the gunner dies on a wall before the loader is in his place, the loader starts setting up again.
+* If the gunner dies, the loader takes over the gun after 1.5 seconds and works alone. On sandbags the loader steps up to the gunner's place. The gun stays standing until the loader has got to it. If the loader dies, the gunner goes on alone. With nobody left, the gun stays where it stood and fades with the bodies, or falls if he was carrying it. Setting up or reloading carries on from where it was, at the slower speed. Only if the gunner dies on a wall before the loader is in his place, the loader starts setting up again.
 * If the team is sent off its wall but there is no room on the far side yet, it stands behind the wall and cannot fire until there is.
-* Guns climb past friends like every other squad, and stay on their wall until ordered. The enemy never sends its guns on by itself. (the enemy's guns are not built yet)
+* Guns climb past friends like every other squad, and stay on their wall until ordered. The enemy never sends its guns on by itself.
+* A team does not move into its places behind a wall while friends who were sent off it are still held up behind it.
 * Later: whichever man dies, a nearby rifleman jogs over and takes the empty spot, the same way as in the bazooka team. See When a bazooka team member dies.
 
 ## Pinned
@@ -222,7 +225,7 @@ Part of step 5, not built yet. The user picked the jog. The other numbers are (p
 * There are no points and no transports. Each unit card has its own cooldown, 10 seconds for the rifle squad, 20 for the assault squad and 30 for the machine gun. (proposed)
 * Enemy squads arrive about every 10 seconds, the first at 6 seconds, spread across the lanes. (proposed)
 * Decided for step 5, not built yet: once the player has all three cards, the enemy gets as many squads as a player who uses every card as soon as it is ready. With the waits above that is one about every 5.5 seconds.
-* Decided for step 5, not built yet: the enemy starts the map with one machine gun on its middle wall.
+* The enemy starts the map with one machine gun on its middle wall.
 
 ## Winning and losing
 Decided: zones plus losses. All numbers are (proposed).

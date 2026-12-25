@@ -4,7 +4,7 @@ For a new session: read this first, then docs/SPEC.md. Keep it current as pieces
 
 The user played `jog-and-deaths` on 2026-12-25 and is happy with it, so it is merged into main, together with `kneel-and-deaths`. That covers the jog, the new legs and knees, all the new deaths and the wall mark. All 353 tests pass and the build works. Work goes on in the branch `machine-gun-and-pinning`, started from main at 4ebc1f6.
 
-Not built yet: 4d (gathered attacks, needs a new design first) and most of step 5 (machine gunner, assault squad, pinning), which is being built now. Read "For later, from the user" below too.
+Not built yet: 4d (gathered attacks, needs a new design first) and the rest of step 5 (assault squad, the pinned look, balance), which is being built now. Read "For later, from the user" below too.
 
 ## The user's big message, word for word
 Pasted by the user on 2026-12-24.
@@ -87,30 +87,28 @@ The user also decided that the loader stays behind a prone gunner and does not l
 The user later changed two of its times: setting up on sandbags takes 4 seconds with a loader and 4.5 alone, and getting up from prone 1.3 seconds.
 
 The order to build it in:
-1. [x] The gun team's rules, without looks. No card has the team yet, so nothing changes in the game. Rules in `src/game/crew.ts`, numbers in `beltGun` in `src/data/ww2/weapons.ts`, the unit is `machineGunner` in `units.ts`. For now it borrows the rifleman's body and gun.
+1. [x] The gun team. Rules in `src/game/crew.ts`, numbers in `beltGun` in `src/data/ww2/weapons.ts`, the units are `machineGunner` and `enemyMachineGunner` in `units.ts`. The looks are in `src/render/team/`: `scene.ts` works out what a team looks like from the rules, `moves.ts` and `load.ts` have the poses, `draw.ts` draws them. Every pose and time is in `src/data/ww2/machineGunTeam.ts`. The player has a card for it.
 2. [x] The rules for pinning, without looks. In `src/game/pin.ts`. What a gun does is `pins` in `weapons.ts`, what a pin does is in `src/data/rules.ts`. `isPinned(squad)` says who is pinned.
-3. [ ] The enemy's starting gun, and guns among its squads. Wait with this until the user says docs/animation-reference.html is updated.
+3. [x] The enemy's starting gun (`enemyHolds` in the map).
+   * [ ] Guns among the squads the enemy sends in, and as many squads as a player with all three cards.
+   * [ ] The pinned look. Until then pinned men just stand still, and a pinned gun team freezes.
 4. [ ] Assault troops.
 5. [ ] Balance. Also look again at the loader being as hard to hit as the prone gunner, though he does not lie down. The user keeps it for now.
    * Test sandbag setup times of 3, 4 and 5 seconds with a loader, always half a second more alone, and report how much it changes who wins.
    * A squad can still be pinned with men on both sides of a wall, about 14 of 1,160 pins. It had usually already stopped to fight that way. Don't just block the pin there, or some squads avoid being pinned. If it needs fixing, fix how they stop.
-   * Two friendly squads can still stop inside each other in long battles with guns, 5 times in 34 battles of 10 minutes. In all 5, one squad had been sent off a wall and stopped near it while another took that wall or had just climbed over. It is older than the pinning rules.
+   * Two friendly squads can still stop inside each other in long battles with guns, 2 times in 24 battles of 10 minutes on the real map. In all of them, one squad had been sent off a wall and stopped near it while another took that wall or had just climbed over. It is older than the pinning rules.
 6. [ ] Later: a rifleman fills the empty spot in the team.
 
-For the looks, once the page is updated:
-* `prone` on a soldier goes from 0 to 1 while the gunner lies down, like `kneel`. `loaded` and `takeOver` are on the squad's `crew`. The drawing does not use them yet.
-* On a wall the gunner has the middle place, and the loader kneels 14 pixels behind him (`placeOf` in `line.ts`).
-* When the gunner dies on a wall, the loader steps up to his place. In the open he works the gun from where he is, 14 pixels further back.
-* The gun is carried on the shoulder while the team moves.
-* A gunner alone on sandbags keeps his ammo can on the ground beside him.
+For the looks:
+* The page has changed since it was committed: with a loader, the gunner's left hand now stays behind his body when he carries the gun and gets up. The game already does that. The change to the page itself is not committed.
+* Not on the page yet, so kept simple: lifting the gun onto the bags, clearing the belt before getting up, a gunner dying while he lies down, and the loader taking over.
 * If a pin lands just after an order to leave a wall, the order is canceled and nothing shows why. Give the player some sign of it with the pinned look.
-* Later: vary where the thrown empty ammo box lands.
 
 Without pinning, 100 fights per lane of one gun team against one rifle squad (`sims/gun.ts`): the gun lost all of them when both met in the open, and hardly ever got to fire. Set up on sandbags it won 0 to 2 percent and killed about 1 to 2 men. That is as planned, since it is meant to hold men down.
 
 The same with pinning, 60 fights per lane: the gun still wins none, but the fights take much longer. It fires about 90 to 130 rounds instead of 40 to 60 before it is lost. In the bottom lane it fires about 250, and nearly half of those fights were not over after 3 minutes. Watch at balance that fights with one gun do not drag on.
 
-**Do not build any machine gun looks, or the enemy's starting gun, until the user has updated docs/animation-reference.html.** Don't merge into main before the user has played it.
+Don't merge into main before the user has played it.
 
 The user's ideas from before that, all kept except the reload times:
 * The machine gun never fires standing. In the open the gunner drops prone, and behind a wall he rests it on the sandbags.
@@ -335,7 +333,7 @@ Pictures: the scripts in `sims/browser/` use Chrome without a window, and save t
 * The user's own dev server is on http://localhost:5173. Leave it running. Vite allows only one per project, so use the preview server above for checks.
 * The user edits docs/animation-reference.html while work goes on. Don't undo that. Check `git status` before adding files in docs.
 * The sandbags' near edge is 33.5 instead of the page's 38, so they stay out of the lane below. That is on purpose.
-* The gun comparison differs a little for the Browning and Thompson. Only the uniform color and the recoil differ, because their units don't exist yet.
+* The gun comparison was made before the machine gunner had his own unit. The Thompson's unit does not exist yet.
 * `landingOf` in `src/game` keeps the ground past a wall free before anyone climbs, and `claimOf` in `spacing.ts` keeps a wall squad's whole line. Making either smaller puts squads inside each other. If jog speeds change, run `inside.ts` and the long battle tests again.
 * The jog needs room to stop. `brakeRoom` in `pace.ts` is the distance, and a squad checks its landing spot with it in `spacing.ts`. A wall's `reach` is 64 because of it.
 * A gait's `reach / planted` is the step length, which keeps feet from sliding. The drawing brakes with the same distance as the rules.
