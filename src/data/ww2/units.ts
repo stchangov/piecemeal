@@ -48,6 +48,7 @@ export const rifleman: UnitDef = {
   health: 100,
   weapon: rifle,
   walkSpeed: 24.5,
+  jogSpeed: 41.6,
   kneels: true,
   walk: {
     reach: 42,

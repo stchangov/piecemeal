@@ -6,9 +6,8 @@ export const sandbags: CoverDef = {
   width: 32,
   height: 16,
   slant: 0.16,
-  // About where the front man starts to walk to his place in the line. Whoever comes second
-  // on the other side is then still too far away to be face to face.
-  reach: 54,
+  // Whoever comes second on the other side is then still far enough away to brake before he is face to face.
+  reach: 64,
   line: [
     { across: 0, behind: 20, kneels: false },
     { across: -13.5, behind: 12, kneels: true },

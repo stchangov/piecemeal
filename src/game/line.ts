@@ -106,6 +106,16 @@ export function climbing(world: World, man: Soldier): { past: number; left: numb
   return undefined
 }
 
+/** Whether some man of a squad has started over a wall, or has to because the squad is leaving it, and not everybody is down yet. */
+export function isCrossingWall(world: World, squad: Squad): boolean {
+  const { to } = world.map.cover.climb
+  return world.walls.some((wall) => {
+    if (wall.lane !== squad.lane || wall === squad.wall) return false
+    if (squad.men.every((man) => past(world, wall, man) >= to - TINY)) return false
+    return wall === squad.leaving || squad.men.some((man) => past(world, wall, man) > climbFrom(world, wall, man) + TINY)
+  })
+}
+
 /** How far past the middle of a wall a squad needs the ground free to get down. The wall leans, so some come down further on than others. */
 export const landingOf = ({ cover }: World['map']): number =>
   cover.climb.to + cover.slant * Math.max(...cover.line.map(({ across }) => Math.abs(across)))
@@ -142,15 +152,18 @@ export function spotInRow({ rules, map }: World, man: Soldier): number {
 export function chooseShift(world: World, man: Soldier, stopped: boolean): void {
   const { rules } = world
   const { wall, leaving } = man.squad
-  const { walkSpeed } = man.unit
+  const { walkSpeed, jogSpeed } = man.unit
   let to: number
   let over: number
   if (wall && man.place !== undefined) {
     to = placeIn(world, man.place).across
     if (man.inLine) over = Math.abs(to - man.across) / walkSpeed
     else {
-      if (slotFor(world, wall, man) - man.x * man.direction > rules.spreadTime * walkSpeed) return
-      over = rules.spreadTime
+      const left = slotFor(world, wall, man) - man.x * man.direction
+      // Braking takes him half as far as he would jog in that time.
+      const secondsLeft = man.jogs ? left / jogSpeed + rules.brakeTime / 2 : left / walkSpeed
+      if (secondsLeft > rules.spreadTime) return
+      over = man.jogs ? Math.max(secondsLeft, Math.abs(to - man.across) / jogSpeed) : rules.spreadTime
     }
   } else {
     // He first gets over the wall he is leaving.

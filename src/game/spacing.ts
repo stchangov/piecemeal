@@ -1,4 +1,5 @@
 import { climbing, landingOf, lineSpan, nextClimb, TINY } from './line.ts'
+import { brakeRoom } from './pace.ts'
 import { frontOf, goalOf, wallsAhead } from './walls.ts'
 import type { Soldier, Squad, World } from './world.ts'
 
@@ -26,11 +27,24 @@ function claimOf(squad: Squad): Span {
   return { rear: squad.settled ? Math.min(rear, line.rear) : rear, front: Math.max(front, line.front, squad.passingTo ?? front) }
 }
 
+/** How far a squad out in the open still goes if it brakes now. One heading for a spot stops there. */
+const stoppingRoom = (world: World, { men, wall, passingTo }: Squad): number => (wall || passingTo !== undefined ? 0 : brakeRoom(world, men[0]))
+
+/** Whether another friend stands so close past the free spot a squad is heading for that it has to stop right on it. */
+export function isTightSpot(world: World, squad: Squad, passingTo: number): boolean {
+  const room = world.rules.gap + brakeRoom(world, squad.men[0], squad.men[0].unit.jogSpeed)
+  return friendsOf(world, squad).some((other) => {
+    const { rear } = claimOf(other)
+    return rear >= passingTo && rear < passingTo + room
+  })
+}
+
 /** What a squad has to get past to be clear of a friend. If he holds a wall, that is the wall too. */
-function obstacleOf({ map, rules }: World, squad: Squad): Span {
+function obstacleOf(world: World, squad: Squad): Span {
+  const { map, rules } = world
   const { rear, front } = claimOf(squad)
-  if (!squad.wall) return { rear, front }
-  return { rear, front: Math.max(front, squad.wall.x * squad.direction + landingOf(map) - rules.gap) }
+  if (!squad.wall) return { rear, front: front + stoppingRoom(world, squad) }
+  return { rear, front: Math.max(front + stoppingRoom(world, squad), squad.wall.x * squad.direction + landingOf(map) - rules.gap) }
 }
 
 /** Lets a squad walking exactly one gap behind another keep up, despite rounding. */
@@ -45,11 +59,15 @@ const friendsOf = (world: World, squad: Squad): Squad[] =>
     (other) => other !== squad && other.lane === squad.lane && other.direction === squad.direction,
   )
 
-/** Ends a squad's walk past its friends once it is clear of them all. */
+/** Ends a squad's way past its friends once it is clear of them all. */
 export function finishPassing(world: World, squad: Squad): void {
   if (squad.passingTo === undefined) return
   const mine = spanOf(squad)
-  if (!friendsOf(world, squad).some((other) => overlaps(world, mine, other.settled ? obstacleOf(world, other) : spanOf(other)))) squad.passingTo = undefined
+  // On its free spot it need not wait for others who are only passing through to a spot further on.
+  const { passingTo } = squad
+  const isThere = mine.front >= passingTo - SLACK
+  const inTheWay = friendsOf(world, squad).filter((other) => !(isThere && other.passingTo !== undefined && other.passingTo > passingTo))
+  if (!inTheWay.some((other) => overlaps(world, mine, other.settled ? obstacleOf(world, other) : spanOf(other)))) squad.passingTo = undefined
 }
 
 /** Friends a squad may walk past: those who have stopped to fight, or are in place at a wall. */
@@ -97,21 +115,22 @@ export function hasRoomOver(world: World, squad: Squad): boolean {
   return !friendsOf(world, squad).some((other) => other.stoodFor >= world.rules.patience && overlaps(world, stretch, spanOf(other)))
 }
 
-/** How far the front man's next step takes him. He only starts climbing a wall if there is room for his squad to get down on the far side. */
-export function nextStep(world: World, { men: [first] }: Squad, dt: number): number {
-  const walk = first.unit.walkSpeed * dt
+/** How far the front man's next step takes him, if it is this long. He only starts climbing a wall if there is room for his squad to get down on the far side. */
+export function nextStep(world: World, squad: Squad, step: number): number {
+  const [first] = squad.men
   const climb = nextClimb(world, first)
-  return climb && climb.start < walk ? Math.max(climb.end, climb.wall.x * first.direction + landingOf(world.map) - first.x * first.direction) : walk
+  // Measured from the man furthest ahead, the same as when the order was given.
+  return climb && climb.start < step ? Math.max(step, climb.wall.x * first.direction + landingOf(world.map) - frontOf(squad)) : step
 }
 
 /**
  * Whether the front man may take his next step. Also starts walking past friends who are staying
  * where they are, which needs a free spot on the far side. That spot is then kept free by both sides.
  */
-export function mayAdvance(world: World, squad: Squad, dt: number): boolean {
+export function mayAdvance(world: World, squad: Squad, distance: number): boolean {
   // Nobody stops on top of a wall.
   if (climbing(world, squad.men[0])) return true
-  const step = nextStep(world, squad, dt)
+  const step = nextStep(world, squad, distance)
   if (squad.passingTo !== undefined) {
     const { front } = spanOf(squad)
     // The spot was far enough from the enemy when it was picked, so only a real squeeze stops him now.
@@ -155,7 +174,7 @@ function furthest(world: World, squad: Squad, distance: number): number {
   for (const other of world.squads) {
     if (other.direction === squad.direction || other.lane !== squad.lane) continue
     if (-spanOf(other).rear < rear) continue
-    limit = Math.min(limit, -claimOf(other).front - distance)
+    limit = Math.min(limit, -claimOf(other).front - stoppingRoom(world, other) - distance)
   }
   return limit
 }

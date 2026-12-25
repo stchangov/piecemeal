@@ -8,6 +8,7 @@ export const testUnit: UnitDef = {
   cooldown: 5,
   height: 10,
   walkSpeed: 20,
+  jogSpeed: 20,
   health: 100,
   kneels: true,
   weapon: {

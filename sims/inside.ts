@@ -7,7 +7,7 @@ import { seeded } from '../src/game/testMap.ts'
 const [,,rj,range,mode='random',verbose='']=process.argv
 const [a,b]=range.split('-').map(Number)
 let events=0,secs=0,battles=0,max=0
-const show=(s:any)=>`[${s.direction} n${s.men.length} ${s.halted?'H':''}${s.settled?'S':''}${s.wall?'W'+s.wall.x:''}${s.ordered?'O':''}${s.leaving?'L'+s.leaving.x:''}${s.passingTo!==undefined?'P'+s.passingTo.toFixed(0):''} x:${s.men.map((m:any)=>m.x.toFixed(0)+(m.fallingIn?'f':'')).join(',')}]`
+const show=(s:any)=>`[${s.direction} n${s.men.length} ${s.halted?'H':''}${s.settled?'S':''}${s.wall?'W'+s.wall.x:''}${s.ordered?'O':''}${s.leaving?'L'+s.leaving.x:''}${s.passingTo!==undefined?'P'+s.passingTo.toFixed(0):''} x:${s.men.map((m:any)=>m.x.toFixed(0)+(m.fallingIn?'f':'')+(m.jogs?'j'+m.speed.toFixed(0):'')).join(',')}]`
 for(let seed=a;seed<=b;seed++){battles++
  const r=seeded(seed),bt=createBattle(testMap,r),w=bt.world; w.rules={...squadRules,...JSON.parse(rj)}
  const seen=new Map<string,number>()

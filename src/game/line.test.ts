@@ -15,7 +15,7 @@ const map: MapDef = {
   lanes: fakeMap.lanes.map((lane) => ({ ...lane, walls: [150, 250] })),
 }
 const five: UnitDef = { ...testUnit, squadSize: 5, weapon: { ...testUnit.weapon, hitChance: 0 } }
-const still: UnitDef = { ...five, squadSize: 1, walkSpeed: 0, health: 1e6 }
+const still: UnitDef = { ...five, squadSize: 1, walkSpeed: 0, jogSpeed: 0, health: 1e6 }
 const newWorld = (rules: Partial<SquadRules> = {}, random = () => 0.5) => createWorld(map, random, { ...fakeRules, ...rules })
 
 function run(world: World, seconds: number, each: () => void = () => {}): void {
@@ -131,7 +131,7 @@ it('has cover end up close even when the men in front are dead', () => {
 
 it('does not count as face to face with the line before the squad has got there', () => {
   const world = newWorld()
-  const squad = place(world, { ...five, squadSize: 1, walkSpeed: 0 }, 1, 141)
+  const squad = place(world, { ...five, squadSize: 1, walkSpeed: 0, jogSpeed: 0 }, 1, 141)
   stepWorld(world, STEP)
   const enemy = place(world, still, -1, 157.5)
   run(world, 0.1)
@@ -141,7 +141,7 @@ it('does not count as face to face with the line before the squad has got there'
 
 it('keeps enemies away from the front of the line while nobody stands there yet', () => {
   const world = newWorld()
-  const squad = place(world, { ...five, squadSize: 1, walkSpeed: 0 }, 1, 141)
+  const squad = place(world, { ...five, squadSize: 1, walkSpeed: 0, jogSpeed: 0 }, 1, 141)
   const enemy = place(world, five, -1, 175)
   enemy.ordered = true
   run(world, 3)
@@ -152,7 +152,7 @@ it('keeps enemies away from the front of the line while nobody stands there yet'
 it('counts a squad sent past the wall toward the full lane until its front man is over', () => {
   const world = newWorld()
   garrison(world, five, 0, 1)
-  const squad = place(world, { ...five, walkSpeed: 0 }, 1, 152)
+  const squad = place(world, { ...five, walkSpeed: 0, jogSpeed: 0 }, 1, 152)
   squad.ordered = true
   stepWorld(world, STEP)
   expect(isLaneFull(world, 0, 1)).toBe(true)
@@ -164,7 +164,7 @@ it('counts a squad sent past the wall toward the full lane until its front man i
 it('makes room for the whole row when a squad goes past friends from its wall', () => {
   const world = newWorld()
   const squad = garrison(world, five, 0, 1)
-  const friend = place(world, { ...five, walkSpeed: 0, squadSize: 2 }, 1, 170)
+  const friend = place(world, { ...five, walkSpeed: 0, jogSpeed: 0, squadSize: 2 }, 1, 170)
   // They stop to fight somebody in the next lane, as the next wall is not free to go to.
   garrison(world, five, 0, -1)
   place(world, still, -1, 200, 1)
@@ -295,7 +295,7 @@ describe('climbing over', () => {
     const squad = place(world, five, 1, 154)
     squad.ordered = true
     squad.men.forEach((man) => Object.assign(man, { x: 154, across: 0 }))
-    place(world, { ...five, walkSpeed: 0 }, 1, 179)
+    place(world, { ...five, walkSpeed: 0, jogSpeed: 0 }, 1, 179)
     run(world, 2)
     const spots = across(squad)
     spots.slice(1).forEach((spot, index) => expect(spot - spots[index]).toBeGreaterThanOrEqual(fakeRules.sideBySide))
@@ -322,7 +322,7 @@ describe('climbing over', () => {
   it('is refused while friends stand on the far side with no room past them, but not because of one on his way', () => {
     const world = newWorld()
     const squad = garrison(world, five, 0, 1)
-    const friend = place(world, { ...five, walkSpeed: 0 }, 1, 176)
+    const friend = place(world, { ...five, walkSpeed: 0, jogSpeed: 0 }, 1, 176)
     place(world, still, -1, 195)
     friend.halted = true
     expect(canOrder(world, squad)).toBe(false)
@@ -333,7 +333,7 @@ describe('climbing over', () => {
   it('is refused when a friend past the wall only stands there, until he walks on', () => {
     const world = newWorld()
     const squad = garrison(world, five, 0, 1)
-    const friend = place(world, { ...five, walkSpeed: 0 }, 1, 176)
+    const friend = place(world, { ...five, walkSpeed: 0, jogSpeed: 0 }, 1, 176)
     friend.ordered = true
     run(world, 0.3)
     expect(canOrder(world, squad)).toBe(true)
@@ -395,7 +395,7 @@ describe('climbing over', () => {
 it('keeps everybody behind the wall when friends just past it leave no room', () => {
   const world = newWorld()
   const squad = garrison(world, five, 0, 1)
-  const friend = place(world, { ...five, walkSpeed: 0 }, 1, 176)
+  const friend = place(world, { ...five, walkSpeed: 0, jogSpeed: 0 }, 1, 176)
   friend.ordered = true
   orderAdvance(world, squad)
   run(world, 4, () => expect(Math.max(...squad.men.map((man) => man.x))).toBeLessThan(147.01))
@@ -414,7 +414,7 @@ it('keeps men behind the wall when closing up would leave them on top of it', ()
   squad.men.slice(1).forEach((man, index) => (man.x = 146 - index * fakeRules.gap))
   squad.ordered = true
   // Friends who go nowhere hold up the front man.
-  place(world, { ...five, walkSpeed: 0 }, 1, 181)
+  place(world, { ...five, walkSpeed: 0, jogSpeed: 0 }, 1, 181)
   run(world, 3)
   expect(squad.men[1].x).toBeLessThanOrEqual(147.001)
   expect(holder.settled).toBe(true)

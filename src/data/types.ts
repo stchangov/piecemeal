@@ -192,7 +192,10 @@ export interface UnitDef {
   height: number
   health: number
   weapon: WeaponDef
+  /** For short moves and climbing. */
   walkSpeed: number
+  /** For open ground: coming in, and when sent on. */
+  jogSpeed: number
   /** Whether he goes down on one knee when he is in front and his squad stops to shoot. */
   kneels: boolean
   figure: Figure

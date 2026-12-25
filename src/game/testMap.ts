@@ -25,7 +25,7 @@ export const fakeMap: MapDef = {
   colors: { sky: '', ground: '', bar: '' },
 }
 
-export const fakeRules: SquadRules = { gap: 5, extraReach: 20, menPerTarget: 2, neighborAccuracy: 0.5, closest: 10, closestEntering: 5, faceToFace: 12, moveOnRoom: 8, patience: 0.5, spreadTime: 0.2, regroupTime: 0.2, sideBySide: 2, setOffGap: 0.1, getGoing: 0.1, fallInSpeed: 0.6, climbsPastFriends: false, limitsLanes: false, squadsPerLane: 2, waitingHoldsFire: false, waitingRange: 15, kneelers: 2, kneelTime: 0.5, kneelAccuracy: 1, squadsBeforeFull: 2 }
+export const fakeRules: SquadRules = { gap: 5, extraReach: 20, menPerTarget: 2, neighborAccuracy: 0.5, closest: 10, closestEntering: 5, faceToFace: 12, moveOnRoom: 8, patience: 0.5, spreadTime: 0.2, regroupTime: 0.2, sideBySide: 2, setOffGap: 0.1, getGoing: 0.1, brakeTime: 0, jogFrom: 0, holdBack: 1, fallInSpeed: 0.6, climbsPastFriends: false, limitsLanes: false, squadsPerLane: 2, waitingHoldsFire: false, waitingRange: 15, kneelers: 2, kneelTime: 0.5, kneelAccuracy: 1, squadsBeforeFull: 2 }
 
 /** A full squad already in line behind its side's first wall. */
 export function garrison(world: World, unit: UnitDef, lane: number, direction: Direction): Squad {
@@ -34,7 +34,7 @@ export function garrison(world: World, unit: UnitDef, lane: number, direction: D
   Object.assign(squad, { wall, entering: false, settled: true })
   wall.holder = squad
   squad.men.forEach((man, place) => {
-    Object.assign(man, { place, inLine: true, across: world.map.cover.line[place].across })
+    Object.assign(man, { place, inLine: true, speed: 0, jogs: false, across: world.map.cover.line[place].across })
     man.x = slotFor(world, wall, man) * direction
   })
   return squad

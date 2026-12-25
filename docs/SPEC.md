@@ -18,9 +18,12 @@ Pin them, then finish them up close or from a neighboring lane.
 * Side view with three lanes. The player deploys on the left and pushes right. Enemies come from the right.
 * A bar at the bottom shows the units. The player clicks a ready card, then a lane.
 * Units advance on their own, stop to fight, and use cover. The player never controls single soldiers.
-* Every unit moves at a jog, assault troops too. Nobody runs. (not built yet: riflemen still walk at 24.5 pixels per second)
+* Every unit jogs across open ground, assault troops too: when it comes in and when it is sent on. Nobody runs.
   * Each unit has its own jog speed number in its data. They are all the same for now, so assault troops can be made a bit faster in step 5.
-  * The jog on the animation page is about 41.6 pixels per second at game size. (proposed)
+  * The jog on the animation page is about 41.6 pixels per second at game size, and the walk 24.5. (proposed)
+  * They brake to a stop in 0.4 seconds, over about 8 pixels, and start early enough to stop on the right spot: at the wall, at the end of the lane, or 300 pixels from an enemy. Nobody shoots before he stands.
+  * They walk for short moves, less than 30 pixels, such as closing up in the line. (proposed)
+  * Climbing over a wall is still done at walking speed. The whole squad walks while any of its men is going over a wall, so the row stays together, and then they jog on. The front man holds back a little, at 85 percent, until the others have closed up. (proposed)
   * Ignore the scene called Running on the animation page, and the run in Speeds side by side.
 * Enemies walk left by default. Later, map data can mark some as defenders who hold a position.
 * One card deploys a squad. Stronger units come in smaller numbers (proposed): rifleman 5, assault 4, sniper 1, mortar 1, tank 1. The machine gun and the bazooka are two man teams. Sizes live in unit data.
@@ -100,7 +103,7 @@ These are for standing men. Kneeling men hit about 9 percent more often, so 55 b
 
 * Two enemy squads count as within 60 pixels once their nearest men are 62 apart, because squads stop just before 60. From then on cover stays off between those two squads until one is dead. Shots from any other squad still meet cover.
 * "Within 60 pixels of an enemy" means an enemy in the same lane.
-* A squad has reached a wall when its front man is 54 pixels from it. That is about where the men start to spread out, and far enough that an enemy squad coming second from the other side is not face to face. Every man of the squad is covered once he is in his place in the line, the ones at the ends and in the second row too.
+* A squad has reached a wall when its front man is 64 pixels from it. That is far enough that an enemy squad coming second from the other side can still brake before it is face to face. From there each man jogs straight to his own place. Every man of the squad is covered once he is in his place in the line, the ones at the ends and in the second row too.
 * A waiting squad stops 14 pixels behind the line of the squad on the wall.
 * A new squad on its way to its first wall can be shot once it is fully on the map, even though its guns are down.
 * An order lasts until the squad has a wall. If it meets an enemy it fights, and when that enemy is dead it carries on.

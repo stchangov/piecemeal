@@ -60,7 +60,7 @@ describe.each([1, -1] as const)('climbing past friends, moving %i', (direction) 
     const world = newWorld()
     garrison(world, harmless, 0, direction)
     garrison(world, harmless, 0, -direction as Direction)
-    const enemy = addSquad(world, { ...harmless, walkSpeed: 0 }, 0, -direction as Direction)
+    const enemy = addSquad(world, { ...harmless, walkSpeed: 0, jogSpeed: 0 }, 0, -direction as Direction)
     enemy.men.forEach((man, place) => (man.x = first + direction * (170 + 14 * place)))
     enemy.entering = false
     const squad = addSquad(world, harmless, 0, direction)
@@ -77,7 +77,7 @@ describe.each([1, -1] as const)('climbing past friends, moving %i', (direction) 
   it('stops behind the wall and fights from there if there is no room to land', () => {
     const world = newWorld()
     garrison(world, harmless, 0, direction)
-    const enemy = addSquad(world, { ...harmless, walkSpeed: 0 }, 0, -direction as Direction)
+    const enemy = addSquad(world, { ...harmless, walkSpeed: 0, jogSpeed: 0 }, 0, -direction as Direction)
     enemy.men.forEach((man, place) => (man.x = first + direction * (70 + 14 * place)))
     enemy.entering = false
     const squad = addSquad(world, harmless, 0, direction)
@@ -142,7 +142,7 @@ describe('where a new squad would go', () => {
 })
 
 describe('what the enemy sends when new squads climb past', () => {
-  const still = { ...harmless, walkSpeed: 0 }
+  const still = { ...harmless, walkSpeed: 0, jogSpeed: 0 }
 
   /** Puts a squad in the open, front man at x. */
   function place(world: World, unit: typeof rifleman, direction: Direction, x: number): Squad {

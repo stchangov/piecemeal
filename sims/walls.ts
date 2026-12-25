@@ -8,7 +8,7 @@ const rules={...squadRules, ...RJ}; const map={...testMap, lanes: testMap.lanes.
 function attack(lane:number,{support,flank,defenders=1}:any){ const next=lane===1?0:1; let won=0,lost=0,taken=0
  for(let s=1;s<=runs;s++){ const w=createWorld(map,seeded(s*7919),rules); const [near,far]=map.lanes[lane].walls
   garrison(w,rifle,lane,-1); const on=garrison(w,rifle,lane,1); if(flank) garrison(w,rifle,next,1)
-  const put=(d:any,x:number)=>{const q=addSquad(w,rifle,lane,d);q.entering=false;q.men.forEach((m:any,r:number)=>m.x=x-d*(14*r+.5));return q}
+  const put=(d:any,x:number)=>{const q=addSquad(w,rifle,lane,d);q.entering=false;q.men.forEach((m:any,r:number)=>Object.assign(m,{x:x-d*(14*r+.5),speed:0,jogs:false}));return q}
   if(defenders===2) put(-1,far+38.4); const charge=support?put(1,near-38.4):on
   for(let i=0;i<6;i++) stepWorld(w,S); if(!(auto&&support)&&!orderAdvance(w,charge)) throw new Error('refused '+lane)
   const alive=(d:number)=>w.soldiers.some((m:any)=>m.direction===d); const n=w.soldiers.filter((m:any)=>m.direction===1).length

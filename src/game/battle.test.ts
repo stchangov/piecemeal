@@ -43,7 +43,7 @@ describe('waves', () => {
 describe('full lanes, when new squads wait behind their friends', () => {
   const waiting = (battle: Battle) => Object.assign(battle.world, { rules: { ...squadRules, climbsPastFriends: false } })
   const walled = { ...fakeMap, lanes: fakeMap.lanes.map((lane) => ({ ...lane, walls: [60] })) }
-  const still = { ...testUnit, walkSpeed: 0 }
+  const still = { ...testUnit, walkSpeed: 0, jogSpeed: 0 }
 
   it('leave the card unspent', () => {
     const battle = createBattle(walled)

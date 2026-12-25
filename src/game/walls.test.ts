@@ -56,7 +56,7 @@ describe('taking a wall', () => {
 
   it('walks to a free first wall without stopping for an enemy in range', () => {
     const world = newWorld()
-    place(world, { ...harmless, walkSpeed: 0 }, -1, 160, 1)
+    place(world, { ...harmless, walkSpeed: 0, jogSpeed: 0 }, -1, 160, 1)
     const squad = place(world, harmless, 1, 125)
     run(world, 0.7, () => expect(squad.halted).toBe(false))
     run(world, 1.5)
@@ -150,7 +150,7 @@ describe('waiting', () => {
     const world = newWorld()
     hold(world, harmless, 1, 150)
     const second = place(world, harmless, 1, 115)
-    place(world, { ...harmless, walkSpeed: 0 }, -1, 153, 1)
+    place(world, { ...harmless, walkSpeed: 0, jogSpeed: 0 }, -1, 153, 1)
     run(world, 2)
     expect(second.halted).toBe(true)
     expect(front(second)).toBeLessThan(135)
@@ -199,7 +199,7 @@ describe('advancing', () => {
   it('carries on to the wall once the enemy on it is dead, even with others in range', () => {
     const world = newWorld()
     const enemy = hold(world, harmless, -1, 250)
-    place(world, { ...harmless, walkSpeed: 0 }, -1, 280, 1)
+    place(world, { ...harmless, walkSpeed: 0, jogSpeed: 0 }, -1, 280, 1)
     const squad = place(world, harmless, 1, 225)
     squad.ordered = true
     run(world, 2)
@@ -265,7 +265,7 @@ describe('advancing', () => {
     first.ordered = second.ordered = true
     run(world, 0.1)
     // Behind the first squad, but ahead of the second.
-    place(world, { ...harmless, squadSize: 1, walkSpeed: 0 }, -1, 318, 1)
+    place(world, { ...harmless, squadSize: 1, walkSpeed: 0, jogSpeed: 0 }, -1, 318, 1)
     let shots = 0
     run(world, 3, () => (shots += takeEvents(world).filter((event) => event.type === 'shot' && event.soldier.squad === second).length))
     expect(first.halted).toBe(false)
@@ -280,8 +280,8 @@ describe('advancing', () => {
     const first = place(world, harmless, 1, 180)
     const second = place(world, far, 1, 165)
     first.ordered = second.ordered = true
-    place(world, { ...harmless, walkSpeed: 0 }, -1, 290, 1)
-    const walkSpeed = (speed: number) => first.men.forEach((man) => (man.unit = { ...man.unit, walkSpeed: speed }))
+    place(world, { ...harmless, walkSpeed: 0, jogSpeed: 0 }, -1, 290, 1)
+    const walkSpeed = (speed: number) => first.men.forEach((man) => (man.unit = { ...man.unit, walkSpeed: speed, jogSpeed: speed }))
     walkSpeed(0)
     return { world, second, walkSpeed }
   }
@@ -427,7 +427,7 @@ describe('cover', () => {
     const lanes = map.lanes.map((one, index) => ({ ...one, walls: index === 0 ? WALLS : [] }))
     const world = newWorld(() => roll, { ...map, lanes })
     const target = hold(world, { ...harmless, weapon: { ...harmless.weapon, range: -100 } }, -1, 250)
-    const shooter = place(world, { ...testUnit, walkSpeed: 0 }, 1, from, lane)
+    const shooter = place(world, { ...testUnit, walkSpeed: 0, jogSpeed: 0 }, 1, from, lane)
     shooter.ordered = false
     shooter.halted = true
     setUp(target, world)
@@ -450,14 +450,14 @@ describe('cover', () => {
       target.wall = undefined
       // Keeps the wall taken, so nobody walks off to it.
       world.walls[1].holder = { ...target }
-      target.men.forEach((man) => (man.unit = { ...man.unit, walkSpeed: 0 }))
+      target.men.forEach((man) => (man.unit = { ...man.unit, walkSpeed: 0, jogSpeed: 0 }))
     }
     expect(isHit(1, 0, away)).toBe(true)
     const outside = (target: Squad) =>
       target.men.forEach((man) => {
         man.x += 30
         man.inLine = false
-        man.unit = { ...man.unit, walkSpeed: 0 }
+        man.unit = { ...man.unit, walkSpeed: 0, jogSpeed: 0 }
       })
     expect(isHit(0.99, 0, outside, 240)).toBe(true)
   })
@@ -475,7 +475,7 @@ describe('cover', () => {
     run(world, 0.1)
     expect(target.faced.has(shooter)).toBe(true)
     target.men[1].health = target.men[2].health = 0
-    shooter.men.forEach((man) => (man.unit = { ...man.unit, walkSpeed: 0 }))
+    shooter.men.forEach((man) => (man.unit = { ...man.unit, walkSpeed: 0, jogSpeed: 0 }))
     run(world, 0.1)
     expect(front(target) - front(shooter)).toBeGreaterThan(fakeRules.faceToFace)
     expect(target.faced.has(shooter)).toBe(true)
