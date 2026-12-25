@@ -196,12 +196,14 @@ Part of step 5. The rules come first. The looks wait until the user has updated 
 * Later: whichever man dies, a nearby rifleman jogs over and takes the empty spot, the same way as in the bazooka team. See When a bazooka team member dies.
 
 ## Pinned
-Part of step 5, not built yet. The look is on the animation page under Standing, kneeling, pinned. The user picked that whole squads are pinned, that the gun presses every squad near its target, and how often pinned men are hit. The other numbers are (proposed).
+Part of step 5. The rules are built, the look is not. It is on the animation page under Standing, kneeling, pinned. The user picked that whole squads are pinned, that the gun presses every squad near its target, and how often pinned men are hit. The other numbers are (proposed).
 * Only machine guns pin, never rifles. A squad is pinned as a whole, not man by man.
-* It builds up: about 7 rounds, or 2 seconds of fire. From a neighboring lane it takes about 1.4 times as long. It fades over about 3 seconds when the fire stops.
+* It builds up: about 7 rounds, or 2 seconds of fire. From a neighboring lane it takes about 1.4 times as long. Every round counts, also those that miss. 1.6 seconds after the last round it starts to fade, over about 3 seconds.
 * The gun presses every squad in the target's lane with a man within 60 pixels of the target.
 * A pin lasts 3 seconds after the last round. It does not work on a squad with a man within 100 pixels of the gun.
-* Pinned men stop and shoot 1/8 as often. A pinned gunner does not shoot at all.
+* Pinned men stop and shoot 1/8 as often. A pinned gun team does not shoot, set up, reload or take over the gun at all. It carries on when the pin ends.
+* Pinned men behind a wall stay in their places and only close up afterward. Riflemen still reload.
+* Nobody is held on top of a wall or in the middle of walking past friends. The pin takes hold as soon as the squad is clear.
 * From the front and more than 150 pixels away, pinned men are hit a quarter as often. From closer or from a neighboring lane, as often as usual.
 * A pinned squad keeps its order and goes on when the pin ends, but takes no new ones.
 * A pinned man is curled low with his gun hanging down and a hand on his helmet.

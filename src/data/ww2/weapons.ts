@@ -34,6 +34,7 @@ export const beltGun: WeaponDef = {
   interval: 0.133,
   intervalSpread: 0,
   burst: { min: 4, max: 8, pauseMin: 0.7, pauseMax: 1.5 },
+  pins: { rounds: 7, area: 60, tooClose: 100, sideShare: 0.7 },
   raiseTime: 0.5,
   magazine: 50,
   reloadTime: 8.5,

@@ -86,7 +86,7 @@ The user also decided that the loader stays behind a prone gunner and does not l
 
 The order to build it in:
 1. [x] The gun team's rules, without looks. No card has the team yet, so nothing changes in the game. Rules in `src/game/crew.ts`, numbers in `beltGun` in `src/data/ww2/weapons.ts`, the unit is `machineGunner` in `units.ts`. For now it borrows the rifleman's body and gun.
-2. [ ] Pinning.
+2. [x] The rules for pinning, without looks. In `src/game/pin.ts`. What a gun does is `pins` in `weapons.ts`, what a pin does is in `src/data/rules.ts`. `isPinned(squad)` says who is pinned.
 3. [ ] The enemy's starting gun, and guns among its squads.
 4. [ ] Assault troops.
 5. [ ] Balance. Also look again at the loader being as hard to hit as the prone gunner, though he does not lie down. The user keeps it for now.
@@ -99,6 +99,8 @@ For the looks, once the page is updated:
 * Later: vary where the thrown empty ammo box lands.
 
 Without pinning, 100 fights per lane of one gun team against one rifle squad (`sims/gun.ts`): the gun lost all of them when both met in the open, and hardly ever got to fire. Set up on sandbags it won 0 to 2 percent and killed about 1 to 2 men. That is as planned, since it is meant to hold men down.
+
+The same with pinning, 60 fights per lane: the gun still wins none, but the fights take much longer. It fires about 90 to 130 rounds instead of 40 to 60 before it is lost, and in the bottom lane nearly half were not over after 3 minutes. Watch at balance that fights with one gun do not drag on.
 
 **Do not build any machine gun looks until the user has updated docs/animation-reference.html.** Don't merge into main before the user has played it.
 

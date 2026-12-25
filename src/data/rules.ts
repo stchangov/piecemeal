@@ -63,6 +63,16 @@ export interface SquadRules {
   kneelTime: number
   /** How often a kneeling man hits, compared with a standing one. */
   kneelAccuracy: number
+  /** Seconds a pin lasts after the last round. */
+  pinTime: number
+  /** Seconds after the last round until a squad that is not pinned yet starts to calm down, and the longest that takes. */
+  pinFadeAfter: number
+  pinFade: number
+  /** How often pinned men shoot, compared with others. */
+  pinnedFire: number
+  /** How often they are hit down their own lane from further away than this, compared with others. */
+  pinnedHit: number
+  pinnedFar: number
   /** Squads of one side that fit in a lane up to its first wall if they wait there: one on the wall and one waiting. */
   squadsBeforeFull: number
 }
@@ -96,6 +106,13 @@ export const squadRules: SquadRules = {
   kneelTime: 0.5,
   // A 55 percent chance becomes about 60.
   kneelAccuracy: 1.09,
+  pinTime: 3,
+  // A little longer than the longest pause between two bursts.
+  pinFadeAfter: 1.6,
+  pinFade: 3,
+  pinnedFire: 1 / 8,
+  pinnedHit: 0.25,
+  pinnedFar: 150,
   squadsBeforeFull: 2,
 }
 

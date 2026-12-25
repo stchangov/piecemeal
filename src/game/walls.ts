@@ -1,5 +1,6 @@
 import type { MapDef } from '../data/types.ts'
 import { formLine, lineDepth, lineSpan, slotFor, TINY } from './line.ts'
+import { isPinned } from './pin.ts'
 import type { Direction, Soldier, Squad, World } from './world.ts'
 
 /** A piece of cover across a lane. One squad of either side can hold it. */
@@ -160,15 +161,17 @@ export function meetFaceToFace({ squads, rules }: World): void {
 
 /**
  * How often a shot hits because of cover, compared with a man in the open. A wall covers everybody in
- * place in the line. A team with a heavy weapon is harder to hit, there and once its gunner lies down.
+ * place in the line. Pinned men keep low, which only helps against shots from far away in front. A team with a heavy weapon is harder to hit, there and once its gunner lies down.
  */
-export function coverShare({ map }: World, shooter: Soldier, target: Soldier): number {
+export function coverShare({ map, rules }: World, shooter: Soldier, target: Soldier): number {
   const { wall, faced, crew } = target.squad
   if (faced.has(shooter.squad)) return 1
   const from = shooter.lane === target.lane ? 'front' : 'side'
   const team = target.unit.weapon.team?.hitShare
-  if (wall && target.inLine) return map.cover.hitShare[from] * (team?.onWall[from] ?? 1)
-  return team && crew?.gunner.prone === 1 ? team.prone[from] : 1
+  const isLow = isPinned(target.squad) && from === 'front' && Math.abs(shooter.x - target.x) > rules.pinnedFar
+  const low = isLow ? rules.pinnedHit : 1
+  if (wall && target.inLine) return low * map.cover.hitShare[from] * (team?.onWall[from] ?? 1)
+  return low * (team && crew?.gunner.prone === 1 ? team.prone[from] : 1)
 }
 
 /** Frees the walls of squads that are gone. */

@@ -1,5 +1,6 @@
 import type { TeamTime } from '../data/types.ts'
 import { isBehindOldWall } from './line.ts'
+import { isPinned } from './pin.ts'
 import type { Soldier, Squad, World } from './world.ts'
 
 // How a gunner and his helper work a heavy weapon: they set it up where they stop, and start over once they move.
@@ -30,15 +31,16 @@ export const liesDown = (world: World, man: Soldier): boolean =>
 export function canFire(man: Soldier): boolean {
   const { crew } = man.squad
   if (!crew) return true
+  if (isPinned(man.squad)) return false
   return crew.gunner === man && crew.loaded === 1 && crew.takeOver === 0 && (man.prone === 1 || isOnWall(man.squad, man))
 }
 
 const timeFor = ({ men }: Squad, { helped, alone }: TeamTime): number => (men.length > 1 ? helped : alone)
 
-/** Seconds a whole reload takes as things are now. It stands still while a helper takes over. */
+/** Seconds a whole reload takes as things are now. It stands still while a helper takes over or they are pinned. */
 export function reloadTimeOf({ squad, unit: { weapon } }: Soldier): number {
   if (!squad.crew || !weapon.team) return weapon.reloadTime
-  return squad.crew.takeOver > 0 ? Infinity : timeFor(squad, { helped: weapon.reloadTime, alone: weapon.team.reloadAlone })
+  return squad.crew.takeOver > 0 || isPinned(squad) ? Infinity : timeFor(squad, { helped: weapon.reloadTime, alone: weapon.team.reloadAlone })
 }
 
 /** Takes the weapon down, so it has to be loaded again. */
@@ -54,13 +56,15 @@ export function stepCrew(squad: Squad, dt: number): void {
   if (!crew) return
   const { gunner } = crew
   const { team, magazine } = gunner.unit.weapon
-  crew.takeOver = Math.max(0, crew.takeOver - dt)
+  // Pinned men do nothing at the weapon.
+  const pinned = isPinned(squad)
+  if (!pinned) crew.takeOver = Math.max(0, crew.takeOver - dt)
   const onWall = isOnWall(squad, gunner)
   if (!onWall && (gunner.stepping || (gunner.state !== 'fighting' && gunner.prone === 0))) {
     unload(squad)
     return
   }
-  if (crew.loaded === 1 || crew.takeOver > 0 || !(onWall || gunner.prone === 1)) return
+  if (pinned || crew.loaded === 1 || crew.takeOver > 0 || !(onWall || gunner.prone === 1)) return
   crew.loaded = Math.min(1, crew.loaded + dt / timeFor(squad, onWall ? team!.loadOnWall : team!.loadInOpen))
   if (crew.loaded === 1) gunner.rounds = magazine
 }

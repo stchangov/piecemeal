@@ -202,6 +202,18 @@ export interface TeamWeapon {
   }
 }
 
+/** Heavy fire that pins the enemy down. */
+export interface PinDef {
+  /** Rounds down the same lane it takes to pin a squad. */
+  rounds: number
+  /** Every squad in the target's lane with a man this close to the target is under fire. */
+  area: number
+  /** It does not work on a squad with a man this close to the weapon. */
+  tooClose: number
+  /** How much a round from a neighboring lane counts, compared with one down the same lane. */
+  sideShare: number
+}
+
 export interface WeaponDef {
   id: string
   range: number
@@ -217,6 +229,8 @@ export interface WeaponDef {
   intervalSpread: number
   /** Without it he fires single shots, all this far apart. */
   burst?: BurstDef
+  /** Set for a weapon that pins. */
+  pins?: PinDef
   /** Set for a weapon that takes a team. */
   team?: TeamWeapon
   /** Seconds to bring the weapon up level, or to lower it again. */

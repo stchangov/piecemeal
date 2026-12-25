@@ -2,6 +2,7 @@ import { squadRules, type SquadRules } from '../data/rules.ts'
 import type { BurstDef, MapDef, UnitDef, WeaponDef } from '../data/types.ts'
 import { chooseShift, climbing, closeUp, kneelsInLine, nextClimb, resetClimb, rowOf, slotFor, stepShift, TINY, type Shift } from './line.ts'
 import { brake, brakeRoom, canBrake, chooseGait, isStopping, isTooSudden, leadSpeed, speedOf } from './pace.ts'
+import { createPin, isPinned, press, stepPins, type Pin } from './pin.ts'
 import { finishPassing, lookAhead, mayAdvance, nextStep, onMap } from './spacing.ts'
 import { canFire, createCrew, handOver, isGunner, liesDown, reloadTimeOf, stepCrew, type Crew } from './crew.ts'
 import { chooseTargets, isAhead, isThreat, reachOf } from './targets.ts'
@@ -82,6 +83,7 @@ export interface Squad {
   men: Soldier[]
   /** Stopped to fight. */
   halted: boolean
+  pin: Pin
   /** Set if it works a heavy weapon together. */
   crew?: Crew
   /** Still coming onto the map. Nobody can shoot him until he could shoot back. */
@@ -150,7 +152,7 @@ export function addSquad(world: World, unit: UnitDef, lane: number, direction: D
     if ((behind - front) * direction < 0) front = behind
   }
   const squad: Squad = {
-    lane, direction, men: [],
+    lane, direction, men: [], pin: createPin(),
     halted: false, entering: true, settled: false, ordered: false, reached: -Infinity, stoodFor: 0, edged: 0, faced: new Set(),
   }
   for (let rank = 0; rank < unit.squadSize; rank++) {
@@ -201,7 +203,7 @@ export function takeEvents(world: World): GameEvent[] {
   return events
 }
 
-interface Shot {
+export interface Shot {
   shooter: Soldier
   target: Soldier
 }
@@ -211,6 +213,7 @@ interface Shot {
  * anyone moves, and all shots land before anyone is removed, so list order never decides a fight.
  */
 export function stepWorld(world: World, dt: number): void {
+  stepPins(world, dt)
   claimWalls(world)
   meetFaceToFace(world)
   for (const squad of world.squads) {
@@ -232,14 +235,18 @@ export function stepWorld(world: World, dt: number): void {
   const advancing = world.squads.map((squad, index) => moving[index] && mayAdvance(world, squad, speeds[index] * dt))
   const shots: Shot[] = []
   world.squads.forEach((squad, index) => {
+    const pinned = isPinned(squad)
     squad.men.forEach((man, place) => {
-      man.cooldown = Math.max(0, man.cooldown - dt)
+      man.cooldown = Math.max(0, man.cooldown - (pinned ? dt * world.rules.pinnedFire : dt))
       if (man.reload !== undefined) keepReloading(man, dt)
-      chooseShift(world, man, !advancing[index])
+      // Pinned men stay down in their places, even if somebody next to them falls.
+      const staysPut = pinned && man.inLine
+      if (!staysPut) chooseShift(world, man, !advancing[index])
       const climb = climbing(world, man)
       const lining = isLining(man, advancing[index])
       let room = 0
-      if (lining) room = slotFor(world, squad.wall!, man) - man.x * man.direction
+      if (staysPut) room = 0
+      else if (lining) room = slotFor(world, squad.wall!, man) - man.x * man.direction
       else if (moving[index]) room = roomAhead(world, squad, place, advancing[index])
       // He gets down from a wall even if there is no room for him in the row yet.
       if (climb) room = Math.max(climb.left, room)
@@ -260,6 +267,7 @@ export function stepWorld(world: World, dt: number): void {
   })
   const headshots = new Set<Soldier>()
   for (const shot of shots) if (land(world, shot) === 'headshot') headshots.add(shot.target)
+  press(world, shots)
   removeDead(world, headshots)
 }
 
@@ -267,9 +275,10 @@ export function stepWorld(world: World, dt: number): void {
  * A squad stops once its front man has an enemy in range, and stays while any of its men can
  * reach one. It first walks fully onto the map and clear of friends, so nobody fights unseen
  * or inside someone else. A squad in place at a wall fights whenever any man can reach someone.
- * One heading for a wall or under orders fights only when it cannot go on.
+ * One heading for a wall or under orders fights only when it cannot go on. A pinned squad stays where it is.
  */
 function shouldHalt(world: World, squad: Squad, dt: number): boolean {
+  if (isPinned(squad)) return true
   const { rules, soldiers } = world
   const far = reachOf(world, squad, rules.extraReach)
   // Only the gunner of a team counts, or it would stay for an enemy nobody can shoot.
@@ -315,7 +324,7 @@ export const isFacing = ({ faced }: Squad): boolean => [...faced].some((other) =
 /** Whether a squad that has stopped to fight should still edge forward, weapons up. Never off a wall. */
 function stepsUp(world: World, squad: Squad): boolean {
   // Edging up would cost a team everything it has set up.
-  if (squad.settled || squad.crew) return false
+  if (squad.settled || squad.crew || isPinned(squad)) return false
   return isLeftOut(squad) || (isRushing(world, squad) && !isFacing(squad))
 }
 
@@ -387,7 +396,7 @@ function fight(soldier: Soldier, room: number, down: boolean, world: World, dt: 
     soldier.cooldown = Math.max(soldier.cooldown, world.random() * weapon.intervalSpread)
   }
   soldier.idle = !soldier.target
-  if (soldier.idle) cutBurst(soldier, world.random)
+  if (soldier.idle || isPinned(soldier.squad)) cutBurst(soldier, world.random)
   soldier.raised = Math.min(1, soldier.raised + dt / weapon.raiseTime)
   const coasting = coast(world, soldier, false, dt)
   soldier.stepping = coasting || room !== 0 || soldier.shift !== undefined
