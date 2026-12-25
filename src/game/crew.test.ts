@@ -466,7 +466,7 @@ it('sets up the real machine gun in the times of the spec', () => {
   expect(Math.ceil(interval / STEP) * STEP).toBeCloseTo(interval, 3)
   expect(real!.dropTime + real!.loadInOpen.helped).toBeCloseTo(4.7)
   expect(real!.dropTime + real!.loadInOpen.alone).toBeCloseTo(6.5)
-  expect(real!.loadOnWall).toEqual({ helped: 3, alone: 3.5 })
+  expect(real!.loadOnWall).toEqual({ helped: 4, alone: 4.5 })
   expect([reloadTime, real!.reloadAlone, magazine]).toEqual([8.5, 11.5, 50])
   expect([real!.dropTime, real!.riseTime]).toEqual([0.7, 1.3])
   expect(real!.holdFireNear).toBe(80)

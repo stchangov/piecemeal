@@ -175,13 +175,13 @@ Part of step 5. The rules come first. The looks wait until the user has updated 
 
 | | With a loader | Alone |
 |---|---|---|
-| On sandbags | 3 seconds | 3.5 seconds |
+| On sandbags | 4 seconds | 4.5 seconds |
 | In the open | 4.7 seconds: 0.7 to drop, 4 to load | 6.5 seconds |
 | Reload | 8.5 seconds | 11.5 seconds |
 
 * Every time they set up they start with a fresh belt. On a wall they set up as soon as they are in place, even with no enemy near.
 * Once they move, they have to set up again. The gunner first gets up, which takes 1.3 seconds. The gun is carried on the shoulder while they move.
-* When the belt runs out, the loader tosses the empty can, takes a new one from his back, hands over the belt and pats the gunner when he is ready. Alone, the gunner does it all himself.
+* When the belt runs out, the loader tosses the empty can, takes a new one from his back, hands over the belt and pats the gunner when he is ready. Alone, the gunner does it all himself. A gunner alone on sandbags keeps his ammo can on the ground beside him.
 * It stops at 300 and shoots to 360, like rifles. Each round hits 45 percent of the time for 13 to 17 damage, so 6 to 8 hits to kill. Rounds are 0.133 seconds apart. 1 percent of hits are headshots.
 * The gunner picks the closest enemy again before each burst. The team never steps forward to reach someone.
 * How often the team is hit, compared with men in the open. It counts for both men, and not from a squad they are face to face with:
