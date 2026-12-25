@@ -1,4 +1,6 @@
 import { casing as look } from '../data/effects.ts'
+import type { UnitDef } from '../data/types.ts'
+import { onWeapon, type Place, type Pose } from './figure.ts'
 import { between } from './random.ts'
 
 /** An empty casing on its way out of a gun, and then on the ground. Positions are map pixels. */
@@ -84,4 +86,17 @@ function drawCasing(ctx: CanvasRenderingContext2D, { x, y, angle, w, h, color, a
   ctx.fillStyle = color
   ctx.fillRect(-w / 2, -h / 2, w, h)
   ctx.restore()
+}
+
+/** Throws one casing out of the gun of a man who has just fired. */
+export function throwCasing(casings: ReturnType<typeof createCasings>, unit: UnitDef, place: Place, pose: Pose): void {
+  const { casing } = unit.weapon
+  if (!casing) return
+  const { x, y } = onWeapon(unit, place, pose, casing.x, casing.y)
+  const around = (speed: number, spread: number) => speed + between([-spread / 2, spread / 2])
+  casings.add({
+    x, y, groundY: place.groundY, scale: unit.height / unit.figure.height, w: casing.w, h: casing.h,
+    vx: around(casing.ahead, casing.aheadSpread) * place.direction,
+    vy: -around(casing.up, casing.upSpread),
+  })
 }

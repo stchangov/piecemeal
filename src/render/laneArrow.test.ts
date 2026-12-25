@@ -1,6 +1,9 @@
 import { expect, it } from 'vitest'
 import { laneArrow } from '../data/bar.ts'
-import { createLaneArrow } from './laneArrow.ts'
+import { testMap } from '../data/ww2/maps/test.ts'
+import { createWorld } from '../game/world.ts'
+import { createLaneArrow, tipOf } from './laneArrow.ts'
+import { testCanvas } from './testCanvas.ts'
 
 const { fade, pulse } = laneArrow
 const shown = (arrow: ReturnType<typeof createLaneArrow>) => [0, 1, 2].map(arrow.shown)
@@ -34,4 +37,20 @@ it('does not pulse when the lane is full', () => {
   expect(arrow.pulse()).toBe(1)
   arrow.step(1, 0, false)
   expect(arrow.pulse()).toBeCloseTo(1 - pulse.depth)
+})
+
+it('puts its tip just before the wall the squad takes, or past the one it climbs over', () => {
+  const world = createWorld(testMap)
+  const [near] = testMap.lanes[1].walls
+  const [over] = world.walls.filter((wall) => wall.lane === 1)
+  expect(tipOf(world, 1, { to: over })).toBe(near - laneArrow.tip.before)
+  expect(tipOf(world, 1, { over })).toBe(near + laneArrow.tip.past)
+  expect(tipOf(world, 1)).toBe(near - laneArrow.tip.before)
+  for (const tip of [near - 24, near + 66]) {
+    const arrow = createLaneArrow()
+    arrow.step(1, 0.01, false, tip)
+    const { ctx, shapes } = testCanvas()
+    arrow.draw(ctx, testMap)
+    expect(Math.max(...shapes.flat().map(({ x }) => x))).toBeCloseTo(tip)
+  }
 })

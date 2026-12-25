@@ -1,22 +1,28 @@
-import { climbing, crouching, kneeling, shot, sling, smallArms } from '../data/effects.ts'
+import { climbing, crouching, jogging, kneeling, shot, sling, smallArms, stopping } from '../data/effects.ts'
 import type { FigurePart, ReloadBlock, UnitDef } from '../data/types.ts'
 import type { Direction } from '../game/world.ts'
 import { blocksOf, hasBlocks } from './blocks.ts'
 import { boltAt, handAt, slapAt, tipAt } from './reload.ts'
 import { strapsOf } from './sling.ts'
-import { footAt, type Foot } from './walk.ts'
+import { ease } from './random.ts'
+import { feetAt, hipsAt, mixGaits, settleFeet, type Braking, type Foot } from './walk.ts'
 
 // Measurements in figure units, from drawWalker() in docs/animation-reference.html.
-const LEG_LENGTH = 46
-const ANKLE_HEIGHT = 9
+export const LEG_LENGTH = 46
+export const ANKLE_HEIGHT = 9
+/** Length of a thigh or a shin, which only show while he moves or kneels. */
+const SHANK = 18.7
+/** How far a bent leg reaches up into the body. */
+const HIP_OVERLAP = 12
+/** The same for a leg given point by point, along the thigh. */
+const LIMB_OVERLAP = 4
 /** From the back of the boot to the middle of the leg, and from there to the front. */
 const HEEL = 9
-const TOE = 11
-/** How much longer a leg is drawn on one knee, so it reaches into the boot. */
-const KNEE = 2
-/** Where the feet rest when standing still, forward of each hip. */
-const NEAR_STANCE = 9
-const FAR_STANCE = -8
+export const TOE = 11
+/** From the middle of the leg to the middle of the boot, and from there down to the sole. */
+const BOOT_MIDDLE = { x: 1, y: 6 }
+/** How low the middle of a bent knee can get: then it rests on the ground. */
+const KNEE_DOWN = 8
 const NECK_Y = -112
 /** Where the head turns when he looks at what his hands do. */
 const COLLAR_Y = -104
@@ -26,17 +32,59 @@ const SHOULDER_INSET = 5
 const GRIP = { x: 4, y: -78, aimX: -8, aimY: -13 }
 const ARM_REST = { x: 27, y: -68, aimY: -14 }
 const SHOULDER_DROP = 4
+/** The spot on the weapon he holds at a jog once it is level. */
+const JOG_AIM = { x: 35, y: -69 }
 /** The arm reaches this far past the spot it holds, and is never drawn longer than the limit. */
-const HAND = 9
-const LONGEST_ARM = 54
+export const HAND = 9
+const JOG_HAND = 8
+export const LONGEST_ARM = 54
 /** Angle of an arm that has let go, just short of straight down. */
 const HANGING = 1.3
+/** A flailing arm: its shoulder, its length, and how soon it is off the weapon. */
+const FLAIL = { x: -28, y: -98, length: 43, soon: 2.5 }
+
+export interface Point {
+  x: number
+  y: number
+}
+
+/** One leg, point by point. Hip is how far it is forward of his middle, and pivot which spot of the boot sits at its place. */
+export interface LimbsLeg {
+  hip: number
+  knee: Point
+  ankle: Point
+  boot: Point & { angle: number; pivot: number }
+}
+
+/** His whole body point by point, in figure units from where he stands, for a fall that no walk or stance describes. */
+export interface Limbs {
+  x: number
+  hips: number
+  /** How far his upper body tips forward. */
+  tip: number
+  /** How far his head turns forward on top of that. */
+  nod: number
+  /** The angle and length of his arm, from the shoulder on, and how much lower his shoulder is while he aims. */
+  arm: { angle: number; length: number; low?: number }
+  near: LimbsLeg
+  far: LimbsLeg
+  /** He is on one knee, so his raised near leg is in front of his body. */
+  kneels?: boolean
+  /** Where he holds his weapon and how it is turned, if it no longer goes with his body. */
+  weapon?: Point & { angle: number }
+}
 
 export interface Pose {
   /** Position in the walk cycle, counted in whole cycles. */
   phase: number
-  /** 0 feet walking, 1 feet standing. */
+  /** 0 walking, 1 jogging. */
+  jog: number
+  /** Set while he brakes to a stop from a jog. */
+  braking?: Braking
+  /** 0 feet moving, 1 feet standing. */
   stand: number
+  /** Where his feet are, if they are not simply where the walk has them. */
+  feet?: { near: Foot; far: Foot }
   /** 0 weapon lowered, 1 level at the shoulder. */
   aim: number
   /** 0 on his feet, 1 down on one knee. */
@@ -62,6 +110,9 @@ export interface Pose {
   sink: number
   /** 0 arm on the weapon, 1 hanging loose. */
   letGo: number
+  /** How far his free arm swings forward and up from hanging down, and how far his weapon droops, in radians. */
+  flail: number
+  droop: number
   /** The whole figure moved back, raised and tipped backward, for falling. */
   back: number
   up: number
@@ -72,10 +123,12 @@ export interface Pose {
   hideHelmet: boolean
   /** The empty clip is no longer drawn with him. */
   hideEmpty: boolean
+  /** Takes the place of his stance: only the way he holds his weapon still comes from the rest of the pose. */
+  limbs?: Limbs
 }
 
 export const STANDING: Readonly<Pose> = {
-  phase: 0, stand: 1, aim: 0, kneel: 0, crouch: 0, pinned: 0, climb: 0, hold: { x: 0, y: 0 }, laneAim: 0, sinceShot: Infinity, lean: 0, look: 0, spread: 0, sink: 0, letGo: 0,
+  phase: 0, jog: 0, stand: 1, aim: 0, kneel: 0, crouch: 0, pinned: 0, climb: 0, hold: { x: 0, y: 0 }, laneAim: 0, sinceShot: Infinity, lean: 0, look: 0, spread: 0, sink: 0, letGo: 0, flail: 0, droop: 0,
   back: 0, up: 0, tip: 0, flash: false, hideWeapon: false, hideHelmet: false, hideEmpty: false,
 }
 
@@ -120,40 +173,57 @@ const turnAround = (frame: Frame, x: number, y: number, angle: number): Frame =>
 function solve(unit: UnitDef, pose: Pose) {
   const recoil = unit.weapon.recoil * Math.exp(-pose.sinceShot * shot.rockDecay) * (1 - kneeling.steady * pose.kneel)
   const kick = shot.kick * Math.exp(-pose.sinceShot * shot.kickDecay)
-  const near = tuck(settleFoot(footAt(pose.phase, unit.walk), NEAR_STANCE, pose.stand), climbing.near, pose.climb)
-  const far = tuck(settleFoot(footAt(pose.phase + 0.5, unit.walk), FAR_STANCE, pose.stand), climbing.far, pose.climb)
-  const bob = pose.climb > 0 ? 0 : hipDrop([near, far]) * unit.walk.bob * (1 - pose.stand)
-  const drop = bob + mix(pose.sink, kneeling.drop, pose.kneel) + climbing.drop * pose.climb + crouching.drop * pose.crouch
+  const { braking } = pose
+  const gait = mixGaits(unit.gaits.walk, unit.gaits.jog, pose.jog)
+  const feet = pose.feet ?? settleFeet(feetAt(pose.phase, gait, braking), pose.stand)
+  const near = tuck(feet.near, climbing.near, pose.climb)
+  const far = tuck(feet.far, climbing.far, pose.climb)
+  // How much he still moves, and how much of the jog still shows in his body and weapon. In the middle of braking he sinks and leans back.
+  const moving = (1 - pose.stand) * (braking ? ease(braking.go, 0, 1) : 1)
+  const jog = Math.min(pose.jog * moving, 1 - pose.aim)
+  const dip = braking ? Math.sin(Math.PI * braking.go) * (1 - pose.stand) : 0
+  const drop = hipsAt(pose.phase, gait) * moving * (1 - pose.climb) + stopping.sink * dip + mix(pose.sink, kneeling.drop, pose.kneel) + climbing.drop * pose.climb + crouching.drop * pose.crouch
   const spread = pose.spread + crouching.spread * pose.crouch
   near.x += spread
   far.x -= spread
+  const tilt = gait.lean * moving - stopping.lean * dip
   const whole: Frame = { x: -pose.back, y: -pose.up, angle: -pose.tip }
   const slap = slapAt(unit.weapon, pose.reload)
   // A shot or a hit rocks the upper body back from the hips.
-  const upper = turnAround(
-    shift(whole, -4 * recoil, drop), 0, -LEG_LENGTH, -shot.rockAngle * recoil - pose.lean + kneeling.lean * pose.kneel + climbing.lean * pose.climb + crouching.lean * pose.crouch + slap.lean,
+  const { limbs } = pose
+  const upper = limbs ? shift({ x: limbs.x, y: limbs.hips, angle: limbs.tip }, 0, LEG_LENGTH) : turnAround(
+    shift(whole, -4 * recoil, drop), 0, -LEG_LENGTH, -shot.rockAngle * recoil - pose.lean + kneeling.lean * pose.kneel + climbing.lean * pose.climb + crouching.lean * pose.crouch + slap.lean + tilt,
   )
   const tip = tipAt(unit.weapon, pose.reload)
-  const head = turnAround(
-    turnAround(upper, 0, COLLAR_Y, tip.look - kneeling.lean * pose.kneel - crouching.lean * pose.crouch), 0, NECK_Y, -pose.look,
+  const head = limbs ? turnAround(upper, 0, COLLAR_Y, limbs.nod) : turnAround(
+    turnAround(upper, 0, COLLAR_Y, tip.look - kneeling.lean * pose.kneel - crouching.lean * pose.crouch - jogging.headUp * tilt), 0, NECK_Y, -pose.look,
   )
+  // At a jog the weapon is held up across his chest and rocks with his steps.
+  const { carry } = unit.weapon
+  const beat = 4 * Math.PI * (pose.phase - gait.planted / 2)
+  const carried = (carry.angle + carry.swing * Math.sin(beat)) * jog + unit.carryAngle * (1 - pose.aim - jog)
+  const low = (carry.low + carry.sag * Math.cos(beat - 1)) * jog
   // Where the weapon is held, inside the upper body.
   const grip: Frame = {
     x: mix(GRIP.x - kick + GRIP.aimX * pose.aim, tip.x, tip.share) + slap.x,
-    y: mix(GRIP.y + GRIP.aimY * pose.aim, tip.y, tip.share) + slap.y + crouching.weaponDrop * pose.crouch,
+    y: mix(GRIP.y + GRIP.aimY * pose.aim + low, tip.y, tip.share) + slap.y + crouching.weaponDrop * pose.crouch,
     angle:
-      mix(unit.carryAngle * (1 - pose.aim) + pose.laneAim * pose.aim - 0.1 * recoil, tip.angle, tip.share) -
+      mix(carried + pose.laneAim * pose.aim + pose.droop - 0.1 * recoil, tip.angle, tip.share) -
       kneeling.lean * pose.kneel - climbing.weaponUp * pose.climb + (crouching.weaponDown - crouching.lean) * pose.crouch,
   }
-  const weapon = shift(grip, -GRIP.x, -GRIP.y)
-  const rest = { x: ARM_REST.x - kick, y: grip.y + mix(ARM_REST.y - GRIP.y, ARM_REST.y + ARM_REST.aimY - GRIP.y - GRIP.aimY, pose.aim) }
+  const weapon = shift(limbs?.weapon ? { ...inside(upper, limbs.weapon), angle: limbs.weapon.angle - upper.angle } : grip, -GRIP.x, -GRIP.y)
+  const level = { x: ARM_REST.x - kick, y: grip.y + mix(ARM_REST.y - GRIP.y, ARM_REST.y + ARM_REST.aimY - GRIP.y - GRIP.aimY, pose.aim) }
+  // Then his hand turns with the weapon, so it is always on it.
+  const held = shift(weapon, mix(carry.grip.x, JOG_AIM.x, pose.aim), mix(carry.grip.y, JOG_AIM.y, pose.aim))
+  const onGrip = jog > 0 ? jog / (1 - pose.aim) : 0
+  const rest = { x: mix(level.x, held.x, onGrip), y: mix(level.y, held.y, onGrip) }
   const holding = handAt(unit.weapon, pose.reload, rest, (x, y) => shift(weapon, x, y))
   // He plants his hand early on the way up.
   const planted = Math.min(1, pose.climb * climbing.handFirst)
   const onWall = pose.climb > 0 ? inside(upper, shift(whole, pose.hold.x, pose.hold.y)) : holding
   const hand = { x: mix(holding.x, onWall.x, planted), y: mix(holding.y, onWall.y, planted) }
   const boltBack = boltAt(unit.weapon, pose.sinceShot, pose.reload)
-  return { slap, recoil, near, far, drop, whole, upper, head, weapon, hand, planted, boltBack }
+  return { jog, onGrip, straight: 1 - (1 - pose.stand) * (braking ? moving : 1), slap, recoil, near, far, drop, whole, upper, head, weapon, hand, planted, boltBack }
 }
 
 type Solved = ReturnType<typeof solve>
@@ -164,15 +234,18 @@ function framePart(part: FigurePart, pose: Pose, solved: Solved): { frame: Frame
   const foot = isNear(part) ? solved.near : solved.far
   let frame = upper
   let w = part.w
+  const limbs = pose.limbs?.[isNear(part) ? 'near' : 'far']
   switch (part.kind) {
     case 'leg':
-      return { w, ...frameLeg(part, foot, whole, drop, pose.kneel) }
-    case 'boot':
-      frame = frameBoot(part, foot, whole, pose.kneel)
+      return { w, ...frameLeg(part, foot, whole, drop) }
+    case 'boot': {
+      const boot = limbs?.boot ?? (pose.kneel > 0 ? kneelingLeg(part, pose, solved).boot : undefined)
+      frame = boot ? shift({ x: boot.x, y: boot.y, angle: boot.angle }, -(part.x + HEEL + boot.pivot), 0) : frameBoot(part, foot, whole)
       break
+    }
     case 'head':
-      frame = head
-      break
+      // A little longer, so no gap shows at his neck when he leans.
+      return { frame: head, w, h: part.h + jogging.neck * solved.jog }
     case 'helmet':
       frame = shift(head, -2 * recoil, -4 * recoil - solved.slap.helmet)
       break
@@ -181,18 +254,25 @@ function framePart(part: FigurePart, pose: Pose, solved: Solved): { frame: Frame
       if (part.tilt) frame = turnAround(frame, part.x + part.w / 2, part.y, part.tilt)
       break
     case 'arm': {
-      const x = part.x + SHOULDER_INSET + climbing.shoulder * pose.climb
+      const free = Math.min(1, Math.abs(pose.flail) * FLAIL.soon)
+      const x = mix(part.x + SHOULDER_INSET + climbing.shoulder * pose.climb, FLAIL.x, free)
       const y = part.y + part.h / 2
-      const shoulderY = y + SHOULDER_DROP * pose.aim
+      if (pose.limbs) {
+        const { angle, length, low = 0 } = pose.limbs.arm
+        return { frame: shift(turn(shift(upper, x, y + low), angle), -part.x - SHOULDER_INSET, -y), w: length, h: part.h }
+      }
+      const shoulderY = mix(y + SHOULDER_DROP * pose.aim, FLAIL.y, free)
       const reachX = solved.hand.x - x
       const reachY = solved.hand.y - shoulderY
-      const angle = mix(Math.atan2(reachY, reachX), HANGING, pose.letGo)
+      const angle = mix(mix(Math.atan2(reachY, reachX), HANGING, pose.letGo), Math.PI / 2 - pose.flail, free)
       const length = Math.min(LONGEST_ARM, Math.hypot(reachX, reachY) + HAND)
+      w = mix(part.w, Math.min(LONGEST_ARM, Math.hypot(reachX, reachY) + JOG_HAND), solved.onGrip * (1 - pose.letGo))
       if (pose.reload !== undefined) w = mix(length, part.w, pose.letGo)
       else if (pose.climb > 0) {
         const reach = Math.min(climbing.longestArm, Math.hypot(reachX, reachY) + climbing.reach)
         w = mix(part.w, reach, solved.planted * (1 - pose.letGo))
       }
+      w = mix(w, FLAIL.length, free)
       frame = shift(turn(shift(upper, x, shoulderY), angle), -part.x - SHOULDER_INSET, -y)
       break
     }
@@ -205,47 +285,82 @@ function tuck(foot: Foot, to: Foot, climb: number): Foot {
   return { x: mix(foot.x, to.x, climb), lift: mix(foot.lift, to.lift, climb), tilt: mix(foot.tilt, to.tilt, climb) }
 }
 
-/** Blends a walking foot toward its place when standing still. */
-function settleFoot(foot: Foot, stance: number, stand: number): Foot {
-  return { x: foot.x + (stance - foot.x) * stand, lift: foot.lift * (1 - stand), tilt: foot.tilt * (1 - stand) }
-}
-
-/** How far the hips would drop to keep a slanted leg the same length. */
-function hipDrop(feet: Foot[]): number {
-  const planted = feet.filter((foot) => foot.lift < 0.01)
-  return Math.min(...planted.map((foot) => LEG_LENGTH - Math.sqrt(LEG_LENGTH ** 2 - foot.x ** 2)))
-}
-
 /** The boot turns on its toe while the heel is up, and on its heel while the toe is up. */
 const bootPivot = (foot: Foot): number => (foot.tilt > 0 ? TOE : -HEEL)
 
 const isNear = (part: FigurePart): boolean => part.x + part.w / 2 > 0
 
-function frameBoot(part: FigurePart, foot: Foot, whole: Frame, kneel: number): Frame {
+function frameBoot(part: FigurePart, foot: Foot, whole: Frame): Frame {
   const pivot = bootPivot(foot)
   const x = part.x + HEEL + pivot
-  const standing = shift(turn({ x: x + foot.x, y: -foot.lift, angle: 0 }, foot.tilt), -x, 0)
-  if (kneel === 0) return within(whole, standing)
-  const middle = { x: part.x + part.w / 2, y: part.y + part.h / 2 }
-  const from = shift(standing, middle.x, middle.y)
-  const { boot } = kneeling[isNear(part) ? 'near' : 'far']
-  const to = { x: mix(from.x, boot.x, kneel), y: mix(from.y, boot.y, kneel), angle: mix(from.angle, boot.angle, kneel) }
-  return within(whole, shift(to, -middle.x, -middle.y))
+  return within(whole, shift(turn({ x: x + foot.x, y: -foot.lift, angle: 0 }, foot.tilt), -x, 0))
 }
 
-/** One rectangle from the hip to the ankle, wherever the tipped boot has carried it. */
-function frameLeg(part: FigurePart, foot: Foot, whole: Frame, drop: number, kneel: number): { frame: Frame; h: number } {
+/** Where the ankle is of a leg with its hip this far forward, wherever the tipped boot has carried it. */
+function ankleOf(foot: Foot, hipX: number): Point {
   const pivot = bootPivot(foot)
   const sin = Math.sin(foot.tilt)
   const cos = Math.cos(foot.tilt)
+  return { x: hipX + foot.x + pivot - pivot * cos + ANKLE_HEIGHT * sin, y: -foot.lift - pivot * sin - ANKLE_HEIGHT * cos }
+}
+
+/** One rectangle from the hip to the ankle. */
+function frameLeg(part: FigurePart, foot: Foot, whole: Frame, drop: number): { frame: Frame; h: number } {
   const middle = part.x + part.w / 2
-  const { hip, ankle } = kneeling[isNear(part) ? 'near' : 'far']
-  const hipX = mix(middle, hip.x, kneel)
-  const hipY = mix(drop - LEG_LENGTH, hip.y, kneel)
-  const alongX = mix(middle + foot.x + pivot - pivot * cos + ANKLE_HEIGHT * sin, ankle.x, kneel) - hipX
-  const alongY = mix(-foot.lift - pivot * sin - ANKLE_HEIGHT * cos, ankle.y, kneel) - hipY
-  const frame = turn(shift(whole, hipX, hipY), -Math.atan2(alongX, alongY))
-  return { frame: shift(frame, -middle, LEG_LENGTH), h: Math.hypot(alongX, alongY) - (part.y + LEG_LENGTH) + KNEE * kneel }
+  const hipY = drop - LEG_LENGTH
+  const ankle = ankleOf(foot, middle)
+  const along = { x: ankle.x - middle, y: ankle.y - hipY }
+  const frame = turn(shift(whole, middle, hipY), -Math.atan2(along.x, along.y))
+  return { frame: shift(frame, -middle, LEG_LENGTH), h: Math.hypot(along.x, along.y) - (part.y + LEG_LENGTH) }
+}
+
+/** A leg in numbers of the whole figure, with where its thigh starts. */
+type PlacedLeg = Omit<LimbsLeg, 'hip'> & { top: Point }
+
+/**
+ * A leg of a man on one knee, or on his way down or up. Part is the leg or its boot. One foot after the
+ * other is lifted over to its new spot, so no boot is dragged along the ground.
+ */
+function kneelingLeg(part: FigurePart, { kneel }: Pick<Pose, 'kneel'>, { near, far, whole, drop, straight }: Pick<Solved, 'near' | 'far' | 'whole' | 'drop' | 'straight'>): PlacedLeg {
+  const isNearLeg = isNear(part)
+  const foot = isNearLeg ? near : far
+  const to = kneeling[isNearLeg ? 'near' : 'far']
+  const middle = part.kind === 'boot' ? part.x + HEEL : part.x + part.w / 2
+  const stepped = Math.min(1, Math.max(0, (kneel - to.step[0]) / (to.step[1] - to.step[0])))
+  const share = ease(stepped, 0.15, 0.85)
+  const lift = to.lift * Math.sin(Math.PI * stepped)
+  const hip = { x: mix(middle, to.hip, kneel), y: drop - LEG_LENGTH }
+  const standing = ankleOf(foot, middle)
+  const ankle = { x: mix(standing.x, to.ankle.x, share), y: mix(standing.y, to.ankle.y, share) - lift }
+  // The middle of the boot. A turned boot never goes into the ground.
+  const pivot = bootPivot(foot)
+  const from = shift({ x: middle + foot.x + pivot, y: -foot.lift, angle: foot.tilt }, BOOT_MIDDLE.x - pivot, -BOOT_MIDDLE.y)
+  const angle = mix(from.angle, to.boot.angle, share)
+  const lowest = -10 * Math.abs(Math.sin(angle)) - BOOT_MIDDLE.y * Math.abs(Math.cos(angle))
+  const boot = { x: mix(from.x, to.boot.x, share), y: Math.min(mix(from.y, to.boot.y, share) - lift, lowest), angle }
+  // The knee bends forward by as much as it takes to fit. A leg that was one straight block starts to bend within the first moment.
+  const along = { x: ankle.x - hip.x, y: ankle.y - hip.y }
+  const length = Math.hypot(along.x, along.y)
+  const shank = mix(SHANK, length / 2, straight * (1 - Math.min(1, kneel * 8)))
+  const out = Math.sqrt(Math.max(0, shank ** 2 - length ** 2 / 4))
+  const knee = {
+    x: hip.x + along.x / 2 + (along.y / length) * out,
+    y: Math.min(hip.y + along.y / 2 - (along.x / length) * out, -KNEE_DOWN),
+  }
+  const place = ({ x, y }: Point): Point => {
+    const spot = shift(whole, x, y)
+    return { x: spot.x, y: spot.y }
+  }
+  const sole = shift(within(whole, boot), 0, BOOT_MIDDLE.y)
+  return { top: place(hip), knee: place(knee), ankle: place(ankle), boot: { ...sole, pivot: BOOT_MIDDLE.x } }
+}
+
+/** The parts of a kneeling man, back to front. His raised front leg comes over his body, so the knee shows. */
+function kneelingOrder(parts: readonly FigurePart[]): FigurePart[] {
+  const isRaised = (part: FigurePart) => (part.kind === 'leg' || part.kind === 'boot') && isNear(part)
+  const rest = parts.filter((part) => !isRaised(part))
+  const body = rest.findLastIndex(({ kind }) => kind === 'body' || kind === 'vest') + 1
+  return [...rest.slice(0, body), ...parts.filter(isRaised), ...rest.slice(body)]
 }
 
 /** Draws a figure. Figures are described facing right and flipped to face left. */
@@ -265,7 +380,8 @@ export function drawFigure(
   ctx.save()
   ctx.translate(place.x, place.groundY)
   ctx.scale(scale * place.direction, scale)
-  for (const part of parts) {
+  const kneels = pose.limbs ? pose.limbs.kneels : pose.kneel > 0
+  for (const part of kneels ? kneelingOrder(parts) : parts) {
     // The sling hangs behind the whole gun.
     if (part === guns[0] && !pose.hideWeapon) drawSling(ctx, unit, pose, solved)
     if (part.kind === 'sling' || (part.kind === 'gun' && pose.hideWeapon) || (part.kind === 'helmet' && pose.hideHelmet)) continue
@@ -275,6 +391,22 @@ export function drawFigure(
     ctx.translate(frame.x, frame.y)
     ctx.rotate(frame.angle)
     ctx.fillStyle = pose.flash ? smallArms.flashColor : part.color
+    if (part.kind === 'leg' && pose.limbs) {
+      ctx.restore()
+      const { x, hips: y, [isNear(part) ? 'near' : 'far']: leg } = pose.limbs
+      drawLimb(ctx, part, { top: { x: x + leg.hip, y }, ...leg }, kneels && !isNear(part) ? HIP_OVERLAP : LIMB_OVERLAP, pose.flash)
+      continue
+    }
+    if (part.kind === 'leg' && pose.kneel > 0) {
+      ctx.restore()
+      // The raised leg starts at the hip and soon reaches a little into the body.
+      drawLimb(ctx, part, kneelingLeg(part, pose, solved), isNear(part) ? LIMB_OVERLAP * Math.min(1, 3 * pose.kneel) : HIP_OVERLAP, pose.flash)
+      continue
+    }
+    if (part.kind === 'leg' && drawBentLeg(ctx, part, h, solved.straight, frame.angle)) {
+      ctx.restore()
+      continue
+    }
     if (missing.size > 0 && hasBlocks(part)) drawBlocks(ctx, unit, part, missing)
     else ctx.fillRect(part.x, part.y, w, h)
     if (part === guns[guns.length - 1]) {
@@ -295,6 +427,98 @@ export function drawFigure(
   drawSlapDust(ctx, unit, pose, solved)
   drawEmptyRounds(ctx, unit, pose, solved)
   ctx.restore()
+}
+
+/** How far the knee of a leg of some length sticks out forward. 0 for a straight leg. */
+function kneeOf(length: number, straight: number): number {
+  const half = Math.max(length / 2, mix(SHANK, length / 2, straight))
+  const bend = Math.acos(Math.min(1, length / 2 / half))
+  return bend <= 0.01 ? 0 : half * Math.sin(bend)
+}
+
+/** A leg given point by point. Overlap is how far the thigh reaches past the hip into the body. */
+function drawLimb(ctx: CanvasRenderingContext2D, part: FigurePart, { top, knee, ankle }: Omit<PlacedLeg, 'boot'>, overlap: number, flash: boolean): void {
+  const thigh = Math.hypot(top.x - knee.x, top.y - knee.y) || 1
+  ctx.strokeStyle = flash ? smallArms.flashColor : part.color
+  ctx.lineWidth = part.w
+  ctx.lineJoin = 'bevel'
+  ctx.beginPath()
+  ctx.moveTo(top.x + ((top.x - knee.x) / thigh) * overlap, top.y + ((top.y - knee.y) / thigh) * overlap)
+  ctx.lineTo(top.x, top.y)
+  ctx.lineTo(knee.x, knee.y)
+  ctx.lineTo(ankle.x, ankle.y)
+  ctx.stroke()
+}
+
+/** Where every part of him is in a pose, point by point, so a fall can go on from there. */
+export function limbsOf(unit: UnitDef, pose: Pose): Limbs {
+  const solved = solve(unit, pose)
+  const { upper, head, near, far, whole, drop, straight } = solved
+  const { parts } = unit.figure
+  const hips = shift(upper, 0, -LEG_LENGTH)
+  const leg = (isNearLeg: boolean, foot: Foot): LimbsLeg => {
+    const part = parts.find((one) => one.kind === 'leg' && isNear(one) === isNearLeg)!
+    const boot = parts.find((one) => one.kind === 'boot' && isNear(one) === isNearLeg)!
+    if (pose.kneel > 0) {
+      const { top, ...rest } = kneelingLeg(part, pose, solved)
+      return { hip: top.x - hips.x, ...rest }
+    }
+    const { frame, h } = frameLeg(part, foot, whole, drop)
+    const length = h + part.y + LEG_LENGTH
+    const middle = part.x + part.w / 2
+    const at = (x: number, y: number): Point => {
+      const spot = shift(frame, middle + x, y - LEG_LENGTH)
+      return { x: spot.x, y: spot.y }
+    }
+    const pivot = bootPivot(foot)
+    const sole = shift(frameBoot(boot, foot, whole), boot.x + HEEL + pivot, 0)
+    return { hip: at(0, 0).x - hips.x, knee: at(kneeOf(length, straight), length / 2), ankle: at(0, length), boot: { ...sole, pivot } }
+  }
+  const arm = parts.find(({ kind }) => kind === 'arm')!
+  const held = framePart(arm, pose, solved)
+  return { x: hips.x, hips: hips.y, tip: upper.angle, nod: head.angle - upper.angle, arm: { angle: held.frame.angle - upper.angle, length: held.w, low: SHOULDER_DROP * pose.aim }, near: leg(true, near), far: leg(false, far) }
+}
+
+/** Both legs of a man on one knee with his hips this far down and his body at x. */
+export function legsOnKnee({ figure }: UnitDef, x: number, drop: number): Pick<Limbs, 'near' | 'far'> {
+  const still = { near: { x: 0, lift: 0, tilt: 0 }, far: { x: 0, lift: 0, tilt: 0 }, whole: { x: 0, y: 0, angle: 0 }, drop, straight: 0 }
+  const leg = (isNearLeg: boolean): LimbsLeg => {
+    const part = figure.parts.find((one) => one.kind === 'leg' && isNear(one) === isNearLeg)!
+    const { top, ...rest } = kneelingLeg(part, { kneel: 1 }, still)
+    return { hip: top.x - x, ...rest }
+  }
+  return { near: leg(true), far: leg(false) }
+}
+
+/** Where he holds his weapon and how it is turned, in figure units from where he stands. */
+export function gripOf(unit: UnitDef, pose: Pose): Point & { angle: number } {
+  const { upper, weapon } = solve(unit, pose)
+  return within(upper, shift(weapon, GRIP.x, GRIP.y))
+}
+
+/** The shoulder his arm turns around, seen from his body. */
+export function shoulderOf({ figure }: UnitDef): Point {
+  const arm = figure.parts.find(({ kind }) => kind === 'arm')!
+  return { x: arm.x + SHOULDER_INSET, y: arm.y + arm.h / 2 }
+}
+
+/** Thigh and shin with a knee, for a man on the move. Returns false for a straight leg, which is one block. Drawn in the frame of that block. */
+function drawBentLeg(ctx: CanvasRenderingContext2D, { x, y, w }: FigurePart, height: number, straight: number, turned: number): boolean {
+  // From the hip to the ankle. The knee bends forward by as much as it takes to fit.
+  const length = height + y + LEG_LENGTH
+  const knee = kneeOf(length, straight)
+  if (!knee) return false
+  const hip = { x: x + w / 2, y: -LEG_LENGTH }
+  ctx.strokeStyle = ctx.fillStyle
+  ctx.lineWidth = w
+  ctx.lineJoin = 'bevel'
+  ctx.beginPath()
+  ctx.moveTo(hip.x - HIP_OVERLAP * Math.sin(turned), hip.y - HIP_OVERLAP * Math.cos(turned))
+  ctx.lineTo(hip.x, hip.y)
+  ctx.lineTo(hip.x + knee, hip.y + length / 2)
+  ctx.lineTo(hip.x, hip.y + length)
+  ctx.stroke()
+  return true
 }
 
 /** The straps of his sling, each with the frame of the middle of its top edge. */

@@ -33,7 +33,7 @@ describe('attacking a wall', () => {
         const squad = addSquad(world, rifle, lane, direction)
         squad.entering = false
         // Half a pixel short, so they still walk into place.
-        squad.men.forEach((man, rank) => (man.x = x - direction * (squadRules.gap * rank + 0.5)))
+        squad.men.forEach((man, rank) => Object.assign(man, { x: x - direction * (squadRules.gap * rank + 0.5), speed: 0, jogs: false }))
         return squad
       }
       const holding = garrison(world, rifle, lane, -1)

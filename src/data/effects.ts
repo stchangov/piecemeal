@@ -60,13 +60,57 @@ export const laneAim = {
   time: 0.2,
 } as const
 
-/** Down on one knee to shoot. Matches style A of "Kneeling and reloading" on the page. */
+/** Jogging. The legs are in the gaits of each unit and the weapon in its carry. Matches "Jogging" on the page. */
+export const jogging = {
+  /** Seconds to change between walking and jogging. */
+  changeTime: 0.25,
+  /** Share of his lean that the head makes up for, and how much longer his neck is then. */
+  headUp: 0.6,
+  neck: 2,
+} as const
+
+/** Halfway through braking from a jog his hips sink and he leans back this far. Matches "Jog to a stop" on the page. */
+export const stopping = {
+  sink: 5,
+  lean: 0.13,
+  /** When each foot comes down on the spot where he will stand, as shares of the stop, and how high it is lifted on the way. */
+  firstFoot: [0, 0.55] as Range,
+  secondFoot: [0.4, 1] as Range,
+  lift: 6,
+  /** The pose keeps up with a stop that is this much faster than a full one. */
+  catchUp: 1.5,
+} as const
+
+/** How feet get back in place when he starts, stops or changes his mind in the middle of a step. Distances are in figure units. */
+export const footwork = {
+  /** Seconds and height of a quick step to put a foot right. */
+  stepTime: 0.18,
+  stepLift: 4,
+  /** How far off a foot may be before he takes that step, standing and on the move. */
+  offStanding: 2,
+  offMoving: 10,
+  /** Seconds in which a foot in the air makes up most of what it is off. */
+  airTime: 0.06,
+  /** Seconds to change between stepping forward, sideways and back. */
+  turnTime: 0.15,
+  /** He counts as standing after this many seconds without moving. */
+  stillAfter: 0.05,
+  /** Raised further than this on his way over a wall, his feet are off the ground. */
+  lifted: 1,
+  /** Moved further than this in one step, he was put somewhere else. */
+  lost: 40,
+} as const
+
+/** Down on one knee to shoot. Matches the new knees under "Kneeling: old and new" on the page. */
 export const kneeling = {
   /** How far the hips sink. */
   drop: 24,
-  /** Each leg from hip to ankle, then the middle of the boot and its turn. */
-  near: { hip: { x: 9, y: -26 }, ankle: { x: 23, y: -10 }, boot: { x: 25, y: -6, angle: 0 } },
-  far: { hip: { x: -4, y: -13 }, ankle: { x: -32, y: -8 }, boot: { x: -39, y: -10, angle: 1.57 } },
+  /**
+   * Each leg: how far forward its hip is, the ankle, then the middle of the boot and its turn. Step is when
+   * on the way down that foot goes to its spot, from 0 to 1, and lift how high. The near knee is up, the far one on the ground.
+   */
+  near: { hip: 8, ankle: { x: 28, y: -9 }, boot: { x: 29, y: -6, angle: 0 }, step: [0, 0.45] as Range, lift: 6 },
+  far: { hip: -4, ankle: { x: -35, y: -8 }, boot: { x: -39, y: -10, angle: 1.57 }, step: [0.45, 1] as Range, lift: 5 },
   /** He leans forward a little, and holds head and weapon level. */
   lean: 0.05,
   /** Share of the recoil that kneeling takes away. */
@@ -165,103 +209,6 @@ export const smallArms = {
   blockSpin: 14,
   blockHot: 0.1,
 } as const
-
-/** How a part is thrown. Back is away from the shooter. */
-export interface Throw {
-  back: number
-  up: number
-  spin: number
-}
-
-/** A death where he falls in one piece. Times are seconds after the hit. */
-export interface Death {
-  /** How hard the hit snaps him back. 1 is a full flinch. */
-  flinch: number
-  /** Blocks that break off, from which part, and how high up the bullet lands. */
-  blocks: Range
-  blocksFrom: 'torso' | 'head'
-  hitHeight: Range
-  /** Steps back this far. */
-  stagger: number
-  staggerTime: number
-  /** Leans back until he falls. */
-  lean: number
-  /** Head tilt before he falls, then as he lies. Positive is back. */
-  nod: number
-  nodTime: number
-  lyingNod: number
-  /** His feet spread and his hips sink, as his legs give way. */
-  spread: number
-  sink: number
-  giveWayTime: number
-  fallAt: number
-  fallTime: number
-  fallAngle: number
-  /** Slides forward as he tips, so he can come down on the spot instead of behind it. */
-  slide: number
-  /** Raises the body as it turns, so it lies on the ground and not in it. */
-  lieHeight: number
-  weaponAt: number
-  weapon: Throw
-  /** The arm swings loose over this long, starting just before he drops the weapon. */
-  letGoTime: number
-  helmetAt: number
-  helmet: Throw
-}
-
-/** The usual death from a small bullet. */
-export const fallDeath: Death = {
-  flinch: 1,
-  blocks: [4, 4],
-  blocksFrom: 'torso',
-  hitHeight: [68, 92],
-  stagger: 22,
-  staggerTime: 0.35,
-  lean: 0.12,
-  nod: -0.25,
-  nodTime: 0.35,
-  lyingNod: 0.2,
-  spread: 13,
-  sink: 0,
-  giveWayTime: 0.25,
-  fallAt: 0.5,
-  fallTime: 0.42,
-  fallAngle: 1.5,
-  slide: 0,
-  lieHeight: 22,
-  weaponAt: 0.45,
-  weapon: { back: -10, up: 150, spin: -4 },
-  letGoTime: 0.3,
-  helmetAt: 0.92,
-  helmet: { back: 170, up: 260, spin: 12 },
-}
-
-/** A smaller version of the sniper's head hit. The head stays on and he drops where he stands. */
-export const headshotDeath: Death = {
-  flinch: 0.4,
-  blocks: [3, 3],
-  blocksFrom: 'head',
-  hitHeight: [118, 130],
-  stagger: 0,
-  staggerTime: 0.1,
-  lean: 0,
-  nod: 0.3,
-  nodTime: 0.1,
-  lyingNod: 0.2,
-  spread: 26,
-  sink: 26,
-  giveWayTime: 0.26,
-  fallAt: 0.16,
-  fallTime: 0.36,
-  fallAngle: 1.5,
-  slide: 70,
-  lieHeight: 22,
-  weaponAt: 0.08,
-  weapon: { back: -20, up: 60, spin: -3 },
-  letGoTime: 0.15,
-  helmetAt: 0,
-  helmet: { back: 150, up: 520, spin: 16 },
-}
 
 /** A dead soldier on the ground. */
 export const body = {

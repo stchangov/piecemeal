@@ -71,11 +71,14 @@ export function closeUp(world: World, { men, wall }: Squad): void {
 }
 
 /** Sends the men off one after another: the middle man first, then outward, then any who had not got there yet. */
-export function breakLine(world: World, { men }: Squad): void {
+export function breakLine(world: World, { men, wall }: Squad): void {
   const turn = ({ inLine, place }: Soldier) => (inLine ? place! : placesOf(world).length)
   men.sort((a, b) => turn(a) - turn(b) || (b.x - a.x) * a.direction)
   men.forEach((man, index) => {
+    man.climbsFrom = wall && past(world, wall, man)
     man.place = undefined
+    // He no longer goes there. Else the rest of the way would carry him back from where he starts to climb.
+    man.shift = undefined
     man.inLine = false
     man.setOff = index * world.rules.setOffGap
     man.pace = 0
@@ -87,10 +90,16 @@ export function breakLine(world: World, { men }: Squad): void {
 const past = ({ map }: World, wall: Wall, { x, across, direction }: Soldier): number =>
   (x - wall.x + across * map.cover.slant) * direction
 
-/** Where climbing a wall starts. Men who kneel close behind one only start once they move off it. */
-function climbFrom({ map }: World, wall: Wall, { squad }: Soldier): number {
-  const { climb, line } = map.cover
-  return squad.leaving === wall ? Math.max(climb.from, -Math.min(...line.map((place) => place.behind))) : climb.from
+/** Notes again where a man starts to climb from, if he still braked after his squad was called off the wall. */
+export function resetClimb(world: World, man: Soldier): void {
+  const { leaving } = man.squad
+  if (leaving && man.climbsFrom !== undefined) man.climbsFrom = past(world, leaving, man)
+}
+
+/** Where climbing a wall starts. A man already closer than that when his squad leaves it starts from where he stands, so he never jumps up. */
+function climbFrom({ map }: World, wall: Wall, { squad, climbsFrom }: Soldier): number {
+  const { from } = map.cover.climb
+  return squad.leaving === wall && climbsFrom !== undefined ? Math.max(from, climbsFrom) : from
 }
 
 /** How far a man still has to go to be over the wall he is climbing, and how high up on it he is, or nothing if he is not on one. */
@@ -103,6 +112,16 @@ export function climbing(world: World, man: Soldier): { past: number; left: numb
     return { past: at, left: to - at, height: Math.max(0, Math.min(1, (to - Math.abs(at)) / (to - top))) }
   }
   return undefined
+}
+
+/** Whether some man of a squad has started over a wall, or has to because the squad is leaving it, and not everybody is down yet. */
+export function isCrossingWall(world: World, squad: Squad): boolean {
+  const { to } = world.map.cover.climb
+  return world.walls.some((wall) => {
+    if (wall.lane !== squad.lane || wall === squad.wall) return false
+    if (squad.men.every((man) => past(world, wall, man) >= to - TINY)) return false
+    return wall === squad.leaving || squad.men.some((man) => past(world, wall, man) > climbFrom(world, wall, man) + TINY)
+  })
 }
 
 /** How far past the middle of a wall a squad needs the ground free to get down. The wall leans, so some come down further on than others. */
@@ -141,15 +160,18 @@ export function spotInRow({ rules, map }: World, man: Soldier): number {
 export function chooseShift(world: World, man: Soldier, stopped: boolean): void {
   const { rules } = world
   const { wall, leaving } = man.squad
-  const { walkSpeed } = man.unit
+  const { walkSpeed, jogSpeed } = man.unit
   let to: number
   let over: number
   if (wall && man.place !== undefined) {
     to = placeIn(world, man.place).across
     if (man.inLine) over = Math.abs(to - man.across) / walkSpeed
     else {
-      if (slotFor(world, wall, man) - man.x * man.direction > rules.spreadTime * walkSpeed) return
-      over = rules.spreadTime
+      const left = slotFor(world, wall, man) - man.x * man.direction
+      // Braking takes him half as far as he would jog in that time.
+      const secondsLeft = man.jogs ? left / jogSpeed + rules.brakeTime / 2 : left / walkSpeed
+      if (secondsLeft > rules.spreadTime) return
+      over = man.jogs ? Math.max(secondsLeft, Math.abs(to - man.across) / jogSpeed) : rules.spreadTime
     }
   } else {
     // He first gets over the wall he is leaving.

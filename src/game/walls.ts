@@ -135,8 +135,8 @@ function take(wall: Wall, squad: Squad): void {
 /** Notes when a squad is in place, or when the wall it was waiting for is no longer a friend's. */
 export function settle(world: World, squad: Squad): void {
   if (squad.settled && squad.wall) return
-  const [first] = squad.men
-  const inPlace = first.x * first.direction >= goalOf(world, squad) - TINY
+  // Whoever gets there first counts. If only the front man did, the squad could stand still just short of its places.
+  const inPlace = frontOf(squad) >= goalOf(world, squad) - TINY
   if (squad.wall) squad.settled = inPlace || squad.men.some((man) => man.inLine)
   // If an enemy stopped it a little short of the waiting spot, it waits there instead.
   else squad.settled = isWaiting(world, squad) && (squad.halted || inPlace)

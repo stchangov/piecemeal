@@ -197,7 +197,7 @@ describe('entering', () => {
     const world = createWorld(edge, () => 0.5, fakeRules)
     const guard = place(world, blind, -1, 30)
     guard.men.forEach((man) => (man.unit = harmless))
-    const squad = addSquad(world, { ...blind, walkSpeed: 0 }, 0, 1)
+    const squad = addSquad(world, { ...blind, walkSpeed: 0, jogSpeed: 0 }, 0, 1)
     squad.men.forEach((man, rank) => (man.x = -1 - rank * 5))
     stepWorld(world, STEP)
     expect(guard.halted).toBe(false)
@@ -220,7 +220,7 @@ describe('entering', () => {
       const world = createWorld(map, () => value, fakeRules)
       const unit = { ...harmless, squadSize: 1, weapon: { ...harmless.weapon, intervalSpread: 0.4 } }
       const [man] = place(world, unit, 1, 100).men
-      const enemy = place(world, { ...blind, walkSpeed: 0 }, -1, 130)
+      const enemy = place(world, { ...blind, walkSpeed: 0, jogSpeed: 0 }, -1, 130)
       enemy.entering = true
       // Not fully on the map yet, so it stays safe.
       enemy.men[2].x = 401
@@ -339,7 +339,7 @@ describe('keeping apart', () => {
 
   it('does not walk past a slower squad that is not fighting, even with room ahead', () => {
     const world = newWorld()
-    const first = place(world, { ...blind, walkSpeed: 0 }, 1, 200)
+    const first = place(world, { ...blind, walkSpeed: 0, jogSpeed: 0 }, 1, 200)
     const second = place(world, blind, 1, 160)
     run(world, 5)
     expect(front(second)).toBeLessThanOrEqual(first.men[2].x - 4)
@@ -376,7 +376,7 @@ describe('keeping apart', () => {
     const world = newWorld()
     const fighter = place(world, one, 1, 170)
     place(world, one, -1, 200)
-    place(world, { ...blind, squadSize: 1, walkSpeed: 0 }, 1, 170)
+    place(world, { ...blind, squadSize: 1, walkSpeed: 0, jogSpeed: 0 }, 1, 170)
     const second = place(world, blind, 1, 160)
     run(world, 3)
     expect(fighter.halted).toBe(true)

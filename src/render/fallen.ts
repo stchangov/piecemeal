@@ -1,10 +1,15 @@
-import { body as bodyEffect, type Death, type Throw } from '../data/effects.ts'
+import { lastShot, type Death, type Move, type Throw } from '../data/deaths.ts'
+import { body as bodyEffect } from '../data/effects.ts'
 import type { FigurePart, PartKind } from '../data/types.ts'
 import type { Soldier } from '../game/world.ts'
+import { throwCasing, type createCasings } from './casings.ts'
 import type { createDebris } from './debris.ts'
 import type { createDroppedGuns } from './droppedGuns.ts'
 import { drawFigure, locate, looseStraps, type Place, type Pose } from './figure.ts'
 import { between, ease } from './random.ts'
+import { slidingLimbs, type SlideStart } from './slide.ts'
+import { settleFeet } from './walk.ts'
+import { wallLimbs, type WallStart } from './wallFall.ts'
 
 /** A dead soldier, from the killing hit until he fades away. */
 export interface Fallen {
@@ -15,25 +20,46 @@ export interface Fallen {
   pose: Pose
   missing: ReadonlySet<number>
   age: number
+  /** Shots his weapon has fired on the way down. */
+  shots: number
   droppedWeapon: boolean
   lostHelmet: boolean
+  /** Where his helmet came off, if it rolls away. */
+  helmetFrom?: { x: number; y: number; angle: number }
   landed: boolean
+  /** How he was jogging, if he slides. */
+  slideFrom?: SlideStart
+  /** How he knelt, if he falls behind a wall. */
+  wallFrom?: WallStart
 }
 
 type Debris = ReturnType<typeof createDebris>
 type DroppedGuns = ReturnType<typeof createDroppedGuns>
 
+/** Where the pieces that come off him go. */
+interface Pieces {
+  debris: Debris
+  guns: DroppedGuns
+  casings: ReturnType<typeof createCasings>
+}
+
 const LIFETIME = bodyEffect.stay + bodyEffect.fade
 export const isGone = (body: Fallen): boolean => body.age >= LIFETIME
 
 /** Pose is the living pose, still settling from the hit, that the fall is added to. */
-export function stepFallen(body: Fallen, pose: Pose, debris: Debris, guns: DroppedGuns, dt: number): void {
+export function stepFallen(body: Fallen, pose: Pose, { debris, guns, casings }: Pieces, dt: number): void {
   const { death } = body
   body.age += dt
   body.pose = pose
   if (!body.lostHelmet && body.age >= death.helmetAt) {
-    dropHelmet(body, death.helmet, debris)
+    if (death.roll) for (const part of partsOf(body, 'helmet')) body.helmetFrom = middleOf(body, part)
+    else dropHelmet(body, death.helmet, debris)
     body.lostHelmet = true
+  }
+  while (death.shots && body.shots < death.shots.length && body.age >= death.shots[body.shots]) {
+    body.shots++
+    throwCasing(casings, body.soldier.unit, placeNow(body), fallingPose(body))
+    addSparks(body, debris)
   }
   if (!body.droppedWeapon && body.age >= death.weaponAt) {
     dropGun(body, death.weapon, guns)
@@ -41,13 +67,13 @@ export function stepFallen(body: Fallen, pose: Pose, debris: Debris, guns: Dropp
   }
   if (!body.landed && body.age >= death.fallAt + death.fallTime) {
     body.landed = true
-    addDust(body, debris)
+    if (death.wallFall?.lands !== false) addDust(body, debris)
   }
 }
 
 /** Where the middle of a part is now, on the map. */
 const middleOf = (body: Fallen, part: FigurePart) =>
-  locate(body.soldier.unit, body.place, fallingPose(body), part, part.x + part.w / 2, part.y + part.h / 2)
+  locate(body.soldier.unit, placeNow(body), fallingPose(body), part, part.x + part.w / 2, part.y + part.h / 2)
 
 const partsOf = ({ soldier }: Fallen, kind: PartKind) => soldier.unit.figure.parts.filter((part) => part.kind === kind)
 
@@ -65,7 +91,7 @@ function dropHelmet(body: Fallen, thrown: Throw, debris: Debris): void {
 
 /** A gun falls in one piece. */
 function dropGun(body: Fallen, thrown: Throw, guns: DroppedGuns): void {
-  const straps = looseStraps(body.soldier.unit, body.place, fallingPose(body))
+  const straps = looseStraps(body.soldier.unit, placeNow(body), fallingPose(body))
   const blocks = partsOf(body, 'gun').map((part) => ({ ...middleOf(body, part), w: part.w, h: part.h, color: part.color }))
   guns.add({ pieces: [...straps, ...blocks], ...home(body), ...thrownFrom(body, thrown), fade: bodyEffect.fade })
 }
@@ -75,7 +101,7 @@ function addDust(body: Fallen, debris: Debris): void {
   const { figure } = body.soldier.unit
   const torso = figure.parts.find((part) => part.kind === 'body')
   if (!torso) return
-  const spot = locate(body.soldier.unit, body.place, fallingPose(body), torso, 0, torso.y)
+  const spot = locate(body.soldier.unit, placeNow(body), fallingPose(body), torso, 0, torso.y)
   for (let i = 0; i < dust.pieces; i++) {
     const size = between(dust.size)
     debris.add({
@@ -100,33 +126,129 @@ const home = ({ soldier, place }: Fallen) => ({
 
 export function drawFallen(ctx: CanvasRenderingContext2D, body: Fallen): void {
   ctx.globalAlpha = Math.min(1, (LIFETIME - body.age) / bodyEffect.fade)
-  drawFigure(ctx, body.soldier.unit, body.place, fallingPose(body), body.missing)
+  drawFigure(ctx, body.soldier.unit, placeNow(body), fallingPose(body), body.missing)
+  drawRollingHelmet(ctx, body)
   ctx.globalAlpha = 1
 }
 
+/** Whether he has been whipped around to face the other way. */
+function isTurned({ death: { turns }, age }: Fallen): boolean {
+  if (!turns) return false
+  const turn = Math.floor(age / turns.every)
+  return turn >= turns.count || turn % 2 === 0
+}
+
+function placeNow(body: Fallen): Place {
+  const { direction, ...spot } = body.place
+  return { ...spot, direction: isTurned(body) ? (-direction as Place['direction']) : direction }
+}
+
+/** How far he has moved in one way by now. */
+function movedBy({ death: { moves, sways = [] }, age }: Fallen, move: Move): number {
+  const eased = (moves[move] ?? []).reduce((sum, [by, from, to]) => sum + by * ease(age, from, to), 0)
+  return sways.filter((sway) => sway.move === move).reduce((sum, { by, speed, times: [start, full, fade, end] }) =>
+    sum + by * Math.sin(speed * age) * ease(age, start, full) * (1 - ease(age, fade, end)), eased)
+}
+
 /** Adds the fall to the pose he died in. */
-function fallingPose({ death, age, pose, droppedWeapon, lostHelmet }: Fallen): Pose {
+export function fallingPose(body: Fallen): Pose {
+  const { death, age, pose, droppedWeapon, lostHelmet, slideFrom, wallFrom } = body
+  const limbs = death.slide && slideFrom ? slidingLimbs(death.slide, slideFrom, age)
+    : death.wallFall && wallFrom ? wallLimbs(body.soldier.unit, death.wallFall, wallFrom, age) : undefined
+  if (limbs) {
+    return { ...pose, limbs, letGo: 1, hideWeapon: droppedWeapon, hideHelmet: lostHelmet, hideEmpty: true }
+  }
   const fall = Math.min(1, Math.max(0, (age - death.fallAt) / death.fallTime)) ** 2
-  const givingWay = ease(age, 0, death.giveWayTime) * (1 - fall)
+  const upright = 1 - fall
+  // His knee straightens as he goes down, so he lies like anyone else.
+  const low = upright * (death.straightens ? 1 - ease(age, 0, 0.3) : 1)
   const letGoFrom = death.weaponAt - death.letGoTime / 6
+  const firedAt = death.shots?.findLast((at) => age >= at)
+  // Back and tip are away from the shooter, whichever way he faces now.
+  const way = isTurned(body) ? -1 : 1
   return {
     ...pose,
-    // His knee straightens as he goes down, so he lies like anyone else.
-    kneel: pose.kneel * (1 - fall),
-    crouch: pose.crouch * (1 - fall),
-    climb: pose.climb * (1 - fall),
+    kneel: pose.kneel * low,
+    crouch: pose.crouch * upright,
+    climb: pose.climb * low,
     stand: Math.max(pose.stand, ease(age, 0, 0.2)),
-    lean: pose.lean + death.lean * ease(age, death.staggerTime / 2, death.fallAt) * (1 - fall),
-    look: death.nod * ease(age, 0, death.nodTime) * (1 - fall) + death.lyingNod * fall,
-    spread: death.spread * givingWay,
-    sink: death.sink * givingWay,
+    feet: pose.feet && settleFeet(pose.feet, ease(age, 0, 0.2)),
+    lean: pose.lean + movedBy(body, 'lean') * upright,
+    look: movedBy(body, 'look') * upright + death.lyingNod * fall,
+    spread: movedBy(body, 'spread') * upright,
+    sink: movedBy(body, 'sink') * upright,
+    flail: movedBy(body, 'flail'),
+    droop: movedBy(body, 'droop'),
     letGo: ease(age, letGoFrom, letGoFrom + death.letGoTime),
-    back: death.stagger * ease(age, 0, death.staggerTime) - death.slide * fall,
+    back: (movedBy(body, 'back') - death.forward * fall) * way,
     // From on top of a wall he comes down to the ground.
-    up: pose.up * (1 - fall) + death.lieHeight * fall,
-    tip: death.fallAngle * fall,
+    up: pose.up * upright + death.lieHeight * fall,
+    tip: death.fallAngle * fall * way,
+    sinceShot: firedAt === undefined ? pose.sinceShot : age - firedAt,
     hideWeapon: droppedWeapon,
     hideHelmet: lostHelmet,
     hideEmpty: true,
+  }
+}
+
+/** A burst of sparks out of the barrel, for a shot fired on the way down. */
+function addSparks(body: Fallen, debris: Debris): void {
+  const { unit } = body.soldier
+  const barrel = unit.figure.parts.filter((part) => part.kind === 'gun').at(-1)
+  if (!barrel) return
+  const place = placeNow(body)
+  const { x, y, angle } = locate(unit, place, fallingPose(body), barrel, barrel.x + barrel.w, barrel.y + barrel.h / 2)
+  const ahead = { x: Math.cos(angle) * place.direction, y: Math.sin(angle) * place.direction }
+  for (let i = 0; i < lastShot.sparks; i++) {
+    const speed = between(lastShot.speed)
+    const size = between(lastShot.size)
+    debris.add({
+      ...home(body), x, y, w: size, h: size, color: lastShot.colors[i % lastShot.colors.length],
+      vx: ahead.x * speed + between(lastShot.spread), vy: ahead.y * speed + between(lastShot.spread),
+      stay: lastShot.stay, fade: lastShot.fade,
+    })
+  }
+}
+
+/** Where a helmet that rolls away is, and how far it has turned. It hops off, rolls on its rim and rocks to a stop. */
+export function rollingHelmet(body: Fallen, w: number, h: number): { x: number; y: number; angle: number } | undefined {
+  const { helmetFrom: from, death: { roll: path, helmetAt }, place, age } = body
+  if (!from || !path) return undefined
+  const { hop, roll, rock } = path
+  const { scale } = home(body)
+  const away = -place.direction
+  const time = age - helmetAt
+  const k = Math.min(1, time / hop.time)
+  if (k < 1) {
+    const ground = place.groundY - (w / 2) * scale
+    return {
+      x: from.x + hop.along * k * scale * away,
+      y: from.y + (ground - from.y) * k * k - hop.up * Math.sin(Math.PI * k) * scale,
+      angle: from.angle + hop.turn * k * away,
+    }
+  }
+  const rolled = Math.min(1, (time - hop.time) / roll.time)
+  const eased = 1 - (1 - rolled) ** roll.slowing
+  const after = time - hop.time - roll.time
+  const rocking = after > 0 ? rock.by * Math.sin(rock.speed * after) * Math.exp(-rock.decay * after) : 0
+  const angle = hop.turn + roll.turn * eased + rocking
+  return {
+    x: from.x + (hop.along + roll.along * eased) * scale * away,
+    y: place.groundY - ((Math.abs(Math.sin(angle)) * w + Math.abs(Math.cos(angle)) * h) / 2) * scale,
+    angle: angle * away,
+  }
+}
+
+function drawRollingHelmet(ctx: CanvasRenderingContext2D, body: Fallen): void {
+  for (const { w, h, color } of partsOf(body, 'helmet')) {
+    const spot = rollingHelmet(body, w, h)
+    if (!spot) continue
+    const { scale } = home(body)
+    ctx.save()
+    ctx.translate(spot.x, spot.y)
+    ctx.rotate(spot.angle)
+    ctx.fillStyle = color
+    ctx.fillRect((-w / 2) * scale, (-h / 2) * scale, w * scale, h * scale)
+    ctx.restore()
   }
 }

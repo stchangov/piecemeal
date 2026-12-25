@@ -1,14 +1,22 @@
-import { climbing as climbLook, crouching, fallDeath, headshotDeath, laneAim, smallArms, type Death, type Range } from '../data/effects.ts'
+import { laneArrow } from '../data/bar.ts'
+import { climbing as climbLook, crouching, footwork, jogging, laneAim, smallArms, stopping, type Range } from '../data/effects.ts'
+import type { Gait } from '../data/types.ts'
 import { climbing } from '../game/line.ts'
+import { brakeRoom } from '../game/pace.ts'
+import type { Wall } from '../game/walls.ts'
 import { takeEvents, type GameEvent, type Soldier, type World } from '../game/world.ts'
 import { nearestBlocks, type HitArea } from './blocks.ts'
-import { createCasings } from './casings.ts'
+import { createCasings, throwCasing } from './casings.ts'
+import { chooseDeath } from './deaths.ts'
 import { createDebris } from './debris.ts'
 import { createDroppedGuns } from './droppedGuns.ts'
-import { drawFallen, isGone, stepFallen, type Fallen } from './fallen.ts'
-import { drawFigure, locate, looseEmpty, onWeapon, STANDING, type Place, type Pose } from './figure.ts'
+import { drawFallen, fallingPose, isGone, stepFallen, type Fallen } from './fallen.ts'
+import { createFeet, stepFeet, type Feet } from './feet.ts'
+import { drawFigure, locate, limbsOf, looseEmpty, STANDING, type Place, type Pose } from './figure.ts'
 import { between, ease, wholeBetween } from './random.ts'
-import { cycleLength } from './walk.ts'
+import { nearLeads } from './slide.ts'
+import { cycleLength, feetAt, mixGaits, settleFeet, type Braking } from './walk.ts'
+import { wallStartOf } from './wallFall.ts'
 import { wallPieces } from './walls.ts'
 
 /** What the drawing remembers about one soldier. The rules know nothing of this. */
@@ -25,7 +33,17 @@ interface Look {
   hold: { x: number; y: number }
   /** Position in the walk cycle, counted in whole cycles. */
   phase: number
-  /** 0 feet walking, 1 feet settled. Changes at a steady rate. */
+  /** 0 walking, 1 jogging. Changes at a steady rate. */
+  jog: number
+  /** Set while he brakes to a stop from a jog, and until he is back in his stride if he moves on after all. */
+  braking?: Braking & { stops: boolean }
+  /** Where his feet are drawn. */
+  feet?: Feet
+  /** Seconds since he last moved. */
+  still: number
+  /** How much of his way goes forward: 1 all of it, 0 sideways, -1 back. */
+  ahead: number
+  /** 0 feet moving, 1 feet settled. Changes at a steady rate. */
   settled: number
   sinceShot: number
   /** How far the weapon is turned toward a neighboring lane. -1 up, 1 down. */
@@ -50,7 +68,7 @@ export function createSoldierView() {
     let look = looks.get(soldier.id)
     if (!look) {
       look = {
-        lastX: soldier.x, lastAcross: soldier.across, waiting: 0, crouch: 0, climb: 0, up: 0, hold: { x: 0, y: 0 }, phase: startingPhase(soldier), settled: 0,
+        lastX: soldier.x, lastAcross: soldier.across, waiting: 0, crouch: 0, climb: 0, up: 0, hold: { x: 0, y: 0 }, phase: startingPhase(soldier), jog: soldier.jogs ? 1 : 0, settled: 0, still: 0, ahead: 1,
         sinceShot: Infinity, laneAim: 0, flinch: 0, flash: 0, missing: new Set(),
       }
       looks.set(soldier.id, look)
@@ -63,18 +81,27 @@ export function createSoldierView() {
     for (const soldier of world.soldiers) {
       const look = lookOf(soldier)
       age(look, dt)
-      look.phase += Math.hypot(soldier.x - look.lastX, soldier.across - look.lastAcross) / cycleLength(soldier.unit)
+      look.jog = toward(look.jog, soldier.jogs ? 1 : 0, dt / jogging.changeTime)
+      const { gaits } = soldier.unit
+      const gait = mixGaits(gaits.walk, gaits.jog, look.jog)
+      const forward = (soldier.x - look.lastX) * soldier.direction
+      const moved = Math.hypot(forward, soldier.across - look.lastAcross)
+      look.phase += moved / cycleLength(soldier.unit, gait)
+      const wasStanding = isStanding(look)
+      look.still = moved > 0 ? 0 : look.still + dt
+      if (moved > 0) look.ahead = toward(look.ahead, forward / moved, dt / footwork.turnTime)
+      const changed = stop(look, soldier, world, forward, dt)
       look.lastX = soldier.x
       look.lastAcross = soldier.across
       crouch(look, soldier, dt)
       climb(look, soldier, world)
       look.laneAim = toward(look.laneAim, laneSide(soldier), dt / laneAim.time)
-      const settling = (soldier.state === 'fighting' && !soldier.stepping) || soldier.state === 'standing'
-      look.settled = toward(look.settled, settling ? 1 : 0, dt / soldier.unit.walk.settleTime)
+      look.settled = toward(look.settled, isStanding(look) ? 1 : 0, dt / soldier.unit.settleTime)
+      plant(look, soldier, gait, changed || wasStanding !== isStanding(look), dt)
     }
     for (const { body, look } of fallen) {
       age(look, dt)
-      stepFallen(body, livingPose(body.soldier, look), debris, guns, dt)
+      stepFallen(body, livingPose(body.soldier, look), { debris, guns, casings }, dt)
     }
     fallen = fallen.filter(({ body }) => !isGone(body))
     debris.step(dt)
@@ -88,33 +115,34 @@ export function createSoldierView() {
     const look = lookOf(soldier)
     if (event.type === 'shot') {
       look.sinceShot = 0
-      throwCasing(soldier, look, world)
+      throwCasing(casings, soldier.unit, placeOf(soldier, world), livingPose(soldier, look))
     }
     if (event.type === 'hit') {
-      look.flinch = 1
+      // A dying man flinches the way his death says.
+      if (!event.fatal && soldier.health > 0) look.flinch = 1
       look.flash = smallArms.flashTime
       // The death decides what the killing hit breaks off.
       if (!event.fatal) breakOff(soldier, look, world, 'torso', smallArms.blocksPerHit, smallArms.hitHeight)
     }
-    if (event.type === 'died') die(soldier, look, world, event.headshot ? headshotDeath : fallDeath)
+    if (event.type === 'died') die(soldier, look, world, event.headshot)
   }
 
-  function throwCasing(soldier: Soldier, look: Look, world: World): void {
-    const { unit, direction } = soldier
-    const { casing } = unit.weapon
-    if (!casing) return
-    const place = placeOf(soldier, world)
-    const { x, y } = onWeapon(unit, place, livingPose(soldier, look), casing.x, casing.y)
-    const around = (speed: number, spread: number) => speed + between([-spread / 2, spread / 2])
-    casings.add({
-      x, y, groundY: place.groundY, scale: unit.height / unit.figure.height, w: casing.w, h: casing.h,
-      vx: around(casing.ahead, casing.aheadSpread) * direction,
-      vy: -around(casing.up, casing.upSpread),
-    })
-  }
-
-  function die(soldier: Soldier, look: Look, world: World, death: Death): void {
-    look.flinch = death.flinch
+  function die(soldier: Soldier, look: Look, world: World, headshot: boolean): void {
+    const { x, groundY: y } = placeOf(soldier, world)
+    const climbs = look.climb > 0
+    const death = chooseDeath(
+      {
+        headshot, x, y, climbs,
+        onFeet: soldier.kneel === 0 && !climbs,
+        room: roomToWall(world, soldier),
+        jogs: soldier.jogs && soldier.speed >= soldier.unit.walkSpeed,
+        behindWall: soldier.kneel === 1 && soldier.inLine && soldier.squad.wall !== undefined,
+        loaded: soldier.rounds > 0 && soldier.reload === undefined,
+      },
+      fallen.map(({ body }) => ({ death: body.death, x: body.place.x, y: body.place.groundY, age: body.age })),
+    )
+    // A slide or a fall behind a wall goes on from exactly how he was, even if he was still rocked back by an earlier hit.
+    if (!death.slide && !death.wallFall) look.flinch = death.flinch
     breakOff(soldier, look, world, death.blocksFrom, death.blocks, death.hitHeight)
     looks.delete(soldier.id)
     const place = placeOf(soldier, world)
@@ -122,8 +150,13 @@ export function createSoldierView() {
     if (empty) debris.add({ ...empty, groundY: place.groundY, scale: soldier.unit.height / soldier.unit.figure.height })
     const body: Fallen = {
       soldier, death, place, pose: livingPose(soldier, look), missing: look.missing,
-      age: 0, droppedWeapon: false, lostHelmet: false, landed: false,
+      age: 0, shots: 0, droppedWeapon: false, lostHelmet: false, landed: false,
     }
+    if (death.slide) {
+      const speed = (soldier.speed * soldier.unit.figure.height) / soldier.unit.height
+      body.slideFrom = { limbs: limbsOf(soldier.unit, body.pose), speed, nearLeads: nearLeads(look.phase) }
+    }
+    if (death.wallFall) body.wallFrom = wallStartOf(soldier.unit, body.pose)
     fallen.push({ body, look })
   }
 
@@ -149,7 +182,8 @@ export function createSoldierView() {
     }
   }
 
-  function draw(ctx: CanvasRenderingContext2D, world: World): void {
+  /** Marked is a wall to show whitish. */
+  function draw(ctx: CanvasRenderingContext2D, world: World, marked?: Pick<Wall, 'lane' | 'x'>): void {
     const men = world.soldiers.map((soldier) => {
       const place = placeOf(soldier, world)
       const look = lookOf(soldier)
@@ -159,7 +193,8 @@ export function createSoldierView() {
     const layers = [
       ...fallen.map(({ body }) => ({ y: body.place.groundY, draw: () => drawFallen(ctx, body) })),
       ...men,
-      ...world.map.lanes.flatMap((_, lane) => wallPieces(world.map, lane)),
+      ...world.map.lanes.flatMap((_, lane) => wallPieces(world.map, lane).map((piece) =>
+        marked?.lane === lane && marked.x === piece.wall ? { y: piece.y, draw: () => piece.draw(ctx, laneArrow.wallMark.white) } : piece)),
       ...debris.layers(),
       ...guns.layers(debris.lowestNear),
       ...casings.layers(),
@@ -167,7 +202,18 @@ export function createSoldierView() {
     for (const { draw } of layers.sort((a, b) => a.y - b.y)) draw(ctx)
   }
 
-  return { step, draw, casings: () => casings.all().length }
+  /** The dead who still show, and how a living man is drawn now, for tests. */
+  const bodies = (): readonly Fallen[] => fallen.map(({ body }) => body)
+
+  const poseOf = (soldier: Soldier): Pose => livingPose(soldier, lookOf(soldier))
+
+  return { step, draw, bodies, bodyPose: fallingPose, poseOf, casings: () => casings.all().length }
+}
+
+/** How far it is to the middle of the next wall ahead of a man, whoever holds it. The walls lean. */
+function roomToWall({ walls, map }: World, { lane, x, across, direction }: Soldier): number {
+  const ahead = walls.filter((wall) => wall.lane === lane).map((wall) => (wall.x - across * map.cover.slant - x) * direction)
+  return Math.min(...ahead.filter((room) => room > 0))
 }
 
 /** A different point in the walk for each man of a squad, so they never march in time. */
@@ -186,6 +232,47 @@ function crouch(look: Look, { squad, state, rank }: Soldier, dt: number): void {
   look.waiting = waits ? look.waiting + dt : 0
   if (!waits) look.crouch = toward(look.crouch, 0, dt / crouching.upTime)
   else if (look.waiting > rank * crouching.apart) look.crouch = toward(look.crouch, 1, dt / crouching.downTime)
+}
+
+/** Whether his feet should be side by side. While he brakes, the stop puts them there. */
+const isStanding = ({ still, braking }: Look): boolean => still > footwork.stillAfter && !braking
+
+/**
+ * Follows a stop from a jog, in which his feet come down where he will stand. If he moves on after all, he gets
+ * back into his stride from however far the stop had come. Returns whether he started or gave up a stop just now.
+ */
+function stop(look: Look, soldier: Soldier, world: World, forward: number, dt: number): boolean {
+  const { unit, speed } = soldier
+  const scale = unit.figure.height / unit.height
+  const stops = soldier.stopping && speed > 0
+  const { braking } = look
+  if (!braking) {
+    if (stops) look.braking = { go: 1, left: brakeRoom(world, soldier) * scale, nearFirst: look.phase - Math.floor(look.phase) >= 0.5, stops }
+    return stops
+  }
+  // Once he stands, the stop plays out.
+  const wasStopping = braking.stops
+  braking.stops = stops || (wasStopping && speed === 0)
+  braking.left = stops ? brakeRoom(world, soldier) * scale : Math.max(0, braking.left - forward * scale)
+  const goal = braking.stops ? Math.min(1, speed / unit.jogSpeed) : 1
+  braking.go = toward(braking.go, goal, (dt / world.rules.brakeTime) * stopping.catchUp)
+  if (braking.go === 0) {
+    look.settled = 1
+    look.still = Infinity
+    look.jog = 0
+  }
+  if (braking.go === 0 || (braking.go === 1 && !braking.stops)) look.braking = undefined
+  return wasStopping !== braking.stops || !look.braking
+}
+
+/** Moves his feet, and keeps them where they are while they are on the ground. */
+function plant(look: Look, soldier: Soldier, gait: Gait, changed: boolean, dt: number): void {
+  const { unit, x, direction } = soldier
+  const still = isStanding(look)
+  const wanted = settleFeet(feetAt(look.phase, gait, look.braking, look.ahead), still ? 1 : 0)
+  const along = (x * direction * unit.figure.height) / unit.height
+  if (look.feet) stepFeet(look.feet, { along, ...wanted, changed, still, lifted: look.up > footwork.lifted }, dt)
+  else look.feet = createFeet(along, wanted.near, wanted.far)
 }
 
 function climb(look: Look, soldier: Soldier, world: World): void {
@@ -224,6 +311,9 @@ function livingPose(soldier: Soldier, look: Look): Pose {
   return {
     ...STANDING,
     phase: look.phase,
+    jog: look.jog,
+    braking: look.braking,
+    feet: look.feet && { near: look.feet.near.shown, far: look.feet.far.shown },
     stand: ease(look.settled, 0, 1),
     aim: ease(soldier.raised, 0, 1),
     kneel: ease(soldier.kneel, 0, 1),

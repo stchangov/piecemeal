@@ -35,6 +35,14 @@ export interface SquadRules {
   setOffGap: number
   /** Seconds he takes to get up to walking speed then, so he is up on the wall before he moves across it. */
   getGoing: number
+  /** Seconds a jogging man takes to brake to a stop, or to get up to speed. 0 is at once. */
+  brakeTime: number
+  /** The slowest a squad braking for a spot gets before it is there, as a share of walking speed. */
+  creep: number
+  /** Men set off at a jog if they have at least this far to go, and else walk. */
+  jogFrom: number
+  /** How fast the front man jogs while the men behind him still have to close up, as a share of his jog speed. */
+  holdBack: number
   /** Speed of a man who is still falling in behind the man in front of him, as a share of his walking speed. */
   fallInSpeed: number
   /**
@@ -74,6 +82,10 @@ export const squadRules: SquadRules = {
   sideBySide: 9,
   setOffGap: 0.38,
   getGoing: 0.5,
+  brakeTime: 0.4,
+  creep: 0.25,
+  jogFrom: 30,
+  holdBack: 0.85,
   fallInSpeed: 0.6,
   climbsPastFriends: true,
   limitsLanes: false,

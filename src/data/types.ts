@@ -57,26 +57,36 @@ export interface Figure {
   parts: FigurePart[]
 }
 
-/** Distances are in figure units, angles in radians. */
-export interface WalkStyle {
+/** How the legs move while he walks or jogs. Distances are in figure units, angles in radians. */
+export interface Gait {
   /** Distance a planted foot travels from front to back under the body. */
   reach: number
-  /** Share of the walk cycle each foot spends on the ground. Over half, so one foot is always down. */
+  /** Share of the cycle each foot spends on the ground. Below half, there is a moment in each step when both are in the air. */
   planted: number
-  /** Point in a foot's time on the ground when the heel starts to come up, from 0 to 1. */
-  heelUpAt: number
-  /** Point in a foot's swing when it stops reaching and comes down, from 0 to 1. */
-  comeDownAt: number
-  /** How high a foot lifts as it swings forward. */
-  footLift: number
+  /** How far behind his hips the foot strides. */
+  shift: number
   /** How far the boot tips as the heel comes up. */
-  footTilt: number
-  /** How far the toe points up as the heel lands. */
-  toeUp: number
-  /** Share of the natural up and down movement that is kept. 0 glides, 1 is the full amount. */
-  bob: number
-  /** Seconds for the feet to settle from walking to standing, or back. */
-  settleTime: number
+  tilt: number
+  /** How high a foot kicks up on its way forward, and how far it trails then. Below 0 is behind him. */
+  lift: number
+  lead: number
+  /** How much lower his hips are than when standing, and how much they rise and fall. Below 0 is highest over the planted foot. */
+  sit: number
+  bounce: number
+  /** How far his body leans forward. */
+  lean: number
+}
+
+/** How a weapon is carried at a jog. Distances are in figure units, angles in radians. */
+export interface CarryLook {
+  /** Tipped up below 0, down above, and how much it rocks around that. */
+  angle: number
+  swing: number
+  /** How far below its walking height it is, and how far it sinks after each footfall. */
+  low: number
+  sag: number
+  /** The spot on it that he holds, in the same numbers as its blocks. */
+  grip: { x: number; y: number }
 }
 
 /** A small block that shows during a reload. */
@@ -178,6 +188,7 @@ export interface WeaponDef {
   reloadLook?: ReloadLook
   action?: GunAction
   casing?: CasingLook
+  carry: CarryLook
   /** How hard a shot rocks the man firing. 1 is the hardest hand held kick. */
   recoil: number
 }
@@ -192,12 +203,17 @@ export interface UnitDef {
   height: number
   health: number
   weapon: WeaponDef
+  /** For short moves and climbing. */
   walkSpeed: number
+  /** For open ground: coming in, and when sent on. */
+  jogSpeed: number
   /** Whether he goes down on one knee when he is in front and his squad stops to shoot. */
   kneels: boolean
   figure: Figure
-  walk: WalkStyle
-  /** How far the weapon points below level unless he is aiming, in radians. */
+  gaits: { walk: Gait; jog: Gait }
+  /** Seconds for the feet to settle from walking to standing, or back. */
+  settleTime: number
+  /** How far the weapon points below level when he walks or stands and does not aim, in radians. */
   carryAngle: number
 }
 

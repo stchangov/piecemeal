@@ -1,0 +1,281 @@
+# Where things stand
+
+For a new session: read this first, then docs/SPEC.md. Keep it current as pieces get finished. Last updated 2026-12-25.
+
+The user played `jog-and-deaths` on 2026-12-25 and is happy with it, so it is merged into main, together with `kneel-and-deaths`. That covers the jog, the new legs and knees, all the new deaths and the wall mark. All 353 tests pass and the build works. Start the next batch of work on a new branch from main.
+
+Not built yet: 4d (gathered attacks, needs a new design first) and step 5 (machine gunner, assault squad, pinning). Ask the user which comes next, and read "For later, from the user" below before step 5.
+
+## The user's big message, word for word
+Pasted by the user on 2026-12-24.
+
+> Read CLAUDE.md, docs/NEXT.md and docs/SPEC.md. Below is the big message that docs/NEXT.md says is missing. Copy it into docs/NEXT.md word for word, commit that, then do everything in order with small commits, pushing as you go. Stay on the jog-and-deaths branch.
+>
+> 1. Fix the Code Reviewer's findings 1 to 5 and leave 6. Then run the never orders and spam tests.
+>
+> 2. Moving faster (both sides)
+> - Men jog across open ground: when they first come in, and when they're sent on. The jog is 170 figure units a second, about 41.6 pixels a second for a rifleman. Each unit has its own jog speed in its data, all the same for now. Nobody runs.
+> - They brake to a stop at a wall or to shoot, as in "Jog to a stop". Start braking early enough that they stop on the right spot and their feet never slide.
+> - Keep the walk for short moves, like stepping into place in the line. Climbing speed stays as it is.
+> - Copy the look from "Jogging", including how each gun is carried and the hand staying on the gun.
+>
+> 3. New legs
+> - While a man walks or jogs, his legs are thigh and shin with a knee (GAITS on the page). Standing legs stay one block.
+> - Change the spec line that says no knees.
+>
+> 4. More rifle deaths, from the page
+> - Often: the normal fall, "Down on one knee", "Spun around".
+> - Rare, only when few men are dying at once: "Last shots", "Leaning on his rifle", "Rolling helmet". The shots in "Last shots" are only for looks and hit nobody.
+> - The headshot stays as it is. Save "Out of his boots" for a bigger gun later.
+> - Men near each other never get the same death right after one another.
+> - Put how often each one happens in the data, and add all this to the spec. Special deaths for men behind a wall come later.
+>
+> 5. Test again
+> - Run the same tests again after the jog, and the check for squads standing inside each other, so I can see what the jog changed.
+> - Keep climbsPastFriends on and limitsLanes off. Don't try to fix spamming now. Add to the step 5 goal in the spec that spamming one lane is the strongest plan today, with the numbers.
+>
+> Run the Code Reviewer once at the end, on everything, and show me what it finds. Don't merge into main. Then stop so I can play it, and keep the report short and simple.
+
+## Changed after the big message: "Out of his boots" is for explosions only
+The user, 2026-12-24. This replaces the line in the message about saving it for a bigger gun.
+* It is never for bullets, whatever their size.
+* Use it when a blast lands close to a man but not right on him: he is thrown and his boots stay standing. His gun stays in one piece.
+* Not now. It belongs to the mortar step (step 6). The spec has it too.
+
+## Decided: everyone jogs, nobody runs
+The user dropped the run completely:
+* Every unit only jogs, assault troops too.
+* Each unit gets its own jog speed number in its data, all the same for now, so assault troops can be made a bit faster in step 5.
+* Ignore "Running" on the animation page, and `RUN` and `GAITS.run` in its code. Don't port them.
+
+This came after the big message. Where they disagree, this counts. The spec has it too.
+
+## The big message, piece by piece
+1. [x] Fixes 1 to 5 from the Code Reviewer, below.
+2. [x] The jog. Rules in `src/game/pace.ts`, speeds in the unit data, look in `src/render/walk.ts` and `figure.ts`.
+3. [x] New legs with a knee while a man moves. Gaits are in the unit data.
+4. [x] Five more rifle deaths. All deaths, and how often each happens, are in `src/data/deaths.ts`. `src/render/deaths.ts` picks one and `fallen.ts` plays it.
+5. [x] Tested again, see the results below.
+
+The user played it and is happy.
+
+## The user's list of 2026-12-25
+1. [x] Slide A for men killed while jogging. Later: a few more variations of it.
+2. [x] The jog is slower. First 35 instead of 41.6, then the user asked for 32, and after that for 30.
+3. [x] The wall a squad will take turns whitish bag by bag. The user picked 0.35, and then 0.25.
+4. [x] What the animation page has that the game does not: a list for the user, nothing built.
+
+### The Code Reviewer's findings on the jog at 32
+It checked dfe50fd up to the notes for the jog at 32. Nothing serious. Both are left as they are for now.
+1. [ ] A man can still stop dead from a jog if an enemy past the wall stops his friends while they climb off it, and his own squad stops to fight in the same moment (`canBrake` in `pace.ts`). It never came up in 29 normal battles, only in situations set up for it. The simple fix put men inside friends in 3 of 2,500 cases, so the reviewer would leave it.
+2. [ ] With a squad forced into one lane every 3 seconds, a few squads stood inside each other, with the old and the new braking rule. `inside.ts` in flood mode found none. Look at it together with spamming.
+
+### For later, from the user. Do not build yet
+* Step 5: pinned men shake as on the animation page ("Knees: pinned"). The spec has it.
+* Step 5: try assault troops jogging a bit faster than riflemen, so they are the squad that charges a machine gun during its reload. Once pinning works, have the Game Designer agent balance assault speed, reload length and pin recovery together, and test it with simulations.
+* One or two more simple death animations, including more variations of the slide. Not much needed.
+* Spamming one lane got stronger with the slower jog, see the battles below. Look at the balance again, in step 5 at the latest.
+
+### From the branch `kneel-and-deaths`, merged into `jog-and-deaths`
+Started from `jog-and-deaths` at dfe50fd.
+1. [x] Kneeling men have bent knees, front knee A from the page (over the body). They lift one foot after the other on the way down and up. The numbers are `kneeling` in `src/data/effects.ts`, the drawing is `kneelingLeg` in `src/render/figure.ts`. The spec has it. So does CLAUDE.md.
+2. [x] Three deaths for men kneeling behind a wall, equally often. (proposed) The numbers are `overWallDeath`, `downWallDeath` and `offWallDeath` in `src/data/deaths.ts`, played by `src/render/wallFall.ts`. In 12 battles of 5 minutes they were 85 of 2255 deaths, about 4 in 100.
+3. [x] Found on the way and fixed: a man who had walked up to shoot could glide a few pixels on his knee when his squad set off at a jog. `stops.test.ts` now also follows the boots of men who go down or get up.
+
+#### The Code Reviewer's findings on this branch
+It checked the knees, the deaths behind a wall and the gliding fix, and found no real bugs. The user said to do 1 and 2 and leave 3 to 5.
+1. [x] The test that a death behind a wall starts without a jump did not look at the legs.
+2. [x] No test checked that his raised front leg stays in front of his body.
+3. [ ] Left for now: if a man kneels while his feet are still wide apart, his back knee moves fast for 3 to 4 frames, up to about 2.7 pixels in one. Seen with random orders, seed 1, man 12 at 48 seconds. If it bothers the user, let the drawing start the kneel once his feet have settled, not the rules.
+4. [ ] Left for now: when a kneeling man gets "Down on one knee", a corner of his boot dips up to 4 pixels into the ground as he tips over. It was about 3 before the new knees.
+5. [ ] Left for now: a man dying behind a wall takes about three times as long to draw as a standing one, 3.3 against 1.0 ms for 300 men. There are very few at once.
+
+Measured at jog 30: the gliding fix (in `coast()` in `src/game/world.ts`) does not shift the balance. Men lost / killed over 32 battles, without it and with it: 942 / 4649 and 936 / 4649 without orders, 3077 / 3294 and 3118 / 3329 with random orders, 1904 / 4429 and 2062 / 4246 with simple orders, 365 / 4740 and 371 / 4739 when spamming. The wall attacks came out the same. The "Jog 30" columns below include the fix, the older ones don't.
+
+### What the animation page has that the game does not
+Checked on 2026-12-25. Nothing here is built. The knees and the deaths behind a wall were on this list and are done. Things for later steps (other weapons, the bazooka, tanks) are left out.
+* Tiny: the arm is about 2 units longer when he aims, and shorter during recoil. The new clip goes into the rifle tilted. The slide leaves small skid marks.
+* On purpose: the jog on the page is 41.6, in the game 30. The near edge of the sandbags.
+* For step 5: the page's new pinned pose is a deep squat that shakes. The user wants the shaking, see above.
+
+### The Code Reviewer's findings on this list
+It checked 9834ebe up to the wall mark. Nothing serious. The user said to fix all three.
+1. [x] A jogging man who was hit just before he is killed snaps upright in one frame as his slide starts, up to 8 pixels. Half of 120 slides moved more than 2. In `soldiers.ts` the killing hit resets his flinch. Fix: leave the flinch as it is for a fatal hit and for a slide, and add a test with an earlier hit.
+2. [x] The helmet of a sliding man can end up in the sandbags. It flies up to 55 pixels, and he slides if the middle of the wall is 58 away. About 1 in 10 slides is close enough. `needsRoom` of `slideDeath` is 70 now, and the closest helmet still has about 2 pixels to the bags.
+3. [x] Small: a comment in `units.ts` says all gaits match the page, "The jog is 41.6" further up is old, `slide.ts` repeats two boot sizes from `figure.ts`, and the page still calls the slide "not the game yet".
+
+### The Code Reviewer's findings on this branch
+It checked d29ddb2..c7789b5. The user said to fix 1 to 5, 10 and 11, and to leave 7 and 8.
+1. [x] Squads stopped dead from a full jog, mostly when they came in close to an enemy. In 12 battles about 1,020 men did, now 6, none of them from more than 19 pixels a second. The jog was 41.6 then.
+2. [x] Boots slid or jumped when a stop was interrupted. `src/render/feet.ts` now keeps a boot where it stands.
+3. [x] Men could fall forward into a wall their squad did not hold.
+4. [x] A climbing man could get "Rolling helmet".
+5. [x] Tests for all of these. `stops.test.ts` follows every boot in real battles, and `dying.test.ts` checks what the game says about a man who dies.
+6. [x] "Leaning on his rifle" and "Last shots" went from 0.7 to 1.2 parts. In 10 battles with random orders they came up 6 and 13 times before, and about 10 and 20 times now.
+7. [ ] Left for now: a squad in the open can stop and wait more than 4 seconds for friends behind it who are passing it (`nextFreeFront` and `lookAhead` in `spacing.ts`). It now brakes instead of freezing. 1 to 4 squads in 4 battles.
+8. [ ] Left for now: some short moves are jogged, because `chooseGait` in `pace.ts` measures to the end of the lane or the next wall, not to the friend in front. About 5 in 100 short moves.
+9. [x] A man killed while jogging slides. The user picked option A (stumble and slide) under "Killed while jogging" on the animation page. The timing is `slideDeath` in `src/data/deaths.ts`, played by `src/render/slide.ts`.
+10. [x] Numbers moved into the data: `creep` in the rules, `stopping` and `footwork` in `effects.ts`.
+11. [x] The line about sliding feet, see the results below.
+
+Also found and fixed: a squad could stand still beside its wall forever if a man further back got there first. That jammed a lane in 6 of 30 long test battles, and in 0 of 54 now.
+
+Left for later: a few more variations of dying while jogging. There is only one, so men in a jogging squad can fall the same way right after each other. It is about 1 in 10 deaths in normal battles, and about half when the player spams one lane. Option B on the page (knee skid) was not picked.
+
+Also left for later: "Out of his boots" (step 6), and an answer to spamming (step 5).
+
+## Done before the jog, all on main
+* Clicking a man always means his own squad. Squads don't leave a wall when friends stand still just past it.
+* New looks: sandbags, Garand, Browning, Thompson with its sling, 2.4 second rifle reload, casings, guns that fall in one piece, exact screen pixels. Nobody carries the Browning or Thompson until step 5.
+* New squads climb over a wall friends hold. Settings in `src/data/rules.ts`: `climbsPastFriends` (on) and `limitsLanes` (off).
+* The lane arrow shows whether a squad will take the wall or climb past it.
+* The spec has all of this, the Game Designer's findings and a goal for step 5.
+* At d29ddb2 all 243 tests pass and the build works.
+
+CLAUDE.md now allows pushing: this branch after each finished piece, main only after the user has played it and likes it. The user's cut off line about knees was finished with "animation page".
+
+## The Code Reviewer's findings on main
+It checked f0c3790..d29ddb2. **The user said to fix 1 to 5 and leave 6.** All five are done. Line numbers are from d29ddb2.
+
+### 1. [x] Standing men jump up onto the wall in one step
+* Where: `climbFrom` in `src/game/line.ts:91`, seen through `src/render/soldiers.ts:194`.
+* When a squad is ordered off its wall, the three men who stood 20 behind it walk to 12 and then snap about 8 pixels up in one step. The two kneeling men, who start at 12, rise smoothly.
+* Why: `climbFrom` starts the climb at 12 for the whole squad, the smallest `behind` in the line. At 12 the wall height is already about half. The slow start (`pace`, `getGoing`) hides it only for the kneeling men.
+* It happens for every full squad, both directions: 241 steps with a jump over 2 pixels, in 658 climbs.
+* Fix: start each man's climb from his own place, `max(climb.from, -his own behind)`, remembered in `breakLine` before `place` and `inLine` are cleared. A trial cut the biggest step from 8.2 to 0.8 pixels, and the jumps from 241 to 32. The rest are probably men who had not reached their place yet, because the trial used 12 for them. Use their real distance from the wall.
+* Check with `node sims/review/climbJumps.ts`, and add a test on the biggest height change per step.
+
+### 2. [x] The enemy leaves its wall when friends already hold the next one
+* Where: `squadsToSend` in `src/game/orders.ts:85`.
+* Example: the enemy holds both walls in a lane, a third squad fights in the open past them, and a new one comes in. The code takes the "two held up squads" branch and orders the squad off the first wall, which then stands empty.
+* That branch is only meant for when the player holds the enemy's first wall, but it never checks that.
+* With climbing on and the limit off: 45 of 110 orders off a wall, about 4 per battle. It is 0 with the limit on, and 0 with climbing off.
+* Fix: only take the branch when the side's own squad does not hold its first wall: `firstWall(world, lane, direction)?.holder?.direction !== direction && mine.some(...)`. In a trial, all 61 orders then went to a free wall and the tests still passed.
+* Check with `node sims/review/route.ts` (`order:nextHeldByFriend` should be gone), and add a test.
+
+### 3. [x] Test gaps
+Each of these was broken on purpose and all 237 tests outside the long battles still passed.
+
+Rules:
+* "Never stops behind a friend's wall to shoot" (`isRushing` in `src/game/walls.ts`). The test at `src/game/climbPast.test.ts:46` passes for the wrong reason: the enemy is over 300 away, so the squad would not stop anyway. Put the enemy 200 to 280 away, with room to land.
+* What the enemy sends with climbing on (`squadsToSend`): the "front one of two" rule and the whole open fight check.
+* `landsBeyond` in `src/game/spacing.ts`.
+* `routeOf`: the check for a wall both sides touched, and a first wall held by the enemy when climbing is off.
+
+Drawing:
+* The slow start of the climb (`src/render/soldiers.ts:194`).
+* The casing direction for squads walking left.
+* The position of the lane arrow's tip.
+* The exact pixel size in `fitCanvas`.
+* A fallen gun really being drawn above the cubes in `soldiers.ts`. Only the helper is tested.
+* Every block of a dropped gun falling. Dropping just one block passes.
+
+### 4. [x] Outdated lines about guns breaking
+`docs/SPEC.md:208` and the comment at the top of `src/data/ww2/guns.ts` still say a gun breaks into blocks when the man dies. Only a shell or bomb right on him does that.
+
+### 5. [x] Spec wording on climbing
+The spec says each man starts slowly, and that squads sent past a friend's wall climb the same way. Squads that walk up to a wall climb at full speed. It looks smooth, so change only the text.
+
+### 6. Leave this one
+A man stepping sideways just past a wall can count as on it for a moment and lower his gun. It is rare and hard to see. The user said to leave it.
+
+It also saw two men from different squads overlap for about a second, once, with the limit on and one lane. Nobody looked into it.
+
+## Test results
+All with rifles only.
+
+### Battles
+16 battles of 5 minutes per row, men lost / killed. "End" is how many battles a player's squad reached the enemy's edge in, and after how many seconds on average. "Jog 41.6" is the first jog, "Jog 35", "Jog 32" and "Jog 30" the slower ones, each with the small rule fixes that came with it (see below). The game uses 30, and that column also has the merged work from `kneel-and-deaths`.
+
+| Player | Rule | Before the jog | End | Jog 41.6 | End | Jog 35 | End | Jog 32 | End | Jog 30 | End |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Never orders | Climbing, limit off | 570 / 2284 | 15, 89 s | 336 / 2387 | 16, 72 s | 534 / 2264 | 16, 77 s | 553 / 2297 | 16, 78 s | 353 / 2404 | 16, 84 s |
+| Random orders | Climbing, limit off | 1210 / 2035 | 15, 84 s | 1158 / 1865 | 14, 54 s | 1463 / 1694 | 13, 58 s | 1435 / 1653 | 12, 53 s | 1876 / 1343 | 10, 75 s |
+| Same simple orders as the enemy | Climbing, limit off | 1178 / 2056 | 14, 106 s | 799 / 2178 | 15, 85 s | 915 / 2083 | 13, 84 s | 917 / 2108 | 14, 94 s | 849 / 2259 | 15, 96 s |
+| Spams the middle lane | Climbing, limit off | 182 / 2370 | 16, 79 s | 245 / 2388 | 16, 59 s | 173 / 2375 | 16, 62 s | 184 / 2388 | 16, 63 s | 182 / 2364 | 16, 66 s |
+| Never orders | Climbing, limit on | 922 / 2154 | 0 | 542 / 2339 | 0 | 632 / 2323 | 0 | 726 / 2265 | 0 | not run |  |
+| Random orders | Climbing, limit on | 927 / 2193 | 15, 82 s | 1242 / 1767 | 12, 56 s | 1504 / 1738 | 12, 57 s | 1268 / 1894 | 12, 54 s | not run |  |
+| Same simple orders as the enemy | Climbing, limit on | 1082 / 2214 | 13, 151 s | 786 / 2354 | 16, 143 s | 972 / 2266 | 14, 149 s | 1126 / 2064 | 13, 130 s | not run |  |
+| Spams the middle lane | Climbing, limit on | 870 / 1780 | 0 | 1602 / 1206 | 0 | 1613 / 1212 | 0 | 1466 / 1301 | 0 | not run |  |
+| Never orders | Waiting rule | 795 / 2237 | 0 | 1025 / 2182 | 0 | 839 / 2156 | 0 | 967 / 2193 | 0 | not run |  |
+| Random orders | Waiting rule | 1009 / 2069 | 15, 77 s | 1282 / 1799 | 13, 65 s | 1215 / 1895 | 13, 72 s | 1445 / 1708 | 12, 63 s | not run |  |
+| Same simple orders as the enemy | Waiting rule | 1291 / 2034 | 13, 113 s | 864 / 2183 | 15, 70 s | 897 / 2187 | 14, 99 s | 1009 / 1964 | 12, 87 s | not run |  |
+| Spams the middle lane | Waiting rule | 1935 / 740 | 0 | 2080 / 643 | 0 | 2035 / 629 | 0 | 1985 / 688 | 0 | not run |  |
+
+With the rules as they are now (climbing on, limit off), the slower jog costs every player but the spamming one more men than 41.6 did. 35 and 32 are about the same. **Spamming one lane is still the strongest plan**, and got stronger: about 10 killed for each man lost at 41.6, about 13 at 32 and at 30. 16 battles are few: over 32 battles, 30 against 32 was 936 / 4649 against 1074 / 4565 without orders, 3118 / 3329 against 2711 / 3622 with random orders, and 2062 / 4246 against 1773 / 4254 with simple orders. So a player who gives orders does a little worse at 30. Step 5 is meant to answer the spamming, and the numbers are in the spec there. Keep the limit off until then, as the user asked.
+
+### Walls
+How often the attackers win, 400 attacks each (top / middle / bottom lane), climbing rule:
+
+| Attack | Before the jog | Jog 41.6 | Jog 35 | Jog 32 | Jog 30 |
+|---|---|---|---|---|---|
+| One squad alone | 0 / 0 / 0% | 0 / 0 / 0% | 0 / 0 / 0% | 0 / 0 / 0% | 0 / 0 / 0% |
+| Two against one, support from the wall behind | 98 / 98 / 89% | 99 / 100 / 88% | 98 / 98 / 88% | 98 / 99 / 91% | 98 / 98 / 89% |
+| Two against one, support from the next lane | 93 / 97 / 92% | 98 / 97 / 98% | 97 / 97 / 97% | 96 / 97 / 96% | 95 / 97 / 96% |
+| Two against two | 43 / 79 / 32% | 47 / 76 / 30% | 44 / 77 / 34% | 49 / 77 / 32% | 49 / 77 / 33% |
+| Three against two | 100 / 100 / 100% | 100 / 100 / 99% | 100 / 100 / 100% | 100 / 100 / 100% | 100 / 100 / 100% |
+
+The speed of the jog hardly changes attacks on walls.
+
+### What the slower jog turned up
+12 battles of 5 minutes (4 each of never, random and spam) with `sims/stops.ts`:
+* Men stopping dead: 6 at 41.6, 27 right after slowing down, 18 now. All but one of the 18 were at or below walking pace, where men may stop at once. The one was at a full 35: he was about to climb past friends when their wall came free, and one of them still stood in his way.
+* Fixed: a squad only took its spot past a friend in the last step, and an enemy could take it when it was too late to brake.
+* Fixed: a man called off his wall while still sidestepping popped 3 pixels up onto it.
+
+At 35, also checked again: no standing squads inside each other in 3 battles, one each of random, spam and flood, no climb jump over 2 pixels in 635 climbs, no sliding or jumping boot in the 12 battles, and nobody newly stuck. The numbers below are from 41.6.
+
+At 32, 12 battles again: 7 men stopped dead, all below walking pace and none from a jog. It can still happen, see the review of the jog at 32. The fix: men coming up to a wall now brake for friends who still climb off it, instead of stopping dead behind their front man. The other checks were run again with the same results, 630 climbs this time. Once in a 10 minute battle a man stood still on top of a wall for a moment (`stillOnWall10f` in `checks.ts`). It also showed up at 35 with the waiting rule. Nobody looked into it.
+
+At 30, with `kneel-and-deaths` merged in, 12 battles: 3 men stopped dead from nearly full speed. Two came onto the map right behind friends who filled the lane up to the entrance, so there was no room to brake. One is the case the reviewer found at 32, a squad stopping at a wall its friends are climbing off. At 32 the same battles gave 9 sudden stops, so 30 is no worse. No boot slides, also while kneeling. 600 climbs without a jump, and no squads inside each other in 3 battles.
+
+### Other checks, with the jog at 41.6
+* No standing squads inside each other in 26 battles: 4 random and 4 spam of 10 minutes, and 18 of 5 minutes with a squad every 3 seconds in one lane. No men of one squad stuck in one spot.
+* 54 more long battles of 10 minutes, with all three rule sets: nobody stuck, crossed or inside another.
+* No jump over 2 pixels in 559 climbs.
+* No boot slides more than a tenth of a pixel, and none jumps, while men walk, jog, stop, stop halfway, stop again or step sideways: 12 battles of 5 minutes with `sims/stops.ts`, and four real battles in `stops.test.ts`. Not counted then: going down on a knee dragged a boot up to 5 pixels. That is gone with the new knees, and `stops.test.ts` counts it now. Still not counted on purpose: a man who is killed pulls his feet together.
+* A big battle runs at a steady 60 frames a second, about 3.4 ms of work per frame. At most 71 casings were out, the cap is 160.
+* On a mirrored map neither direction has an advantage: in 96 battles per rule, one side had more kills in 43 against 53 without the limit, and 48 against 48 with it. 24 battles are too few to tell.
+* The lane arrow is right about as often as before the jog. The misses are walls that changed hands on the way.
+
+## How to run the tests
+Unit tests and build: `npx vitest run` and `npm run build`.
+
+The battle scripts are in `sims/`, run from the project folder. They are quick test tools, not game code, and are not type checked. Run at most 6 at once, split over seeds or lanes. The rules are JSON put on top of `src/data/rules.ts`: `'{}'` is climbing with no limit, `'{"limitsLanes":true}'` adds the limit, `'{"climbsPastFriends":false}'` is the waiting rule.
+
+| Command | What it does |
+|---|---|
+| `node sims/battle.ts '{}' never 1-8` | The battles table. Modes: `never`, `random`, `logic`, `spam`. Run 1-8 and 9-16 and add them up. `mine` is men lost, `theirs` killed, `past` enemy squads past the player's first wall, `cards` cards used, `ends` battles where the end was reached, `first` the average second. |
+| `node sims/walls.ts '{}' 0 400 0` | The walls table for one lane (0 top, 1 middle, 2 bottom). Average men lost in the wins is in brackets. |
+| `node sims/inside.ts '{}' 1-2 spam v` | Squads standing inside each other, 10 minute battles. Modes: `random`, `spam`, `flood`. |
+| `node sims/crowd.ts '{}' 1-2` | Men of one squad stuck in the same spot. |
+| `node sims/casings.ts` | How many casings are out at once. |
+| `node sims/duel.ts '{"name":"test","minutes":5,"a":{"in":"card","orders":"never"},"b":{"in":"wave","orders":"logic"}}' 1-4` | The Game Designer's battles, with a trial version of morale and winning. `orders`: `never`, `random`, `logic`, `smart`. `"in":"gather"` on b is the gathered attack. Its passing and filling counts stay 0 here, because they needed the designer's trial rules. |
+| `node sims/review/climbJumps.ts` | Finding 1. |
+| `node sims/review/route.ts 0 1-6 quiet` | One rule set and some seeds, without orders from the player. Without `quiet` there are random orders, without anything it runs all, which is slow. Finding 2, and where new squads end up compared with the lane arrow. Random orders change where squads go, so many differences are normal then. |
+| `node sims/review/checks.ts 1 600 0` | Stuck, overlapping and too close squads (battles, seconds, setup 0 to 7). Without the setup it runs all eight one after another, which is slow. |
+| `node sims/review/fair.ts 0 1-16` | Whether one direction has an advantage: rule set and seeds. Use about 100 seeds, in parts. |
+| `node sims/stops.ts random 1-2 3` | Men who stop dead from a jog, and boots that slide or jump. Modes `never`, `random`, `spam`. The last number shows that many examples of each. |
+| `node sims/deathCount.ts random 1-3` | How often each death comes up, and whether anyone falls into a wall. |
+| `node sims/jogTrace.ts in` | Where a squad's men are, how fast they go and who jogs. Also `sent`, `past`, `fight`. |
+| `node sims/review/view.ts` | Time per rules step and per drawing with up to 640 men. |
+
+Pictures: the scripts in `sims/browser/` use Chrome without a window, and save to a `piecemeal-sims` folder in the system's temporary folder (or to `OUT`).
+* `smooth.mjs` (frame times and pictures of a big battle), `arrow.mjs`, `bags.mjs` and `sharp.mjs` need `npm run build` and then `npx vite preview --port 4391`. Stop that server afterward.
+* `deaths.mjs` puts each new rifle death above the same one on the animation page. `cmp.mjs` also takes men on the move, see the top of the file.
+* `marks.mjs` shows the marked wall in several strengths. The strength is `wallMark` in `src/data/bar.ts`.
+* `slide.mjs` puts a man killed while jogging below the animation page, hit at four points in his step.
+* `wallDeaths.mjs` puts the three deaths behind a wall below the animation page, for both kneeling men and both directions.
+* `death.mjs`, `deaths.mjs`, `slide.mjs`, `wallDeaths.mjs`, `marks.mjs` and `cmp.mjs` need `node sims/browser/bundle.mjs` first. `cmp.mjs guns '[{},{"kneel":1}]' rifle` compares a figure with the animation page.
+
+## Good to know
+* The user's own dev server is on http://localhost:5173. Leave it running. Vite allows only one per project, so use the preview server above for checks.
+* The user edits docs/animation-reference.html while work goes on. Don't undo that. Check `git status` before adding files in docs.
+* The sandbags' near edge is 33.5 instead of the page's 38, so they stay out of the lane below. That is on purpose.
+* The gun comparison differs a little for the Browning and Thompson. Only the uniform color and the recoil differ, because their units don't exist yet.
+* `landingOf` in `src/game` keeps the ground past a wall free before anyone climbs, and `claimOf` in `spacing.ts` keeps a wall squad's whole line. Making either smaller puts squads inside each other. If jog speeds change, run `inside.ts` and the long battle tests again.
+* The jog needs room to stop. `brakeRoom` in `pace.ts` is the distance, and a squad checks its landing spot with it in `spacing.ts`. A wall's `reach` is 64 because of it.
+* A gait's `reach / planted` is the step length, which keeps feet from sliding. The drawing brakes with the same distance as the rules.
+* Things tied to walking speed: `getGoing`, `setOffGap`, `regroupTime`, `spreadTime` and `fallInSpeed` in the rules.
+* The Game Designer also found: two squads in a row into one lane beat one every 30 seconds (80% against 57% in the top lane), and sending the front squad off first is usually worse than letting the new one climb past. Decide in step 5 whether machine gun teams climb past friends too.
+* Use at most 6 processes for simulations, and keep scripts to about a minute.

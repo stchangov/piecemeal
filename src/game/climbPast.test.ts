@@ -3,8 +3,9 @@ import { squadRules, type SquadRules } from '../data/rules.ts'
 import { testMap } from '../data/ww2/maps/test.ts'
 import { createBattle, deploy, stepBattle } from './battle.ts'
 import { STEP } from './clock.ts'
-import { landingOf } from './line.ts'
-import { isLaneFull, orderAdvance } from './orders.ts'
+import { formLine, landingOf } from './line.ts'
+import { canOrder, isLaneFull, orderAdvance, squadsToSend } from './orders.ts'
+import { lookAhead } from './spacing.ts'
 import { garrison } from './testMap.ts'
 import { routeOf } from './walls.ts'
 import { addSquad, createWorld, stepWorld, type Direction, type Squad, type World } from './world.ts'
@@ -55,10 +56,28 @@ describe.each([1, -1] as const)('climbing past friends, moving %i', (direction) 
     expect(Math.max(...over)).toBeLessThan(150)
   })
 
+  it('never stops behind the wall for an enemy in range, as long as there is room to land', () => {
+    const world = newWorld()
+    garrison(world, harmless, 0, direction)
+    garrison(world, harmless, 0, -direction as Direction)
+    const enemy = addSquad(world, { ...harmless, walkSpeed: 0, jogSpeed: 0 }, 0, -direction as Direction)
+    enemy.men.forEach((man, place) => (man.x = first + direction * (170 + 14 * place)))
+    enemy.entering = false
+    const squad = addSquad(world, harmless, 0, direction)
+    let closest = Infinity
+    run(world, 40, () => {
+      if ((squad.men[0].x - first) * direction < 0) closest = Math.min(closest, Math.abs(enemy.men[0].x - squad.men[0].x))
+      if (squad.halted) for (const man of squad.men) expect((man.x - first) * direction).toBeGreaterThan(0)
+    })
+    // The enemy was well in range before it climbed.
+    expect(closest).toBeLessThan(200)
+    expect(squad.halted).toBe(true)
+  })
+
   it('stops behind the wall and fights from there if there is no room to land', () => {
     const world = newWorld()
     garrison(world, harmless, 0, direction)
-    const enemy = addSquad(world, { ...harmless, walkSpeed: 0 }, 0, -direction as Direction)
+    const enemy = addSquad(world, { ...harmless, walkSpeed: 0, jogSpeed: 0 }, 0, -direction as Direction)
     enemy.men.forEach((man, place) => (man.x = first + direction * (70 + 14 * place)))
     enemy.entering = false
     const squad = addSquad(world, harmless, 0, direction)
@@ -97,11 +116,108 @@ describe('where a new squad would go', () => {
     expect(route(world)).toEqual([undefined, near])
   })
 
+  it('ends at no wall while both sides fight over the next one', () => {
+    const world = newWorld()
+    world.walls.find((wall) => wall.lane === 0 && wall.x === near)!.rivals = [addSquad(world, rifleman, 0, 1), addSquad(world, rifleman, 0, -1)]
+    world.squads = []
+    expect(route(world)).toEqual([undefined, undefined])
+  })
+
+  it('ends at no wall if new squads wait and the enemy has the first one', () => {
+    const world = newWorld({ climbsPastFriends: false })
+    garrison(world, rifleman, 0, -1)
+    expect(route(world)).toEqual([undefined, near])
+    const [taken] = world.squads
+    taken.wall!.holder = undefined
+    taken.wall = world.walls.find((wall) => wall.lane === 0 && wall.x === near)!
+    taken.wall.holder = taken
+    expect(route(world)).toEqual([undefined, undefined])
+  })
+
   it('is never past the wall if new squads wait behind it', () => {
     const world = newWorld({ climbsPastFriends: false })
     garrison(world, rifleman, 0, 1)
     expect(route(world)).toEqual([undefined, near])
   })
+})
+
+describe('what the enemy sends when new squads climb past', () => {
+  const still = { ...harmless, walkSpeed: 0, jogSpeed: 0 }
+
+  /** Puts a squad in the open, front man at x. */
+  function place(world: World, unit: typeof rifleman, direction: Direction, x: number): Squad {
+    const squad = addSquad(world, unit, 0, direction)
+    squad.entering = false
+    squad.men.forEach((man, rank) => (man.x = x - direction * squadRules.gap * rank))
+    return squad
+  }
+
+  /** The enemy on both its walls, with a squad fighting in the open past them. */
+  function holdBoth() {
+    const world = newWorld()
+    const first = garrison(world, harmless, 0, -1)
+    const second = garrison(world, harmless, 0, -1)
+    const next = world.walls.find((wall) => wall.lane === 0 && wall.x === near)!
+    second.men.forEach((man) => (man.x -= far - near))
+    second.wall = next
+    next.holder = second
+    world.walls.find((wall) => wall.lane === 0 && wall.x === far)!.holder = first
+    place(world, still, 1, 60)
+    const open = place(world, harmless, -1, 200)
+    run(world, 0.2)
+    return { world, first, open }
+  }
+
+  it('leaves its first wall held while friends hold the next one too', () => {
+    const { world, first, open } = holdBoth()
+    place(world, still, -1, 850)
+    run(world, 0.2)
+    expect([first, open].map((squad) => canOrder(world, squad))).toEqual([true, true])
+    expect(squadsToSend(world, -1)).toEqual([])
+  })
+})
+
+describe('winning back the first wall', () => {
+  it('sends the front one of two squads held up in the open, and nobody when there is only one', () => {
+    const world = newWorld()
+    const enemy = garrison(world, harmless, 0, -1)
+    // The player has the enemy's first wall.
+    const holder = garrison(world, harmless, 0, 1)
+    enemy.men.forEach((man, rank) => (man.x = 760 + 14 * rank))
+    enemy.wall = undefined
+    enemy.settled = false
+    for (const man of enemy.men) Object.assign(man, { place: undefined, inLine: false })
+    const wall = world.walls.find((other) => other.lane === 0 && other.x === far)!
+    holder.wall!.holder = undefined
+    holder.wall = wall
+    wall.holder = holder
+    holder.men.forEach((man) => (man.x += far - near))
+    run(world, 0.2)
+    expect(canOrder(world, enemy)).toBe(true)
+    expect(squadsToSend(world, -1)).toEqual([])
+    const second = addSquad(world, harmless, 0, -1)
+    second.entering = false
+    second.men.forEach((man, rank) => (man.x = 840 + 14 * rank))
+    run(world, 0.2)
+    expect(canOrder(world, second)).toBe(true)
+    expect(squadsToSend(world, -1)).toEqual([enemy])
+  })
+})
+
+it('lets a squad move up to its wall while a friend climbs past, if he comes down clear of its line', () => {
+  const world = newWorld()
+  const wall = world.walls.find((other) => other.lane === 0 && other.x === near)!
+  const squad = addSquad(world, rifleman, 0, 1)
+  const friend = addSquad(world, rifleman, 0, 1)
+  squad.men.forEach((man, rank) => (man.x = near - 50 - 14 * rank))
+  friend.men.forEach((man, rank) => (man.x = near - 30 - 14 * rank))
+  squad.wall = wall
+  wall.holder = squad
+  formLine(squad)
+  friend.passingTo = near + landingOf(testMap) + 14 * 4
+  expect(lookAhead(world, squad, 1)).toBe('clear')
+  friend.passingTo = near + 14 * 4 - 10
+  expect(lookAhead(world, squad, 1)).toBe('wait')
 })
 
 describe('the lane limit', () => {
@@ -149,4 +265,4 @@ it('never puts squads inside each other, even when many are sent into one lane',
       }
     })
   }
-})
+}, 60_000)

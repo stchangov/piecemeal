@@ -6,6 +6,7 @@ import { rowOf } from '../game/line.ts'
 import { garrison } from '../game/testMap.ts'
 import { createWorld } from '../game/world.ts'
 import { createSoldierView } from './soldiers.ts'
+import { testCanvas } from './testCanvas.ts'
 import { pile, wallPieces } from './walls.ts'
 
 it('draws every soldier clearly nearer his own lane than the next', () => {
@@ -54,6 +55,28 @@ it('piles every wall differently, but the same way each time', () => {
   }
   expect(record(3)).toBe(record(3))
   expect(new Set([1, 2, 3, 4, 5, 6].map(record)).size).toBe(6)
+})
+
+it('marks a wall by making its own bags whitish, and leaves everything else as it is', () => {
+  const world = createWorld(testMap, () => 0.5)
+  garrison(world, rifleman, 0, 1)
+  const view = createSoldierView()
+  const drawn = (marked?: { lane: number; x: number }) => {
+    const { ctx, rects } = testCanvas()
+    view.draw(ctx, world, marked)
+    return rects
+  }
+  const x = testMap.lanes[0].walls[0]
+  const [plain, marked] = [drawn(), drawn({ lane: 0, x })]
+  // The same blocks in the same places: no box around them.
+  const places = (rects: typeof plain) => rects.map(({ color: _, ...place }) => place)
+  expect(places(marked)).toEqual(places(plain))
+  const changed = plain.filter(({ color }, i) => color !== marked[i].color)
+  const bags = wallPieces(testMap, 0).filter(({ wall }) => wall === x)
+  expect(changed.length).toBeGreaterThan(2 * bags.length)
+  for (const rect of changed) expect(Math.abs(rect.x - x)).toBeLessThan(25)
+  const uniform = rifleman.figure.parts.map(({ color }) => color)
+  for (const { color } of changed) expect(uniform).not.toContain(color)
 })
 
 it('keeps the bags of every wall out of the lane below', () => {
