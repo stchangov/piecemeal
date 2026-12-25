@@ -1,9 +1,11 @@
 import * as L from './lib.ts'
 import {wallsAhead} from '../../src/game/walls.ts'
-for(const [climbs,limits] of L.modes.slice(0,3)){
+// node sims/review/route.ts [rule set 0-2] [seeds from-to]: all three and 1-12 without them
+const [,,only,seeds='1-12']=process.argv,[from,to]=seeds.split('-').map(Number)
+for(const [climbs,limits] of only===undefined?L.modes.slice(0,3):[L.modes[+only]]){
 const T:Record<string,number>={},ex:Record<string,string>={}
 const ref=(w:any,lane:number,dir:number)=>w.squads.filter((s:any)=>s.lane===lane&&s.direction===dir)
-for(let seed=1;seed<=12;seed++){const r=L.rng(seed*31),b=L.createBattle(L.testMap,r),w=b.world;w.rules={...L.squadRules,climbsPastFriends:climbs,limitsLanes:limits}
+for(let seed=from;seed<=to;seed++){const r=L.rng(seed*31),b=L.createBattle(L.testMap,r),w=b.world;w.rules={...L.squadRules,climbsPastFriends:climbs,limitsLanes:limits}
  const track:any[]=[]; const blockedOpen=new Map<any,number>()
  for(let i=0;i<400*60;i++){
   const lane=Math.floor(r()*3); const route=L.routeOf(w,lane,1); const full=L.isLaneFull(w,lane,1)
