@@ -20,9 +20,10 @@ Pin them, then finish them up close or from a neighboring lane.
 * Units advance on their own, stop to fight, and use cover. The player never controls single soldiers.
 * Every unit jogs across open ground, assault troops too: when it comes in and when it is sent on. Nobody runs.
   * Each unit has its own jog speed number in its data. They are all the same for now, so assault troops can be made a bit faster in step 5.
-  * The jog on the animation page is about 41.6 pixels per second at game size, and the walk 24.5. (proposed)
-  * They brake to a stop in 0.4 seconds, over about 8 pixels, and start early enough to stop on the right spot: at the wall, at the end of the lane, or 300 pixels from an enemy. Nobody shoots before he stands.
+  * The jog is 35 pixels per second and the walk 24.5. (proposed) The animation page jogs at about 41.6, which was too fast for men with heavy gear. The game keeps the rhythm of its legs and makes the step shorter.
+  * They brake to a stop in 0.4 seconds, over about 7 pixels, and start early enough to stop on the right spot: at the wall, at the end of the lane, or 300 pixels from an enemy. Nobody shoots before he stands.
   * Nobody stops dead from a full jog. A squad that comes in close to an enemy brakes so that it stands as soon as its last man is on the map. If something gets in the way too late, men still brake as fast as they can, even if that takes them a little past their place, and step back.
+  * A jogging squad that will pass a friend takes its free spot while it can still brake, so nobody can take it at the last moment. (proposed)
   * A boot on the ground stays where it is, also when a man changes his mind halfway through a stop. If it ends up in the wrong place, he takes a quick step to put it right.
   * They walk for short moves, less than 30 pixels, such as closing up in the line. (proposed)
   * Climbing over a wall is still done at walking speed. The whole squad walks while any of its men is going over a wall, so the row stays together, and then they jog on. The front man holds back a little, at 85 percent, until the others have closed up. (proposed)
@@ -85,7 +86,7 @@ Built in steps 4a, 4c and 4e. All of it is (proposed).
 * A waiting squad gets no protection from the wall in front of it.
 * With the waiting rule, only one squad can wait in a lane, behind its side's first wall. The lane is full when two of its side's squads are at or short of that wall, standing or still on their way. This limit is also what stops a huge reserve.
 * When a lane is full, its arrow turns gray, stops pulsing and has a bar across the tip. Clicking the lane does nothing and the card stays picked and unspent.
-* The lane arrow stops at the first wall if the squad will take it, and goes past it if the squad will climb over. The free wall it is heading for is softly marked. Friends already on their way count as getting there first. The squad decides again when it arrives, so this can change.
+* The lane arrow stops at the first wall if the squad will take it, and goes past it if the squad will climb over. The free wall it is heading for is marked: its sandbags turn whitish themselves, with no box or glow, and the men in front keep their colors. Friends already on their way count as getting there first. The squad decides again when it arrives, so this can change.
 * Giving the order: the player clicks the squad itself. Its click area is its whole patch of lane, at least 44 wide and the full lane height. On a wall it includes the wall. Clicking on a man always means his squad, even where his head reaches into the lane above. If two overlap, the nearest squad wins.
 * An arrow above the squad is only a sign. It is small and dim above squads holding or waiting at a wall, and brightens under the mouse. Squads fighting in the open show it only under the mouse. Moving squads show nothing and ignore clicks.
 * While a card is picked, a click on a lane always deploys. Otherwise a click on a squad is an order.
@@ -263,7 +264,7 @@ Rules for all of them:
 All of them are on the animation page under the same names. How often each one happens is in `src/data/deaths.ts`.
 * Often: the normal fall (4 parts), Down on one knee (3 parts) and Spun around (3 parts).
 * Rare, only when at most one other man was hit in the last 2.5 seconds: Last shots (1.2 parts), Leaning on his rifle (1.2 parts) and Rolling helmet (0.7 parts). (proposed) The first two were 0.7 parts and hardly ever came up, because most men die kneeling and those two need a standing man. In a whole battle all rare ones together are about 3 to 4 deaths in 100.
-* A man killed while jogging is carried on by his run: a stumbling step, then he pitches onto his face and slides about 11 pixels. It is option A under Killed while jogging on the animation page. His gun flies ahead in one piece.
+* A man killed while jogging is carried on by his run: a stumbling step, then he pitches onto his face and slides, about 10 pixels in all. It is option A under Killed while jogging on the animation page. His gun flies ahead in one piece.
   * This replaces the other deaths for him, so for now men jogging next to each other can fall the same way. More variations come later.
   * He needs 58 pixels to the next wall. With less he falls back or is spun around like anyone else. A headshot still drops him on the spot. (proposed)
 * The shots in Last shots are only for looks. They hit nobody and use no ammo from the rules.
@@ -337,7 +338,7 @@ Build in this order and stop after each step so it can be played:
    * 4e: squads climb over a wall friends hold instead of waiting behind it. See Cover and orders. (proposed)
 5. Machine gunner, assault squad and pinning.
    * Goal: a player who only spams squads should lose to machine guns and pinning, and orders should clearly matter. If they don't, we look at the lane limit again.
-   * Today, with rifles only, putting every squad in one lane is the strongest plan. In 16 battles of 5 minutes the spamming player lost 245 men, killed 2388 and reached the enemy's edge in all 16, after about 59 seconds. That is about 10 killed for each man lost. Any lane without orders gives about 7, the enemy's own simple orders about 3, and random orders about 2. Step 5 has to change that.
+   * Today, with rifles only, putting every squad in one lane is the strongest plan. In 16 battles of 5 minutes the spamming player lost 173 men, killed 2375 and reached the enemy's edge in all 16, after about 62 seconds. That is about 14 killed for each man lost. Any lane without orders gives about 4, the enemy's own simple orders about 2, and random orders about 1. Step 5 has to change that.
    * Before this step, use the Game Designer agent on two points: how to keep pin and close from becoming a recipe, and how to avoid both sides being stuck pinned.
    * Settle this before building it: there has to be a right moment to charge. In simulations, charging at once works best and waiting only hurts. Two ideas to test (proposed):
      * The enemy machine gunner's reload is the opening. Charging while he is firing should usually fail, and charging while he reloads should usually work.

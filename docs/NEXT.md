@@ -1,6 +1,6 @@
 # Where things stand
 
-For a new session: read this first, then docs/SPEC.md. Keep it current as pieces get finished. Last updated 2026-12-24.
+For a new session: read this first, then docs/SPEC.md. Keep it current as pieces get finished. Last updated 2026-12-25.
 
 Branch: `jog-and-deaths`, started from main at d29ddb2. Everything in the big message below is built and pushed. It is not merged: the user has to play it and like it first.
 
@@ -56,6 +56,12 @@ This came after the big message. Where they disagree, this counts. The spec has 
 5. [x] Tested again, see the results below.
 
 Waiting for the user: whether they like it after playing.
+
+## The user's list of 2026-12-25
+1. [x] Slide A for men killed while jogging. Later: a few more variations of it.
+2. [x] The jog is 35 (proposed) instead of 41.6.
+3. [x] The wall a squad will take turns whitish bag by bag. Waiting for the user: which strength, 0.3, 0.5 (now) or 0.7.
+4. [x] What the animation page has that the game does not: a list for the user, nothing built.
 
 ### The Code Reviewer's findings on this branch
 It checked d29ddb2..c7789b5. The user said to fix 1 to 5, 10 and 11, and to leave 7 and 8.
@@ -140,39 +146,47 @@ It also saw two men from different squads overlap for about a second, once, with
 All with rifles only.
 
 ### Battles
-16 battles of 5 minutes per row, men lost / killed. "End" is how many battles a player's squad reached the enemy's edge in, and after how many seconds on average. "Before" for the climbing rule without limit is right before the jog, with fixes 1 to 5 in. The other rows were last measured at d29ddb2, before the fixes too. "With the jog" is after the review fixes for the climbing rule without limit. The other rows are from just before those.
+16 battles of 5 minutes per row, men lost / killed. "End" is how many battles a player's squad reached the enemy's edge in, and after how many seconds on average. "Jog 41.6" is the first jog, "Jog 35" the slower one, together with the two small rule fixes that came with it (see below).
 
-| Player | Rule | Before the jog | End | With the jog | End |
-|---|---|---|---|---|---|
-| Never orders | Climbing, limit off | 570 / 2284 | 15, 89 s | 336 / 2387 | 16, 72 s |
-| Random orders | Climbing, limit off | 1210 / 2035 | 15, 84 s | 1158 / 1865 | 14, 54 s |
-| Same simple orders as the enemy | Climbing, limit off | 1178 / 2056 | 14, 106 s | 799 / 2178 | 15, 85 s |
-| Spams the middle lane | Climbing, limit off | 182 / 2370 | 16, 79 s | 245 / 2388 | 16, 59 s |
-| Never orders | Climbing, limit on | 922 / 2154 | 0 | 542 / 2339 | 0 |
-| Random orders | Climbing, limit on | 927 / 2193 | 15, 82 s | 1242 / 1767 | 12, 56 s |
-| Same simple orders as the enemy | Climbing, limit on | 1082 / 2214 | 13, 151 s | 786 / 2354 | 16, 143 s |
-| Spams the middle lane | Climbing, limit on | 870 / 1780 | 0 | 1602 / 1206 | 0 |
-| Never orders | Waiting rule | 795 / 2237 | 0 | 1025 / 2182 | 0 |
-| Random orders | Waiting rule | 1009 / 2069 | 15, 77 s | 1282 / 1799 | 13, 65 s |
-| Same simple orders as the enemy | Waiting rule | 1291 / 2034 | 13, 113 s | 864 / 2183 | 15, 70 s |
-| Spams the middle lane | Waiting rule | 1935 / 740 | 0 | 2080 / 643 | 0 |
+| Player | Rule | Before the jog | End | Jog 41.6 | End | Jog 35 | End |
+|---|---|---|---|---|---|---|---|
+| Never orders | Climbing, limit off | 570 / 2284 | 15, 89 s | 336 / 2387 | 16, 72 s | 534 / 2264 | 16, 77 s |
+| Random orders | Climbing, limit off | 1210 / 2035 | 15, 84 s | 1158 / 1865 | 14, 54 s | 1463 / 1694 | 13, 58 s |
+| Same simple orders as the enemy | Climbing, limit off | 1178 / 2056 | 14, 106 s | 799 / 2178 | 15, 85 s | 915 / 2083 | 13, 84 s |
+| Spams the middle lane | Climbing, limit off | 182 / 2370 | 16, 79 s | 245 / 2388 | 16, 59 s | 173 / 2375 | 16, 62 s |
+| Never orders | Climbing, limit on | 922 / 2154 | 0 | 542 / 2339 | 0 | 632 / 2323 | 0 |
+| Random orders | Climbing, limit on | 927 / 2193 | 15, 82 s | 1242 / 1767 | 12, 56 s | 1504 / 1738 | 12, 57 s |
+| Same simple orders as the enemy | Climbing, limit on | 1082 / 2214 | 13, 151 s | 786 / 2354 | 16, 143 s | 972 / 2266 | 14, 149 s |
+| Spams the middle lane | Climbing, limit on | 870 / 1780 | 0 | 1602 / 1206 | 0 | 1613 / 1212 | 0 |
+| Never orders | Waiting rule | 795 / 2237 | 0 | 1025 / 2182 | 0 | 839 / 2156 | 0 |
+| Random orders | Waiting rule | 1009 / 2069 | 15, 77 s | 1282 / 1799 | 13, 65 s | 1215 / 1895 | 13, 72 s |
+| Same simple orders as the enemy | Waiting rule | 1291 / 2034 | 13, 113 s | 864 / 2183 | 15, 70 s | 897 / 2187 | 14, 99 s |
+| Spams the middle lane | Waiting rule | 1935 / 740 | 0 | 2080 / 643 | 0 | 2035 / 629 | 0 |
 
-What the jog changed, with the rules as they are now (climbing on, limit off): battles are decided about 17 to 30 seconds sooner. Bad orders cost more, because a squad sent off at the wrong time is out in front of its friends sooner. **Spamming one lane is still the strongest plan.** Step 5 is meant to answer that, and the numbers are in the spec there. Keep the limit off until then, as the user asked.
+With the rules as they are now (climbing on, limit off), the slower jog costs a player who gives no orders or random orders more men, and reaching the end takes a few seconds longer. **Spamming one lane is still the strongest plan**, by more than before. Step 5 is meant to answer that, and the numbers are in the spec there. Keep the limit off until then, as the user asked.
 
 ### Walls
 How often the attackers win, 400 attacks each (top / middle / bottom lane), climbing rule:
 
-| Attack | Before the jog | With the jog |
-|---|---|---|
-| One squad alone | 0 / 0 / 0% | 0 / 0 / 0% |
-| Two against one, support from the wall behind | 98 / 98 / 89% | 99 / 100 / 88% |
-| Two against one, support from the next lane | 93 / 97 / 92% | 98 / 97 / 98% |
-| Two against two | 43 / 79 / 32% | 47 / 76 / 30% |
-| Three against two | 100 / 100 / 100% | 100 / 100 / 99% |
+| Attack | Before the jog | Jog 41.6 | Jog 35 |
+|---|---|---|---|
+| One squad alone | 0 / 0 / 0% | 0 / 0 / 0% | 0 / 0 / 0% |
+| Two against one, support from the wall behind | 98 / 98 / 89% | 99 / 100 / 88% | 98 / 98 / 88% |
+| Two against one, support from the next lane | 93 / 97 / 92% | 98 / 97 / 98% | 97 / 97 / 97% |
+| Two against two | 43 / 79 / 32% | 47 / 76 / 30% | 44 / 77 / 34% |
+| Three against two | 100 / 100 / 100% | 100 / 100 / 99% | 100 / 100 / 100% |
 
-The jog hardly changes attacks on walls.
+The speed of the jog hardly changes attacks on walls.
 
-### Other checks, with the jog
+### What the slower jog turned up
+12 battles of 5 minutes (4 each of never, random and spam) with `sims/stops.ts`:
+* Men stopping dead: 6 at 41.6, 27 right after slowing down, 18 now. All but one of the 18 were at or below walking pace, where men may stop at once. The one was at a full 35: he was about to climb past friends when their wall came free, and one of them still stood in his way.
+* Fixed: a squad only took its spot past a friend in the last step, and an enemy could take it when it was too late to brake.
+* Fixed: a man called off his wall while still sidestepping popped 3 pixels up onto it.
+
+At 35, also checked again: no standing squads inside each other in 3 battles, one each of random, spam and flood, no climb jump over 2 pixels in 635 climbs, no sliding or jumping boot in the 12 battles, and nobody newly stuck. The numbers below are from 41.6.
+
+### Other checks, with the jog at 41.6
 * No standing squads inside each other in 26 battles: 4 random and 4 spam of 10 minutes, and 18 of 5 minutes with a squad every 3 seconds in one lane. No men of one squad stuck in one spot.
 * 54 more long battles of 10 minutes, with all three rule sets: nobody stuck, crossed or inside another.
 * No jump over 2 pixels in 559 climbs.
@@ -196,7 +210,7 @@ The battle scripts are in `sims/`, run from the project folder. They are quick t
 | `node sims/duel.ts '{"name":"test","minutes":5,"a":{"in":"card","orders":"never"},"b":{"in":"wave","orders":"logic"}}' 1-4` | The Game Designer's battles, with a trial version of morale and winning. `orders`: `never`, `random`, `logic`, `smart`. `"in":"gather"` on b is the gathered attack. Its passing and filling counts stay 0 here, because they needed the designer's trial rules. |
 | `node sims/review/climbJumps.ts` | Finding 1. |
 | `node sims/review/route.ts 0 1-6 quiet` | One rule set and some seeds, without orders from the player. Without `quiet` there are random orders, without anything it runs all, which is slow. Finding 2, and where new squads end up compared with the lane arrow. Random orders change where squads go, so many differences are normal then. |
-| `node sims/review/checks.ts 6 600` | Stuck, overlapping and too close squads (battles, seconds). |
+| `node sims/review/checks.ts 1 600 0` | Stuck, overlapping and too close squads (battles, seconds, setup 0 to 7). Without the setup it runs all eight one after another, which is slow. |
 | `node sims/review/fair.ts 0 1-16` | Whether one direction has an advantage: rule set and seeds. Use about 100 seeds, in parts. |
 | `node sims/stops.ts random 1-2 3` | Men who stop dead from a jog, and boots that slide or jump. Modes `never`, `random`, `spam`. The last number shows that many examples of each. |
 | `node sims/deathCount.ts random 1-3` | How often each death comes up, and whether anyone falls into a wall. |
@@ -206,8 +220,9 @@ The battle scripts are in `sims/`, run from the project folder. They are quick t
 Pictures: the scripts in `sims/browser/` use Chrome without a window, and save to a `piecemeal-sims` folder in the system's temporary folder (or to `OUT`).
 * `smooth.mjs` (frame times and pictures of a big battle), `arrow.mjs`, `bags.mjs` and `sharp.mjs` need `npm run build` and then `npx vite preview --port 4391`. Stop that server afterward.
 * `deaths.mjs` puts each new rifle death above the same one on the animation page. `cmp.mjs` also takes men on the move, see the top of the file.
+* `marks.mjs` shows the marked wall in several strengths. The strength is `wallMark` in `src/data/bar.ts`.
 * `slide.mjs` puts a man killed while jogging below the animation page, hit at four points in his step.
-* `death.mjs`, `deaths.mjs`, `slide.mjs` and `cmp.mjs` need `node sims/browser/bundle.mjs` first. `cmp.mjs guns '[{},{"kneel":1}]' rifle` compares a figure with the animation page.
+* `death.mjs`, `deaths.mjs`, `slide.mjs`, `marks.mjs` and `cmp.mjs` need `node sims/browser/bundle.mjs` first. `cmp.mjs guns '[{},{"kneel":1}]' rifle` compares a figure with the animation page.
 
 ## Good to know
 * The user's own dev server is on http://localhost:5173. Leave it running. Vite allows only one per project, so use the preview server above for checks.
