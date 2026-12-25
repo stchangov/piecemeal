@@ -4,10 +4,35 @@ For a new session: read this first, then docs/SPEC.md. Keep it current as pieces
 
 Branch: `jog-and-deaths`, started from main at d29ddb2. The game code on it is still the same as main.
 
-## The big message is missing
-The user asked for their last big message (fix 1 to 5, moving faster, new legs, more rifle deaths, test again) to be copied here word for word. It never reached the session that wrote this file, and it is not in that session's saved record. Only its topics are known, from the handover message.
+## The user's big message, word for word
+Pasted by the user on 2026-12-24.
 
-**Ask the user to paste it again, then put it here word for word, before starting on moving faster, new legs or more rifle deaths.** Fixes 1 to 5 below can start without it.
+> Read CLAUDE.md, docs/NEXT.md and docs/SPEC.md. Below is the big message that docs/NEXT.md says is missing. Copy it into docs/NEXT.md word for word, commit that, then do everything in order with small commits, pushing as you go. Stay on the jog-and-deaths branch.
+>
+> 1. Fix the Code Reviewer's findings 1 to 5 and leave 6. Then run the never orders and spam tests.
+>
+> 2. Moving faster (both sides)
+> - Men jog across open ground: when they first come in, and when they're sent on. The jog is 170 figure units a second, about 41.6 pixels a second for a rifleman. Each unit has its own jog speed in its data, all the same for now. Nobody runs.
+> - They brake to a stop at a wall or to shoot, as in "Jog to a stop". Start braking early enough that they stop on the right spot and their feet never slide.
+> - Keep the walk for short moves, like stepping into place in the line. Climbing speed stays as it is.
+> - Copy the look from "Jogging", including how each gun is carried and the hand staying on the gun.
+>
+> 3. New legs
+> - While a man walks or jogs, his legs are thigh and shin with a knee (GAITS on the page). Standing legs stay one block.
+> - Change the spec line that says no knees.
+>
+> 4. More rifle deaths, from the page
+> - Often: the normal fall, "Down on one knee", "Spun around".
+> - Rare, only when few men are dying at once: "Last shots", "Leaning on his rifle", "Rolling helmet". The shots in "Last shots" are only for looks and hit nobody.
+> - The headshot stays as it is. Save "Out of his boots" for a bigger gun later.
+> - Men near each other never get the same death right after one another.
+> - Put how often each one happens in the data, and add all this to the spec. Special deaths for men behind a wall come later.
+>
+> 5. Test again
+> - Run the same tests again after the jog, and the check for squads standing inside each other, so I can see what the jog changed.
+> - Keep climbsPastFriends on and limitsLanes off. Don't try to fix spamming now. Add to the step 5 goal in the spec that spamming one lane is the strongest plan today, with the numbers.
+>
+> Run the Code Reviewer once at the end, on everything, and show me what it finds. Don't merge into main. Then stop so I can play it, and keep the report short and simple.
 
 ## Decided: everyone jogs, nobody runs
 The user dropped the run completely:
@@ -19,9 +44,9 @@ This came after the big message. Where they disagree, this counts. The spec has 
 
 ## What is left
 1. [ ] Fixes 1 to 5 from the Code Reviewer, below. None are started.
-2. [ ] Moving faster: the jog, see above. Other details are in the missing message.
-3. [ ] New legs. Details are in the missing message.
-4. [ ] More rifle deaths. Details are in the missing message.
+2. [ ] Moving faster: the jog, see above. Other details are in the message.
+3. [ ] New legs. Details are in the message.
+4. [ ] More rifle deaths. Details are in the message.
 5. [ ] Test again: at least the never orders and spam battles, because fix 2 makes the enemy stronger and faster men change the numbers.
 
 What the animation page already has for 2 to 4. This is what was found there, not what the user asked for:
