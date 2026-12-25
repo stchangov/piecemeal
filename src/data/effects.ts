@@ -60,6 +60,18 @@ export const laneAim = {
   time: 0.2,
 } as const
 
+/** Jogging. The legs are in the gaits of each unit and the weapon in its carry. Matches "Jogging" on the page. */
+export const jogging = {
+  /** Seconds to change between walking and jogging. */
+  changeTime: 0.25,
+  /** Share of his lean that the head makes up for, and how much longer his neck is then. */
+  headUp: 0.6,
+  neck: 2,
+} as const
+
+/** Halfway through braking from a jog his hips sink and he leans back this far. Matches "Jog to a stop" on the page. */
+export const stopping = { sink: 5, lean: 0.13 } as const
+
 /** Down on one knee to shoot. Matches style A of "Kneeling and reloading" on the page. */
 export const kneeling = {
   /** How far the hips sink. */

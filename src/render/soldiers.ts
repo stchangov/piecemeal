@@ -1,5 +1,6 @@
-import { climbing as climbLook, crouching, fallDeath, headshotDeath, laneAim, smallArms, type Death, type Range } from '../data/effects.ts'
+import { climbing as climbLook, crouching, fallDeath, headshotDeath, jogging, laneAim, smallArms, type Death, type Range } from '../data/effects.ts'
 import { climbing } from '../game/line.ts'
+import { brakeRoom } from '../game/pace.ts'
 import { takeEvents, type GameEvent, type Soldier, type World } from '../game/world.ts'
 import { nearestBlocks, type HitArea } from './blocks.ts'
 import { createCasings } from './casings.ts'
@@ -8,7 +9,7 @@ import { createDroppedGuns } from './droppedGuns.ts'
 import { drawFallen, isGone, stepFallen, type Fallen } from './fallen.ts'
 import { drawFigure, locate, looseEmpty, onWeapon, STANDING, type Place, type Pose } from './figure.ts'
 import { between, ease, wholeBetween } from './random.ts'
-import { cycleLength } from './walk.ts'
+import { cycleLength, mixGaits, type Braking } from './walk.ts'
 import { wallPieces } from './walls.ts'
 
 /** What the drawing remembers about one soldier. The rules know nothing of this. */
@@ -25,7 +26,11 @@ interface Look {
   hold: { x: number; y: number }
   /** Position in the walk cycle, counted in whole cycles. */
   phase: number
-  /** 0 feet walking, 1 feet settled. Changes at a steady rate. */
+  /** 0 walking, 1 jogging. Changes at a steady rate. */
+  jog: number
+  /** Set while he brakes to a stop from a jog, with the speed he had when he started. */
+  braking?: Braking & { from: number }
+  /** 0 feet moving, 1 feet settled. Changes at a steady rate. */
   settled: number
   sinceShot: number
   /** How far the weapon is turned toward a neighboring lane. -1 up, 1 down. */
@@ -50,7 +55,7 @@ export function createSoldierView() {
     let look = looks.get(soldier.id)
     if (!look) {
       look = {
-        lastX: soldier.x, lastAcross: soldier.across, waiting: 0, crouch: 0, climb: 0, up: 0, hold: { x: 0, y: 0 }, phase: startingPhase(soldier), settled: 0,
+        lastX: soldier.x, lastAcross: soldier.across, waiting: 0, crouch: 0, climb: 0, up: 0, hold: { x: 0, y: 0 }, phase: startingPhase(soldier), jog: soldier.jogs ? 1 : 0, settled: 0,
         sinceShot: Infinity, laneAim: 0, flinch: 0, flash: 0, missing: new Set(),
       }
       looks.set(soldier.id, look)
@@ -63,14 +68,18 @@ export function createSoldierView() {
     for (const soldier of world.soldiers) {
       const look = lookOf(soldier)
       age(look, dt)
-      look.phase += Math.hypot(soldier.x - look.lastX, soldier.across - look.lastAcross) / cycleLength(soldier.unit)
+      look.jog = toward(look.jog, soldier.jogs ? 1 : 0, dt / jogging.changeTime)
+      const { gaits } = soldier.unit
+      const gait = mixGaits(gaits.walk, gaits.jog, look.jog)
+      look.phase += Math.hypot(soldier.x - look.lastX, soldier.across - look.lastAcross) / cycleLength(soldier.unit, gait)
+      stop(look, soldier, world, dt)
       look.lastX = soldier.x
       look.lastAcross = soldier.across
       crouch(look, soldier, dt)
       climb(look, soldier, world)
       look.laneAim = toward(look.laneAim, laneSide(soldier), dt / laneAim.time)
       const settling = (soldier.state === 'fighting' && !soldier.stepping) || soldier.state === 'standing'
-      look.settled = toward(look.settled, settling ? 1 : 0, dt / soldier.unit.walk.settleTime)
+      look.settled = toward(look.settled, settling ? 1 : 0, dt / soldier.unit.settleTime)
     }
     for (const { body, look } of fallen) {
       age(look, dt)
@@ -188,6 +197,26 @@ function crouch(look: Look, { squad, state, rank }: Soldier, dt: number): void {
   else if (look.waiting > rank * crouching.apart) look.crouch = toward(look.crouch, 1, dt / crouching.downTime)
 }
 
+/** Plants his feet where he will stand while he brakes from a jog. If he jogs on after all, they take a moment to get going again. */
+function stop(look: Look, soldier: Soldier, world: World, dt: number): void {
+  const { unit, speed } = soldier
+  if (soldier.stopping && speed > 0) {
+    look.braking ??= { from: speed, go: 1, left: 0, nearFirst: look.phase - Math.floor(look.phase) >= 0.5 }
+    look.braking.go = Math.min(1, speed / look.braking.from)
+    look.braking.left = (brakeRoom(world, soldier) * unit.figure.height) / unit.height
+  } else if (look.braking) {
+    if (speed === 0) {
+      // His feet are already where he stands.
+      look.settled = 1
+      look.braking = undefined
+      look.jog = 0
+    } else {
+      look.braking.go += dt / world.rules.brakeTime
+      if (look.braking.go >= 1) look.braking = undefined
+    }
+  }
+}
+
 function climb(look: Look, soldier: Soldier, world: World): void {
   const spot = climbing(world, soldier)
   const { hand, sinkIn, upBy } = climbLook
@@ -224,6 +253,8 @@ function livingPose(soldier: Soldier, look: Look): Pose {
   return {
     ...STANDING,
     phase: look.phase,
+    jog: look.jog,
+    braking: look.braking,
     stand: ease(look.settled, 0, 1),
     aim: ease(soldier.raised, 0, 1),
     kneel: ease(soldier.kneel, 0, 1),

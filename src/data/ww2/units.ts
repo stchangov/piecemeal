@@ -2,7 +2,7 @@ import type { Figure, UnitDef } from '../types.ts'
 import { rifleGun } from './guns.ts'
 import { rifle } from './weapons.ts'
 
-// Shapes and colors match UNITS and drawWalker() in docs/animation-reference.html.
+// Shapes and colors match UNITS and drawWalker() in docs/animation-reference.html, and the gaits match GAITS.
 const LEATHER = '#444'
 const FAR_LEATHER = '#363636'
 const SKIN = '#ef9f27'
@@ -50,17 +50,11 @@ export const rifleman: UnitDef = {
   walkSpeed: 24.5,
   jogSpeed: 41.6,
   kneels: true,
-  walk: {
-    reach: 42,
-    planted: 0.54,
-    heelUpAt: 0.72,
-    comeDownAt: 0.75,
-    footLift: 6,
-    footTilt: 0.42,
-    toeUp: 0.16,
-    bob: 0.35,
-    settleTime: 0.5,
+  gaits: {
+    walk: { reach: 43.56, planted: 0.56, shift: 2, tilt: 0.55, lift: 6, lead: -2, sit: 0.6, bounce: -0.8, lean: 0 },
+    jog: { reach: 41.68, planted: 0.36, shift: 4, tilt: 0.65, lift: 15, lead: -6, sit: 0.8, bounce: 1.6, lean: 0.15 },
   },
+  settleTime: 0.5,
   carryAngle: 0.24,
   figure: riflemanFigure(GREEN),
 }

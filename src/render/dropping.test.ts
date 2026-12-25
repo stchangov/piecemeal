@@ -18,7 +18,7 @@ function twoMen(direction: Direction = 1) {
   const world = createWorld(withoutWalls(testMap), () => 0.5)
   const view = createSoldierView()
   const { men } = addSquad(world, { ...rifleman, squadSize: 2 }, 1, direction)
-  men.forEach((man, index) => Object.assign(man, { x: 480 + index * 18, across: index * 8 }))
+  men.forEach((man, index) => Object.assign(man, { x: 480 + index * 18, across: index * 8, state: 'standing', speed: 0, jogs: false }))
   view.step(world, STEP)
   const draw = () => {
     const canvas = testCanvas()
