@@ -100,7 +100,7 @@ Built in steps 4a, 4c and 4e. All of it is (proposed).
 |---|---|---|
 | In the open | 55 percent | 39 percent |
 | Behind cover | about 22 percent | about 29 percent |
-| Behind cover, fully suppressed | about 6 percent | about 29 percent |
+| Behind cover, fully suppressed | about 11 percent | about 29 percent |
 
 Suppressed men are only this hard to hit from more than 150 pixels away. See Suppressed.
 
@@ -207,7 +207,7 @@ Part of step 5. It replaces being pinned. The user decided how it works. The num
 * At 1 men hit half as often, and in between in proportion.
 * A squad in the open stops advancing at 0.7. It shoots back if it can reach somebody, and goes on by itself once it has eased to 0.35. It takes no new orders until then, but keeps the one it has.
 * Nobody stops on top of a wall, inside friends, or too fast to stop before a wall. The squad stops as soon as it is clear.
-* From the front and more than 150 pixels away, men behind cover are hit a quarter as often at 1, and in between in proportion. In the open it gives no protection. From closer or from a neighboring lane they are hit as often as usual.
+* From the front and more than 150 pixels away, men behind cover are hit half as often at 1, and in between in proportion. In the open it gives no protection. From closer or from a neighboring lane they are hit as often as usual.
 * If a squad that was sent off its wall is stopped by fire before anybody has started climbing, the order is canceled and it gets its wall and cover back, unless somebody else has taken the wall. Anyone out of place walks back into cover. It has to be sent again. A gun team has to set up again.
 * If a squad is stopped while it takes a wall for the first time and one man is already in place, the others still walk to their places. If nobody is in place yet, they all stop where they are.
 * The goal: one loaded gun on sandbags usually stops one rifle squad rushing it in the open, in every lane, but loses to two squads, to flanking, or to a rush during its reload. Two guns firing at each other both keep fighting.
@@ -246,7 +246,7 @@ Decided: zones plus losses. All numbers are (proposed).
 * Test map (proposed numbers): 960 wide, three flat lanes with ground lines at 290, 360 and 430. The player enters at 40 and stops at 860. The enemy enters at 920 and stops at 100. The sky is above 250 and the unit bar goes below 470.
 * Soldiers are the same size in every lane. Lower lanes are drawn in front.
 * Cover is shared. Either side can use any piece.
-* Test map cover, added in step 4a and turned in step 4c (proposed): two low sandbag walls across each lane. Top at 320 and 640, middle at 380 and 580, bottom at 315 and 645.
+* Test map cover, added in step 4a and turned in step 4c (proposed): two low sandbag walls across each lane. Top at 320 and 640, middle at 380 and 580, bottom at 320 and 640. The bottom ones were at 315 and 645, too far apart for two guns on them to reach each other.
 
 ## Look and feel
 * Everything is drawn in code from simple colored shapes. No image files.
@@ -264,8 +264,11 @@ Decided: zones plus losses. All numbers are (proposed).
 * Each shot rocks the whole upper body back from the hips. The barrel jumps, the helmet hops, and the feet stay planted. Rifles kick hardest per shot. Automatic weapons shake in smaller, faster kicks.
 * The walk is plain and grounded, not cartoony.
 * Under heavy machine gun fire men move as always and just as fast, only lower and with their heads down. The gunner does it slightly (A on the animation page), in the open and on sandbags, and his gun stays where it is. Everyone else does it more clearly (B), also the loader until he takes over the gun. It rises and eases with the suppression in the rules. A man flinches a little when a round lands close, at most once every half second.
-* Every bullet trail is one real shot (B under Bullets on the animation page). It ends on the man if it hit. A miss kicks up dirt or sandbag dust near him, and the first misses of a machine gun burst walk in toward him. Where a miss lands is only for looks. Trails are drawn on top of everything. Every third machine gun round is a tracer, in the air and on the belt.
-* When heavy fire cancels the order of one of the player's squads, a small sign shows above it for about two seconds: its arrow runs into an orange bar, with rounds coming at it. (proposed)
+* Every bullet trail is one real shot. It ends on the man if it hit. A miss kicks up dirt or sandbag dust near him, and the first misses of a machine gun burst walk in toward him. Where a miss lands is only for looks. Trails are drawn on top of everything.
+  * Machine gun: every third round is a tracer, in the air and on the belt. Only the orange tracers draw a trail. The rounds in between draw none, but keep their muzzle flash and the dirt or sandbag dust where they land.
+  * Rifle: a short, faint, pale trail, 30 pixels long and 0.35 solid. The Thompson gets the same.
+  * This replaces the trails under Bullets on the animation page, where every round draws one and they are longer and stronger. The page stays as it is. The dirt and dust still match it.
+* When heavy fire cancels the order of one of the player's squads, or the player clicks a squad that would go if heavy fire did not keep it, a small sign shows above it for about two seconds: its arrow runs into an orange bar, with rounds coming at it. (proposed)
 * At a jog a man leans forward and carries his gun up across his chest, with his hand on it. A heavy gun hangs low instead. When he brakes, his feet come down where he will stand and never slide. See Jogging and Jog to a stop on the animation page.
 
 ## Damage
@@ -302,7 +305,7 @@ Rules for all of them:
 * Bazooka rocket flight: a fast, flat, direct streak with a bright tail and a smoke line that lingers. The hit slams the target back and flashes the whole thing before blocks start popping. Only long shots drop. A later RPG would hang for a moment, then speed up.
 * The loader wears a canvas bag with the spare rockets sticking out. One disappears with each reload, so the bag shows the ammo left.
 * The bazooka reload is slow and tense on purpose. The player should be hoping they get the shot off. The team is exposed while the target hunts for them: a tank lowers its gun in steps, machine gun fire walks closer.
-* Bullets from rifles and machine guns are not drawn, only their effect. Slow heavy things are drawn: mortar rounds and shells.
+* Bullets from rifles and machine guns are only drawn as trails, see Look and feel. Slow heavy things are drawn: mortar rounds and shells.
 * Use short versions when many soldiers die at once. Save the long ones for a lone soldier. (proposed)
 * Never give neighbors in a squad the same variation.
 * Machine gunners really do pause between bursts, so a hurt soldier can sometimes reach cover. (proposed)

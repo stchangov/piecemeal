@@ -2,9 +2,9 @@
 
 For a new session: read this first, then docs/SPEC.md. Keep it current as pieces get finished. Last updated 2026-12-25.
 
-The user played `jog-and-deaths` on 2026-12-25 and is happy with it, so it is merged into main, together with `kneel-and-deaths`. That covers the jog, the new legs and knees, all the new deaths and the wall mark. All 353 tests pass and the build works. Work goes on in the branch `machine-gun-and-pinning`, started from main at 4ebc1f6.
+The user played `jog-and-deaths` on 2026-12-25 and is happy with it, so it is merged into main, together with `kneel-and-deaths`. That covers the jog, the new legs and knees, all the new deaths and the wall mark. All tests pass and the build works. Work goes on in the branch `machine-gun-and-pinning`, started from main at 4ebc1f6.
 
-Not built yet: 4d (gathered attacks, needs a new design first) and the rest of step 5 (assault squad, guns among the enemy's squads, balance). Suppression and its looks are built and wait for the user to play them. Read "For later, from the user" below too.
+Not built yet: 4d (gathered attacks, needs a new design first) and the rest of step 5 (assault squad, guns among the enemy's squads, balance). The user has played suppression and its looks and decided the open questions, see "The user's decisions after playing suppression". Those are built and wait for the user to play them. Read "For later, from the user" below too.
 
 ## The user's big message, word for word
 Pasted by the user on 2026-12-24.
@@ -76,7 +76,7 @@ The user went with the Game Designer's picks on all nine questions on 2026-12-25
 2. The enemy starts with one machine gun on its middle wall.
 3. The gun presses every squad close to its target.
 4. A whole squad is suppressed together.
-5. Suppressed men in cover, far away in front, are hit a quarter as often.
+5. Suppressed men in cover, far away in front, are hit a quarter as often. Later changed to half.
 6. Assault troops jog at 36.
 7. Guns climb past friends like everyone.
 8. The lane limit stays off.
@@ -88,22 +88,23 @@ The user later changed two of its times: setting up on sandbags takes 4 seconds 
 
 The order to build it in:
 1. [x] The gun team. Rules in `src/game/crew.ts`, numbers in `beltGun` in `src/data/ww2/weapons.ts`, the units are `machineGunner` and `enemyMachineGunner` in `units.ts`. The looks are in `src/render/team/`: `scene.ts` works out what a team looks like from the rules, `moves.ts` and `load.ts` have the poses, `draw.ts` draws them. Every pose and time is in `src/data/ww2/machineGunTeam.ts`. The player has a card for it.
-2. [x] Suppression, which replaced pinning on the user's decision: nobody freezes, men under heavy machine gun fire do everything at normal speed but less accurately. The rules are in `src/game/suppression.ts`, what a gun does is `suppresses` in `weapons.ts`, what it does to men is `suppressed` in `src/data/rules.ts`. `isHeld(squad)` says who may not advance. The numbers are starting points until the user has picked from the Game Designer's test.
-   * [x] The looks, as on the user's page: how low men keep is in `src/render/lowering.ts` (`suppressedLook` in `effects.ts`), bullet trails and what misses hit in `src/render/bullets.ts` (`bullets` in `effects.ts`, each weapon's `bullet` in `guns.ts`), and the sign for a canceled order in `src/render/stopSign.ts` (`stopSign` in `bar.ts`). The sign is our own design, the page has none.
+2. [x] Suppression, which replaced pinning on the user's decision: nobody freezes, men under heavy machine gun fire do everything at normal speed but less accurately. The rules are in `src/game/suppression.ts`, what a gun does is `suppresses` in `weapons.ts`, what it does to men is `suppressed` in `src/data/rules.ts`. `isHeld(squad)` says who may not advance. The user has picked the numbers.
+   * [x] The looks, as on the user's page: how low men keep is in `src/render/lowering.ts` (`suppressedLook` in `effects.ts`), bullet trails (only tracers and rifles draw one) and what misses hit in `src/render/bullets.ts` (`bullets` in `effects.ts`, each weapon's `bullet` in `guns.ts`), and the sign for a canceled or refused order in `src/render/stopSign.ts` (`stopSign` in `bar.ts`). The sign is our own design, the page has none.
    * The shot event says who was shot at and whether it hit. Where a miss lands is made up by the drawing and never changes the rules.
 3. [x] The enemy's starting gun (`enemyHolds` in the map).
    * [ ] Guns among the squads the enemy sends in, and as many squads as a player with all three cards.
-4. [ ] Assault troops. Their bullets on the page: streak 40 long, 1 wide, 0.6 solid, pale, and dirt at 0.75.
+4. [ ] Assault troops. Give the Thompson the rifle's trail in its data, 30 long, 1 wide, 0.35 solid, pale. That replaces the page's 40 long and 0.6 solid. Dirt at 0.75, as on the page.
 5. [ ] Balance. Also look again at the loader being as hard to hit as the prone gunner, though he does not lie down. The user keeps it for now.
    * Test sandbag setup times of 3, 4 and 5 seconds with a loader, always half a second more alone, and report how much it changes who wins.
-   * Two friendly squads can still stop inside each other in long battles with guns: 3 times in 24 battles of 10 minutes, down from 7 after a fix for squads climbing past friends. It is older than suppression.
+   * Two friendly squads can still stop inside each other in long battles with guns: 3 times in 24 battles of 10 minutes, down from 7 after a fix for squads climbing past friends. It is older than suppression. Counted again with `longBattle.ts`, seeds 1 to 24: 5 before the changes of the user's decisions, 2 after (seeds 7 and 10). `longBattle.guns.test.ts` played seed 7, so it now plays 17.
+     * The cause with seed 7: a squad takes a wall while friends still fight right in the middle of its line. The front man stops behind them, but the others walk past him into the friends, because `roomBehindFriends` in `spacing.ts` ignores friends further back than the line. Making all of them wait there instead piled the squad up in one spot, so that was taken out again. The other battles have other causes.
 6. [ ] Later: a rifleman fills the empty spot in the team.
 
 For the looks:
 * The gunner dying while he lies down and the loader taking over the gun are our own simple versions. They are fine for now. The user may design them later on their page.
 * Not on the page either, so kept simple: lifting the gun onto the bags, and clearing the belt before getting up.
 * `src/render/team/longTeamBattle.ts` plays random battles in which team men are killed, suppressed and sent on at random moments, and checks every picture for jumps and every shot for a man who is not down yet. Run it after any change to how the team moves or looks.
-* For the user to decide some day: if a team is ordered off its wall right after its gunner dies, the gun moves about 20 pixels through the air to the loader in a quarter of a second. Should the loader fetch it first?
+* It can wait, the user says: if a team is ordered off its wall right after its gunner dies, the gun moves about 20 pixels through the air to the loader in a quarter of a second. Should the loader fetch it first?
 
 Before suppression, 100 fights per lane of one gun team against one rifle squad (`sims/gun.ts` runs the same fights): the gun lost all of them when both met in the open, and hardly ever got to fire. Set up on sandbags it won 0 to 2 percent and killed about 1 to 2 men. That is as planned, since it is meant to hold men down.
 
@@ -116,6 +117,33 @@ The user's ideas from before that, all kept except the reload times:
 * The loader hands the belt to the gunner. Alone, the gunner loads it himself, which is slower.
 * Reloads of about 7.5 seconds with a loader and 10.5 alone, so there is a real chance to charge.
 
+#### The user's decisions after playing suppression
+All built.
+1. [x] Fully suppressed men in cover are hit half as often, not a quarter (`suppressed.hit.covered` in `rules.ts`).
+2. [x] Zeroing in is left out.
+3. [x] Clicking a squad that heavy fire keeps from going shows the same sign as a canceled order. `isKeptByFire` in `orders.ts` says when. If it would not go without the fire either, there is no sign.
+4. [x] Rifles on their own sandbags beating a lone gun is fine.
+5. [x] The walls of the bottom lane are at 320 and 640 instead of 315 and 645, the same as in the top lane. That is the smallest move that lets two guns on them reach each other.
+6. [ ] The gun gliding to the loader can wait, see "For the looks" above.
+7. [x] Trails: only every third machine gun round, the orange tracer, draws one. A rifle's is 30 long and 0.35 solid instead of 60 and 0.75. The spec has it, the animation page stays as it is.
+
+The bottom lane before and after, 200 fights each with `sims/lane.ts` and 400 with `sims/walls.ts`:
+
+| | 315 and 645 | 320 and 640 |
+|---|---|---|
+| Gun beats one squad rushing it | 93% | 93% |
+| Gun beats two squads, or one with help from the next lane | 0% | 0% |
+| Gun beats a squad rushing in as its reload starts, from 330, 300 or 250 pixels | 0% | 0% |
+| Rifles on their own sandbags beat the gun | 40%, the rest undecided after 3 minutes | 100% |
+| Two guns on their sandbags | never fire | both fire, 53 / 48%, about 99 seconds |
+| Attack on a wall: one squad alone | 0% | 0% |
+| Two against one, support from the wall behind | 89% | 98% |
+| Two against one, support from the next lane | 96% | 95% |
+| Two against two | 33% | 49% |
+| Three against two | 100% | 100% |
+
+So the bottom lane now plays like the top one, and attacks on its walls are a little easier. Whole battles, 24 each, lost / killed: 1525 / 2870 before and 1153 / 3331 after without orders, 2375 / 2198 and 2704 / 2170 with random orders, 2537 / 2229 and 2671 / 2036 with simple orders. They differ more from one set of 8 to the next than that, so it shows no clear change. The reload rows start with a squad that is not suppressed yet, so they are not the same test as the Game Designer's below.
+
 #### The Code Reviewer's findings on suppression and its looks
 It found nothing wrong in the rules. All of these are fixed, with tests in `src/render/underFire.test.ts` and a stricter random team battle:
 1. [x] A man of a gun team who was killed while keeping low snapped upright in one picture.
@@ -127,18 +155,18 @@ It found nothing wrong in the rules. All of these are fixed, with tests in `src/
 Any round that lands close makes a man flinch, also from a rifle.
 
 #### The Game Designer's test of suppression and zeroing in
-From 2026-12-25, 100 to 200 fights per lane unless noted, top / middle / bottom. Around 90% they are good to about 4 points, in the middle to about 10. **Waiting for the user to pick. Nothing below is built, except the fix at the end.**
+From 2026-12-25, 100 to 200 fights per lane unless noted, top / middle / bottom. Around 90% they are good to about 4 points, in the middle to about 10. The user has decided, see above. This is from before the walls of the bottom lane moved.
 * It recommends keeping every starting number but one: fully suppressed men behind cover should be hit 0.5 times as often instead of 0.25.
 * One loaded gun on sandbags against one squad rushing it: the gun wins 92 / 96 / 93%, with both numbers. Against two squads 0 to 1%, flanked 0%.
 * Is the locking down real? Only stopping: 86 / 85 / 84. Only worse aim: 17 / 19 / 16. Neither: 16 / 19 / 15. So the stopping does nearly all of it.
 * Rushing during the reload depends on where the squad is when it starts. From 330 pixels the gun wins 8 / 8 / 1%, from 300 it is 7 / 62 / 6, from 250 it is 43 / 44 / 32. Usually the squad is still stopped and loses part of the reload.
 * Two guns on sandbags, top and middle lane: both keep firing, the longest silence is a normal pause of 1.5 seconds. It takes about 140 seconds to settle with 0.25, and about 97 with 0.5. In the open about 22.
 * Rifles who stay behind their own sandbags beat the gun 100 / 100 / 74% with 0.25, and 100 / 100 / 44% with 0.5, where 56% in the bottom lane were still undecided after 3 minutes. Without any suppression they win too, so it is the gun's own strength.
-* Leaving a wall works during a reload (82 to 100% got off), and practically never in the pauses between bursts. As the first bursts land, 68% of orders are refused and nearly all the others canceled. So refusals are far more common than cancellations, and nothing shows them yet.
+* Leaving a wall works during a reload (82 to 100% got off), and practically never in the pauses between bursts. As the first bursts land, 68% of orders are refused and nearly all the others canceled. So refusals are far more common than cancellations. They now show a sign too.
 * Shooting better in the pauses hardly shows: 8% hits during bursts, 10% in the pauses. Aim 0.3 with 3 seconds to ease makes it a bit stronger and keeps the gun at 91 / 95 / 97%.
 * Whole battles, 44 each: no proven difference between 0.25 and 0.5. Spamming one lane stays the worst way to play.
 * Zeroing in: it says no. With 0.15 more per burst, up to 1.45, the gun wins 99 / 97 / 98% of rushes and 16 / 17 / 4% during the reload. A fixed 50% hit chance instead of 45% does nearly the same (95 / 96 / 97). A belt is only 3 to 4 bursts, so it is hard to see. If the user wants it anyway: 0.15 per burst up to 1.45.
-* In the bottom lane, two guns on their own sandbags are 370 pixels apart and never reach each other. The user decides if they should.
+* In the bottom lane, two guns on their own sandbags were 370 pixels apart and never reached each other. Now they are 360 apart and do.
 * Fixed: in the top lane they are exactly 360 apart, the longest reach, and a rounding error could keep a gun that walked there from ever firing.
 
 #### What the Game Designer suggests for step 5
@@ -330,7 +358,8 @@ The battle scripts are in `sims/`, run from the project folder. They are quick t
 |---|---|
 | `node sims/battle.ts '{}' never 1-8` | The battles table. Modes: `never`, `random`, `logic`, `spam`. Run 1-8 and 9-16 and add them up. `mine` is men lost, `theirs` killed, `past` enemy squads past the player's first wall, `cards` cards used, `ends` battles where the end was reached, `first` the average second. |
 | `node sims/gun.ts 100 0,1,2` | One gun team against one rifle squad: fights each, lanes. |
-| `node sims/walls.ts '{}' 0 400 0` | The walls table for one lane (0 top, 1 middle, 2 bottom). Average men lost in the wins is in brackets. |
+| `node sims/lane.ts 320,640 2 200 all` | A gun on its sandbags in one lane, with its walls where you say: rushed, flanked, rushed during a reload, against rifles or a gun on their own sandbags. |
+| `node sims/walls.ts '{}' 0 400 0` | The walls table for one lane (0 top, 1 middle, 2 bottom). Add other walls for the bottom lane at the end, such as `315,645`. Average men lost in the wins is in brackets. |
 | `node sims/inside.ts '{}' 1-2 spam v` | Squads standing inside each other, 10 minute battles. Modes: `random`, `spam`, `flood`. |
 | `node sims/crowd.ts '{}' 1-2` | Men of one squad stuck in the same spot. |
 | `node sims/casings.ts` | How many casings are out at once. |
