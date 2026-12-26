@@ -248,7 +248,7 @@ export function stepWorld(world: World, dt: number): void {
       const lining = isLining(man, advancing[index])
       let room = 0
       if (lining) room = slotFor(world, squad.wall!, man) - man.x * man.direction
-      else if (moving[index]) room = roomAhead(world, squad, place, advancing[index])
+      else if (moving[index]) room = roomAhead(world, squad, place, advancing[index], dt)
       // He gets down from a wall even if there is no room for him in the row yet.
       if (climb) room = Math.max(climb.left, room)
       if (Math.abs(room) < TINY) room = 0
@@ -341,13 +341,14 @@ function isLeftOut({ men }: Squad): boolean {
 }
 
 /** How far a man can walk before he reaches his stopping point or the man in front of him. */
-function roomAhead(world: World, squad: Squad, place: number, advancing: boolean): number {
+function roomAhead(world: World, squad: Squad, place: number, advancing: boolean, dt: number): number {
   const man = squad.men[place]
   if (place === 0) return advancing ? Math.max(0, goalOf(world, squad) - man.x * squad.direction) : 0
   const lead = (squad.men[place - 1].x - man.x) * squad.direction
   let room = lead - world.rules.gap
   if (man.fallingIn) {
-    if (room >= -TINY) man.fallingIn = false
+    // The man in front has already moved in this step. A jogging man needs room for his own, or he would stop dead for a moment.
+    if (room >= (man.jogs && advancing ? man.speed * dt : 0) - TINY) man.fallingIn = false
     // Just off the wall the men are too close together. He walks slower than the man in front until they are
     // not, and lets him go first if they are almost in the same spot.
     else room = advancing && lead >= world.rules.gap / 2 ? lead : 0

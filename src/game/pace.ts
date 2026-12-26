@@ -96,9 +96,9 @@ export function speedOf(world: World, man: Soldier, room: number, lining: boolea
   const speed = Math.min(jogSpeed, man.speed + brakes * dt, climbSpeed(world, man, dt))
   if (lining) return Math.min(speed, speedInto(world, man, free, 0, dt))
   const apart = (before.x - man.x) * man.direction - rules.gap
-  // Still too close behind the man in front: he holds back until there is a gap between them, and is as fast by then.
+  // Still too close behind the man in front, who has already moved in this step: he holds back until there is a gap between them, and is as fast by then.
   if (man.fallingIn) {
-    const holdBack = brakes === Infinity ? Infinity : Math.sqrt(2 * brakes * Math.max(0, -apart))
+    const holdBack = brakes === Infinity ? Infinity : Math.sqrt(2 * brakes * Math.max(0, before.speed * dt - apart))
     return Math.min(speed, Math.max(walk, before.speed - holdBack))
   }
   // If something else than the man in front is what stops him, he has to stop there.
