@@ -1,14 +1,12 @@
-import { deploying } from '../data/deploying.ts'
 import type { BagRow, CoverDef, MapDef } from '../data/types.ts'
-import { fixedRandom, shade, whiten } from './random.ts'
+import { fixedRandom, shade } from './random.ts'
 
 /** One piece of a wall. Y is its place in the order from the top of the screen to the bottom. */
 export interface WallPiece {
   y: number
   /** The middle of the wall it belongs to. */
   wall: number
-  /** White is how whitish it is, from 0 to 1, to mark the wall. */
-  draw: (ctx: CanvasRenderingContext2D, white?: number) => void
+  draw: (ctx: CanvasRenderingContext2D) => void
 }
 
 type Box = (color: string, x: number, y: number, w: number, h: number) => void
@@ -87,17 +85,17 @@ export function pile(cover: CoverDef, x: number, groundY: number, seed: number):
           ear: l === 1 || (n + i) % 2 ? 0 : outer,
           dim: i * 0.08,
         }
-        list.push({ y: y + i * 0.001, wall: x, draw: (ctx, white) => drawBag(ctx, layer, bag, look.inset, white) })
+        list.push({ y: y + i * 0.001, wall: x, draw: (ctx) => drawBag(ctx, layer, bag, look.inset) })
       })
     })
   })
   return list
 }
 
-/** All straight blocks: a dark strip under it, the cloth, and the pale top set in from the sides. The dark strips hardly whiten, so the bags can still be counted. */
-function drawBag(ctx: CanvasRenderingContext2D, { thick, deep, colors }: BagRow, { x, y, z, wide, tilt, ear, dim }: Bag, inset: number, white = 0): void {
+/** All straight blocks: a dark strip under it, the cloth, and the pale top set in from the sides. */
+function drawBag(ctx: CanvasRenderingContext2D, { thick, deep, colors }: BagRow, { x, y, z, wide, tilt, ear, dim }: Bag, inset: number): void {
   const box: Box = (color, left, top, w, h) => {
-    ctx.fillStyle = whiten(shade(color, -dim), white * (color === colors.under ? deploying.wallMark.seams : 1))
+    ctx.fillStyle = shade(color, -dim)
     ctx.fillRect(left, top, w, h)
   }
   const up = deep * 0.62

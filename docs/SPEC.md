@@ -87,7 +87,7 @@ Built in steps 4a, 4c and 4e. All of it is (proposed).
   * Still open: how long a replacement takes.
 * A waiting squad gets no protection from the wall in front of it.
 * With the waiting rule, only one squad can wait in a lane, behind its side's first wall. The lane is full when two of its side's squads are at or short of that wall, standing or still on their way. This limit is also what stops a huge reserve.
-* When a lane is full, its marks are gray, see Deploying. Clicking the lane does nothing and the card stays picked and unspent.
+* When a lane is full, clicking it does nothing and the card stays picked and unspent. With the rules as they are no lane is ever full, so it has no look.
 * Giving the order: the player clicks the squad itself. Its click area is its whole patch of lane, at least 44 wide and the full lane height. On a wall it includes the wall. Clicking on a man always means his squad, even where his head reaches into the lane above. If two overlap, one that can go comes before one that heavy fire keeps, and then the nearest wins.
 * An arrow above the squad is only a sign. It is small and dim above squads holding or waiting at a wall, and brightens under the mouse. Squads fighting in the open show it only under the mouse. Moving squads show nothing and ignore clicks. A squad that heavy fire keeps from going shows no arrow either, but answers a click, see Look and feel.
 * While a card is picked, a click on a lane always deploys. Otherwise a click on a squad is an order.
@@ -230,14 +230,15 @@ The user has picked all these numbers, unless it says (proposed).
 * The goal, with what 120 to 2,100 test fights gave: alone against rifles on their wall 40 to 50 percent (42 when sent off their own wall, 34 when they come straight from the edge of the map), with a gun or rifles helping from the next lane nearly always (100 and 98), straight into a loaded gun usually not (42), in the open against a rifle squad about even (40).
 
 ## Deploying
-* Lanes are invisible during play, so the ground looks like one open battlefield. When the player has picked a ready card, marks lie on the ground of the lane under the mouse, and only there: a faint band over the lane and one row of pale blue white chevrons. A light runs along them from left to right. They match "Deploying: chevrons and lane" on the animation page, the look called Soft, and come and go in 0.2 seconds. The whole lane area is clickable.
-* The last chevron is a little bigger, right in front of the wall where the squad will stop, and the bags of that wall turn a little whitish themselves, with no box or glow. It only shows when the squad can count on stopping there:
-  * At a free first wall, unless an enemy in the open in that lane is within his range of it. An enemy on the wall ahead does not stop a new squad on its way to its first wall, so the mark stays.
+* Lanes are invisible during play, so the ground looks like one open battlefield. When the player has picked a ready card, marks lie on the ground of the lane under the mouse, and only there: dotted lines on both borders of the lane, and one row of very light chevrons in the middle, with a soft light that runs along them from left to right. No filled band. They match "Light lanes: 1" on the animation page and come and go in 0.2 seconds. The whole lane area is clickable.
+* The marks run along the whole lane, wherever the view is scrolled to, so the direction always shows.
+* Past the wall where the squad will stop, everything is at 0.6 of its strength. That only counts when the squad can count on stopping there:
+  * At a free first wall, unless an enemy in the open in that lane is within his range of it. An enemy on the wall ahead does not stop a new squad on its way to its first wall.
   * At a free wall past friends, only if no enemy at all is within his range of it, in that lane or the next. In test battles squads almost never got there otherwise.
-* If not, no chevron is bigger. Over a wall friends hold, one chevron lies on top of the bags and three more fade out behind it. With no friends to climb over, they fade out before the first wall.
+* If not, the marks get fainter slowly, over about 100 pixels after the last wall friends hold. With no friends to climb over, they are at their faintest by the first wall. (the last one is our own choice, the page does not show it)
 * Friends already on their way count as getting to a wall first. The squad decides again when it arrives, so this can change.
-* A full lane is gray, with a bar and a cross at the left edge of the view and "Lane full" beside the mouse. No light, no chevrons.
-* The marks lie under men, bags and dirt. After a click one quick light runs to the end and everything is gone within 0.8 seconds. If the view is scrolled past the stop, two chevrons at the left edge point back.
+* Nothing is marked on the walls themselves. The marks lie under men, bags and dirt. After a click everything is gone within 0.8 seconds.
+* There is no full lane: the player can always send more squads.
 * There are no points and no transports. Each unit card has its own cooldown, 20 for the assault squad, picked by the user, 10 seconds for the rifle squad and 30 for the machine gun. (the last two proposed)
 * Enemy squads arrive about every 10 seconds, the first at 6 seconds, spread across the lanes. (proposed)
 * Decided for step 5, not built yet: once the player has all three cards, the enemy gets as many squads as a player who uses every card as soon as it is ready. With the waits above that is one about every 5.5 seconds.

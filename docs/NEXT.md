@@ -181,7 +181,7 @@ Do parts 1 to 3 in order. **After each one, show the results and one recommendat
 The numbers in the first message above are the old ones. This is the order that counts:
 1. [ ] Part 1: nobody is stopped by heavy fire, with "Firing on the jog" B and "Ducked jog" B. The user said yes. The rule is in the next section.
    * [ ] From the Code Reviewer: while heavy fire holds a squad, fire on the move has no effect on it at all, also behind a wall (`press` in `src/game/suppression.ts`). With the new rule this goes away: light fire does nothing to a squad already above its own limit, and otherwise counts as normal.
-2. [ ] The deploy marks, "Light lanes: 1". Approved.
+2. [x] The deploy marks, "Light lanes: 1", in `src/render/laneMarks.ts` with the numbers in `src/data/deploying.ts`. `sims/browser/deploying.mjs` and `marksPage.mjs` take pictures of the game and the page.
 3. [ ] Part 2, new: stronger grenades. The Game Designer works it out, then **wait for the user's yes**.
 4. [ ] The Thompson and the Garand by distance (2 in the first message). Then wait for a yes. Until this is decided, assault squads **keep firing their weak bursts from their own wall too**, up to 360 away: otherwise a rifle squad on the opposite wall kills all five for free. Don't adjust the grenade's scatter for its own sake before this.
 5. [ ] More grenades after the first wall (3 in the first message). Then wait for a yes.
@@ -652,10 +652,9 @@ Pictures: the scripts in `sims/browser/` use Chrome without a window, and save t
 * `smooth.mjs` (frame times and pictures of a big battle), `deploying.mjs`, `bags.mjs` and `sharp.mjs` need `npm run build` and then `npx vite preview --port 4391`. Stop that server afterward.
 * `deaths.mjs` puts each new rifle death above the same one on the animation page. `cmp.mjs` also takes men on the move, see the top of the file.
 * `hits.mjs` puts bullet hits above the animation page, one row for each place a round lands, a burst, and three rounds until he falls. It also needs `bundle.mjs`.
-* `marks.mjs` shows the marked wall in several strengths. The strength is `wallMark` in `src/data/bar.ts`.
 * `slide.mjs` puts a man killed while jogging below the animation page, hit at four points in his step.
 * `wallDeaths.mjs` puts the three deaths behind a wall below the animation page, for both kneeling men and both directions.
-* `death.mjs`, `deaths.mjs`, `slide.mjs`, `wallDeaths.mjs`, `marks.mjs` and `cmp.mjs` need `node sims/browser/bundle.mjs` first. `cmp.mjs guns '[{},{"kneel":1}]' rifle` compares a figure with the animation page.
+* `death.mjs`, `deaths.mjs`, `slide.mjs`, `wallDeaths.mjs` and `cmp.mjs` need `node sims/browser/bundle.mjs` first. `cmp.mjs guns '[{},{"kneel":1}]' rifle` compares a figure with the animation page.
 
 ## Good to know
 * The user's own dev server is on http://localhost:5173. Leave it running. Vite allows only one per project, so use the preview server above for checks.

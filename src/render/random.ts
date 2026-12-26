@@ -21,10 +21,6 @@ export function fixedRandom(key: number): number {
   return value - Math.floor(value)
 }
 
-/** A #rrggbb color part of the way to white, from 0 to 1. */
-export const whiten = (color: string, by: number): string =>
-  by === 0 ? color : `#${[1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16)).map((part) => Math.round(part + (255 - part) * by).toString(16).padStart(2, '0')).join('')}`
-
 /** A #rrggbb color made lighter, or darker below 0. */
 export const shade = (color: string, by: number): string =>
   by === 0 ? color : `#${[1, 3, 5].map((at) => Math.min(255, Math.round(parseInt(color.slice(at, at + 2), 16) * (1 + by))).toString(16).padStart(2, '0')).join('')}`

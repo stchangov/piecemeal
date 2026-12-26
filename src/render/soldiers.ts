@@ -20,7 +20,6 @@ import { createFeet, stepFeet, type Feet } from './feet.ts'
 import { drawFigure, handOf, locate, limbsOf, looseEmpty, muzzleOf, STANDING, type Place, type Pose } from './figure.ts'
 import { createHitDebris } from './hitDebris.ts'
 import { noWounds, placeOfHit, stepWounds, struckNow, wound, type FallingLook, type Wounds } from './hits.ts'
-import type { WallMarks } from './laneMarks.ts'
 import { createDucking, jolt, manLowering, mixLowering, NOT_LOW, stepDucking, type Ducking } from './lowering.ts'
 import { ease } from './random.ts'
 import { nearLeads } from './slide.ts'
@@ -392,8 +391,7 @@ export function createSoldierView() {
     return -locate(unit, { x: 0, groundY: 0, direction: 1 }, shownPose(man, look), body, 0, hitZones[zone].y).y
   }
 
-  /** Marks says how whitish each wall is, from 0 to 1, and what lies on top of the walls. */
-  function draw(ctx: CanvasRenderingContext2D, world: World, marks?: WallMarks): void {
+  function draw(ctx: CanvasRenderingContext2D, world: World): void {
     const men = world.soldiers.filter((soldier) => !isDrawnInTeam(soldier)).map((soldier) => {
       const place = placeOf(soldier, world)
       const look = lookOf(soldier)
@@ -408,20 +406,18 @@ export function createSoldierView() {
         return { figure: unitOf(man).figure, missing: wounds.missing, struck: struckNow(wounds, man.kneel), bare: wounds.bare }
       }, duckingOf),
       ...world.map.lanes.flatMap((_, lane) => wallPieces(world.map, lane).map((piece) => {
-        const white = marks?.whiteOf(lane, piece.wall) ?? 0
         const jump = grenades.jumpAt(lane, piece.wall, piece.y)
-        if (white === 0 && jump === 0) return piece
+        if (jump === 0) return piece
         return {
           y: piece.y,
           draw: () => {
             ctx.save()
             ctx.translate(0, -jump)
-            piece.draw(ctx, white)
+            piece.draw(ctx)
             ctx.restore()
           },
         }
       })),
-      ...(marks?.layers(world.map) ?? []),
       ...grenades.layers(world),
       ...hitDebris.layers(),
       ...debris.layers(),
