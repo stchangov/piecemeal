@@ -159,6 +159,17 @@ export function lookAhead(world: World, squad: Squad, distance: number): 'clear'
   return { passTo: landing }
 }
 
+/** The friends in the way of a squad if it goes on by some distance: how fast they go, and how far it is until they are too close. Undefined if nobody is, or if any of them stops or stands. */
+export function friendsAhead(world: World, squad: Squad, distance: number): { speed: number; room: number } | undefined {
+  if (lookAhead(world, squad, distance) !== 'wait') return undefined
+  const { rear, front } = spanOf(squad)
+  const next = { rear: rear + distance, front: front + distance }
+  const others = friendsOf(world, squad).filter((other) => frontOf(other) > front && overlaps(world, next, claimOf(other)))
+  const speed = Math.min(...others.flatMap(({ men }) => men.map((man) => (man.stopping ? 0 : man.speed))))
+  if (speed === 0 || others.length === 0) return undefined
+  return { speed, room: Math.min(...others.map((other) => spanOf(other).rear)) - front - world.rules.gap + SLACK }
+}
+
 /**
  * Whether a squad on a wall, or waiting behind one, would have room to land on the far side if it
  * were sent on. A friend who is walking on ahead is soon out of the way, so he does not count, but

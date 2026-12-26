@@ -28,6 +28,28 @@ function follow(man: Soldier) {
   return { speeds, note: () => { speeds.push(Math.abs(man.x - last) / STEP); last = man.x } }
 }
 
+it('falls into the pace of slower friends ahead, without speeding up and slowing down all the time', () => {
+  const world = newWorld(withoutWalls(testMap))
+  const slow = addSquad(world, harmless, 0, 1)
+  run(world, 4)
+  const fast = addSquad(world, { ...harmless, squadSize: 4, jogSpeed: jogSpeed * 1.2 }, 0, 1)
+  const [front] = fast.men
+  const path = follow(front)
+  let stops = 0
+  let changes = 0
+  run(world, 20, () => {
+    path.note()
+    if (front.stopping) stops++
+    const [before, now] = path.speeds.slice(-2)
+    if (Math.abs(now - before) > 0.1) changes++
+  })
+  expect(Math.max(...path.speeds)).toBeGreaterThan(jogSpeed + 4)
+  expect(path.speeds.at(-1)).toBeCloseTo(jogSpeed)
+  expect(front.x).toBeLessThan(slow.men.at(-1)!.x - squadRules.gap + 0.5)
+  expect(stops).toBe(0)
+  expect(changes).toBeLessThan(40)
+})
+
 /** The most speed anyone may lose in one step. */
 const HARDEST = (jogSpeed / squadRules.brakeTime) * STEP * 1.05
 

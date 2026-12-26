@@ -1,5 +1,5 @@
 import { climbing, isCrossingWall, nextClimb, slotFor, TINY } from './line.ts'
-import { crowdsEnemy, isRoomFor, isTightSpot, leftToComeIn, lookAhead, nextStep, roomBehindFriends } from './spacing.ts'
+import { crowdsEnemy, isRoomFor, isTightSpot, leftToComeIn, lookAhead, nextStep, roomBehindFriends, friendsAhead } from './spacing.ts'
 import { goalOf, isRushing } from './walls.ts'
 import type { Soldier, Squad, World } from './world.ts'
 
@@ -68,7 +68,22 @@ export function leadSpeed(world: World, squad: Squad, isFightAhead: boolean, dt:
   }
   // He starts to brake while there is still room to stop in front of whoever is in the way.
   const ahead = lookAhead(world, squad, nextStep(world, squad, speed * dt + brakeRoom(world, man, speed)))
-  return ahead === 'wait' || ahead === 'blocked' ? Math.min(speed, Math.max(0, man.speed - gain)) : speed
+  if (ahead !== 'wait' && ahead !== 'blocked') return speed
+  return Math.min(speed, Math.max(0, man.speed - gain, paceBehindFriends(world, squad, dt)?.now ?? 0))
+}
+
+/**
+ * How fast the front man goes behind friends who keep going at their own pace, now and once he has caught up with
+ * them. He stays far enough back to brake if they stop. Undefined if there are none, or a wall to climb comes first.
+ */
+function paceBehindFriends(world: World, squad: Squad, dt: number): { now: number; then: number } | undefined {
+  const [man] = squad.men
+  const { jogSpeed } = man.unit
+  // One step more than he needs, as they may already have moved on in this step.
+  const distance = 2 * jogSpeed * dt + brakeRoom(world, man, jogSpeed)
+  if (nextStep(world, squad, distance) > distance) return undefined
+  const friends = friendsAhead(world, squad, distance)
+  return friends && { now: speedInto(world, man, friends.room - brakeRoom(world, man, friends.speed), friends.speed, dt), then: friends.speed }
 }
 
 /** Slows down to a walk by the time he starts to climb a wall. */
@@ -105,13 +120,16 @@ export function speedOf(world: World, man: Soldier, room: number, lining: boolea
   return Math.min(speed, speedInto(world, man, room, room < apart - TINY ? 0 : before.speed, dt))
 }
 
-/** Whether a jogging man slows down to stop, and not only for a wall he is about to climb or a man in front who slows down for one. */
+/** Whether a jogging man slows down to stop, and not only for a wall he is about to climb, a man in front who slows down for one, or slower friends ahead. */
 export function isStopping(world: World, man: Soldier, speed: number, lining: boolean, dt: number): boolean {
   if (speed > man.speed - TINY) return false
   if (speed === climbSpeed(world, man, dt)) return false
   const { men } = man.squad
   const before = men[men.indexOf(man) - 1]
-  return lining || !before || before.stopping || !before.jogs
+  if (lining) return true
+  if (before) return before.stopping || !before.jogs
+  const friends = paceBehindFriends(world, man.squad, dt)
+  return !friends || speed < Math.min(friends.now, friends.then) - TINY
 }
 
 /** Whether a jogging man would have to lose more speed than he can to be this slow. */
