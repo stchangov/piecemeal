@@ -202,6 +202,17 @@ The first replaces the grenade part ("a new part 2") of the message above.
 >
 > Update docs/NEXT.md with the new order: grenades, filling gaps, the Thompson and the Garand, then why good orders don't matter. Commit it.
 
+#### The stronger blast look, word for word (2026-12-26)
+> The stronger grenade look is approved. docs/animation-reference.html is updated, commit it as it is, separate from your own work.
+>
+> Build "Stronger blast", version C, together with the new grenade rule once I say yes to that rule. It replaces the current blast, at a wall and in the open:
+> * A short bright flash, a thin column of dirt, a low ring of dirt and sand along the ground, more torn bags, and a 2 pixel screen shake for 0.15 seconds.
+> * The black cloud of the current blast is gone. No bags fly, they only rip open and leak sand. No shrapnel.
+> * The closest dead man flies out of his boots, the others are thrown in different directions. Everyone else in reach is knocked back and shaken, as now.
+> * The ring should show how far the blast really reaches. If the Game Designer ends up with another size, scale the look with it.
+> * If two grenades go off close together, the shake must not add up.
+> * The numbers are in LOOKS in the "STRONGER BLAST" block. Put them in the data file.
+
 #### The order now, and where it stands
 The numbers in the first message above are the old ones. This is the order that counts:
 1. [ ] Part 1: nobody is stopped by heavy fire. The user said yes. The rule is in the next section.
@@ -210,7 +221,7 @@ The numbers in the first message above are the old ones. This is the order that 
    * [x] The gun's extra in the open, `exposed` in `weapons.ts`: 1.66 times as many hits, so just under 75%, and 1.4 times the damage, rising evenly from 80 to 130 away and falling from 200 to 300. The Game Designer's table came out close to the one below, so it was built without asking.
    * [ ] The Code Reviewer's check of all this.
 2. [x] The deploy marks, "Light lanes: 1", in `src/render/laneMarks.ts` with the numbers in `src/data/deploying.ts`. `sims/browser/deploying.mjs` and `marksPage.mjs` take pictures of the game and the page.
-3. [ ] Grenades, from the user's first addition above: a bigger blast, any man can throw, one cooldown for the squad, also at enemies in the open. The Game Designer works it out, then **wait for the user's yes**. Only the rule: a stronger look for the blast is being drawn.
+3. [ ] Grenades, from the user's first addition above: a bigger blast, any man can throw, one cooldown for the squad, also at enemies in the open. The Game Designer works it out, then **wait for the user's yes**. The look, "Stronger blast", version C, is approved, see the section above. Build it **together with the rule, after the yes**.
 4. [ ] Filling gaps, from the second addition above, with mixed squads. The Game Designer works it out, then **wait for the user's yes**.
 5. [ ] The Thompson and the Garand by distance (2 in the first message). Then wait for a yes. Until this is decided, assault squads **keep firing their weak bursts from their own wall too**, up to 360 away: otherwise a rifle squad on the opposite wall kills all five for free. Don't adjust the grenade's scatter for its own sake before this.
 6. [ ] Why good orders don't matter (4 in the first message). Not to be started before the user says so. Known so far:
