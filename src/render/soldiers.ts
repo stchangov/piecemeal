@@ -14,7 +14,7 @@ import { createDebris } from './debris.ts'
 import { createDroppedGuns } from './droppedGuns.ts'
 import { dazedPose, noticePose, type Blown } from './blown.ts'
 import { createGrenades } from './grenades.ts'
-import type { Grenade } from '../game/grenades.ts'
+import { seesGrenade, type Grenade } from '../game/grenades.ts'
 import { dropGunOf, drawFallen, fallingPose, isGone, stepFallen, type Fallen } from './fallen.ts'
 import { createFeet, stepFeet, type Feet } from './feet.ts'
 import { drawFigure, handOf, locate, limbsOf, looseEmpty, muzzleOf, STANDING, type Place, type Pose } from './figure.ts'
@@ -217,7 +217,11 @@ export function createSoldierView() {
     grenades.goOff(world, grenade)
     const { lane, direction, def } = grenade
     for (const man of world.soldiers) {
-      if (man.lane === lane && man.direction !== direction && man.shaken === def.shaken) Object.assign(lookOf(man), { dazed: { age: 0, lasts: def.shaken }, noticed: undefined, unarmed: undefined })
+      if (man.lane !== lane || man.direction === direction || man.shaken !== def.shaken) continue
+      const look = lookOf(man)
+      look.dazed = { age: 0, lasts: def.shaken }
+      // With another one at his feet he has already dropped his weapon.
+      if (!seesGrenade(world, man)) Object.assign(look, { noticed: undefined, unarmed: undefined })
     }
   }
 
@@ -435,7 +439,7 @@ export function createSoldierView() {
 
   const poseOf = (soldier: Soldier): Pose => livingPose(soldier, lookOf(soldier))
 
-  return { step, draw, shake: grenades.shake, grenades, bodies, bodyPose: fallingPose, poseOf, looks: () => looks.size, casings: () => casings.all().length, teams, bullets, stopSigns, duckingOf }
+  return { step, draw, shake: grenades.shake, grenades, bodies, bodyPose: fallingPose, poseOf, looks: () => looks.size, droppedGuns: () => guns.all().length, casings: () => casings.all().length, teams, bullets, stopSigns, duckingOf }
 }
 
 /** The middle of his face, in figure units. */

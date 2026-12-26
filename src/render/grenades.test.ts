@@ -176,3 +176,24 @@ it('keeps nothing of a thrower who died before it went off', () => {
   expect(view.grenades.blasts()).toHaveLength(1)
   expect(looks).toBe(0)
 })
+
+it('lets a man with two grenades near him drop his weapon only once', () => {
+  let shown = 0
+  let second = false
+  attack(1, 5, ({ view, world }) => {
+    const [seen] = world.grenades.filter(({ seenBy }) => seenBy)
+    if (!second && seen && seen.time - seen.flight > 0.5) {
+      second = true
+      // The other one goes off next to him, too weak to kill him.
+      world.grenades.push({ ...seen, def: { ...seen.def, damage: 0 }, seenBy: undefined, time: 1, flight: 0.5, bang: 1 })
+      return
+    }
+    const [man] = world.soldiers.filter((one) => world.grenades.some(({ seenBy }) => seenBy === one))
+    if (second && man) {
+      shown++
+      expect(view.poseOf(man).hideWeapon).toBe(true)
+      expect(view.droppedGuns()).toBe(1)
+    }
+  })
+  expect(shown).toBeGreaterThan(3)
+})
