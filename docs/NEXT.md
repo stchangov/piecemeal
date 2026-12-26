@@ -213,6 +213,19 @@ The first replaces the grenade part ("a new part 2") of the message above.
 > * If two grenades go off close together, the shake must not add up.
 > * The numbers are in LOOKS in the "STRONGER BLAST" block. Put them in the data file.
 
+#### The user's yes to the grenades, and battles before the Thompson (2026-12-26, word for word)
+"Choices": 1 only 70 in the open, 2 usually one man killed at a machine gun, 3 full battles hardly change for now.
+
+> Yes, build the grenade rule with your choices 2 and 3, together with "Stronger blast" C. Choice 1 needs one more test first.
+>
+> 1. I want assault troops to throw in the open by themselves, also when they stop at 120 without an order. To balance it, make far throws less accurate: the scatter grows with distance, so a close throw is dangerous and a far one often misses. Have the Game Designer test that with throws from up to about 130 in the open. Goal: 50 to 60% against a rifle squad in the open, both with and without an order. If he finds numbers that reach it and the fights against walls and guns stay about the same, build it without asking me. If not, build it with 70 for now and show me what he found.
+> 2. One man killed at a machine gun is fine.
+> 3. Fine for now, but only one grenade in a whole battle is a real problem. After a minute my men stand at the far edge and shoot whoever walks in. So change the order: after filling gaps, first do the step about battles and orders, then the Thompson and the Garand. Balancing those only makes sense once battles last.
+>
+> For that step, have the Game Designer look at why battles are decided after a minute and why orders don't matter, together. Compare at least: more machine guns among the enemy's squads, stronger and changing enemy attacks, an enemy that takes its walls back, and my men not being able to stand at the far edge and shoot everyone who comes in. What I want: a battle stays exciting for about 5 minutes, spamming one lane loses, good orders clearly beat no orders, and all three classes are needed. Show me the results and one recommendation, and wait for my yes.
+>
+> Write this into docs/NEXT.md. Have the Code Reviewer check the grenades, fix real bugs that have a clear fix, run all tests and the build, commit in separate pieces, push, and don't merge into main.
+
 #### The order now, and where it stands
 The numbers in the first message above are the old ones. This is the order that counts:
 1. [x] Part 1: nobody is stopped by heavy fire. The user said yes. The rule is in the next section.
@@ -221,12 +234,12 @@ The numbers in the first message above are the old ones. This is the order that 
    * [x] The gun's extra in the open, `exposed` in `weapons.ts`: 1.66 times as many hits, so just under 75%, and 1.4 times the damage, rising evenly from 80 to 130 away and falling from 200 to 300. The Game Designer's table came out close to the one below, so it was built without asking.
    * [x] The Code Reviewer checked all this and found nothing for the user to decide. Fixed: men still on their way to their places stay ducked and don't fire once the first man is in place, a man killed on the jog no longer lies 2 pixels too low or high, and five parts of the rule have tests now. Older and rare, not fixed: a man who pauses on a wall for half a second.
 2. [x] The deploy marks, "Light lanes: 1", in `src/render/laneMarks.ts` with the numbers in `src/data/deploying.ts`. `sims/browser/deploying.mjs` and `marksPage.mjs` take pictures of the game and the page.
-3. [ ] Grenades (**worked out, waiting for the user's yes**, see the Game Designer's rule for stronger grenades below), from the user's first addition above: a bigger blast, any man can throw, one cooldown for the squad, also at enemies in the open. The Game Designer works it out, then **wait for the user's yes**. The look, "Stronger blast", version C, is approved, see the section above. Build it **together with the rule, after the yes**.
+3. [ ] Grenades (**the user said yes, being built**, see the Game Designer's rule for stronger grenades below), from the user's first addition above: a bigger blast, any man can throw, one cooldown for the squad, also at enemies in the open. The Game Designer works it out, then **wait for the user's yes**. The look, "Stronger blast", version C, is approved, see the section above. Build it **together with the rule, after the yes**.
 4. [ ] Filling gaps, from the second addition above, with mixed squads. The Game Designer works it out, then **wait for the user's yes**.
-5. [ ] The Thompson and the Garand by distance (2 in the first message). Then wait for a yes. Until this is decided, assault squads **keep firing their weak bursts from their own wall too**, up to 360 away: otherwise a rifle squad on the opposite wall kills all five for free. Don't adjust the grenade's scatter for its own sake before this.
-6. [ ] Why good orders don't matter (4 in the first message). Not to be started before the user says so. Known so far:
+5. [ ] Battles and orders together: why a battle is decided after a minute, and why good orders don't matter. What the user wants and what to compare is in the section above. The Game Designer works it out, then **wait for the user's yes**. Known so far:
    * Six battles of 5 minutes with all three cards: without any orders 25 men lost and 150 killed on average, spamming the middle lane 18 lost and 148 killed.
    * With an enemy gun in every lane at the start and in every second enemy squad, on the new rule: spamming the middle fails (1284 lost, 244 killed in six battles, against 180 / 666 on the old rule), but never giving orders (183 / 660) still does as well as good orders (184 / 662).
+6. [ ] The Thompson and the Garand by distance (2 in the first message). Then wait for a yes. Until this is decided, assault squads **keep firing their weak bursts from their own wall too**, up to 360 away: otherwise a rifle squad on the opposite wall kills all five for free. Don't adjust the grenade's scatter for its own sake before this.
 
 #### Part 1 as built: the numbers
 Won in the top / middle / bottom lane on the real rules, 300 fights per lane, good to about 5 points per lane. Again with `node sims/cover/run.ts <scenes> <R,A,G> 0,1,2 300`. "Planned" is the average in the table of the next section, with 99% hits.
@@ -251,8 +264,8 @@ Won in the top / middle / bottom lane on the real rules, 300 fights per lane, go
 * No squads inside each other in 4 battles of 10 minutes. The Game Designer found one pair in 72 shorter battles, before and after these numbers: rare, not looked into yet.
 * A smooth rise that starts at 60 instead of 80 would halve what riflemen win as the reload starts.
 
-#### The Game Designer's rule for stronger grenades, waiting for the user's yes
-From 2026-12-26, on the rules of part 1. **Not approved yet.** The prototype is outside the project and can be gone: this is all that is needed to build it.
+#### The Game Designer's rule for stronger grenades
+From 2026-12-26, on the rules of part 1. The user said yes, except that throws in the open are to come from further away with more scatter, see above. The prototype is outside the project and can be gone: this is all that is needed to build it.
 1. **Who throws.** Any man with a grenade in his unit data: the first in the squad's order who isn't shaken, isn't reloading and has no grenade at his feet. There is no count any more. The same for both sides.
 2. **Cooldown.** 10 seconds for the squad, from when the grenade leaves the hand, whatever they do. A fresh squad starts ready. Never two of a squad in the air.
 3. **Nobody starts a throw** while the squad is coming onto the map, or any man is climbing or waiting to climb. Ducked men may throw.
