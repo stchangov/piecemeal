@@ -139,12 +139,36 @@ The Game Designer's first round, with the numbers as they are, 300 fights each u
 | In the open against a rifle squad | 0% | 51% | 100% |
 | Rifles on their wall, no help | 0% | 0% | 5% |
 | Rifles on their wall, rifles helping from the next lane | 89% | 82% | 97% |
-| Rifles on their wall, a machine gun helping | 45% | 31% | not run |
+| Rifles on their wall, a machine gun helping (wrong, see below) | 45% | 31% | not run |
 
 * Spamming only assault squads kills 0.05 men for each one lost, against 0.26 to 3.4 with only rifles. A second rifle squad on the same 20 second card does far better than the assault squad.
 * On a wall they are helpless: riflemen stop at 300 and shoot all of them, 180 of 180 fights.
 * A squad of 5, or health 130, helps against a reloading gun (67% and 63%) but not in the open or against rifles on a wall alone.
-* Second round, still running: marching fire, grenades, harder to hit or faster while jogging. The user decides before anything is built.
+
+The second round, 450 fights each, compared ways to help them. **Nothing of it is built: it waits for the user's answer.**
+* The 45% and 31% above were wrong: the riflemen could shoot at the gun while it was still being set up. With the gun loaded first, today's squad takes the wall 88, 86, 74 and 38% of the time when it is sent 1, 3, 5 and 10 seconds after the gun starts. That fits the 70 to 88% the user saw.
+* They die because they climb off their wall one by one, about 3.5 seconds without cover, before they start to jog. So jogging faster, being harder to hit or stopping closer hardly helps: still about 0% alone.
+
+| Goal of the user | Now | P | S |
+|---|---|---|---|
+| Alone against rifles on their wall: about half | 0% | 44% (top 33, middle 67, bottom 33) | 30% |
+| With a machine gun next door: nearly always | 87% | 100% | 99% |
+| With rifles next door | 72% | 100% | 97% |
+| Straight into a loaded gun: usually fails | 2% | 25% | 38% |
+| A gun's reload, after waiting under fire: usually works | 43% | 97% | 91% |
+| In the open against a rifle squad | 0% | 50% | 13% |
+| Holding a wall against 1 or 2 rifle squads (rifles: 99 and 72%) | 0 and 0% | 93 and 0% | 65 and 0% |
+| Only assault squads, killed for each man lost | 0.05 | 0.10 to 0.17 | 0.06 to 0.10 |
+
+* P, the Game Designer's pick, needs all four parts:
+  * 5 men instead of 4, and nerve 1 instead of 1.5. With 1.5 they take a loaded gun 76% of the time.
+  * Covering bursts: a trooper who does not climb or aim fires 3 rounds at the nearest enemy in his lane within 360, every 0.9 to 1.3 seconds, on his wall and while he jogs. They hit 30% as often. 24 rounds suppress a squad fully, never above 0.6, so they stop nobody (that takes 0.7).
+  * One grenade for each squad, thrown on the jog within 150 of a wall the enemy holds. 0.62 seconds to throw, 0.55 and 0.004 for each pixel to fly, 0.8 on the ground. 110 damage within 8 pixels, down to 0 at 30. Everyone within 60 can't shoot for 2.2 seconds. It hurts no friends.
+  * Without the bursts 8% alone, without the grenade 6%, without the fifth man 10%.
+* S: 4 men, nerve 1, two grenades, the same bursts with 18 rounds to suppress.
+* To watch with P: the bursts spoil aim almost as much as the machine gun does (0.56 against 0.57 on average), and never giving orders still does as well as good orders.
+* Not tested: battles with all three cards, squads standing inside each other, and the long battle tests.
+* The prototype is kept in `sims/assault/`. Never apply it to the project: copy the project to an empty folder (written against 04aa9f9), run `patch -p0 < sims/assault/prototype.patch` there, and then for example `OPT=P node sims/assault/assault.ts A R:off,R:off:ngun,G:edge:go 1 30`. The options are in `options.ts`.
 
 #### The user's decisions after playing suppression
 All built.
