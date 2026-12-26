@@ -177,14 +177,42 @@ Do parts 1 to 3 in order. **After each one, show the results and one recommendat
 >
 > Have the Code Reviewer check what you build, fix real bugs that have a clear fix, and ask me only about decisions. Run all tests and the build, commit in separate pieces, push, and don't merge into main. Tell me what to look at when I play.
 
+#### The user's two additions, word for word (2026-12-26, later still)
+The first replaces the grenade part ("a new part 2") of the message above.
+
+> Two additions to your current work. Finish what you are building first.
+>
+> 1. This replaces the grenade part of my last message (the new part 2). Grenades are too weak and don't feel good. Have the Game Designer work it out from this:
+> * Bigger blast: about 16 full damage radius and 45 reach, instead of 8 and 30. A normal throw at a held wall kills 2, a well placed one 3 or 4, a bad one can still miss. In 180 test attacks on a rifle wall that killed 2.2 men per grenade instead of 1.1.
+> * Any man in the squad can throw. The squad shares one cooldown, about 10 seconds to start with, so only one grenade is in the air at a time. This replaces one grenade per squad, and also the later step about getting more grenades. In the same test the squad took the wall 36% of the time instead of 24%.
+> * They also throw at enemies in the open, not only at a held wall, when they are close enough. Aim where most of them stand. Work out how to throw at men who are moving, and don't let them waste it on a single man if a better target is close.
+> * They throw by themselves, no extra button.
+> * Goals: alone against a rifle wall up to about 55%. Straight into a loaded gun about 40% at most, on the new rule from part 1. In the open against a rifle squad it may go up from 40% to about 50 or 60%, because getting close should pay off. One squad alone should still not clear wall after wall: test on a copy of the map with two or three enemy walls per lane, and make the cooldown longer if needed.
+> * A stronger look for the blast is being drawn now. Don't change the look yet, only the rule.
+> * Show me the results and one recommendation, and wait for my yes.
+>
+> 2. New step right after the grenades, before the Thompson and the Garand: "Filling gaps" from docs/SPEC.md. When a squad on a wall has lost men, a friendly squad that comes past fills the empty places, and the rest climb over the wall and go on as a smaller squad. Both sides get it.
+> * Change from the spec: it does NOT have to be the same class. Any class can fill in, so a wall can hold a mixed squad.
+> * My ideas for a mixed squad, please check them: every man keeps his own weapon, range and look. When I send them on they go as one squad, at the speed of the slowest. They can throw grenades as long as an assault man is alive in it. A rifleman or an assault man can take over as loader for a machine gun that lost its loader.
+> * Start from what the Game Designer found before: at least 3 men always go on, so nobody goes on alone.
+> * Test it again on the new rules. It had no clear effect before, but the machine gun and heavy fire work differently now.
+> * Work out how long it takes a man to get into his place, that the men on the wall keep firing meanwhile, and what a machine gun team does when it comes past a wall with gaps.
+> * Tell me how much of the code expects a squad to have only one class, and whether that is a big change.
+> * Show me the results and one recommendation, and wait for my yes.
+>
+> Update docs/NEXT.md with the new order: grenades, filling gaps, the Thompson and the Garand, then why good orders don't matter. Commit it.
+
 #### The order now, and where it stands
 The numbers in the first message above are the old ones. This is the order that counts:
-1. [ ] Part 1: nobody is stopped by heavy fire, with "Firing on the jog" B and "Ducked jog" B. The user said yes. The rule is in the next section.
-   * [ ] From the Code Reviewer: while heavy fire holds a squad, fire on the move has no effect on it at all, also behind a wall (`press` in `src/game/suppression.ts`). With the new rule this goes away: light fire does nothing to a squad already above its own limit, and otherwise counts as normal.
+1. [ ] Part 1: nobody is stopped by heavy fire. The user said yes. The rule is in the next section.
+   * [x] The rule, without the gun's extra in the open. Light fire now does nothing to a squad above its own limit, and otherwise counts as normal, as the Code Reviewer asked.
+   * [x] "Firing on the jog" B and "Ducked jog" B: numbers in `duckedJog` (`effects.ts`) and `fromHip` and `ducked` (`guns.ts`), drawn in `figure.ts`. `sims/browser/jogLooks.mjs` draws the game next to the page, `jogBattle.mjs` takes pictures of a real attack.
+   * [ ] The gun's extra in the open: the code is there (`exposed` in `types.ts`, `exposure` in `world.ts`), but no weapon uses it until the Game Designer has the numbers with 75% hits at most.
+   * [ ] The Code Reviewer's check of all this.
 2. [x] The deploy marks, "Light lanes: 1", in `src/render/laneMarks.ts` with the numbers in `src/data/deploying.ts`. `sims/browser/deploying.mjs` and `marksPage.mjs` take pictures of the game and the page.
-3. [ ] Part 2, new: stronger grenades. The Game Designer works it out, then **wait for the user's yes**.
-4. [ ] The Thompson and the Garand by distance (2 in the first message). Then wait for a yes. Until this is decided, assault squads **keep firing their weak bursts from their own wall too**, up to 360 away: otherwise a rifle squad on the opposite wall kills all five for free. Don't adjust the grenade's scatter for its own sake before this.
-5. [ ] More grenades after the first wall (3 in the first message). Then wait for a yes.
+3. [ ] Grenades, from the user's first addition above: a bigger blast, any man can throw, one cooldown for the squad, also at enemies in the open. The Game Designer works it out, then **wait for the user's yes**. Only the rule: a stronger look for the blast is being drawn.
+4. [ ] Filling gaps, from the second addition above, with mixed squads. The Game Designer works it out, then **wait for the user's yes**.
+5. [ ] The Thompson and the Garand by distance (2 in the first message). Then wait for a yes. Until this is decided, assault squads **keep firing their weak bursts from their own wall too**, up to 360 away: otherwise a rifle squad on the opposite wall kills all five for free. Don't adjust the grenade's scatter for its own sake before this.
 6. [ ] Why good orders don't matter (4 in the first message). Not to be started before the user says so. Known so far:
    * Six battles of 5 minutes with all three cards: without any orders 25 men lost and 150 killed on average, spamming the middle lane 18 lost and 148 killed.
    * With an enemy gun in every lane at the start and in every second enemy squad, on the new rule: spamming the middle fails (1284 lost, 244 killed in six battles, against 180 / 666 on the old rule), but never giving orders (183 / 660) still does as well as good orders (184 / 662).
