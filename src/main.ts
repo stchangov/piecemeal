@@ -90,7 +90,7 @@ function frame(now: number): void {
   drawMap(ctx, map)
   arrow.draw(ctx, map)
   soldiers.draw(ctx, battle.world, full ? undefined : route?.to)
-  drawOrderSigns(ctx, battle.world, hoveredSquad())
+  drawOrderSigns(ctx, battle.world, hoveredSquad(), soldiers.stopSigns.all())
   ctx.restore()
   drawBarSpace(ctx, map)
   drawCards(ctx, map, battle.cards, selected)

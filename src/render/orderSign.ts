@@ -80,11 +80,11 @@ export function addArrow(ctx: CanvasRenderingContext2D): void {
   }
 }
 
-/** Draws a small arrow above each of the player's squads that can be told to advance. */
-export function drawOrderSigns(ctx: CanvasRenderingContext2D, world: World, hovered?: Squad): void {
+/** Draws a small arrow above each of the player's squads that can be told to advance, but not where another sign still shows. */
+export function drawOrderSigns(ctx: CanvasRenderingContext2D, world: World, hovered: Squad | undefined, taken: readonly Squad[]): void {
   const { squads, map } = world
   for (const squad of squads) {
-    const strength = squad.direction === 1 ? signStrength(world, squad, squad === hovered) : 0
+    const strength = squad.direction === 1 && !taken.includes(squad) ? signStrength(world, squad, squad === hovered) : 0
     if (strength === 0) continue
     const { x, y } = signSpot(map, squad)
     ctx.save()
