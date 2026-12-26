@@ -116,6 +116,48 @@ it('comes up into the usual firing pose as he stops, also while ducked', () => {
   }
 })
 
+it('gets up to throw his grenade, while the others stay down', () => {
+  const world = createWorld({ ...testMap, enemyHolds: [] }, seeded(3))
+  const holders = garrison(world, { ...rifleman, health: 1e9, weapon: { ...rifleman.weapon, range: -100 } }, 0, -1)
+  const squad = addSquad(world, assaultTrooper, 0, 1)
+  Object.assign(squad, { entering: false, ordered: true })
+  squad.men.forEach((man, i) => (man.x = holders.wall!.x - 230 - i * 14))
+  const view = createSoldierView()
+  let seen = 0
+  for (let i = 0; i < 6 / STEP; i++) {
+    Object.assign(squad.suppression, { level: 1, quiet: 0 })
+    stepWorld(world, STEP)
+    view.step(world, STEP)
+    if (squad.throwing?.released !== undefined && squad.throwing.time > duckedJog.time + 2 * STEP && squad.throwing.time < 0.9) {
+      seen++
+      expect(view.poseOf(squad.throwing.man).rush).toBe(0)
+      expect(squad.men.filter((man) => man !== squad.throwing!.man).every((man) => view.poseOf(man).rush > 0.9)).toBe(true)
+    }
+  }
+  expect(seen).toBeGreaterThan(10)
+})
+
+it('lies just where he would without it if he is killed while ducked or firing', () => {
+  const lying = (level: number, unit: UnitDef) => {
+    const { run, squad, world, view } = jog(unit, 1, unit === rifleman ? 480 : 330)
+    run(2, level)
+    const [man] = squad.men
+    const pose = view.poseOf(man)
+    man.health = 0
+    world.events.push({ type: 'died', soldier: man, headshot: true })
+    run(4, level)
+    const body = view.bodies().find(({ soldier }) => soldier === man)!
+    const torso = unit.figure.parts.find(({ kind }) => kind === 'body')!
+    const { y } = locate(unit, body.place, view.bodyPose(body), torso, 0, torso.y + torso.h / 2)
+    return { pose, up: body.place.groundY - y }
+  }
+  const [calm, ducked, firing] = [lying(0, rifleman), lying(1, rifleman), lying(0, assaultTrooper)]
+  expect(ducked.pose.rush).toBe(1)
+  expect(firing.pose.hip).toBeGreaterThan(0.9)
+  expect(ducked.up).toBeCloseTo(calm.up)
+  expect(firing.up).toBeCloseTo(calm.up)
+})
+
 it('is not shown behind a wall, and never by a gun team', () => {
   const world = createWorld(testMap, seeded(3))
   const squads = [garrison(world, assaultTrooper, 0, 1), garrison(world, rifleman, 2, 1), addSquad(world, machineGunner, 1, 1)]

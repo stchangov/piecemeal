@@ -197,6 +197,8 @@ export function fallingPose(body: Fallen): Pose {
   if (limbs) {
     return { ...pose, limbs, letGo: 1, hideWeapon: droppedWeapon, hideHelmet: lostHelmet, hideEmpty: true }
   }
+  // He comes out of the way he jogged as he falls, or he would lie beside where he should.
+  const jogged = 1 - ease(age, 0, suppressedLook.fallsOut)
   const fall = Math.min(1, Math.max(0, (age - death.fallAt) / death.fallTime)) ** 2
   const upright = 1 - fall
   // His knee straightens as he goes down, so he lies like anyone else.
@@ -207,6 +209,8 @@ export function fallingPose(body: Fallen): Pose {
   const way = isTurned(body) ? -1 : 1
   return {
     ...pose,
+    rush: pose.rush * jogged,
+    hip: pose.hip * jogged,
     kneel: pose.kneel * low,
     crouch: pose.crouch * upright,
     climb: pose.climb * low,
