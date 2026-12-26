@@ -28,11 +28,15 @@ it('says of every shot who it was meant for, and whether it hit him', () => {
   expect(shots).toBeGreaterThan(hits)
 })
 
-it('says once when heavy fire cancels an order', () => {
+it('says nothing when heavy fire cancels an order, only when the squad is told to go again', () => {
   const world = createWorld(testMap, seeded(6))
   const squad = garrison(world, rifleman, 1, 1)
   orderAdvance(world, squad)
   Object.assign(squad.suppression, { level: 1, quiet: 0 })
   for (let i = 0; i < 30; i++) stepWorld(world, STEP)
-  expect(world.events.filter(({ type }) => type === 'heldBack')).toEqual([{ type: 'heldBack', soldier: squad.men[0] }])
+  const heldBack = () => world.events.filter(({ type }) => type === 'heldBack')
+  expect(squad.ordered).toBe(false)
+  expect(heldBack()).toEqual([])
+  expect(orderAdvance(world, squad)).toBe(false)
+  expect(heldBack()).toEqual([{ type: 'heldBack', soldier: squad.men[0] }])
 })

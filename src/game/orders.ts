@@ -26,8 +26,15 @@ function couldGo(world: World, squad: Squad): boolean {
 /** A squad under too much fire takes no orders. */
 export const canOrder = (world: World, squad: Squad): boolean => !isHeld(squad) && couldGo(world, squad)
 
-/** Whether heavy fire is the only reason a squad takes no order where it stands. That includes a new one that was only marching in until the fire stopped it. */
-export const isKeptByFire = (world: World, squad: Squad): boolean => isHeld(squad) && couldGo(world, squad)
+/** Whether a squad has its order and stands still in the open on its way. */
+const isStoppedOnItsWay = (squad: Squad): boolean =>
+  squad.ordered && squad.halted && !squad.wall && squad.passingTo === undefined && !isFacing(squad) && !squad.contesting
+
+/**
+ * Whether heavy fire is the only reason a squad does not go. That includes a new one that was only marching in
+ * until the fire stopped it, and one stopped on its way, which keeps its order and goes on by itself.
+ */
+export const isKeptByFire = (world: World, squad: Squad): boolean => isHeld(squad) && (couldGo(world, squad) || isStoppedOnItsWay(squad))
 
 /** Sends a squad on, leaving its wall free. Returns false if it takes no orders now, and says so if only heavy fire keeps it. */
 export function orderAdvance(world: World, squad: Squad): boolean {

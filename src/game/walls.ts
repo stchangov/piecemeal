@@ -141,7 +141,6 @@ export function returnToWall(world: World, squad: Squad): void {
   restoreLine(world, squad, wall)
   // Also if they all have to walk back, or they would lie short of their places until the fire eases.
   squad.settled = true
-  world.events.push({ type: 'heldBack', soldier: squad.men[0] })
 }
 
 /** Notes when a squad is in place, or when the wall it was waiting for is no longer a friend's. */

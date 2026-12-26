@@ -172,7 +172,7 @@ it('never changes how a battle goes', () => {
   expect(drawn.world.random()).toBe(plain.world.random())
 })
 
-it('shows the sign of a canceled order instead of the usual arrow, never both', () => {
+it('shows the sign of a refused order instead of the usual arrow, never both', () => {
   const world = createWorld(testMap, seeded(3))
   const squad = garrison(world, rifleman, 1, 1)
   const view = createSoldierView()
@@ -183,6 +183,7 @@ it('shows the sign of a canceled order instead of the usual arrow, never both', 
     return canvas.shapes.length
   }
   expect(arrowsWith([])).toBeGreaterThan(0)
+  squad.suppression.holds = true
   world.events = [{ type: 'heldBack', soldier: squad.men[0] }]
   view.step(world, STEP)
   expect(view.stopSigns.all()).toEqual([squad])
@@ -191,8 +192,8 @@ it('shows the sign of a canceled order instead of the usual arrow, never both', 
   view.draw(withSign.ctx, world)
   for (let i = 0; i < 180; i++) view.step({ ...world, events: [] }, STEP)
   view.draw(without.ctx, world)
-  expect(withSign.rects.some(({ color }) => color === stopSign.bar.color)).toBe(true)
-  expect(without.rects.some(({ color }) => color === stopSign.bar.color)).toBe(false)
+  expect(withSign.rects.some(({ color }) => color === stopSign.color)).toBe(true)
+  expect(without.rects.some(({ color }) => color === stopSign.color)).toBe(false)
 })
 
 describe('clicking a squad that heavy fire keeps from going', () => {
@@ -228,6 +229,42 @@ describe('clicking a squad that heavy fire keeps from going', () => {
     click()
     expect(view.stopSigns.all()).toEqual([squad])
     for (let i = 0; i < (stopSign.lasts + 0.1) / STEP; i++) step()
+    expect(view.stopSigns.all()).toEqual([])
+  })
+
+  it.each([false, true])('answers in the open too, already on its way: %s', (ordered) => {
+    const world = createWorld(withoutWalls(testMap), seeded(3))
+    const squad = addSquad(world, rifleman, 1, 1)
+    squad.men.forEach((man, i) => (man.x = 300 - i * 14))
+    const view = createSoldierView()
+    const step = () => {
+      stepWorld(world, STEP)
+      view.step(world, STEP)
+    }
+    step()
+    squad.ordered = ordered
+    const click = () => {
+      const [man] = squad.men
+      const clicked = squadToSend(world, 1, man.x, testMap.lanes[1].groundY + man.across - 10)
+      if (clicked) orderAdvance(world, clicked)
+      step()
+      return clicked
+    }
+    // Still going: a click does nothing.
+    if (ordered) expect(click()).toBeUndefined()
+    for (let i = 0; i < 1.5 / STEP; i++) {
+      Object.assign(squad.suppression, { level: 1, quiet: 0 })
+      step()
+    }
+    expect(squad).toMatchObject({ ordered, halted: true })
+    expect(view.stopSigns.all()).toEqual([])
+    expect(click()).toBe(squad)
+    expect(view.stopSigns.all()).toEqual([squad])
+    expect(squad.ordered).toBe(ordered)
+    // It ends early once the fire lets the squad go.
+    squad.suppression.level = 0
+    step()
+    step()
     expect(view.stopSigns.all()).toEqual([])
   })
 

@@ -71,10 +71,10 @@ export function signSpot(map: MapDef, squad: Squad): { x: number; y: number; wid
 }
 
 /** The arrow itself, from where it starts. */
-export function addArrow(ctx: CanvasRenderingContext2D): void {
-  const { color, rim, tile, head } = orderSign
+export function addArrow(ctx: CanvasRenderingContext2D, color: string = orderSign.color, rimColor: string = orderSign.rim.color): void {
+  const { rim, tile, head } = orderSign
   // The rim is the same shape a little bigger underneath, so no lines show between the blocks.
-  for (const [fill, extra] of [[rim.color, rim.width], [color, 0]] as const) {
+  for (const [fill, extra] of [[rimColor, rim.width], [color, 0]] as const) {
     ctx.fillStyle = fill
     ctx.beginPath()
     ctx.rect(-extra, -tile.height / 2 - extra, tile.length + extra * 2, tile.height + extra * 2)

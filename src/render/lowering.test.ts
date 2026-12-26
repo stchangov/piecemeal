@@ -108,8 +108,8 @@ describe.each([['rifles', rifleman, 'wall'], ['rifles', rifleman, 'open'], ['gun
   })
 })
 
-describe('the sign of a canceled order', () => {
-  it.each([[1, 1], [-1, 0]] as const)('shows for a moment above the squad of the player only, facing %d', (direction, signs) => {
+describe('an order that heavy fire cancels', () => {
+  it.each([[1, 1], [-1, 0]] as const)('shows no sign by itself, only once the player orders again, facing %d', (direction, signs) => {
     const world = createWorld(testMap, seeded(3))
     const squad = garrison(world, rifleman, 1, direction)
     const view = createSoldierView()
@@ -126,6 +126,10 @@ describe('the sign of a canceled order', () => {
     run(0.1)
     expect(squad.ordered).toBe(false)
     expect(squad.wall).toBeDefined()
+    expect(view.stopSigns.all()).toHaveLength(0)
+    // The men may still be on their way back. The enemy's squads never show it.
+    expect(orderAdvance(world, squad)).toBe(false)
+    run(0.1)
     expect(view.stopSigns.all()).toHaveLength(signs)
     run(2)
     expect(view.stopSigns.all()).toHaveLength(0)

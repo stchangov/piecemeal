@@ -77,16 +77,16 @@ export const squadArea = {
 } as const
 
 /**
- * Shown for a moment above a squad whose order heavy fire has canceled, or that refused one because of it: its arrow runs into a bar, with rounds coming at it from the other side.
+ * Shown for a moment above a squad that is clicked while heavy fire keeps it from going: its arrow, in orange, bumps into a small bar once.
  * Sizes are screen pixels, times are seconds.
  */
 export const stopSign = {
-  lasts: 1.8,
-  fade: 0.4,
-  /** The arrow is pushed back this far, in so many seconds. */
-  pushed: 5,
-  pushTime: 0.25,
-  bar: { color: '#e8641b', width: 3, height: 16, gap: 3 },
-  /** Two rounds that come in one after the other. */
-  rounds: { color: '#fff8e4', tail: '#e8641b', length: 9, height: 2, from: 22, every: 0.3, apart: 6 },
+  color: '#e8641b',
+  /** Dark, so it shows against sandbags and faces. As wide as the arrow's own rim. */
+  rim: '#7a2c08',
+  lasts: 0.8,
+  fade: 0.2,
+  bar: { width: 2, height: 12, gap: 3 },
+  /** The arrow starts this far back, is at the bar at one time, and has bounced back and rests at the other. */
+  bump: { from: 4, hits: 0.12, back: 2, rests: 0.25 },
 } as const
