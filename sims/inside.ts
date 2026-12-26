@@ -1,3 +1,4 @@
+// CARDS=0,1 before the command says which cards the player uses, 0 (rifles) if not set. JOG=30 gives the last of them that jog speed.
 import { squadRules } from '../src/data/rules.ts'
 import { testMap } from '../src/data/ww2/maps/test.ts'
 import { createBattle, deploy, stepBattle } from '../src/game/battle.ts'
@@ -6,6 +7,8 @@ import { canOrder, orderAdvance } from '../src/game/orders.ts'
 import { seeded } from '../src/game/testMap.ts'
 const [,,rj,range,mode='random',verbose='']=process.argv
 const [a,b]=range.split('-').map(Number)
+const cards=(process.env.CARDS??'0').split(',').map(Number)
+if(process.env.JOG)testMap.cards[cards.at(-1)!].jogSpeed=+process.env.JOG
 let events=0,secs=0,battles=0,max=0
 const show=(s:any)=>`[${s.direction} n${s.men.length} ${s.halted?'H':''}${s.settled?'S':''}${s.wall?'W'+s.wall.x:''}${s.ordered?'O':''}${s.leaving?'L'+s.leaving.x:''}${s.passingTo!==undefined?'P'+s.passingTo.toFixed(0):''} x:${s.men.map((m:any)=>m.x.toFixed(0)+(m.fallingIn?'f':'')+(m.jogs?'j'+m.speed.toFixed(0):'')).join(',')}]`
 for(let seed=a;seed<=b;seed++){battles++
@@ -14,7 +17,7 @@ for(let seed=a;seed<=b;seed++){battles++
  for(let i=0;i<(mode==='flood'?300:600)/STEP;i++){
   const spam=mode==='spam'
   if(mode==='flood'){if(i%180===0){bt.cards[0].wait=0;deploy(bt,bt.cards[0],Math.floor(i*STEP/100)%3)}}else
-  deploy(bt,bt.cards[0],spam?Math.floor(i*STEP/200)%3:Math.floor(r()*3))
+  for(const c of cards)deploy(bt,bt.cards[c],spam?Math.floor(i*STEP/200)%3:Math.floor(r()*3))
   if(mode==='random'){const ready=w.squads.filter(s=>s.direction===1&&canOrder(w,s)); if(ready.length&&r()<STEP/8)orderAdvance(w,ready[Math.floor(r()*ready.length)])}
   stepBattle(bt,STEP); w.events.length=0
   if(i%20)continue
