@@ -1070,9 +1070,10 @@ fed=place==='low'?[[M[0]+14,M[1]-24],[A[0],-1]]:[[M[0]+8,M[1]-30],[A[0],A[1]+52]
 // the bipod under fire. It is not anchored: every shot lifts the feet a little and slides them back, they land, bite and settle, each shot a little
 // different. A burst walks the gun back a touch and he pushes it forward again before the next one. up, skid, rock and splay are the hop, back is
 // what the burst has added up to, land is the last touch down. All of it comes from the clock alone and is exactly 0 when he is not firing
-const AIR=.075,SOFT=.45, // seconds a hop lasts, and how much of it is left on sandbags
+const JOLT_=1, // how far his body gives on a shot. He lies or kneels behind the gun with his weight on it: the gun shakes, he does not
+AIR=.075,CREEP=0,SOFT=.45, // seconds a hop lasts, and how much of it is left on sandbags
 hopping=(clock,shots)=>{let back=0,n=-1,land=null;const some=(i,a,b)=>a+(b-a)*rnd(i*7+3);
-shots.forEach((x,i)=>{if(clock<x)return;if(i&&x-shots[i-1]>.3)back=0;n=i;const step=some(i+50,.4,.8);if(clock-x>=AIR)land={age:clock-x-AIR,x:back+step+.7*some(i+90,1.2,2.2)};back+=step*smooth(clock-x,0,AIR)});
+shots.forEach((x,i)=>{if(clock<x)return;if(i&&x-shots[i-1]>.3)back=0;n=i;const step=(CREEP-back)*some(i+50,.2,.4);if(clock-x>=AIR)land={age:clock-x-AIR,x:back+step+.7*some(i+90,1.2,2.2)};back+=step*smooth(clock-x,0,AIR)});
 if(n<0)return null;const e=clock-shots[n],q=Math.min(1,e/AIR),air=4*q*(1-q),bite=Math.sin(Math.PI*Math.max(0,Math.min(1,(e-AIR)/.035)));
 return{up:some(n,2.4,4)*air,skid:some(n+90,1.2,2.2)*(e<AIR?smooth(e,0,.05)*(1-.3*smooth(e,.05,AIR)):.7*(1-smooth(e,AIR,.11))),rock:some(n+130,-.025,.025)*air,splay:.03*bite-.015*air,back:back*(1-smooth(e,.16,.46)),land}};
 const feeding=(clock,shots)=>shots.reduce((f,x)=>{if(clock>=x){f.travel+=LINK*Math.min(1,(clock-x)/.11);f.sway=Math.max(f.sway,Math.exp(-(clock-x)*9))}return f},{travel:0,sway:0,hop:hopping(clock,shots)}),
@@ -1083,15 +1084,15 @@ function draw(P,o={}){// recoil: a punch on every shot, gone before the next. Th
 const hop=o.hop,soft=o.mid?SOFT:1,back=hop?hop.back*soft:0,up=hop?hop.up*soft:0,rest=P.gun;if(back)P={...P,gun:[rest[0]-back,...rest.slice(1)]};
 const k=o.fire<.2?Math.exp(-o.fire*22):0,KA=-.03*k,KX=-9*k,KY=-Math.max(5*k,up),pv=onGun(P.gun,[95,-78]),
 kicked=([x,y])=>{if(!k&&!up)return[x,y];const c=Math.cos(KA),n=Math.sin(KA),dx=x-pv[0],dy=y-pv[1];return[pv[0]+dx*c-dy*n+KX,pv[1]+dx*n+dy*c+KY]},
-onBody=(x,y)=>{const q=rot(x,y,P.tip);return[P.hip[0]+q[0]-5*k-back,P.hip[1]+q[1]-1.5*k]},ns=onBody(...P.ns),fs=onBody(...P.fs),nh=kicked(onGun(P.gun,P.nh)),fh=P.fhw||kicked(onGun(P.gun,P.fh)),fists=(k,h)=>{g.save();g.translate(...h);g.rotate(P.gun[2]);box(k,-6,-6,12,12);g.restore()};
+onBody=(x,y)=>{const q=rot(x,y,P.tip);return[P.hip[0]+q[0]-JOLT_*k-back,P.hip[1]+q[1]-.4*k]},ns=onBody(...P.ns),fs=onBody(...P.fs),nh=kicked(onGun(P.gun,P.nh)),fh=P.fhw||kicked(onGun(P.gun,P.fh)),fists=(k,h)=>{g.save();g.translate(...h);g.rotate(P.gun[2]);box(k,-6,-6,12,12);g.restore()};
 const feet=g.getTransform(),nh1=hold(ns,nh),fh1=hold(fs,fh);
 if(o.under)o.under();
 legOf(P.hip,P.far,tint(D,-.18),'#363636');legOf(P.hip,P.near,D,'#444');
 line(FAR,11,[fs,bend(fs,fh1,P.fe),fh1]);
 // a free left hand hangs at his far side: while it is at the body it is drawn behind it, so nothing shows
 const byBody=P.tuck&&(([x,y])=>Math.abs(x)<32&&y>-66&&y<18)(rot(fh1[0]-P.hip[0],fh1[1]-P.hip[1],-P.tip));if(byBody)fists(FAR,fh1);
-g.save();g.translate(P.hip[0]-5*k-back,P.hip[1]-1.5*k);g.rotate(P.tip);box(C,-24,-58,48,58);box(D,-16,-48,32,28);g.restore();
-g.save();{const [x,y]=onBody(...(P.neck||[0,-58]));g.translate(x-3*k,y)}g.rotate(P.head-.13*k);box('#ef9f27',-15,-30,30,31);box(D,-22,-43,44,17);g.restore();
+g.save();g.translate(P.hip[0]-JOLT_*k-back,P.hip[1]-.4*k);g.rotate(P.tip);box(C,-24,-58,48,58);box(D,-16,-48,32,28);g.restore();
+g.save();{const [x,y]=onBody(...(P.neck||[0,-58]));g.translate(x-1.2*k,y)}g.rotate(P.head-.07*k);box('#ef9f27',-15,-30,30,31);box(D,-22,-43,44,17);g.restore();
 if(o.mid)o.mid();
 if(P.under&&!byBody)fists(FAR,fh1); // leaving the ground or the bags it passes behind the gun
 if(o.can&&!o.front)can(...o.can);
@@ -2073,12 +2074,17 @@ const FLY={time:d=>.55+d*.004,arc:d=>22+d*.15,spin:14,hops:[[.22,5,4],[.11,1.5,1
 // frag: iron streaks, reach: how far, fragT: how fast. kicks: planks of dirt thrown outward [how many, reach, seconds], each leaves the middle behind it, so it
 // is open again after .15 s. scar: how wide the dark patch is. dirt, cloth: loose pieces and scraps of sackcloth. lumps: lumps of dirt that fly high [how many,
 // size], planks: long splinters of dirt, burst: how fast both fly. spray: small bits of pale sand out of the bags [how many, seconds]. rips: tears in the bags next to
-// it, each on a stack of the wall [stack, along the lane, height, 1 if sand runs out of it]. topple: the one stack whose top bag slides off. jump: how high the wall jolts. kick: shake in
+// it, each on a stack of the wall [stack, along the lane, height, 1 if sand runs out of it]. jump: how high the wall jolts. kick: shake in
 // pixels. speed: loose dirt and pieces of the men. thrown: how far, how high and how long the closest man flies, toss: the helmets, push: everybody else
 const TOUCH={flash:17,flashT:.11,rim:.067,frag:9,reach:35,fragT:.1,scar:15,kick:3,speed:.92,thrown:[48,32,.74],toss:1,push:.8,planks:5},
 DIRTY={...TOUCH,kicks:[13,36,.42],dirt:10,cloth:4,lumps:[9,6.4],burst:.95,spray:[12,.5],rips:[[3,6,18.6,0],[4,3.6,19.2,1],[5,5,18.8,0],[4,10,9.5,0],[6,5,18.6,1]],jump:1};
-const BOOM={ripped:DIRTY,topple:{...DIRTY,topple:5},open:{...DIRTY,cloth:0,spray:null,rips:[],jump:0,open:1},
-before:{...TOUCH,kicks:[9,32,.36],dirt:7,cloth:5,lumps:[7,9],planks:4,sack:1,burst:.88,rips:[],bags:[[4,2],[5,2],[6,2]],fling:1.05,jump:3}};
+// THE SHRAPNEL, only a look, it hurts nobody. iron: slivers that fly on after the flash [right of the blast, down the screen, when they get there, what they do there:
+// 'dirt' a kick of dirt, 'ping' a spark off a stone and one hop, 'air' they are just gone]. pocks: where iron strikes the bags [stack, along the lane, height, when]
+const IRON={
+touch:{iron:[[27,7,.13,'dirt'],[45,-3,.2,'dirt'],[36,-27,.19,'air'],[37,14,.25,'ping'],[-9,-46,.21,'air']],pocks:[[4,8.5,13.5,.1],[6,7.5,15,.17],[2,9.5,12,.23]]},
+more:{iron:[[27,7,.12,'dirt'],[45,-3,.18,'dirt'],[36,-27,.19,'air'],[37,14,.24,'ping'],[-9,-46,.21,'air'],[19,13,.15,'dirt'],[49,8,.22,'dirt'],[48,-17,.2,'air'],[19,-42,.21,'air'],[33,-6,.27,'dirt'],[-30,-37,.21,'air'],[24,18,.3,'ping']],
+pocks:[[4,8.5,13.5,.1],[6,7.5,15,.17],[2,9.5,12,.23],[5,10,9,.13],[3,8.5,17,.16],[6,9.5,8,.2],[1,9,13,.27]]}};
+const BOOM={ripped:DIRTY,open:{...DIRTY,cloth:0,spray:null,rips:[],jump:0,open:1},touch:{...DIRTY,...IRON.touch},more:{...DIRTY,...IRON.more}};
 const SHAKEN=2.2,SPOT=[17,22],PICK='ripped'; // SPOT: where it lands, from the middle of the wall: 17 behind it, 22 down the row
 // ---- small tools
 const box=(k,x,y,w,h)=>{g.fillStyle=k;g.fillRect(x,y,w,h)},part=(k,x,y,a,w,h)=>{g.save();g.translate(x,y);g.rotate(a);box(k,-w/2,-h/2,w,h);g.restore()};
@@ -2185,6 +2191,12 @@ L.push({y:-99,f:()=>{const w=B.scar,k=Math.min(1,u/.05);box('#8a7448',x-w/2*k,y-
 for(let i=0;i<B.frag;i++){const a=-PI*(-.06+1.12*(i+.3*r(i+50))/(B.frag-1)),far=B.reach*(.7+.45*r(i+60)),T=B.fragT,k=u/T,c=Math.cos(a),n=Math.sin(a)*.85,low=Math.sin(a)>-.3;
 if(k<1)L.push({y:92,f:()=>{const d=B.flash*.75+(far-B.flash*.75)*(1-(1-k)*(1-k)),turn=Math.atan2(n,c),l=(4+B.reach*.16)*(1-.5*k);part('#2f3519',x+c*(d-l*.6),cy+n*(d-l*.6),turn,l,2.4);part('#ffd56b',x+c*d,cy+n*d,turn,3.4,3.2)}});
 else if(low&&u<T+.38){const q=(u-T)/.38,h=9*Math.sin(PI*Math.sqrt(q)),X=x+c*far,Y=y+(r(i+80)-.4)*14;L.push({y:Y,f:()=>{[[5,.33],[3.6,.66],[2.2,1]].forEach(([w,e],j)=>box(DIRT_[j%2],X-w/2,Y-h*e,w,h/3+.4))}})}}
+// the slivers that fly on: dark iron with a short hot tail that cools as it goes. They leave .04 s after the bang, low ones in front of the men, high ones behind them
+(B.iron||[]).forEach(([X,Y,T,how],i)=>{const D=Math.hypot(X,Y-(cy-y)),c=X/D,n=(Y-(cy-y))/D,a=Math.atan2(n,c),k=(u-.04)/(T-.04),tx=x+X,ty=y+Y;
+if(k>0&&k<1)L.push({y:Y>-15?91:-41,f:()=>{const d=lerp(11,D,1-Math.pow(1-k,1.5)),at=b=>[x+c*(d-b),cy+n*(d-b),a],hot=1-.6*k;part('#c8641b',...at(9.5*hot+2),6*hot,1.5);part('#ffd56b',...at(5*hot+2),6*hot,1.9);part('#241c10',...at(0),5.4,2.3)}});
+if(u<T||how==='air')return;if(how==='dirt'){L.push({y:ty,f:()=>BULLETS.kit.shotDraw(strike('rifle',tx,ty,T,-1,'dirt',i+2),u)});return}
+const w=u-T;if(w<.07)L.push({y:91,f:()=>{const e=w<.034?1:.6;box('#ffd56b',tx-4*e,ty-1.6,8*e,1.4);box('#ffd56b',tx-.7,ty-1-4*e,1.4,8*e);box('#fff8e4',tx-1.4*e,ty-2.3*e,2.8*e,2.8*e)}});
+if(w<1)L.push({y:ty,f:()=>{const q=loose(w,tx,ty-1,30,-105,ty-.8,3*PI,700);g.save();g.globalAlpha*=Math.min(1,(1-w)*4);part('#241c10',q[0],q[1],q[2],4.6,2);if(w<.2)part('#ef9f27',q[0],q[1],q[2],2,2);g.restore()}})});
 // the kick: planks of dirt that shoot out low to both sides and a few up, dark at the root. The tail follows the tip, so nothing stays in the middle
 if(u<B.kicks[2])L.push({y:-60,f:()=>{const [n,reach,T]=B.kicks,k=u/T;for(let i=0;i<n;i++){const side=i%3===1?-1:1,up=.08+1.2*(i+.5*r(i+3))/n,far=reach*(.7+.45*r(i+21)),d1=far*(1-Math.pow(1-k,3.6)),l=Math.max(1,Math.min(d1-far*1.15*Math.min(.6,k*1.5),13*(1-.6*k))),w=(4.4+2*r(i+15))*(1-smooth(k,.55,1)),
 a=Math.atan2(-Math.sin(up),side*Math.cos(up)),drop_=13*k*k,at=d=>[x+Math.cos(a)*d,y-3+Math.sin(a)*d*1.1+drop_];part(i%3?'#4a3620':'#6b4c2a',...at(d1-l/2),a,l,w);part('#8a6334',...at(d1-l*.12),a,l*.24,w*.8)}}});
@@ -2192,7 +2204,7 @@ a=Math.atan2(-Math.sin(up),side*Math.cos(up)),drop_=13*k*k,at=d=>[x+Math.cos(a)*
 if(B.spray&&u<B.spray[1]+.3)L.push({y:-40,f:()=>{for(let i=0;i<B.spray[0];i++){const T=B.spray[1]*(.7+.6*r(i+210));if(u>T)continue;const side=-14+r(i+220)*66,z=1.8+1.5*r(i+230),q=loose(u,x-7,y-8-4*r(i+240),side,-(60+r(i+250)*75),y-z/2,0,420),h=z*(1-smooth(u/T,.6,1)*.7);if(i%2)box('#8a6d3a',q[0]-h/2,q[1]-h/2+.8,h,h);box(i%3?'#f3e6bf':'#dcc48a',q[0]-h/2,q[1]-h/2,h,h*.75)}}});
 // lumps of dirt with a lit top and long splinters. They are the explosion: up high, turning, and down on both sides
 for(let i=0;i<B.lumps[0]+B.planks;i++){const bag=i<B.lumps[0],w=bag?B.lumps[1]*(.75+.5*r(i+101)):8+4*r(i+101),h=bag?w*.72:3,right=i%3!==1,side=(right?1:-1)*(16+r(i+140)*92)*B.burst,gy=y+(r(i+190)-.5)*20,life=1.5+.7*r(i+160);
-if(u<life)L.push({y:u<.6?(right?-45:12.9):gy,f:()=>{const q=loose(u,x+side*.05,gy-4,side,-(140+r(i+120)*150)*B.burst,gy-h/2,(i%2?1:-1)*PI*(1+i%3),700);g.save();g.globalAlpha*=Math.min(1,(life-u)*3);g.translate(q[0],q[1]);g.rotate(q[2]);if(bag&&!B.sack){box('#3f2d19',-w/2,-h/2,w,h);box(i%2?'#6b4c2a':'#5c4326',-w/2,-h/2,w,h*.7);box('#8a6334',-w/2+.6,-h/2,w-1.2,h*.3)}else if(bag){box('#5a4420',-w/2,-h/2,w,h);box('#b08f50',-w/2,-h/2,w,h*.72);box('#f3e6bf',-w/2+.8,-h/2,w-1.6,h*.42)}else{box('#4a3620',-w/2,-h/2,w,h);box('#96703f',-w/2,-h/2,w*.3,h)}g.restore()}})}
+if(u<life)L.push({y:u<.6?(right?-45:12.9):gy,f:()=>{const q=loose(u,x+side*.05,gy-4,side,-(140+r(i+120)*150)*B.burst,gy-h/2,(i%2?1:-1)*PI*(1+i%3),700);g.save();g.globalAlpha*=Math.min(1,(life-u)*3);g.translate(q[0],q[1]);g.rotate(q[2]);if(bag){box('#3f2d19',-w/2,-h/2,w,h);box(i%2?'#6b4c2a':'#5c4326',-w/2,-h/2,w,h*.7);box('#8a6334',-w/2+.6,-h/2,w-1.2,h*.3)}else{box('#4a3620',-w/2,-h/2,w,h);box('#96703f',-w/2,-h/2,w*.3,h)}g.restore()}})}
 // dirt and torn cloth
 for(let i=0;i<B.dirt+B.cloth;i++){const cloth=i>=B.dirt,w=(cloth?2.2:2.8)+r(i)*(cloth?2.4:3.6),h=cloth?w*.62:w,side=(i%2?1:-1)*(12+r(i+40)*78)*B.speed-(cloth?14:0),gy=y+(r(i+90)-.4)*14,life=2.6+r(i+60);
 if(u<life)L.push({y:!cloth&&u<.45?-50:gy,f:()=>{const q=loose(u,x+side*.03,gy-3,side,-(75+r(i+20)*120)*B.speed,gy-h/2,(i%2?1:-1)*PI*(2+(i%3)),330);g.save();g.globalAlpha*=Math.min(1,(life-u)*3);part(cloth?TORN[i%4]:DIRT_[i%2],q[0],q[1],q[2],w,h);g.restore()}})}
@@ -2203,8 +2215,7 @@ if(u<B.rim){const e=B.flash;box('#3a2d1c',x-e*1.08,cy-e*.36,e*2.16,e*.72);box('#
 box('#ef9f27',x-z*.62,cy-z*.5,z*1.24,z);box('#ffd56b',x-z*.95,cy-z*.22,z*1.9,z*.44);box('#ffd56b',x-z*.27,cy-z*.95,z*.54,z*1.7);box('#fff3c4',x-z*.4,cy-z*.38,z*.8,z*.76)}}});
 return L}
 const kick=(kind,u)=>{if(u<0||u>.4)return[0,0];const k=BOOM[kind].kick*Math.exp(-u*11);return[k*.6*Math.sin(u*95),k*Math.cos(u*75)]};
-// ---- THE WALL. It stays where it is. The bags next to the blast are ripped: dark tears, and sand that runs out of them onto the ground behind the wall. At most one
-// top bag is pushed off the front, heavy and slow. Only 'before' still throws bags
+// ---- THE WALL. It stays where it is. The bags next to the blast are ripped: dark tears, and sand that runs out of them onto the ground behind the wall.
 const stackY=n=>n===6?WALL.rows[4]+.1:WALL.near-68/7*(6-n)-11.2,stackAt=n=>WALL.near-68/7*(6-n);
 // how far sand runs, from .08 to 1.3 s, then it stops. A tear is three stepped dark blocks with torn pale cloth along one edge
 const RUN=1.2;
@@ -2214,15 +2225,12 @@ if(runs&&run>0){const X=Math.max(x+3,8-Y*WALL.slant),foot=Y+1.5+(i%3)*1.2,X2=11.
 // the pile it makes, and the stream: a few flat bits that step down the ends of the bags
 out.push({y:stackY(n)+11.3+i*.01,f:()=>{const p_=Math.sqrt(run),w=11*p_;box('#a98c52',X2-w/2,foot-1.4*p_,w,2*p_);box('#ead9a8',X2-w*.34,foot-3.4*p_,w*.68,2.2*p_);
 if(run<1)for(let j=0;j<8;j++){const c=(u*2.1+j/8+i*.13)%1,a=run>.75?(1-run)*4:1,yy=lerp(y+1.5,foot-2,c*c*.6+c*.4),xx=lerp(X,X2,Math.min(1,Math.ceil(c*3)/3)),e=(2+.9*((j+i)%2))*a;if(c<u*3)box(j%3?'#f3e6bf':'#b89a5c',xx-e/2,yy-e/2,e,e)}}})}return out}
-// the one bag: it is nudged to the edge, tips over and drops in front of the wall, with one dull thud. slide .06 to .5 s, on the ground at .82
-function toppling(bag,n,u){const Y=stackAt(n),x=-Y*WALL.slant-5.4,y=Y-15.5,s=smooth(u,.04,.5),f=Math.max(0,Math.min(1,(u-.46)/.36)),down=17.5*f*f-(u>.82&&u<.94?1.1*Math.sin((u-.82)/.12*PI):0),a=-.3*smooth(u,.25,.5)-.35*Math.sin(PI*f)+.3*smooth(f,.5,1);
-return{y:u<.6?stackY(n)+11.35:Y+5,f:()=>{if(u>.8&&u<1.15)for(let j=0;j<5;j++){const q=(u-.8)/.35,e=3*(1-q);box(j%2?'#a98c52':'#e4d6ac',x-20+(j-2)*(3+7*q)-e/2,Y+5-e-3*Math.sin(PI*q),e,e)}
-g.save();g.translate(x-6.5*s-13.5*f,y+down);g.rotate(a);g.translate(-x,-y);bag.f();g.restore()}}}
-function wall(seed,kind,u){const B=BOOM[kind];if(B.open)return[];const L=wallPieces(seed);if(u<0)return L;const off=B.bags||[],bag=L.find(w=>B.topple&&Math.abs(w.y-stackY(B.topple)-.04)<.0004),gone_=w=>off.some(([n,l])=>Math.abs(w.y-(stackY(n)+l*.02+.0005))<.004);
-const hop=y=>{const w=u-.02-Math.abs(y-20)*.0022;return w>0&&w<.2?B.jump*Math.sin(w/.2*PI):0},rest=L.filter(w=>w!==bag&&!gone_(w)).map(w=>B.jump&&u<.4?{y:w.y,f:()=>{g.save();g.translate(0,-hop(w.y));w.f();g.restore()}}:w);
-B.rips.forEach(([n,dx,z,runs],i)=>{rest.push(...rip(n,dx,z,runs,i,u))});if(bag)rest.push(toppling(bag,B.topple,u));
-if(B.bags)off.forEach(([n,l],i)=>{const Y=stackAt(n),x0=-Y*WALL.slant+(i%2?-3:2),land=Y+[2,-3,6,3][i],vx=-(24+rnd(i+seed*5)*16)*B.speed*B.fling,vy=-(70+rnd(i+9)*40)*B.speed*B.fling,z0=[0,4.4,9.5][l];
-const q=loose(u,x0,-z0,vx,vy,0,(i%2?1:-1)*PI,330);rest.push({y:u<.5?40+i:land,f:()=>sack(q[0],lerp(Y,land,Math.min(1,u/.6)),-q[1],13,5.8,5.4,l,Math.sin(q[2])*.9,0,1.1,0)})});return rest}
+// where iron strikes a bag: the page's own bullet puff and a small dark hole that stays
+const strike=(gun,x,y,at,from,hit,n)=>BULLETS.kit.shot({look:'B',gun,n,at,from:[x+from*9,y-4],to:[x,y],hit,ground:y});
+function pock([n,dx,z,at],i,u){const Y=stackAt(n),x=-Y*WALL.slant+dx,y=Y-z;return{y:stackY(n)+11.4,f:()=>{if(u<at)return;box('#33260f',x-1.2,y-1,2.4,2);box('#fff3cf',x-1.2,y-1.8,2.4,.8);BULLETS.kit.shotDraw(strike('smg',x,y,at,1,'bag',i+3),u)}}}
+function wall(seed,kind,u){const B=BOOM[kind];if(B.open)return[];const L=wallPieces(seed);if(u<0)return L;
+const hop=y=>{const w=u-.02-Math.abs(y-20)*.0022;return w>0&&w<.2?B.jump*Math.sin(w/.2*PI):0},rest=u<.4?L.map(w=>({y:w.y,f:()=>{g.save();g.translate(0,-hop(w.y));w.f();g.restore()}})):L;
+return[...rest,...B.rips.flatMap(([n,dx,z,runs],i)=>rip(n,dx,z,runs,i,u)),...(B.pocks||[]).map((q,i)=>pock(q,i,u))]}
 // ---- THE MEN BEHIND IT, all facing left. row: down the wall. Before the bang each one simply fires
 const MEN=[{row:13.5,part:'near'},{row:0,part:'side'},{row:-13.5,part:'kneel',kneel:1},{row:-27,part:'far'}],R_='Rifleman';
 const homeX=m=>(m.kneel?WALL.front+1:WALL.back)-m.row*WALL.slant;
@@ -2317,12 +2325,12 @@ view(small?cx:x+142,300-(small?6:11*1.45*MK),1,()=>mk2(0,0,PI/2,small?1:1.45));i
 view(x+(small?16:44),346,1,()=>{if(!small)spot(0,0,1,()=>fig('Assault',throwing(.46,.7).P,{held:true}));[[small?6:32,20,turn],[small?30:62,1.8,PI/2]].forEach(([X,z,a])=>{g.save();g.translate(X,-z);g.scale(S,S);mk2(0,0,a,small?1.25:1);g.restore()})})});if(x)box('#8f8258',780-x-1,0,2,360)});DESIGN=was}}
 // 3: the blast
 const shotsAt=(...a)=>({near:a[0],side:a[1],kneel:a[2],far:a[3]});
-function blastScene(){p=[];const v=t%5.4,F=flight([-68,3,26],SPOT),v0=.35,K={lands:v0+F.lands,bang:v0+F.bang,shots:shotsAt([.3],[.7],[.5,5.1],[.9,5])};
-fx.draw=()=>{sand();box('#d1c69f',-60,252,900,108);NAMES.forEach(([kind,name],n)=>{const old=n===3,x0=n*225,w=old?105:225,q=kick(kind,v-K.bang),z=1.75,S_=()=>wallScene(v,{...K,kind},F,v0);
-if(!old)clip(x0,0,w,252,()=>view(x0+68+q[0]*z,176+q[1]*z,z,S_));clip(x0,252,w,108,()=>view(x0+(old?30:96)+q[0],320+q[1],1,S_));
-say(name,x0+10,old?244:22,old?13:15);if(kind===PICK)say('PICK',x0+10,40,13);if(!old)say('Game size',x0+10,270,12);if(n)box('#8f8258',780-x0-1,0,2,360)})}}
+const compare=list=>()=>{p=[];const v=t%5.4,F=flight([-68,3,26],SPOT),v0=.35,K={lands:v0+F.lands,bang:v0+F.bang,shots:shotsAt([.3],[.7],[.5,5.1],[.9,5])};
+fx.draw=()=>{sand();box('#d1c69f',-60,252,900,108);list.forEach(([kind,name],n)=>{const w=780/list.length,x0=n*w,q=kick(kind,v-K.bang),z=1.85,S_=()=>wallScene(v,{...K,kind},F,v0);
+clip(x0,0,w,252,()=>view(x0+w*.3+q[0]*z,176+q[1]*z,z,S_));clip(x0,252,w,108,()=>view(x0+w*.43+q[0],320+q[1],1,S_));
+say(name,x0+12,22,15);say('Game size',x0+12,270,12);if(n)box('#8f8258',780-x0-1,0,2,360)})}}
 // the whole ladder: the page's own blasts, run for real in a little world of their own at game size, beside the grenade
-const NAMES=[['ripped','A: ripped bags'],['topple','B: one bag topples'],['open','In the open'],['before','Before']];
+const blastScene=compare([['ripped','At the sandbags (approved)'],['open','In the open']]),shrapnelScene=compare([['ripped','As approved'],['touch','A touch'],['more','More']]);
 const LADDER=[['Grenade',null,[28,37],58,'now 28 by 37'],['Rocket',null,[34,54],172,''],['Mortar',()=>blast(X,1.1),[58,44],284,'now 56 by 30'],['Tank shell',()=>shellHit(X,G-10),[64,70],402,'now 56 by 40'],['Artillery',()=>quake(X),[90,86],534,'now 71 by 41'],['Bomb',()=>blast(X,1.45),[125,130],694,'now 74 by 44']];
 const real=(f,seed)=>{const own=Math.random;let s_=seed;Math.random=()=>{s_=s_*16807%2147483647;return s_/2147483647};try{return f()}finally{Math.random=own}};
 const take=()=>({p,bits,fx,ev,shake,ring,grp,flash}),put=w=>({p,bits,fx,ev,shake,ring,grp,flash}=w);
@@ -2369,80 +2377,64 @@ lane(172,10,()=>AROUND[0].draw(v));lane(242,470,()=>{const was=UNITS[R_];UNITS[R
 return Object.assign([['Grenade: the throw','He lets go of the grip, the Thompson stays in his left hand, he takes the grenade off his belt, throws it overarm and is back on the gun in 1 second, without breaking his jog. Large, and game size below.',throwScene],
 ['Grenade: up close','The Mk 2: olive iron lumps, the yellow band, the fuze, the lever and the pull ring. The lever and ring are gone once he throws it. It tumbles, bounces twice, rolls onto its side and lies there fizzing. On the right, the size in the game.',closeScene],
 ['Grenade: designs','The American Mk 2, four ways, all with the yellow band, the lever down one side and the pull ring on the other. Top: close up. Below: in his hand, in the air and on the ground, where the lever and ring are gone. Bottom: real game size. '+DESIGN+' is my pick and is used in every grenade scene.',designScene],
-['Grenade: the blast','It lands behind the bags and lies there 0.8 seconds. The closest man sees it and throws himself back, then it goes off: he is thrown out of his boots, the next one is pitched over the bags, two are knocked back and shaken. The wall stays standing. A: the bags next to it are ripped and sand runs out. B: the same, and one bag is pushed off the top and drops in front. In the open: only dirt, for a grenade with no bags near it. '+NAMES.find(n=>n[0]===PICK)[1]+' is my pick. Before is the one with flying bags.',blastScene],
+['Grenade: the blast','It lands behind the bags and lies there 0.8 seconds. The closest man sees it and throws himself back, then it goes off: he is thrown out of his boots, the next one is pitched over the bags, two are knocked back and shaken. The wall stays standing. The bags next to it are ripped and sand runs out. In the open: only dirt, for a grenade with no bags near it.',blastScene],
+['Grenade: shrapnel','The approved blast, and the same with a little of its iron to be seen: dark slivers with a hot tail that fly on just after the flash, kicks of dirt where they strike the ground, small holes in the bags and one that pings off a stone. Only a look, the grenade does not reach further.',shrapnelScene],
 ['Blast sizes','All at game size and going off together. Top: the grenade, then the blasts the page already has, with the size of the burst in its first tenth of a second. Bottom: the height and width I suggest for each, in game pixels, beside a man of 36.',sizeScene],
 ['Grenade: taking the wall','Four assault troops jog in, the first one throws, they wait low until it goes off, then they rush the wall while whoever is left is still shaken. Game size on top, the same closer below.',takeScene],
 ['Grenade in a battle','Game size, three lanes with men and machine guns firing. The grenade goes off at the wall in the middle lane after about four seconds. It should catch your eye without taking over the screen.',battleScene]],{kit:{throwing,flight,nade,boom,wall,plan,notice,reel,armOf,THROW,FLY,BOOM,SHAKEN}})})();
 {const h=document.createElement('h2');h.textContent='Grenade';const row=document.createElement('div');row.className='row';row.id='grenade';document.getElementById('units').previousElementSibling.before(h,row);add('grenade',GRENADE)}
 // ===== GRENADE (end) =====
-// ===== DEPLOYING (start). Self-contained: the mark on the ground that shows where a squad will go, and its scenes. Look only, not the game yet =====
-// Everything is in game pixels: a man is 36 tall, lanes are 70 apart. x runs right, y down. Marks go straight onto the ground, before any man or bag
+// ===== DEPLOYING (start). Self-contained: the arrow on the ground that shows where a squad will go, and its scenes. Look only, not the game yet =====
+// Everything is in game pixels: a man is 36 tall, lanes are 70 apart. x runs right, y down. The mark lies on the ground, before any man or bag
 const DEPLOYING=(()=>{
-const S=36/147,JV=JOG.speed*S,Y=[290,360,430],SKY=250,TOP=118; // TOP: the part of the game's screen shown here is y 118 to 478, x 0 to 780
-// ---- THE NUMBERS
-const MARK={
-color:'#d6ecff',grey:'#8d9194',up:32,down:36,      // a lane's strip reaches from 32 above its ground line to 36 below, so 2 px stay free between lanes
-lane:.13,path:.10,                                  // how solid: the whole lane, and on top of that the part from the entrance to where they stop
-door:{w:4,a:.35},                                   // the block at the entrance, or at the edge of the screen when the entrance is out of view
-chev:{rows:[0,4,8,4,0],w:7,h:3,every:52,first:44,clear:22,a:.34,glint:.2}, // five flat blocks, 15 by 15. clear: stays this far off the men's places
-wave:{long:312,speed:78},                           // a slow glint walks along the chevrons, one every 4 seconds
-feet:{w:13,h:4,a:.75,off:29},wall:.18,                      // one tile for each man, off px before the middle of the wall so the bags do not hide them, and how much white goes into the bags of the wall they will take
-near:300,                                           // an enemy this close to a wall means they will not reach it in peace
-push:{from:16,step:40,path:[.75,.5,.25],chev:[.8,.5,.25]}, // over a held wall toward the enemy: three flat steps, each 40 long, and how much of the path and of a chevron is left in each
-full:{lane:.2,sign:.85},                            // a full lane
-fade:.2,run:.3,gone:.8};                            // seconds: in and out, the click's flash down the lane, and until everything has faded after a click
+const S=36/147,Y=[290,360,430],SKY=250,TOP=118; // TOP: the part of the game's screen shown here is y 118 to 478, x 0 to 780
+// ---- THE NUMBERS. a: how solid, 0 to 1. Everything is multiplied by the strength of the look
+// k: chevrons, band: the lane, wave: how much brighter the light makes them, end: how big the last chevron is next to the others
+const COLOR='#d6ecff',LOOKS={before:{k:1,band:1,wave:.42,head:true},soft:{k:.82,band:.7,wave:.34,end:4/3},softer:{k:.62,band:.5,wave:.28,end:4/3},same:{k:.82,band:.7,wave:.34,end:1}};
+const PICK='soft';
+const MARK={up:32,down:36,                          // a lane's band reaches from 32 above its ground line to 36 below, so 2 px stay free between lanes
+lane:.10,path:.09,                                  // the band over the whole lane in view, and on top of that the part up to the stop
+row:{rows:[0,4,8,4,0],w:7,h:3,every:28,first:16,a:.45,from:.4,long:420}, // a chevron is five flat blocks, 15 by 15. from: how strong the far ones are, rising to 1 at the head over long px
+last:{tip:24,a:.68,fall:.55},                       // the last chevron marks the stop. tip: how far before the middle of the wall it ends. It dims a little slower
+head:{tall:[22,16,10,4],w:5,a:.55,gap:17},          // the solid arrow head of before, only here to compare
+wave:{speed:270,every:2.1,rise:.12,fall:.42,grow:1,wait:.15}, // the light: px a second, seconds between two, how fast a chevron lights up and dims, how many px bigger
+push:{at:[30,58,86],a:[.75,.45,.22],step:30,from:16,band:[.75,.5,.25]}, // past a held wall: three more chevrons, each fainter, none bigger, and the band goes out in three flat steps
+wall:.18,near:300,                                  // white in the bags of the wall they will take. An enemy this close to a wall means they will not reach it in peace
+grey:'#8d9194',full:{lane:.2,sign:.85},             // a full lane
+fade:.2,run:.3,gone:.8};                            // seconds: in and out, the quick wave after a click, and until everything has faded after it
 const box=(k,x,y,w,h)=>{g.fillStyle=k;g.fillRect(x,y,w,h)},see=(a,f)=>{if(a<=0)return;g.save();g.globalAlpha*=Math.min(1,a);f();g.restore()};
 const ROWS=WALL.rows,kneels=i=>i===1||i===2,slotAt=(x,i)=>x-(kneels(i)?WALL.front:WALL.back)-ROWS[i]*WALL.slant;
-const tileAt=(go,i)=>go.x-MARK.feet.off-ROWS[i]*WALL.slant;
-const chev=(x,y,dir=1)=>{const C=MARK.chev;C.rows.forEach((o,i)=>box(MARK.color,dir>0?x+o:x-o-C.w,y+(i-2.5)*C.h,C.w,C.h))};
 // a strip of the lane between two x. It leans like the walls do, so it ends flush with the bags
 const strip=(k,y,a,b,lean=0,leanA=0)=>{g.fillStyle=k;g.beginPath();g.moveTo(a+MARK.up*leanA,y-MARK.up);g.lineTo(b+MARK.up*lean,y-MARK.up);g.lineTo(b-MARK.down*lean,y+MARK.down);g.lineTo(a-MARK.down*leanA,y+MARK.down);g.fill()};
 // where a squad would go. walls: the walls it meets from the left, [x, 'free', 'friends' or 'enemy']. It stops at the first wall if that is free. It climbs over
 // walls that friends hold and stops at the next free one, if no enemy is near that. Otherwise push: it goes on past the last held wall and nobody can know how far
 const goal=walls=>{const held=[];for(const [x,who] of walls){if(who==='friends'){held.push(x);continue}
 if(who==='free'&&(!held.length||!walls.some(w=>w[1]==='enemy'&&w[0]>x&&w[0]-x<=MARK.near)))return{x,push:false,held};break}return{x:held[held.length-1],push:true,held}};
-// ---- C, the pick. L and R: the left and right edge of the view. press: seconds since the click, or null
-function markC(y,go,L,R_,v,press=null){const M=MARK,C=M.chev,P=M.push,end=go.x+(go.push?P.from:-WALL.front),far=go.push?end+P.step*P.path.length:end,hit=press!=null,pop=hit?1-smooth(press,0,.3):0,loud=hit?1.7:1;
-see(M.lane,()=>strip(M.color,y,L,R_));
-if(far>L+30){if(end>L)see(M.path*loud,()=>strip(M.color,y,L,end,WALL.slant));see(M.door.a*loud,()=>box(M.color,L,y-M.up,M.door.w,M.up+M.down));
-const tail=tileAt(go,0)-C.clear; // the chevrons keep their places on the ground when the view scrolls
-for(let x=tail-15,n=0;x>=C.first;x-=C.every,n++){if(x<L-16||x>R_||go.held.some(w=>Math.abs(x+7-w)<26))continue;const d=(((x-v*M.wave.speed)%M.wave.long)+M.wave.long)%M.wave.long/M.wave.long,near=Math.max(0,1-Math.min(d,1-d)*5);see((C.a+C.glint*near)*loud,()=>chev(x,y+2))}
-// they push on: the path goes out ahead in flat steps, with one fainter chevron in each, and no tiles
-if(go.push)P.path.forEach((q,i)=>{const x=end+i*P.step;if(x<L+6)return;see(M.path*q*loud,()=>strip(M.color,y,x,x+P.step,WALL.slant,WALL.slant));see((C.a+C.glint)*P.chev[i]*loud,()=>chev(x+(P.step-15)/2,y+2))});
-else ROWS.forEach((r,i)=>see(M.feet.a*(hit?1.3:1),()=>{const w=M.feet.w*(1+.5*pop),h=M.feet.h*(1+.5*pop);box(M.color,tileAt(go,i)-w/2,y+r-h/2,w,h)}));
-if(hit&&press<M.run){const x=lerp(Math.max(L,0),end,press/M.run);see(.24,()=>strip(M.color,y,Math.max(L,x-60),x,WALL.slant))}}
-else [14,32].forEach((x,i)=>see(i?.45:.7,()=>chev(L+x+15,y+2,-1)))} // the place is somewhere left of the view: two chevrons at the edge point back to it
-// ---- C1 to C4: the clean look of A, an even row of chevrons, and the path a little clearer up to the stop. They differ only in how the stop shows
-const STOP={lane:.11,path:.13,every:34,a:.42,last:[.85,.6],tip:30,first:24, // whole lane, more on the path, chevron spacing, how solid, the last two, and how far the last one's tip stays before the middle of the wall
-bar:{from:27,w:4,a:.6},                             // C2: the finish line
-rim:.5,                                             // C3: how much white goes into the pale tops of the top bags, the rest of the wall as before
-place:{from:52,a:.2}};                              // C4: the last bit of the path, where the men will stand, is one flat step clearer still
-const PICK='C4';
-function markS(kind,y,go,L,R_,v,press=null){const M=MARK,Q=STOP,P=M.push,end=go.x+(go.push?P.from:-WALL.front),far=go.push?end+P.step*P.path.length:end,hit=press!=null,pop=hit?1-smooth(press,0,.3):0,loud=hit?1.7:1,lean=WALL.slant;
-see(Q.lane,()=>strip(M.color,y,L,R_));
-if(far<=L+30)return[14,32].forEach((x,i)=>see(i?.45:.7,()=>chev(L+x+15,y+2,-1)));
-if(end>L)see(Q.path*loud,()=>strip(M.color,y,L,end,lean));
-if(!go.push&&kind==='C4'){const a=go.x-Q.place.from;see(Q.place.a*(1+1.2*pop),()=>strip(M.color,y,Math.max(a,L+lean*M.down),end,lean,lean))}
-if(!go.push&&kind==='C2'){const a=go.x-Q.bar.from;see(Q.bar.a*(1+.6*pop),()=>strip(M.color,y,a,a+Q.bar.w,lean,lean))}
-for(let x=go.x-Q.tip-15,n=0;x>=Q.first;x-=Q.every,n++)if(x>L-16&&x<R_&&!go.held.some(w=>Math.abs(x+7-w)<26))see((!go.push&&Q.last[n]||Q.a)*loud,()=>chev(x,y+2));
-if(go.push)P.path.forEach((q,i)=>{const x=end+i*P.step;if(x<L+6)return;see(Q.path*q*loud,()=>strip(M.color,y,x,x+P.step,lean,lean));see(Q.a*P.chev[i]*loud,()=>chev(x+(P.step-15)/2,y+2))});
-if(hit&&press<M.run){const x=lerp(Math.max(L,0),end,press/M.run);see(.24,()=>strip(M.color,y,Math.max(L,x-60),x,lean))}}
-const markP=(...a)=>markS(PICK,...a);
-// over a wall that friends hold, one chevron lies on top of the bags
-const hops=(y,go,a)=>go.held.map(x=>({y:y+.5,f:()=>see(a*.8,()=>chev(x-7,y-WALL.tall+1))}));
-// a full lane: grey, no way in. A bar and a cross close the entrance, and nothing points anywhere
+// a chevron, its left edge at x. lit: 0 to 1, it grows by a pixel. z: its size
+const chev=(x,y,dir=1,lit=0,z=1)=>{const C=MARK.row,e=MARK.wave.grow*lit,h=C.h*z+e*.4;C.rows.forEach((o,i)=>{const X=x+o*z-e/2,W=C.w*z+e;box(COLOR,dir>0?X:2*x-X-W,y+(i-2.5)*h,W,h)})};
+// how lit something is that lies d px before the wall. v: seconds since the mouse came onto the lane. The light runs at one speed and a new one
+// starts every wave.every seconds, so on a long lane two can be on their way. It is tied to the ground, so it does not jump when the view scrolls
+const lit=(d,len,v,press,fall=MARK.wave.fall)=>{const W=MARK.wave;if(press!=null){const s=press-MARK.run*(1-d/len);return s<0?smooth(s,-.05,0):1-smooth(s,0,.45)}
+const s=v-W.wait-(len-d)/W.speed;if(s<-W.rise)return 0;const m=((s%W.every)+W.every)%W.every;return m<fall?1-smooth(m,0,fall):m>W.every-W.rise?smooth(m,W.every-W.rise,W.every):0};
+const lenOf=go=>Math.min(760,go.x);
+// the arrow and its lane. L and R_: the left and right edge of the view. press: seconds since the click, or null
+function mark(look,y,go,L,R_,v,press=null){const {k:K,band,wave,head,end:big}=LOOKS[look],k=COLOR,M=MARK,C=M.row,H=M.head,E=M.last,P=M.push,lean=WALL.slant,end=go.x+(go.push?P.from:-WALL.front),far=go.push?go.x+P.from+P.step*3:end,len=lenOf(go);
+see(M.lane*band,()=>strip(k,y,L,R_));
+if(far<=L+30)return[14,32].forEach((x,i)=>see((i?.4:.6)*K,()=>chev(L+x+15,y+2,-1))); // the stop is out of view on the left: two chevrons at the edge point back
+if(end>L)see(M.path*band,()=>strip(k,y,L,end,lean));
+const tip=go.x-E.tip,last=go.push?go.x-41:tip-(head?H.tall.length*H.w+H.gap:15*big+C.every-15)-15; // the left edge of the last chevron
+for(let x=last;x>=C.first;x-=C.every){if(x<L-16||x>R_||go.held.some(w=>w!==go.x&&Math.abs(x+7-w)<27))continue;const g_=lit(go.x-x,len,v,press),s=lerp(1,C.from,Math.min(1,(last-x)/Math.min(C.long,Math.max(120,last))));see((C.a*s+wave*g_)*K,()=>chev(x,y+2,1,g_))}
+if(go.push)P.at.forEach((d,i)=>{const x=go.x+d-7,g_=lit(-d,len,v,press),b=go.x+P.from+i*P.step;if(b>L)see(M.path*band*P.band[i],()=>strip(k,y,b,b+P.step,lean,lean));see((C.a+wave*g_)*P.a[i]*K,()=>chev(x,y+2,1,g_))});
+else if(!head){const g_=lit(E.tip+8,len,v,press,E.fall);see((E.a+wave*g_)*K,()=>chev(tip-15*big,y+2,1,g_,big))}
+else{const g_=lit(E.tip+10,len,v,press,.6);see((H.a+wave*.8*g_)*K,()=>H.tall.forEach((h,i)=>box(k,tip-(H.tall.length-i)*H.w,y+2-(h+g_*2)/2,H.w+(i===3?g_:0),h+g_*2)))}}
+// over a wall that friends hold, one chevron of the row lies on top of the bags
+const hops=(y,go,a,v,press=null)=>go.held.map(x=>({y:y+.5,f:()=>{const g_=lit(go.x-x,lenOf(go),v,press);see(a*(.55+.3*g_),()=>chev(x-7,y-WALL.tall+1,1,g_))}}));
+// a full lane: grey, no way in. A bar and a cross close the entrance, no light, and nothing points anywhere
 function markFull(y,L,R_){const k=MARK.grey;see(MARK.full.lane,()=>strip(k,y,L,R_));see(MARK.full.sign,()=>{box(k,L+22,y-MARK.up,5,MARK.up+MARK.down);[0,1,2,3,4].forEach(i=>{box(k,L+42+i*5,y-10+i*5,7,5);if(i!==2)box(k,L+62-i*5,y-10+i*5,7,5)})})}
-// ---- the others
-function markNow(y,go,L,R_,v){const tip=go.x+(go.push?66:-24),a=.45*(.94+.06*Math.sin(v*Math.PI)),from=L+60,n=Math.max(1,Math.floor((tip-20-8-from+8)/28));
-for(let i=0;i<n;i++)see(a*(.35+.65*(i+1)/n),()=>box(MARK.color,tip-28-(n-i)*28+8,y-3,20,6));[22,16,10,4].forEach((h,i)=>see(a,()=>box(MARK.color,tip-20+i*5,y-h/2,5,h)))}
-const chevrons=(y,go,L,v)=>{const tip=go.x+(go.push?66:-30);for(let x=tip-15,n=0;x>L+24;x-=34,n++)if(!go.held.some(w=>Math.abs(x+7-w)<26))see(n?.42:.8,()=>chev(x,y+2))};
-function markA(y,go,L,R_,v){see(.2,()=>strip(MARK.color,y,L,R_));chevrons(y,go,L,v)}
-function markB(y,go,L,R_,v){see(.5,()=>{for(let x=Math.floor(L/32)*32;x<R_;x+=32){box(MARK.color,x,y-MARK.up,16,2);box(MARK.color,x,y+MARK.down-2,16,2)}});chevrons(y,go,L,v)}
-const LOOK={now:markNow,A:markA,B:markB,C:markC,...Object.fromEntries(['C1','C2','C3','C4'].map(k=>[k,(...a)=>markS(k,...a)]))};
 // ---- walls and men
 const white=(k,a)=>'#'+[1,3,5].map(i=>Math.round(lerp(parseInt(k.slice(i,i+2),16),255,a)).toString(16).padStart(2,'0')).join('');
-// a wall. pale: 0 to 1, how far its bags have turned toward white. rim: the same for the tops of its top bags only
-const wall=(x,y,seed,pale=0,rim=0)=>wallPieces(seed).map(w=>({y:y+w.y,f:()=>{const was=CLOTH.map(c=>[...c]);if(pale>0)CLOTH.forEach(c=>c.forEach((k,i)=>c[i]=white(k,MARK.wall*pale)));if(rim>0)CLOTH[2][0]=white(CLOTH[2][0],STOP.rim*rim);g.save();g.translate(x,y);w.f();g.restore();CLOTH.forEach((c,i)=>c.splice(0,3,...was[i]))}}));
+// a wall. pale: 0 to 1, how far its bags have turned toward white
+const wall=(x,y,seed,pale=0)=>wallPieces(seed).map(w=>({y:y+w.y,f:()=>{const was=CLOTH.map(c=>[...c]);if(pale>0)CLOTH.forEach(c=>c.forEach((k,i)=>c[i]=white(k,MARK.wall*pale)));g.save();g.translate(x,y);w.f();g.restore();CLOTH.forEach((c,i)=>c.splice(0,3,...was[i]))}}));
 const spot=(x,y,dir,f)=>{g.save();g.translate(x,y);g.scale(dir*S,S);f();g.restore()},posed=o=>{g.save();g.scale(-1,1);drawPose({x:780,y:0,...o});g.restore()};
 const man=(u,x,y,dir=1,kneel=0,fire=9)=>({y,f:()=>spot(x,y,dir,()=>posed({u,kneel,fire}))});
 const every=(v,gap,at)=>v<at?9:(v-at)%gap;
@@ -2465,70 +2457,55 @@ function tag(x,y,s){g.save();g.translate(x+16,y+6);box('#4a4f52',0,0,62,18);g.fi
 const along=(way,v)=>{let i=way.length-1;while(i>0&&way[i][0]>v)i--;const a=way[i],b=way[i+1]||a,d=Math.min(.7,b[0]-a[0]),k=smooth(v,b[0]-d,b[0]);return[lerp(a[1],b[1],k),lerp(a[2],b[2],k)]};
 const over=(y)=>Y.findIndex(l=>y>=l-34&&y<l+36);
 const shown=(way,v,lane)=>{let n=0;for(let i=0;i<10;i++)n+=over(along(way,Math.max(0,v-i*MARK.fade/10))[1])===lane;return n/10};
-// ---- 1: the options, one after the other, on the whole field
-const NAMES=[['now','Now'],['A','A: whole lane, chevrons'],['B','B: broken edges, chevrons'],['C','C: quiet lane, path, places']];
-const HINT={now:'A narrow arrow to the wall',A:'An even strip across the screen, close chevrons',B:'No strip, dashes along both sides, close chevrons',C:'Faint lane, clearer up to where they stop, one tile for each man'};
-function optionScene(){p=[];const T=5,v=t%(T*4),n=Math.floor(v/T),k=NAMES[n][0],w=v%T,a=smooth(w,.3,.3+MARK.fade)*(1-smooth(w,T-.3,T-.1));
-fx.draw=()=>{ground();say(NAMES[n][1],16,28,18);say(HINT[k],16,48,13);NAMES.forEach(([q],i)=>{box(i===n?'#2f3a3f':'#b3c3c9',780-630-i*34-28,14,28,20);say(q==='now'?'Now':q,644+i*34,28,12,i===n?'#fff':'#2f3a3f','center')});
-field(0,()=>{const go=goal([[380,'free']]);see(a,()=>LOOK[k](Y[1],go,0,780,v));
-paint([...wall(320,Y[0],1),...wall(640,Y[0],2),...wall(380,Y[1],3,a),...wall(580,Y[1],4),...wall(315,Y[2],5),...wall(645,Y[2],6),
-...holders(320,Y[0],1,t),...holders(640,Y[0],-1,t+.7,4),...holders(580,Y[1],-1,t+.4,4),...holders(315,Y[2],1,t+1.1,5,'Assault'),...holders(645,Y[2],-1,t+.2,3),man('Rifleman',176,Y[1]-9,1,0,every(t,2.1,.6)),man('Rifleman',152,Y[1]+13,1,0,every(t,2.4,1.2))]);
-mouse(478+6*Math.sin(t*.8),Y[1]+10,false)})}}
-// the same four, one under the other: only the middle lane
-function rowsScene(){p=[];const go=goal([[380,'free']]);fx.draw=()=>{box('#c9bd94',-60,-40,900,440);NAMES.forEach(([k,name],i)=>{g.save();g.beginPath();g.rect(0,i*90,780,90);g.clip();g.translate(780,i*90+47-Y[1]);g.scale(-1,1);const y=Y[1];
-LOOK[k](y,go,0,780,t);paint([...wall(380,y,3,1),...wall(580,y,4),...holders(580,y,-1,t+.4,4),man('Rifleman',176,y-9,1,0,every(t,2.1,.6)),man('Rifleman',152,y+13,1,0,every(t,2.4,1.2))]);g.restore();
-say(k==='now'?'Now':k,768,i*90+24,16,'#3d2f17','right');if(i)box('#8f8258',0,i*90-1,780,2)})}}
+// ---- 1: four views of the same lane, all at the same moment. The whole lane from the entrance to the wall is in view
+const SHOW=[['before','Before: 1 with the arrow head'],['soft','Soft (PICK)'],['softer','Softer'],['same','Soft, last one same size']];
+function showScene(){p=[];const y=Y[1],go=goal([[320,'free']]);fx.draw=()=>{SHOW.forEach(([k,name],i)=>{const X0=i%2*390,Y0=Math.floor(i/2)*180;g.save();g.beginPath();g.rect(780-X0-390,Y0,390,180);g.clip();box('#c9bd94',-60,-40,900,440);
+g.translate(780-X0,Y0+92-y);g.scale(-1,1);mark(k,y,go,0,390,t);
+paint([...wall(320,y,3,1),...wall(246,Y[2],5),...holders(246,Y[2],1,t,5,'Rifleman',true),man('Rifleman',150,y+14)]);g.restore();
+say(name,X0+10,Y0+22,14,'#3d2f17')});box('#8f8258',389,0,2,360);box('#8f8258',0,179,780,2)}}
 // ---- 2: from lane to lane, then the click
-const WAY=[[0,560,190],[1.3,560,190],[2,520,300],[4.6,520,300],[5.3,505,372],[8.4,505,372],[9.1,535,440],[11.6,535,440],[12.4,470,302],[14,470,302],[15.6,470,302],[16.4,560,190]],CLICK=13.6,PLACED=13.9;
-function moveScene(){p=[];const T=25.5,v=t%T,go=[goal([[320,'free'],[640,'enemy']]),goal([[380,'friends'],[580,'enemy']]),null],press=v>=CLICK?v-CLICK:null;
-const live=press==null,a=[0,1,2].map(i=>live?shown(WAY,v,i):i===0?1-smooth(press,.3,MARK.gone):0),[mx,my]=along(WAY,v),now=live?over(my):-1;
-const words=!live?(press<MARK.gone+1.2?'Click: a flash runs down the lane, the stop lights up, then it all fades':'The squad jogs in and stops where the lane was clearest'):now===0?'Free wall: it turns pale, the last step of the path is where they will stand':now===1?'Friends hold this wall: they climb over and push on, nobody knows how far, so it fades out':now===2?'Full: grey, the entrance is barred, nothing points anywhere':'Card picked, mouse not on a lane: nothing shows';
+const WAY=[[0,560,190],[1.3,560,190],[2,520,300],[6.6,520,300],[7.3,505,372],[11.9,505,372],[12.6,535,440],[15,535,440],[15.8,470,302],[18.6,470,302],[19.6,470,302],[20.4,560,190]],CLICK=18,PLACED=18.3,ON=[1.7,7,12.3];
+function moveScene(){p=[];const T=29.5,v=t%T,go=[goal([[320,'free'],[640,'enemy']]),goal([[380,'friends'],[580,'enemy']]),null],press=v>=CLICK?v-CLICK:null;
+const live=press==null,a=[0,1,2].map(i=>live?shown(WAY,v,i):i===0?1-smooth(press,.4,MARK.gone):0),[mx,my]=along(WAY,v),now=live?over(my):-1,since0=v>15?v-15.5:v-ON[0];
+const words=!live?(press<1.4?'Click: one quick light to the wall, then it all fades':'The squad jogs in and takes that wall'):now===0?'Free wall: the light runs to the last chevron, which marks the stop':now===1?'Friends hold this wall: over it and on, fainter and fainter, the light runs out':now===2?'Full: grey, no light, the entrance is barred':'Card picked, mouse not on a lane: nothing shows';
 fx.draw=()=>{ground();say(words,16,30,15);
-field(0,()=>{see(a[0],()=>markP(Y[0],go[0],0,780,v,press));see(a[1],()=>markP(Y[1],go[1],0,780,v));see(a[2],()=>markFull(Y[2],0,780));
-paint([...wall(320,Y[0],1,a[0]),...wall(640,Y[0],2),...wall(380,Y[1],3),...wall(580,Y[1],4),...wall(315,Y[2],5),...wall(645,Y[2],6),...hops(Y[1],go[1],a[1]),
+field(0,()=>{see(a[0],()=>mark(PICK,Y[0],go[0],0,780,since0,press));see(a[1],()=>mark(PICK,Y[1],go[1],0,780,v-ON[1]));see(a[2],()=>markFull(Y[2],0,780));
+paint([...wall(320,Y[0],1,a[0]),...wall(640,Y[0],2),...wall(380,Y[1],3),...wall(580,Y[1],4),...wall(315,Y[2],5),...wall(645,Y[2],6),...hops(Y[1],go[1],a[1],v-ON[1]),
 ...holders(640,Y[0],-1,t+.7,4),...holders(380,Y[1],1,t),...holders(580,Y[1],-1,t+.4,4),...holders(315,Y[2],1,t+1.1),...ROWS.slice(0,4).map((r,i)=>man('Assault',190-i*19-r*.16,Y[2]+r)),...holders(645,Y[2],-1,t+.2,4),
 ...(v>=PLACED?ROWS.map((r,i)=>comer('Rifleman',slotAt(320,i),Y[0]+r,PLACED+7.6+i*.36,v,i,kneels(i))):[])]);
 mouse(mx,my,press!=null&&press<.14);if(now===2&&a[2]>.5)tag(mx,my,'Lane full')})}}
-// ---- 3: a map 1600 wide. The view slides right while the mouse is over a lane
-const WIDE=[[320,640,960,1280],[380,700,1000,1360],[315,645,970,1290]],LMAX=760,WAY3=[[0,430,190],[.8,430,190],[1.5,470,370],[9,470,370],[9.7,440,300],[13.4,440,300],[14.1,470,440],[17,470,440],[17.7,430,190]];
-const HOLD=[['free','','enemy','enemy'],['friends','friends','free','enemy'],['friends','friends','friends','enemy']];
-function wideScene(){p=[];const T=18.6,v=t%T,L=LMAX*smooth(v,2.8,5.6)*(1-smooth(v,T-.9,T)),[mx,my]=along(WAY3,v),now=over(my),a=[0,1,2].map(i=>shown(WAY3,v,i)),go=[goal([[320,'free']]),goal([[380,'friends'],[700,'friends'],[1000,'free'],[1360,'enemy']]),null];
-const words=now===1?(L<230?'The lane runs off the screen, so the wall is out of view to the right':'Scrolled: chevrons lead in from the left, past two held walls, to the next free wall'):now===0?'They stop back to the left, out of view: two chevrons at the edge point there':now===2?'Full: the bar and cross stay at the screen edge':'A wider map, 1600 across';
+// ---- 3: a busy fight. The middle wall is free, friends hold the other two
+const WAY3=[[0,500,190],[1.6,500,190],[2.2,505,372],[7.2,505,372],[7.8,480,300],[11.4,480,300],[12,500,190]],ON3=[7.5,1.9,99];
+let ROUNDS=null;
+function fightScene(){p=[];const T=14,v=t%T;
+const line=[['Rifleman',320,0,1,5],['Rifleman',640,0,-1,5],['Rifleman',380,1,1,0],['Rifleman',580,1,-1,5],['Assault',315,2,1,4],['Rifleman',645,2,-1,5]]; // unit, wall, lane, way, how many men
+const tip=u=>{MIX=0;const [px,py]=gunPush(u);return[(Math.max(...UNITS[u][2].map(q=>q[0]+q[2]))-8+px)*S,(-96.5+py)*S]};
+const fires=(l,i)=>Array.from({length:8},(_,n)=>.5+rnd(l*13+i*7)*1.4+n*(1.55+.2*rnd(l+i*3))),post=(u,x,dir,r,i)=>dir>0?slotAt(x,i):x+(kneels(i)&&u!=='Assault'?WALL.front+1:WALL.back)-r*WALL.slant;
+if(!ROUNDS)ROUNDS=line.flatMap(([u,x,l,dir,n],q)=>ROWS.slice(0,n).flatMap((r,i)=>{const kn=kneels(i)&&u!=='Assault',[a,b]=tip(u),foe=line[q+dir][1];
+return fires(q,i).map((at,m)=>{const bag=(m+i)%3===0,tx=bag?foe-dir*8:foe-dir*(18+70*rnd(q*5+i*11+m)),ty=Y[l]+(bag?-6-6*rnd(m+i):-20+44*rnd(q+i*5+m*3));return BULLETS.kit.shot({look:'B',gun:u==='Assault'?'smg':'rifle',n:m+i*3+q,at,from:[post(u,x,dir,r,i)+dir*a,Y[l]+r+b+(kn?6:0)],to:[tx,ty],hit:bag?'bag':'dirt',ground:bag?ty+40:ty})})}));
+const go=[goal([[320,'friends'],[640,'enemy']]),goal([[380,'free'],[580,'enemy']])],[mx,my]=along(WAY3,v),a=[0,1].map(i=>shown(WAY3,v,i));
+fx.draw=()=>{ground();say(over(my)<0?'No mark: the fight as it is':'The chevrons lie on the ground, under every man, bag and puff of dirt',16,30,15);
+field(0,()=>{a.forEach((q,i)=>see(q,()=>mark(PICK,Y[i],go[i],0,780,v-ON3[i])));
+paint([...wall(320,Y[0],1),...wall(640,Y[0],2),...wall(380,Y[1],3,a[1]),...wall(580,Y[1],4),...wall(315,Y[2],5),...wall(645,Y[2],6),...hops(Y[0],go[0],a[0],v-ON3[0]),
+...line.flatMap(([u,x,l,dir,n],q)=>ROWS.slice(0,n).map((r,i)=>man(u,post(u,x,dir,r,i),Y[l]+r,dir,kneels(i)&&u!=='Assault'?1:0,since(v,fires(q,i))))),
+...ROWS.slice(0,4).map((r,i)=>comer('Assault',310-i*18,Y[1]+r,8.6+i*.3,v,i)),...ROWS.slice(0,4).map((r,i)=>comer('Rifleman',250-i*20,Y[0]+r,6.2+i*.4,v,i)),
+...ROUNDS.map(s=>({y:s.ground,f:()=>BULLETS.kit.shotDraw(s,v)}))]);BULLETS.kit.trails(ROUNDS,v);mouse(mx,my,false)})}}
+// ---- 4: a map 1600 wide. The view slides right while the mouse is over a lane
+const WIDE=[[320,640,960,1280],[380,700,1200,1500],[315,645,970,1290]],LMAX=760,WAY4=[[0,430,190],[.8,430,190],[1.5,470,370],[10,470,370],[10.7,440,300],[14.4,440,300],[15.1,470,440],[18,470,440],[18.7,430,190]],ON4=[10.4,1.2];
+const HOLD=[['free','','enemy','enemy'],['friends','friends','free',''],['friends','friends','friends','enemy']];
+function wideScene(){p=[];const T=19.6,v=t%T,L=LMAX*smooth(v,3.4,6.2)*(1-smooth(v,T-.9,T)),[mx,my]=along(WAY4,v),now=over(my),a=[0,1,2].map(i=>shown(WAY4,v,i)),go=[goal([[320,'free']]),goal([[380,'friends'],[700,'friends'],[1200,'free']]),null];
+const words=now===1?(L<440?'The chevrons fill the lane as far as you can see':'Scrolled: the light comes in from the left and ends at the wall'):now===0?'They stop back to the left, out of view: two chevrons at the edge point there':now===2?'Full: the bar and cross stay at the screen edge':'A wider map, 1600 across';
 fx.draw=()=>{ground();say(words,16,30,14);
 // only to explain: the whole map from above, with the part you are looking at
 const mapX=16,mapY=44,k=.2;box('#c9bd94',780-mapX-320,mapY,320,45);WIDE.forEach((l,i)=>l.forEach(x=>box('#8f7345',780-mapX-x*k-2,mapY+2+i*15,3,11)));a.forEach((q,i)=>{if(go[i])see(q,()=>box('#2f6f9f',780-mapX-go[i].x*k+3,mapY+4+i*15,4,7))});
 [[0,0,156,2],[0,43,156,2],[0,0,2,45],[154,0,2,45]].forEach(([x,y,w,h])=>box('#2f3a3f',780-mapX-L*k-x-w,mapY+y,w,h));say('whole map, only here to explain',mapX+330,mapY+27,11);
-field(L,()=>{see(a[0],()=>markP(Y[0],go[0],L,L+780,v));see(a[1],()=>markP(Y[1],go[1],L,L+780,v));see(a[2],()=>markFull(Y[2],L,L+780));
-paint([...WIDE.flatMap((l,i)=>l.flatMap((x,j)=>x<L-40||x>L+820?[]:[...wall(x,Y[i],i*4+j+1,go[i]&&go[i].x===x?a[i]:0),...(HOLD[i][j]==='friends'?holders(x,Y[i],1,t+i+j,j===1?3:5,'Rifleman',true):HOLD[i][j]==='enemy'?holders(x,Y[i],-1,t+i*.7+j,4,'Rifleman',true):[])])),...hops(Y[1],go[1],a[1])]);
+field(L,()=>{[0,1].forEach(i=>see(a[i],()=>mark(PICK,Y[i],go[i],L,L+780,v-ON4[i])));see(a[2],()=>markFull(Y[2],L,L+780));
+paint([...WIDE.flatMap((l,i)=>l.flatMap((x,j)=>x<L-40||x>L+820?[]:[...wall(x,Y[i],i*4+j+1,go[i]&&go[i].x===x?a[i]:0),...(HOLD[i][j]==='friends'?holders(x,Y[i],1,t+i+j,j===1?3:5,'Rifleman',true):HOLD[i][j]==='enemy'?holders(x,Y[i],-1,t+i*.7+j,4,'Rifleman',true):[])])),...hops(Y[1],go[1],a[1],v-ON4[1])]);
 mouse(L+mx,my,false);if(now===2&&a[2]>.5)tag(L+mx,my,'Lane full')})}}
-// ---- 4: over a busy fight
-const WAY4=[[0,500,190],[2,500,190],[2.6,505,372],[6,505,372],[6.6,480,300],[9.2,480,300],[9.8,520,440],[12,520,440],[12.6,500,190]];
-const ROUNDS={},STOPS=[['A','A: as it is'],['C','C: as it is, with the tiles'],['C1','C1: no marker, the clearer path just ends'],['C2','C2: a finish line'],['C3','C3: only the wall, pale tops'],['C4','C4: the last step of the path is clearer (PICK)']];
-function fightScene(stops){p=[];const T=14,v=t%T,n=Math.floor(t/4)%6,free=stops===true;
-const line=[['Rifleman',320,0,1,5],['Rifleman',640,0,-1,5],['Rifleman',380,1,1,5],['Rifleman',580,1,-1,5],['Assault',315,2,1,4],['Rifleman',645,2,-1,5]];
-const tip=u=>{MIX=0;const [px,py]=gunPush(u);return[(Math.max(...UNITS[u][2].map(q=>q[0]+q[2]))-8+px)*S,(-96.5+py)*S]};
-const fires=(l,i)=>Array.from({length:8},(_,n)=>.5+rnd(l*13+i*7)*1.4+n*(1.55+.2*rnd(l+i*3)));
-const there=q=>!(free&&q===2);if(!ROUNDS[free])ROUNDS[free]=line.flatMap(([u,x,l,dir,n],q)=>!there(q)?[]:ROWS.slice(0,n).flatMap((r,i)=>{const kn=kneels(i)&&u!=='Assault',X=dir>0?slotAt(x,i):x+(kn?WALL.front+1:WALL.back)-r*WALL.slant,[a,b]=tip(u),foe=line[q+dir][1];
-return fires(q,i).map((at,m)=>{const bag=(m+i)%3===0,tx=bag?foe-dir*8:foe-dir*(18+70*rnd(q*5+i*11+m)),ty=Y[l]+(bag?-6-6*rnd(m+i):-20+44*rnd(q+i*5+m*3));return BULLETS.kit.shot({look:'B',gun:u==='Assault'?'smg':'rifle',n:m+i*3+q,at,from:[X+dir*a,Y[l]+r+b+(kn?6:0)],to:[tx,ty],hit:bag?'bag':'dirt',ground:bag?ty+40:ty})})}));
-const go=[goal([[320,'friends'],[640,'enemy']]),goal([[380,free?'free':'friends'],[580,'enemy']]),goal([[315,'friends'],[645,'enemy']])],[mx,my]=free?[492,376]:along(WAY4,v),a=[0,1,2].map(i=>free?+(i===1):shown(WAY4,v,i));
-fx.draw=()=>{ground();say(free?STOPS[n][1]:over(my)<0?'No mark: the fight as it is':'Over the held wall and on toward the enemy. The mark lies under every man and bag',16,30,15);
-field(0,()=>{a.forEach((q,i)=>see(q,()=>free?LOOK[STOPS[n][0]](Y[i],go[i],0,780,v):markP(Y[i],go[i],0,780,v)));
-paint([...wall(320,Y[0],1),...wall(640,Y[0],2),...wall(380,Y[1],3,free?1:0,free&&STOPS[n][0]==='C3'?1:0),...wall(580,Y[1],4),...wall(315,Y[2],5),...wall(645,Y[2],6),...go.flatMap((q,i)=>hops(Y[i],q,a[i])),
-...line.flatMap(([u,x,l,dir,n],q)=>!there(q)?[]:ROWS.slice(0,n).map((r,i)=>{const kn=kneels(i)&&u!=='Assault';return man(u,dir>0?slotAt(x,i):x+(kn?WALL.front+1:WALL.back)-r*WALL.slant,Y[l]+r,dir,kn?1:0,since(v,fires(q,i)))})),
-...ROWS.slice(0,4).map((r,i)=>comer('Assault',310-i*18,Y[1]+r,8.6+i*.3,v,i)),...ROWS.slice(0,4).map((r,i)=>comer('Rifleman',250-i*20,Y[0]+r,6.2+i*.4,v,i)),
-...ROUNDS[free].map(s=>({y:s.ground,f:()=>BULLETS.kit.shotDraw(s,v)}))]);BULLETS.kit.trails(ROUNDS[free],v);mouse(mx,my,false)})}}
-// ---- how the stop shows: six looks side by side, cut out of the real field around the wall, with friends on the walls above and below
-function stopScene(){p=[];const go=goal([[380,'free']]);fx.draw=()=>{STOPS.forEach(([k,name],i)=>{const X0=i<3?0:390,Y0=i%3*120,y=Y[1],L=78;g.save();g.beginPath();g.rect(780-X0-390,Y0,390,120);g.clip();box('#c9bd94',-60,-40,900,440);
-g.translate(780-X0+L,Y0+62-y);g.scale(-1,1);LOOK[k](y,go,L,L+390,t);
-paint([...wall(320,Y[0],1),...wall(380,y,3,1,k==='C3'?1:0),...wall(315,Y[2],5),...holders(320,Y[0],1,t),...holders(315,Y[2],1,t+1.1),man('Rifleman',176,y-9,1,0,every(t,2.1,.6))]);g.restore();
-say(k==='C4'?'C4 (PICK)':k,X0+10,Y0+20,14,'#3d2f17')});box('#8f8258',389,0,2,360);[119,239].forEach(q=>box('#8f8258',0,q,780,2))}}
-return Object.assign([['Deploying: where they stop','The same free wall six ways, at real size. A and C are as they were. The four new ones keep A’s even chevrons and make the path a little clearer up to the stop. C1: nothing else. C2: a thin line along the foot of the wall. C3: the wall alone, with pale tops on its top bags. C4: the last step of the path, where the men will stand, is a little clearer still. C4 is my pick.',stopScene],
-['Deploying: where they stop, in a fight','The same six in a busy fight, four seconds each.',()=>fightScene(true)],
-['Deploying: now, A, B, C','The mark you see while a card is picked and the mouse is over a lane, at real size, five seconds each. Now is the narrow arrow. A lights the whole lane. B only breaks its edges into dashes. C is a very faint lane, a little clearer from the entrance to where the squad stops, and one tile for each man at the wall they will take, which turns pale. The newer ones are in: where they stop.',optionScene],
-['Deploying: all four together','The same four marks on the same lane, one under the other, at real size.',rowsScene],
-['Deploying: moving over the lanes','My pick, live. Top lane: a free wall. Middle: friends hold the wall, so the squad climbs over it and pushes on toward the enemy. Nobody can know where it stops, so no stop shows and the path fades out in steps. Bottom: the lane is full, its entrance is barred. Then a click sends the squad and the mark fades.',moveScene],
-['Deploying: scrolled right','A map 1600 wide. The view slides to the right while the mouse stays on the lane. The lane lights up across whatever you are looking at. In the middle lane friends hold the first two walls and the next one is free with no enemy near, so the stop shows there. If the squad stops out of view on the left, two chevrons at the screen edge point back to it.',wideScene],
-['Deploying: over a busy fight','My pick with all three lanes fighting. Friends hold every first wall, so a new squad would climb over and push on, and no stop shows. It comes and goes so you can compare. The mark is always under the men, the bags and the dirt.',()=>fightScene()]],{kit:{MARK,STOP,markS,markP,markC,markFull,hops,goal}})})();
+return Object.assign([['Deploying: chevrons and lane','One even row of chevrons in the blue white, a faint lane, and a light that runs from left to right and ends in the last chevron, right in front of the wall. Before is the last version with the arrow head. Soft is my pick: its last chevron is a little bigger and brighter, so you see where they stop.',showScene],
+['Deploying: chevrons and lane, live','The mouse goes from lane to lane: a free wall, a wall friends hold, a full lane. Then a click sends the squad.',moveScene],
+['Deploying: chevrons and lane, in a fight','The same over a busy fight. It comes and goes so you can compare.',fightScene],
+['Deploying: chevrons and lane, scrolled right','A map 1600 wide. The chevrons fill the lane you are looking at, wherever you are.',wideScene]],{kit:{MARK,COLOR,LOOKS,PICK,mark,markFull,hops,goal}})})();
 {const h=document.createElement('h2');h.textContent='Deploying';const row=document.createElement('div');row.className='row';row.id='deploying';document.getElementById('units').previousElementSibling.before(h,row);add('deploying',DEPLOYING)}
 // ===== DEPLOYING (end) =====
 const sb=document.createElement('button');sb.textContent='Surprise me';let lastX=-1;sb.onclick=()=>{let i;do i=Math.floor(R(0,E.length));while(i===lastX);lastX=i;play(E[i],btns[W.length+i]);document.getElementById('desc').textContent=E[i][0]+': '+E[i][1]};document.getElementById('extras').append(sb);
