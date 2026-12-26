@@ -19,17 +19,18 @@ Suppress them, then finish them up close or from a neighboring lane.
 * A bar at the bottom shows the units. The player clicks a ready card, then a lane.
 * Units advance on their own, stop to fight, and use cover. The player never controls single soldiers.
 * Every unit jogs across open ground, assault troops too: when it comes in and when it is sent on. Nobody runs.
-  * Each unit has its own jog speed number in its data. Assault troops jog at 36, everyone else at 30. (assault troops not built yet)
+  * Each unit has its own jog speed number in its data. Assault troops jog at 36, everyone else at 30.
   * The jog is 30 pixels per second and the walk 24.5. The animation page jogs at about 41.6, which was too fast for men with heavy gear. The game keeps the rhythm of its legs and makes the step shorter.
-  * They brake to a stop in 0.4 seconds, over about 6 pixels, and start early enough to stop on the right spot: at the wall, at the end of the lane, or 300 pixels from an enemy. Nobody shoots before he stands.
+  * They brake to a stop in 0.4 seconds, over about 6 pixels, or 7 for assault troops, and start early enough to stop on the right spot: at the wall, at the end of the lane, or at their weapon's range from an enemy (300 pixels, 120 for assault troops). Nobody shoots before he stands.
   * Nobody stops dead from a full jog. A squad that comes in close to an enemy brakes so that it stands as soon as its last man is on the map. If something gets in the way too late, men still brake as fast as they can, even if that takes them a little past their place, and step back.
+  * A faster squad behind friends who are still on the move falls into their pace. It only passes them once they have stopped. (proposed)
   * A jogging squad that will pass a friend takes its free spot while it can still brake, so nobody can take it at the last moment. (proposed)
   * A boot on the ground stays where it is, also when a man changes his mind halfway through a stop. If it ends up in the wrong place, he takes a quick step to put it right.
   * They walk for short moves, less than 30 pixels, such as closing up in the line. (proposed)
   * Climbing over a wall is still done at walking speed. The whole squad walks while any of its men is going over a wall, so the row stays together, and then they jog on. The front man holds back a little, at 85 percent, until the others have closed up. (proposed)
   * Ignore the scene called Running on the animation page, and the run in Speeds side by side.
 * Enemies walk left by default. Later, map data can mark some as defenders who hold a position.
-* One card deploys a squad. Stronger units come in smaller numbers (proposed): rifleman 5, assault 4, sniper 1, mortar 1, tank 1. The machine gun and the bazooka are two man teams. Sizes live in unit data.
+* One card deploys a squad. Stronger units come in smaller numbers (proposed, but the assault squad's is decided): rifleman 5, assault 4, sniper 1, mortar 1, tank 1. The machine gun and the bazooka are two man teams. Sizes live in unit data.
 * Each side has morale. A side loses when its morale reaches zero. See Winning and losing.
 * The camera is distant and there is no zoom. Soldiers are 36 pixels tall. (proposed)
 * The game never pauses or slows down for an effect.
@@ -161,7 +162,7 @@ Built in step 4b. All of it is (proposed).
   * So a squad does not reload all at once, each man starts with 3 to 8 shots in his first clip, at random. (proposed)
   * If his squad moves, he finishes the reload while walking.
   * He never reloads early. A half used clip stays as it is.
-* The assault reload takes 2.3 seconds: the magazine drops out and a new one goes in from below. Built in step 5. See Reloads on the animation page.
+* The assault reload takes 2.3 seconds: the magazine drops to the ground, where it soon fades, and a new one goes in from below. See Reloads on the animation page.
 * Long reloads must be easy to see on both sides.
 
 ## The machine gun team
@@ -214,13 +215,16 @@ Part of step 5. It replaces being pinned. The user decided how it works. The use
 * The goal: one loaded gun on sandbags usually stops one rifle squad rushing it in the open, in every lane, but loses to two squads, to flanking, or to a rush by a fresh squad during its reload. Two guns firing at each other both keep fighting. Rifles on their own sandbags usually beat a lone gun, but lose 1 or 2 men, and the gun lasts at least 30 seconds.
 
 ## Assault squad
-Part of step 5, not built yet. The user picked the jog. The other numbers are (proposed).
-* 4 men who jog at 36, so they are the squad that charges a gun during its reload. They stop at 120, and take 1.5 times as long to suppress.
-* About 3 shots a second, 50 percent to hit, 15 to 21 damage, 20 rounds.
+The user has picked all these numbers, unless it says (proposed).
+* 4 men with the Thompson, in blue. They jog at 36, so they are the squad that charges a gun during its reload. They stop at 120, and it takes 1.5 times as many rounds to suppress them. The card takes 20 seconds.
+* About 3 shots a second, in bursts of 3 that are 0.11 seconds apart inside, as on the animation page. 50 percent to hit, 15 to 21 damage, 20 rounds.
+* 2 percent of their hits are headshots, against 5 with a rifle. Each man starts with 11 to 20 rounds, and waits up to 0.6 seconds before his first burst, so they don't fire all together. (proposed)
+* They never kneel. Behind a wall they all stand in one line, as far back as the riflemen who stand there, and bend their knees under heavy fire.
+* Not built yet: grenades. The look is approved, "Grenade" on the animation page, but they wait for the user's yes to the rules.
 
 ## Deploying
 * Lanes are invisible during play, so the ground looks like one open battlefield. When the player has picked a ready card, a faint, pale blue white arrow lies on the ground of the lane under the mouse, pointing the way the squad will go: small flat tiles that get stronger toward a small blocky head, with a very faint pulse. It switches lanes at once, and only fades after deploying, canceling or leaving the lanes. The whole lane area is clickable.
-* There are no points and no transports. Each unit card has its own cooldown, 10 seconds for the rifle squad, 20 for the assault squad and 30 for the machine gun. (proposed)
+* There are no points and no transports. Each unit card has its own cooldown, 20 for the assault squad, picked by the user, 10 seconds for the rifle squad and 30 for the machine gun. (the last two proposed)
 * Enemy squads arrive about every 10 seconds, the first at 6 seconds, spread across the lanes. (proposed)
 * Decided for step 5, not built yet: once the player has all three cards, the enemy gets as many squads as a player who uses every card as soon as it is ready. With the waits above that is one about every 5.5 seconds.
 * The enemy starts the map with one machine gun on its middle wall.
@@ -269,12 +273,18 @@ Decided: zones plus losses. All numbers are (proposed).
   * Machine gun: every third round is a tracer, in the air and on the belt. Only the orange tracers draw a trail. The rounds in between draw none, but keep their muzzle flash and the dirt or sandbag dust where they land.
   * Rifle: a short, faint, pale trail, 30 pixels long and 0.35 solid. The Thompson gets the same.
   * This replaces the trails under Bullets on the animation page, where every round draws one and they are longer and stronger. The page stays as it is. The dirt and dust still match it.
-* When the player clicks a squad that only heavy fire keeps from going, a small sign answers above it for 0.8 seconds: its arrow, in orange, bumps once into a small orange bar. That includes a squad already on its way that is stopped in the open, which keeps its order. The sign never shows by itself, not even when fire cancels an order: the men going back to cover show that. A click on a squad with any other reason not to go shows nothing.
+* When the player clicks a squad that only heavy fire keeps from going, a small sign answers above it for 0.8 seconds: its arrow, in orange, bumps once into a small orange bar. That includes a squad already on its way that is stopped in the open or just short of a wall, which goes on by itself later. The sign never shows by itself, not even when fire cancels an order: the men going back to cover show that. A squad that is face to face with an enemy, fights over a wall or has no room to land behind one shows nothing.
 * At a jog a man leans forward and carries his gun up across his chest, with his hand on it. A heavy gun hangs low instead. When he brakes, his feet come down where he will stand and never slide. See Jogging and Jog to a stop on the animation page.
 
 ## Damage
 * Small arms take several hits to kill.
-* A hit that does not kill chips off one or two blocks and causes a short flinch. Lost blocks stay gone, so they act as the health bar. Health itself is a number in the rules. The lost blocks are only drawing, picked near the hit, and are separate from the 15 to 20 cubes of a death that bursts him apart. A rifle death loses a few cubes and he falls in one piece.
+* Bullet hits look like "Hits" on the animation page, the look called final, with the calmer ground. They are only a look and never change the rules, and a man's real position stays.
+  * A round goes in with a small burst, pushes the row of blocks it hits back through him, and pieces, crumbs and dust fly out of his back. The blocks around it flash, not the whole man.
+  * He answers by where it lands: shoulder, chest, belly, front leg or helmet. A rifle round also makes him take a half step back and return. Rounds from machine guns and submachine guns each move him about a third as much and add up.
+  * Lost blocks stay gone, so they act as the health bar. A hit leg stays thinner, a hit helmet stays turned, and a second round takes it off. Health itself is a number in the rules.
+  * The killing round is stronger and comes on top of every rifle death.
+  * Men on their knees or behind a wall are not hit in the legs, and one who lies down only in the shoulder or helmet. They take no half step, and neither do men on the move. Men working a machine gun show less than half of the jolt, so their hands stay on the gun. (proposed)
+  * Pieces fade after 5 seconds, small ones after 1.5 on the ground.
 * A death animation plays only on the killing hit.
 * A gun only breaks into blocks when a shell or bomb lands right on the man holding it. In every other death (all bullets, a plane's guns, fire, or being near a blast) it falls in one piece: it tumbles, bounces once and settles lying down. Fallen guns are drawn on top of the cubes so they don't get buried.
 * Bodies and broken blocks stay on the ground for about 6 seconds, then fade. (proposed)
