@@ -6,7 +6,7 @@ import { STEP } from './clock.ts'
 import { formLine, landingOf } from './line.ts'
 import { canOrder, isLaneFull, orderAdvance, squadsToSend } from './orders.ts'
 import { lookAhead } from './spacing.ts'
-import { garrison } from './testMap.ts'
+import { garrison, onlyRifles } from './testMap.ts'
 import { routeOf } from './walls.ts'
 import { addSquad, createWorld, stepWorld, type Direction, type Squad, type World } from './world.ts'
 
@@ -42,6 +42,45 @@ describe.each([1, -1] as const)('climbing past friends, moving %i', (direction) 
     expect(two).toMatchObject({ settled: true, ordered: false })
     // It never stopped on the way.
     expect(stood).toBeLessThan(0.1)
+  })
+
+  it('leaves room for friends who are still climbing down', () => {
+    const world = newWorld()
+    const friends = addSquad(world, harmless, 0, direction)
+    friends.halted = true
+    // Its front man is on top of the wall, and nobody else has started climbing.
+    friends.men.forEach((man, rank) => (man.x = first - direction * squadRules.gap * 2 * rank))
+    // So the other squad does not just take the wall.
+    world.walls.find(({ lane, x }) => lane === 0 && x === first)!.holder = friends
+    const squad = addSquad(world, harmless, 0, direction)
+    squad.men.forEach((man, rank) => (man.x = first - direction * (200 + squadRules.gap * rank)))
+    const ahead = lookAhead(world, squad, 100)
+    if (typeof ahead === 'string') throw new Error(`No way past: ${ahead}`)
+    const landed = first * direction + testMap.cover.climb.to
+    const rear = ahead.passTo - squadRules.gap * (squad.men.length - 1)
+    // The wall leans, so men come down a little further on or back than its middle.
+    expect(Math.abs(rear - landed - squadRules.gap)).toBeLessThan(landingOf(testMap) - testMap.cover.climb.to + 1e-6)
+  })
+
+  it('keeps its free spot past friends who stand just beyond the wall while it climbs over', () => {
+    const world = newWorld()
+    const squad = garrison(world, harmless, 0, direction)
+    const { x } = squad.wall!
+    const friends = addSquad(world, { ...harmless, walkSpeed: 0, jogSpeed: 0 }, 0, direction)
+    friends.entering = false
+    // Too close to the wall to land in front of them.
+    friends.men.forEach((man, rank) => (man.x = x + direction * (28 + squadRules.gap * (friends.men.length - 1 - rank))))
+    garrison(world, { ...harmless, squadSize: 1 }, 0, -direction as Direction)
+    friends.halted = true
+    expect(orderAdvance(world, squad)).toBe(true)
+    const isOver = () => Math.min(...squad.men.map((man) => man.x * direction)) > friends.men[0].x * direction
+    let spot: number | undefined
+    run(world, 25, () => {
+      spot ??= squad.passingTo
+      if (spot !== undefined && !isOver()) expect(squad.passingTo).toBe(spot)
+    })
+    expect(spot).toBeDefined()
+    expect(isOver()).toBe(true)
   })
 
   it('stops for an enemy once it is over, not behind the wall', () => {
@@ -246,7 +285,7 @@ describe('the lane limit', () => {
 
 it('never puts squads inside each other, even when many are sent into one lane', () => {
   let seed = 7
-  const battle = createBattle(testMap, () => (seed = (seed * 16807) % 2147483647) / 2147483647)
+  const battle = createBattle(onlyRifles(testMap), () => (seed = (seed * 16807) % 2147483647) / 2147483647)
   const { world } = battle
   world.rules = { ...squadRules, climbsPastFriends: true, limitsLanes: false }
   for (let step = 0; step < 150 / STEP; step++) {

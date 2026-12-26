@@ -14,9 +14,9 @@ const gunner = {
 const place = { x: 0, groundY: 0, direction: 1 } as const
 
 /** How far a sling hangs below its two ends, straight down on the screen. */
-function depth(turn: number, tight = 0): number {
+function depth(turn: number): number {
   const down = ({ x, y }: { x: number; y: number }) => (x - part.x) * Math.sin(turn) + (y - part.y) * Math.cos(turn)
-  const [first, ...rest] = strapsOf(part, turn, 0, tight)
+  const [first, ...rest] = strapsOf(part, turn)
   return Math.max(...rest.map(down)) - down(first)
 }
 
@@ -28,10 +28,6 @@ it('hangs in three straps from one end of the sling to the other', () => {
   expect(last.x - Math.sin(last.angle) * (last.length - 1)).toBeCloseTo(part.x)
   expect(last.y + Math.cos(last.angle) * (last.length - 1)).toBeCloseTo(part.y)
   expect(depth(0)).toBeCloseTo(part.h)
-})
-
-it('pulls tight when he is pinned', () => {
-  expect(depth(0, 1)).toBeLessThan(depth(0) / 3)
 })
 
 it('comes off with the gun and drops flat on the ground', () => {

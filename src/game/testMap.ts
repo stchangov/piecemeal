@@ -1,9 +1,6 @@
 import { testUnit } from '../data/testUnit.ts'
 import type { SquadRules } from '../data/rules.ts'
-import type { MapDef, UnitDef } from '../data/types.ts'
-import { slotFor } from './line.ts'
-import { firstWall } from './walls.ts'
-import { addSquad, type Direction, type Squad, type World } from './world.ts'
+import type { MapDef } from '../data/types.ts'
 
 /** Made up numbers for tests, so tuning the real data never breaks them. */
 export const fakeMap: MapDef = {
@@ -12,6 +9,7 @@ export const fakeMap: MapDef = {
   enemy: { enter: 110, stop: 10 },
   cards: [testUnit],
   waves: { unit: testUnit, first: 2, interval: 3, intervalSpread: 0, orderDelay: 1 },
+  enemyHolds: [],
   cover: {
     id: 'fake', width: 2, height: 5, slant: 0, reach: 10, climb: { from: -3, to: 3, top: 0 },
     line: [
@@ -25,23 +23,15 @@ export const fakeMap: MapDef = {
   colors: { sky: '', ground: '', bar: '' },
 }
 
-export const fakeRules: SquadRules = { gap: 5, extraReach: 20, menPerTarget: 2, neighborAccuracy: 0.5, closest: 10, closestEntering: 5, faceToFace: 12, moveOnRoom: 8, patience: 0.5, spreadTime: 0.2, regroupTime: 0.2, sideBySide: 2, setOffGap: 0.1, getGoing: 0.1, brakeTime: 0, creep: 0.25, jogFrom: 0, holdBack: 1, fallInSpeed: 0.6, climbsPastFriends: false, limitsLanes: false, squadsPerLane: 2, waitingHoldsFire: false, waitingRange: 15, kneelers: 2, kneelTime: 0.5, kneelAccuracy: 1, squadsBeforeFull: 2 }
+export const fakeRules: SquadRules = { gap: 5, extraReach: 20, menPerTarget: 2, neighborAccuracy: 0.5, closest: 10, closestEntering: 5, faceToFace: 12, moveOnRoom: 8, patience: 0.5, spreadTime: 0.2, regroupTime: 0.2, sideBySide: 2, setOffGap: 0.1, getGoing: 0.1, brakeTime: 0, creep: 0.25, jogFrom: 0, holdBack: 1, fallInSpeed: 0.6, climbsPastFriends: false, limitsLanes: false, squadsPerLane: 2, waitingHoldsFire: false, waitingRange: 15, kneelers: 2, kneelTime: 0.5, kneelAccuracy: 1, suppressed: { easeAfter: 0.15, easeTime: 1, stopAt: 0.9, goAt: 0.2, aim: 0.5, hit: { covered: 0.25, open: 0.75 }, far: 20 }, squadsBeforeFull: 2 }
 
-/** A full squad already in line behind its side's first wall. */
-export function garrison(world: World, unit: UnitDef, lane: number, direction: Direction): Squad {
-  const wall = firstWall(world, lane, direction)!
-  const squad = addSquad(world, unit, lane, direction)
-  Object.assign(squad, { wall, entering: false, settled: true })
-  wall.holder = squad
-  squad.men.forEach((man, place) => {
-    Object.assign(man, { place, inLine: true, speed: 0, jogs: false, across: world.map.cover.line[place].across })
-    man.x = slotFor(world, wall, man) * direction
-  })
-  return squad
-}
+export { garrison } from './garrison.ts'
+
+/** The same map with nobody but riflemen on it. */
+export const onlyRifles = (map: MapDef): MapDef => ({ ...map, cards: map.cards.slice(0, 1), enemyHolds: [] })
 
 /** The same map with nothing to hide behind. */
-export const withoutWalls = (map: MapDef): MapDef => ({ ...map, lanes: map.lanes.map((lane) => ({ ...lane, walls: [] })) })
+export const withoutWalls = (map: MapDef): MapDef => ({ ...map, enemyHolds: [], lanes: map.lanes.map((lane) => ({ ...lane, walls: [] })) })
 
 /** The same numbers on every run, so a failure can be repeated. */
 export function seeded(seed: number): () => number {

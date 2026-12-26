@@ -38,7 +38,7 @@ describe.each([1, -1] as const)('jogging, moving %i', (direction) => {
     const world = newWorld()
     const squad = addSquad(world, rifleman, 0, direction)
     const paths = squad.men.map(follow)
-    run(world, 12, () => paths.forEach((path) => path.note()))
+    run(world, 15, () => paths.forEach((path) => path.note()))
     expect(squad.men.every((man) => man.inLine)).toBe(true)
     expect(squad.men[0].x).toBeCloseTo(first - 20 * direction)
     for (const { speeds } of paths) {

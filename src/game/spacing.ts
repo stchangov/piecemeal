@@ -56,10 +56,13 @@ export function roomBehindFriends(world: World, man: Soldier): number {
   const from = wall ? lineSpan(wall, direction).rear : -Infinity
   let room = Infinity
   for (const other of friendsOf(world, man.squad)) {
+    // Whoever was sent off this wall can still be behind it. That counts if either squad has a helper, who stands further back than the line.
+    const isLeaving = wall !== undefined && other.leaving === wall && (other.crew ?? man.squad.crew) !== undefined
     for (const { x, state } of other.men) {
       const ahead = (x - man.x) * direction
-      // Those he only passes on the way do not count.
-      if (state !== 'walking' && ahead > 0 && x * direction >= from) room = Math.min(room, ahead - world.rules.gap)
+      // Others he passes further back than the line are still coming in and go on by themselves.
+      const isInTheWay = x * direction >= from ? state !== 'walking' : isLeaving
+      if (ahead > 0 && isInTheWay) room = Math.min(room, ahead - world.rules.gap)
     }
   }
   return Math.max(0, room)
@@ -90,7 +93,11 @@ export function isTightSpot(world: World, squad: Squad, passingTo: number): bool
 function obstacleOf(world: World, squad: Squad): Span {
   const { map, rules } = world
   const { rear, front } = claimOf(squad)
-  if (!squad.wall) return { rear, front: front + stoppingRoom(world, squad) }
+  if (!squad.wall) {
+    // Men on top of a wall still come down, even if their squad stops now.
+    const landings = squad.men.map((man) => man.x * man.direction + (climbing(world, man)?.left ?? 0))
+    return { rear, front: Math.max(front + stoppingRoom(world, squad), ...landings) }
+  }
   return { rear, front: Math.max(front + stoppingRoom(world, squad), squad.wall.x * squad.direction + landingOf(map) - rules.gap) }
 }
 
@@ -114,13 +121,19 @@ export function finishPassing(world: World, squad: Squad): void {
   const { passingTo } = squad
   const isThere = front >= passingTo - SLACK
   // Before that, friends it would run into while braking are still to be passed.
-  const mine = { rear, front: isThere ? front : front + brakeRoom(world, squad.men[0]) }
+  // Friends beyond a wall still count while it is on top of that wall, or too close to stop before it.
+  const landings = squad.men.map((man) => man.x * man.direction + (climbing(world, man)?.left ?? 0))
+  const mine = { rear, front: isThere ? front : Math.max(front + nextStep(world, squad, brakeRoom(world, squad.men[0])), ...landings) }
   const inTheWay = friendsOf(world, squad).filter((other) => !(isThere && other.passingTo !== undefined && other.passingTo > passingTo))
   if (!inTheWay.some((other) => overlaps(world, mine, other.settled ? obstacleOf(world, other) : spanOf(other)))) squad.passingTo = undefined
 }
 
 /** Friends a squad may walk past: those who have stopped to fight, or are in place at a wall. */
 const isStaying = (squad: Squad): boolean => squad.halted || squad.settled
+
+/** Whether a squad on the move is in the middle of friends. Those it walks past are not, as they stay where they are. */
+export const isInsideFriends = (world: World, squad: Squad): boolean =>
+  !isStaying(squad) && friendsOf(world, squad).some((other) => overlaps(world, spanOf(squad), spanOf(other)))
 
 /**
  * What a squad finds if it goes on by some distance: nothing, a squad to walk past to a free spot

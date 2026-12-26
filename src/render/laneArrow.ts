@@ -48,15 +48,16 @@ export function createLaneArrow() {
   return { step, draw, pulse, shown: (index: number) => (index === lane ? strength : 0) }
 }
 
-function drawArrow(ctx: CanvasRenderingContext2D, { player }: MapDef, y: number, strength: number, full: boolean, tip?: number): void {
+function drawArrow(ctx: CanvasRenderingContext2D, { player, width }: MapDef, y: number, strength: number, full: boolean, tip?: number): void {
   const { trail, head, start, opacity } = laneArrow
   const direction = Math.sign(player.stop - player.enter)
-  const room = tip === undefined ? undefined : (tip - player.enter) * direction - start - head.block * head.heights.length
+  const edge = direction === 1 ? 0 : width
+  const room = tip === undefined ? undefined : (tip - edge) * direction - start - head.block * head.heights.length
   const tiles = room === undefined ? trail.tiles : Math.max(1, Math.floor(room / (trail.length + trail.gap)))
   ctx.save()
   // The tip is exactly where it should be, so the first tile moves a little instead.
   const first = room === undefined ? 0 : room - tiles * (trail.length + trail.gap)
-  ctx.translate(player.enter + (start + first) * direction, y)
+  ctx.translate(edge + (start + first) * direction, y)
   ctx.scale(direction, 1)
   const color = full ? laneArrow.full.color : laneArrow.color
   ctx.fillStyle = color

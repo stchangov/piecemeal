@@ -3,7 +3,7 @@ import type { Figure } from '../data/types.ts'
 import { blocksOf, nearestBlocks } from './blocks.ts'
 
 const figure: Figure = {
-  height: 100,
+  height: 100, farSleeve: '',
   parts: [
     { kind: 'head', x: 0, y: -90, w: 20, h: 20, color: '' },
     { kind: 'body', x: 0, y: -60, w: 44, h: 33, color: '' },

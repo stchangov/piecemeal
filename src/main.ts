@@ -35,7 +35,7 @@ function restart(): void {
   selected = undefined
 }
 
-/** The squad a click would send on. With a card picked, a click always deploys instead. */
+/** The squad a click is for. With a card picked, a click always deploys instead. */
 function hoveredSquad(): Squad | undefined {
   return selected ? undefined : squadToSend(battle.world, hoveredLane, mouseX, mouseY)
 }
@@ -90,7 +90,7 @@ function frame(now: number): void {
   drawMap(ctx, map)
   arrow.draw(ctx, map)
   soldiers.draw(ctx, battle.world, full ? undefined : route?.to)
-  drawOrderSigns(ctx, battle.world, hoveredSquad())
+  drawOrderSigns(ctx, battle.world, hoveredSquad(), soldiers.stopSigns.all())
   ctx.restore()
   drawBarSpace(ctx, map)
   drawCards(ctx, map, battle.cards, selected)

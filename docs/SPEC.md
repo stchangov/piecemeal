@@ -6,11 +6,11 @@ The game will grow to cover many maps and settings, eventually up to modern warf
 
 Items marked (proposed) are starting points that have not been playtested or confirmed. Ask before treating them as final.
 
-## Core idea: pin and close
-Pin them, then finish them up close or from a neighboring lane.
-* Heavy fire makes men duck, stop and barely shoot.
-* Ducking men are hard to hit from far away in front, but not up close or from the side.
-* A pin ends about 3 seconds after the heavy fire stops. (proposed)
+## Core idea: suppress and close
+Suppress them, then finish them up close or from a neighboring lane.
+* Heavy fire makes men keep low and shoot less accurately, and stops squads from advancing in the open. Nobody ever freezes. See Suppressed.
+* Suppressed men behind cover are hard to hit from far away in front, but not up close or from the side.
+* It eases as soon as the fire pauses.
 * Both sides follow the same rules.
 * The enemy hits back quickly when it loses ground.
 
@@ -19,7 +19,7 @@ Pin them, then finish them up close or from a neighboring lane.
 * A bar at the bottom shows the units. The player clicks a ready card, then a lane.
 * Units advance on their own, stop to fight, and use cover. The player never controls single soldiers.
 * Every unit jogs across open ground, assault troops too: when it comes in and when it is sent on. Nobody runs.
-  * Each unit has its own jog speed number in its data. They are all the same for now, so assault troops can be made a bit faster in step 5.
+  * Each unit has its own jog speed number in its data. Assault troops jog at 36, everyone else at 30. (assault troops not built yet)
   * The jog is 30 pixels per second and the walk 24.5. The animation page jogs at about 41.6, which was too fast for men with heavy gear. The game keeps the rhythm of its legs and makes the step shorter.
   * They brake to a stop in 0.4 seconds, over about 6 pixels, and start early enough to stop on the right spot: at the wall, at the end of the lane, or 300 pixels from an enemy. Nobody shoots before he stands.
   * Nobody stops dead from a full jog. A squad that comes in close to an enemy brakes so that it stands as soon as its last man is on the map. If something gets in the way too late, men still brake as fast as they can, even if that takes them a little past their place, and step back.
@@ -38,13 +38,14 @@ Pin them, then finish them up close or from a neighboring lane.
 * Squad members walk in already spread out, 14 pixels apart. Each is drawn at a slightly different height within his lane, up to about 10 pixels up or down, so they don't look lined up on rails. This is only drawing, and it must stay easy to tell which lane a man is in. (proposed)
 * A squad stops together when its front man has an enemy within 300 pixels. Once stopped, every man can shoot up to 360, the front man too. (proposed) The 14 and the 360 go together: change one, change both.
 * When men in a stopped squad have nobody in reach, but would if they were closer, the whole squad steps forward until they do, if there is room. They keep their guns up and hold their fire while stepping. (proposed)
-* A squad walks fully onto the map before it fights. Nobody can shoot it until it is fully on and, if there is an enemy in range, has its guns up. Same for both sides. (proposed)
+* Every squad of both sides jogs in from just off the screen. The front man starts outside the picture too, weapon and all.
+* A squad comes fully onto the map before it fights. Nobody can shoot it until it is fully on and, if there is an enemy in range, has its guns up. Same for both sides. (proposed)
 * Men already there stop and raise their guns once a new squad's front man is on the map, but cannot fire until it can be shot. Each then waits a fresh random moment, up to 0.2 seconds, so they do not all fire at once. A squad still waiting off the map stops nobody. (proposed)
 * A squad keeps 60 pixels from an enemy ahead in its lane, or 14 while it is still entering or already walking past a friend. Enemy squads can never walk through each other. (proposed)
 * When it is clear, the squad moves on.
 * In the open, a second squad walks past a squad that is fighting and stops on the first free spot ahead, at least 14 pixels clear of it. If there is no free spot before the enemy or the end of the lane, it waits behind. At walls, see Cover and orders. (proposed)
 * At the end of the lane the front man stops and the rest queue 14 pixels apart behind him. A later squad queues behind them. (proposed)
-* Each side stops 60 pixels short of where the other enters, so nobody appears inside an enemy. (proposed)
+* Each side stops 100 pixels short of the other's edge of the map, so nobody comes in inside an enemy. (proposed)
 
 ## Targets
 * A unit can fire at enemies in its own lane and in a neighboring lane. Top and middle can hit each other, and bottom and middle can hit each other. Top and bottom cannot. This applies to both sides.
@@ -63,7 +64,7 @@ Built in steps 4a, 4c and 4e. All of it is (proposed).
 * A new squad keeps walking to its first wall if that wall is free, even with an enemy in range, so it is not stopped just short of it in the open.
 * A squad on a wall fights whenever any man has an enemy within 360. It never steps forward off the wall to reach someone.
 * A squad waiting behind a wall holds its fire unless an enemy is within 150 of one of its men, and then only shoots at enemies that close. This is for both sides. It is one on/off setting, `waitingHoldsFire` in the rules data. When it is off, waiting squads fight like the one on the wall.
-* Waiting men crouch low with their guns pointing at the ground, and now and then one looks up over his friends. It must look different from kneeling to fire (gun level) and from being pinned (curled up).
+* Waiting men crouch low with their guns pointing at the ground, and now and then one looks up over his friends. It must look different from kneeling to fire (gun level) and from being suppressed (lower than usual, but still fighting).
 * One unit fits behind a wall, whatever its size. There is one wall size, about 32 thick at the bottom, 54 long and 16 tall, and two walls per lane. Each is a pile of straight blocks, three bags high and piled differently from its own fixed number, so a wall looks the same every time.
 * When the squad on the wall is sent on, its men climb over one after another, middle man first: one hand on top of the bags, gun held up in the other, legs tucked over. Each man starts slowly from his place, so he climbs up onto the bags first and then across. Then they go back to a row. A squad that comes up to a friend's wall from behind climbs over in the same pose, but doesn't stop first: it goes over at its climbing speed.
 * A man climbing over is not in cover and can't shoot. Nobody stops on top of a wall: a man only starts to climb if there is room on the far side. If the squad is stopped right after the wall, men who come down too close to each other stand side by side.
@@ -87,8 +88,8 @@ Built in steps 4a, 4c and 4e. All of it is (proposed).
 * With the waiting rule, only one squad can wait in a lane, behind its side's first wall. The lane is full when two of its side's squads are at or short of that wall, standing or still on their way. This limit is also what stops a huge reserve.
 * When a lane is full, its arrow turns gray, stops pulsing and has a bar across the tip. Clicking the lane does nothing and the card stays picked and unspent.
 * The lane arrow stops at the first wall if the squad will take it, and goes past it if the squad will climb over. The free wall it is heading for is marked: its sandbags turn whitish themselves, with no box or glow, and the men in front keep their colors. Friends already on their way count as getting there first. The squad decides again when it arrives, so this can change.
-* Giving the order: the player clicks the squad itself. Its click area is its whole patch of lane, at least 44 wide and the full lane height. On a wall it includes the wall. Clicking on a man always means his squad, even where his head reaches into the lane above. If two overlap, the nearest squad wins.
-* An arrow above the squad is only a sign. It is small and dim above squads holding or waiting at a wall, and brightens under the mouse. Squads fighting in the open show it only under the mouse. Moving squads show nothing and ignore clicks.
+* Giving the order: the player clicks the squad itself. Its click area is its whole patch of lane, at least 44 wide and the full lane height. On a wall it includes the wall. Clicking on a man always means his squad, even where his head reaches into the lane above. If two overlap, one that can go comes before one that heavy fire keeps, and then the nearest wins.
+* An arrow above the squad is only a sign. It is small and dim above squads holding or waiting at a wall, and brightens under the mouse. Squads fighting in the open show it only under the mouse. Moving squads show nothing and ignore clicks. A squad that heavy fire keeps from going shows no arrow either, but answers a click, see Look and feel.
 * While a card is picked, a click on a lane always deploys. Otherwise a click on a squad is an order.
 * The enemy uses the same order and the same rules. It advances when the next wall is empty and no friend is on the way there. With the waiting rule, when a second squad is waiting, it sends that one past while the squad on the wall keeps firing. If a lane is full, a new enemy squad picks another lane, or waits off the map if all are full, never more than one.
 * A free wall goes to whoever reaches it first. On an exact tie, neither enters until one side is dead.
@@ -100,7 +101,9 @@ Built in steps 4a, 4c and 4e. All of it is (proposed).
 |---|---|---|
 | In the open | 55 percent | 39 percent |
 | Behind cover | about 22 percent | about 29 percent |
-| Ducking behind cover | about 11 percent | about 29 percent |
+| Behind cover, fully suppressed | about 17 percent | about 29 percent |
+
+Suppressed men are only this hard to hit from more than 150 pixels away. See Suppressed.
 
 These are for standing men. Kneeling men hit about 9 percent more often, so 55 becomes about 60, 39 about 42, 22 about 24 and 29 about 31.
 
@@ -116,7 +119,7 @@ These are for standing men. Kneeling men hit about 9 percent more often, so 55 b
 * A squad sent past the wall counts toward that limit until its front man is over the wall. A squad sent forward from the wall itself stops counting at once.
 * The enemy waits 2 seconds before each order. When the player holds the enemy's first wall and two enemy squads are held up in front of it, the front one is sent and the other stays and fires. Nobody else in that lane is sent until the first one has the wall or is dead. After that it takes two held up squads again. If the front one can't take an order, nobody is sent.
 * To test: squads at walls may get free fire at attackers walking up. Walls should be strong but not unbeatable.
-* Flanking from a wall is the better way to break pinned men in cover.
+* Flanking from a wall is the better way to break suppressed men in cover.
 * Either side can use a wall, but not while the other side is in it.
 
 ### The enemy's side, not built yet
@@ -149,11 +152,10 @@ Built in step 4b. All of it is (proposed).
 * It takes about half a second to kneel or stand up.
 * On one knee both legs are bent, as in the Knees scenes on the animation page: the front knee is up and drawn over his body, the back knee is on the ground. On the way down and up he lifts one foot after the other, so no boot slides.
 * Assault troops never kneel.
-* Kneeling must look clearly different from being pinned: gun up and steady when kneeling, curled low with the gun down when pinned.
 
 ## Firing and reloading
-* Machine gunner (proposed): bursts of 4 to 8 rounds with random pauses of 0.7 to 1.5 seconds, always shorter than a pin. He reloads after about 50 rounds, for longer than a pin. See The machine gun team.
-* The machine gunner stops firing down his own lane when friends get close to the target. He can keep firing from the next lane.
+* Machine gunner: bursts of 10 to 18 rounds with random pauses of 0.7 to 1.5 seconds. He reloads after 50 rounds. See The machine gun team. (proposed)
+* The machine gunner stops firing down his own lane when friends are within 80 pixels of the target. He can keep firing from the next lane. (proposed)
 * Riflemen reload after 8 shots, for about 2.4 seconds, each on his own timing. The bolt stays open while the rifle is empty, and at the end he winds up and slaps it shut. (proposed)
   * The barrel tips up, the empty clip hops out and a new one goes in the top. See Reloads on the animation page.
   * So a squad does not reload all at once, each man starts with 3 to 8 shots in his first clip, at random. (proposed)
@@ -163,23 +165,65 @@ Built in step 4b. All of it is (proposed).
 * Long reloads must be easy to see on both sides.
 
 ## The machine gun team
-Built in step 5. The look is on the animation page under Gunner and loader.
-* The machine gunner is a team of two, a gunner and a loader.
-* The loader kneels behind the gunner with the ammo can in front of him and holds the belt while the gun fires. He wears an ammo belt around his shoulders and carries spare cans on his back.
-* When the belt runs out, the loader tosses the empty can, takes a new one from his back, hands over the belt and pats the gunner when he is ready.
-* Together a reload takes 5.5 seconds. Alone, the gunner does it all himself in 8. (proposed)
-* If the gunner dies, the loader takes over the gun.
-* Whichever man dies, the empty spot is filled the same way as in the bazooka team: a nearby rifleman runs over and takes it. See When a bazooka team member dies.
+Part of step 5. Built, rules and looks. The user picked the reload times, the time to set up on sandbags and to get up, and that guns climb past friends. The other numbers are (proposed), from the Game Designer.
+* The machine gunner is a team of two, a gunner and a loader. Only the gunner fires.
+* The gun holds men down more than it kills. One gun alone should lose to a rifle squad.
+* It never fires standing. In the open the gunner drops prone, and behind a wall he rests it on the sandbags. Both are equally accurate.
+* The loader stays behind the gunner, also when the gunner is prone and on sandbags, with the ammo can in front of him, and holds the belt while the gun fires. He does not lie down. He carries two spare cans on his back. In the open he kneels 14 pixels back, and at a wall 23. He goes to a wall in the gunner's track, right behind him.
+* Before it can fire, the team has to set up:
 
-## Pinned
-Built in step 5. The look is on the animation page under Standing, kneeling, pinned.
-* A pinned man is curled low with his gun hanging down and a hand on his helmet.
-* He breathes slowly, with a small duck now and then. He shakes, as in Knees: pinned on the animation page.
+| | With a loader | Alone |
+|---|---|---|
+| On sandbags | 4 seconds | 4.5 seconds |
+| In the open | 4.7 seconds: 0.7 to drop, 4 to load | 6.5 seconds |
+| Reload | 8.5 seconds | 11.5 seconds |
+
+* Every time they set up they start with a fresh belt. On a wall they set up as soon as they are in place, even with no enemy near.
+* Once they move, they have to set up again. The gunner first gets up, which takes 1.3 seconds, from the sandbags too. The gun is carried on the shoulder while they move. The loader carries the ammo can, or the gunner if he is alone.
+* When the belt runs out, the loader tosses the empty can, takes a new one from his back, and hands over the belt. Alone, the gunner does it all himself. A gunner alone on sandbags keeps his ammo can on the ground beside him. The empty can never lands in quite the same spot.
+* While it fires, the feet of the gun hop a little and the belt runs in, one round for each shot.
+* The looks match these buttons on the animation page: Gun on the move (B), Loader belt (B), Going prone, Sandbags first load, Prone and sandbags, and Getting up. Lifting the gun onto the bags is the getting up played backward, and the belt just goes away before he gets up, until the user draws them.
+* It stops at 300 and shoots to 360, like rifles. It fires 10 to 18 rounds at a time, with 0.7 to 1.5 seconds in between. Each round hits 45 percent of the time for 13 to 17 damage, so 6 to 8 hits to kill. Rounds are 0.133 seconds apart. 1 percent of hits are headshots.
+* The gunner picks the closest enemy again before each burst. The team never steps forward to reach someone.
+* How often the team is hit, compared with men in the open. It counts for both men, and not from a squad they are face to face with:
+
+| | From the front | From a neighboring lane |
+|---|---|---|
+| Gunner prone in the open | 0.6 times, so a rifle hits 33 percent | 0.85 times, 33 percent |
+| On sandbags | 0.24 times, 13 percent | 0.56 times, 22 percent |
+
+* If the gunner dies, the loader takes over the gun after 1.5 seconds and works alone. On sandbags the loader steps up to the gunner's place, and fires only once he is down on his knee. The gun stays standing until the loader has got to it. If the loader dies, the gunner goes on alone. With nobody left, the gun stays where it stood and fades with the bodies, or falls if he was carrying it. Setting up or reloading carries on from where it was, at the slower speed. Only if the gunner dies on a wall before the loader is in his place, the loader starts setting up again.
+* If the team is sent off its wall but there is no room on the far side yet, it stands behind the wall and cannot fire until there is.
+* Guns climb past friends like every other squad, and stay on their wall until ordered. The enemy never sends its guns on by itself.
+* A team does not move into its places behind a wall while friends who were sent off it are still held up behind it.
+* Later: whichever man dies, a nearby rifleman jogs over and takes the empty spot, the same way as in the bazooka team. See When a bazooka team member dies.
+
+## Suppressed
+Part of step 5. It replaces being pinned. The user decided how it works. The user has played it and is happy with it.
+* Nobody freezes. Men under heavy machine gun fire keep loading, reloading, taking over the gun and firing, all at normal speed, but less accurately. This goes for every class, in the open and behind cover.
+* It is a smooth amount from 0 to 1, for a squad as a whole. Only machine guns suppress, never rifles.
+* It builds up round by round, 12 rounds from 0 to 1. Every round counts, also those that miss. A round from a neighboring lane counts 0.7 times.
+* The gun suppresses every squad in the target's lane with a man within 60 pixels of the target, but not one with a man within 100 pixels of the gun.
+* It starts to ease 0.2 seconds after the last round, so in every pause between bursts, and takes 4 seconds from 1 to 0. Accuracy comes back with it, so a man shoots better in the enemy's pauses.
+* At 1 men hit 30 percent as often, and in between in proportion.
+* A squad in the open stops advancing at 0.7. It shoots back if it can reach somebody, and goes on by itself once it has eased to 0.35. It takes no new orders until then, but keeps the one it has.
+* Nobody stops on top of a wall, inside friends, or too fast to stop before a wall. The squad stops as soon as it is clear.
+* From the front and more than 150 pixels away, men behind cover are hit three quarters as often at 1, and in between in proportion. In the open it gives no protection. From closer or from a neighboring lane they are hit as often as usual.
+* If a squad that was sent off its wall is stopped by fire before anybody has started climbing, the order is canceled and it gets its wall and cover back, unless somebody else has taken the wall. Anyone out of place walks back into cover. It has to be sent again. A gun team has to set up again.
+* If a squad is stopped while it takes a wall for the first time and one man is already in place, the others still walk to their places. If nobody is in place yet, they all stop where they are.
+* The goal: one loaded gun on sandbags usually stops one rifle squad rushing it in the open, in every lane, but loses to two squads, to flanking, or to a rush by a fresh squad during its reload. Two guns firing at each other both keep fighting. Rifles on their own sandbags usually beat a lone gun, but lose 1 or 2 men, and the gun lasts at least 30 seconds.
+
+## Assault squad
+Part of step 5, not built yet. The user picked the jog. The other numbers are (proposed).
+* 4 men who jog at 36, so they are the squad that charges a gun during its reload. They stop at 120, and take 1.5 times as long to suppress.
+* About 3 shots a second, 50 percent to hit, 15 to 21 damage, 20 rounds.
 
 ## Deploying
 * Lanes are invisible during play, so the ground looks like one open battlefield. When the player has picked a ready card, a faint, pale blue white arrow lies on the ground of the lane under the mouse, pointing the way the squad will go: small flat tiles that get stronger toward a small blocky head, with a very faint pulse. It switches lanes at once, and only fades after deploying, canceling or leaving the lanes. The whole lane area is clickable.
-* There are no points and no transports. Each unit card has its own cooldown, 10 seconds for the rifle squad. (proposed)
+* There are no points and no transports. Each unit card has its own cooldown, 10 seconds for the rifle squad, 20 for the assault squad and 30 for the machine gun. (proposed)
 * Enemy squads arrive about every 10 seconds, the first at 6 seconds, spread across the lanes. (proposed)
+* Decided for step 5, not built yet: once the player has all three cards, the enemy gets as many squads as a player who uses every card as soon as it is ready. With the waits above that is one about every 5.5 seconds.
+* The enemy starts the map with one machine gun on its middle wall.
 
 ## Winning and losing
 Decided: zones plus losses. All numbers are (proposed).
@@ -200,10 +244,10 @@ Decided: zones plus losses. All numbers are (proposed).
 ## Screen and test map
 * The game is drawn at a fixed size of 960 by 540 and scaled to fit the window.
 * The first map is one fixed screen. Map width lives in the map data and everything is drawn through a camera offset, so a wider scrolling map can come later.
-* Test map (proposed numbers): 960 wide, three flat lanes with ground lines at 290, 360 and 430. The player enters at 40 and stops at 860. The enemy enters at 920 and stops at 100. The sky is above 250 and the unit bar goes below 470.
+* Test map (proposed numbers): 960 wide, three flat lanes with ground lines at 290, 360 and 430. The player enters at -24 and stops at 860. The enemy enters at 984 and stops at 100. Both start off the map, so a squad shows after 0.8 seconds and is at its first wall about 2 seconds later than when they entered at 40 and 920. The sky is above 250 and the unit bar goes below 470.
 * Soldiers are the same size in every lane. Lower lanes are drawn in front.
 * Cover is shared. Either side can use any piece.
-* Test map cover, added in step 4a and turned in step 4c (proposed): two low sandbag walls across each lane. Top at 320 and 640, middle at 380 and 580, bottom at 315 and 645.
+* Test map cover, added in step 4a and turned in step 4c (proposed): two low sandbag walls across each lane. Top at 320 and 640, middle at 380 and 580, bottom at 320 and 640. The bottom ones were at 315 and 645, too far apart for two guns on them to reach each other.
 
 ## Look and feel
 * Everything is drawn in code from simple colored shapes. No image files.
@@ -213,13 +257,19 @@ Decided: zones plus losses. All numbers are (proposed).
 * Tanks and strongpoints are the exception: short plain text fades out above them when a part is knocked out, such as Tracks disabled, Main gun disabled, Hull machine gun grazed, Tank destroyed. Bazooka crew messages are also allowed, such as Loader down.
 * Each unit type needs its own silhouette and weapon.
 * The first enemy has the rifleman's body and rifle in the gray the animation page uses for the pillbox crew.
-* Soldiers use the plain block style in docs/animation-reference.html: one rectangle per leg and one arm, with no elbows or hands. The only joint is the knee: while a man walks, jogs, climbs or kneels, each leg is a thigh and a shin that bend at the knee, and a standing leg is one block. They stand upright, except when kneeling or pinned.
-* Every soldier has one arm block, a little darker than his torso, and it is always visible. It rests on the weapon and leaves it only to do something, such as covering his helmet, holding his chest, flailing or loading. It can break off when he is hit.
+* Soldiers use the plain block style in docs/animation-reference.html: one rectangle per leg, and two arms that bend at the elbow, with a small block for the front hand. While a man walks, jogs, climbs or kneels, each leg is a thigh and a shin that bend at the knee, and a standing leg is one block. They stand upright, except when kneeling or under heavy fire.
+* Every soldier holds his weapon with two hands. A rifleman has his near hand on the narrow of the stock and his far hand well forward under the wood, option 1 under Two hands: rifleman on the animation page. The near arm is darker than his torso and leaves the weapon only to do something, such as covering his helmet, holding his chest, flailing, climbing or loading. The far arm is darker still, behind his body, and holds on until he drops the weapon or climbs over a wall.
 * Guns are built from chunky blocks too, in the shapes on the animation page. They only break into those blocks when a shell or bomb lands right on the man. In every other death they fall in one piece.
 * If a detail can't be seen at game size, leave it out. Put the detail into how things break.
-* The weapon is lowered slightly while moving. When they stop to aim it comes up level at the shoulder, with the arm supporting it from below.
+* The weapon is lowered slightly while moving. When they stop to aim it comes up level at the shoulder, with the far arm supporting it from below.
 * Each shot rocks the whole upper body back from the hips. The barrel jumps, the helmet hops, and the feet stay planted. Rifles kick hardest per shot. Automatic weapons shake in smaller, faster kicks.
 * The walk is plain and grounded, not cartoony.
+* Under heavy machine gun fire men move as always and just as fast, only lower and with their heads down. The gunner does it slightly (A on the animation page), in the open and on sandbags, and his gun stays where it is. Everyone else does it more clearly (B), also the loader until he takes over the gun. It rises and eases with the suppression in the rules. A man flinches a little when a round lands close, at most once every half second.
+* Every bullet trail is one real shot. It ends on the man if it hit. A miss kicks up dirt or sandbag dust near him, and the first misses of a machine gun burst walk in toward him. Where a miss lands is only for looks. Trails are drawn on top of everything.
+  * Machine gun: every third round is a tracer, in the air and on the belt. Only the orange tracers draw a trail. The rounds in between draw none, but keep their muzzle flash and the dirt or sandbag dust where they land.
+  * Rifle: a short, faint, pale trail, 30 pixels long and 0.35 solid. The Thompson gets the same.
+  * This replaces the trails under Bullets on the animation page, where every round draws one and they are longer and stronger. The page stays as it is. The dirt and dust still match it.
+* When the player clicks a squad that only heavy fire keeps from going, a small sign answers above it for 0.8 seconds: its arrow, in orange, bumps once into a small orange bar. That includes a squad already on its way that is stopped in the open, which keeps its order. The sign never shows by itself, not even when fire cancels an order: the men going back to cover show that. A click on a squad with any other reason not to go shows nothing.
 * At a jog a man leans forward and carries his gun up across his chest, with his hand on it. A heavy gun hangs low instead. When he brakes, his feet come down where he will stand and never slide. See Jogging and Jog to a stop on the animation page.
 
 ## Damage
@@ -256,7 +306,7 @@ Rules for all of them:
 * Bazooka rocket flight: a fast, flat, direct streak with a bright tail and a smoke line that lingers. The hit slams the target back and flashes the whole thing before blocks start popping. Only long shots drop. A later RPG would hang for a moment, then speed up.
 * The loader wears a canvas bag with the spare rockets sticking out. One disappears with each reload, so the bag shows the ammo left.
 * The bazooka reload is slow and tense on purpose. The player should be hoping they get the shot off. The team is exposed while the target hunts for them: a tank lowers its gun in steps, machine gun fire walks closer.
-* Bullets from rifles and machine guns are not drawn, only their effect. Slow heavy things are drawn: mortar rounds and shells.
+* Bullets from rifles and machine guns are only drawn as trails, see Look and feel. Slow heavy things are drawn: mortar rounds and shells.
 * Use short versions when many soldiers die at once. Save the long ones for a lone soldier. (proposed)
 * Never give neighbors in a squad the same variation.
 * Machine gunners really do pause between bursts, so a hurt soldier can sometimes reach cover. (proposed)
@@ -331,7 +381,7 @@ Build in this order and stop after each step so it can be played:
    * Shots that land in the same moment both count. Neither side wins ties, and two soldiers can kill each other.
    * The rules report each shot, hit and death as an event, so the drawing never misses one and a dead soldier stays on screen for his death animation.
    * A soldier can be drawn with blocks missing.
-3. Three lanes, squads and the unit bar, with firing into neighboring lanes. Riflemen only, no cover or pinning yet.
+3. Three lanes, squads and the unit bar, with firing into neighboring lanes. Riflemen only, no cover or suppression yet.
    * Squad members start at different points in their walk, so they never march in time.
    * R restarts.
    * There is no win or lose yet. Men who reach the end stand there and fight until a restart.
@@ -341,19 +391,19 @@ Build in this order and stop after each step so it can be played:
    * 4c: walls across the lane, climbing over, and waiting squads that hold their fire. See Cover and orders. (proposed)
    * 4d: gathered attacks. See Gathered attacks. Not built yet, and needs a new design first. (proposed)
    * 4e: squads climb over a wall friends hold instead of waiting behind it. See Cover and orders. (proposed)
-5. Machine gunner, assault squad and pinning.
-   * Goal: a player who only spams squads should lose to machine guns and pinning, and orders should clearly matter. If they don't, we look at the lane limit again.
+5. Machine gunner, assault squad and suppression.
+   * Goal: a player who only spams squads should lose to machine guns and suppression, and orders should clearly matter. If they don't, we look at the lane limit again.
    * Today, with rifles only, putting every squad in one lane is the strongest plan. In 16 battles of 5 minutes the spamming player lost 182 men, killed 2364 and reached the enemy's edge in all 16, after about 66 seconds. That is about 13 killed for each man lost. Over 32 battles, any lane without orders gives about 5, the enemy's own simple orders about 2, and random orders about 1. Step 5 has to change that.
-   * Before this step, use the Game Designer agent on two points: how to keep pin and close from becoming a recipe, and how to avoid both sides being stuck pinned.
-   * Settle this before building it: there has to be a right moment to charge. In simulations, charging at once works best and waiting only hurts. Two ideas to test (proposed):
-     * The enemy machine gunner's reload is the opening. Charging while he is firing should usually fail, and charging while he reloads should usually work.
-     * Pinning builds up over a few seconds of fire, so charging too early gets punished.
-   * Compare piling into one lane with pin and close. If piling wins about as often, change or drop the idea.
+   * Build it in this order: the gun team's rules, suppression, the enemy's starting gun and guns among its squads, assault troops, then balance. Later, a rifleman who fills the empty spot in the gun team.
+   * The right moment to charge is when everyone who can shoot at that path is suppressed or reloading. The reload is the opening, and the time suppression needs to build up covers the last few meters.
+   * The lane limit stays off. Look at it again once step 5 has been played.
+   * Not solved yet, look at it when balancing: in the designer's tests all cards in one lane still won 67 percent, and good orders were not clearly better than none.
+   * Compare piling into one lane with suppress and close. If piling wins about as often, change or drop the idea.
    * Signs it is not working:
      * Players send the same two units in the same order every time.
      * They never use the neighboring lane to help.
-     * Two rifle squads in one lane still win as easily as a proper pin and attack.
-     * Players can't tell at a glance who is pinned, or blame the soldiers for being stupid.
+     * Two rifle squads in one lane still win as easily as a proper attack under covering fire.
+     * Players can't tell at a glance who is suppressed, or blame the soldiers for being stupid.
      * Fights drag on with everyone ducking.
 6. Mortar team.
    * Men close to a blast but not right under it get "Out of his boots". See How each weapon breaks a soldier.
@@ -387,7 +437,7 @@ Ideas I like. Not decided, so do not build them:
 * What Falls Stays: wrecks and rubble from tanks, walls and strongpoints stay for the whole match. Low piles are cover, high ones block tanks. Soldiers' blocks still fade.
 * The Big Reserve: the enemy keeps a large force waiting in plain sight that marches toward the loudest lane and is slow to switch. Maybe for one map.
 * Combat engineers: a small, cheap squad that barely fights and can clear a pile or stack it into cover.
-* Ready stance: a waiting squad leans forward when the enemy ahead is pinned, so the player can spot the moment.
+* Ready stance: a waiting squad leans forward when the enemy ahead is suppressed, so the player can spot the moment.
 * Covering volley: when a squad is sent past, riflemen on the wall fire fast for about 3 seconds, then must reload.
 * Assault grenade: assault troops throw one when they get close to a wall, driving the men out of it.
 

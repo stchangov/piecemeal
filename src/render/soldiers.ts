@@ -1,20 +1,27 @@
 import { laneArrow } from '../data/bar.ts'
-import { climbing as climbLook, crouching, footwork, jogging, laneAim, smallArms, stopping, type Range } from '../data/effects.ts'
+import { bullets as bulletLook, climbing as climbLook, crouching, footwork, jogging, laneAim, smallArms, stopping, type Lowering, type Range } from '../data/effects.ts'
 import type { Gait } from '../data/types.ts'
-import { climbing } from '../game/line.ts'
+import { climbing, isInPlace } from '../game/line.ts'
 import { brakeRoom } from '../game/pace.ts'
 import type { Wall } from '../game/walls.ts'
 import { takeEvents, type GameEvent, type Soldier, type World } from '../game/world.ts'
 import { nearestBlocks, type HitArea } from './blocks.ts'
+import { createBullets, landingAt, type Spot } from './bullets.ts'
 import { createCasings, throwCasing } from './casings.ts'
+import { proneDeath } from '../data/deaths.ts'
 import { chooseDeath } from './deaths.ts'
 import { createDebris } from './debris.ts'
 import { createDroppedGuns } from './droppedGuns.ts'
 import { drawFallen, fallingPose, isGone, stepFallen, type Fallen } from './fallen.ts'
 import { createFeet, stepFeet, type Feet } from './feet.ts'
-import { drawFigure, locate, limbsOf, looseEmpty, STANDING, type Place, type Pose } from './figure.ts'
+import { drawFigure, locate, limbsOf, looseEmpty, muzzleOf, STANDING, type Place, type Pose } from './figure.ts'
+import { createDucking, jolt, manLowering, mixLowering, NOT_LOW, stepDucking, type Ducking } from './lowering.ts'
 import { between, ease, wholeBetween } from './random.ts'
 import { nearLeads } from './slide.ts'
+import { jointsOf } from './team/joints.ts'
+import type { Walking } from './team/scene.ts'
+import { createStopSigns } from './stopSign.ts'
+import { createTeams, isDrawnInTeam, unitOf } from './team/teams.ts'
 import { cycleLength, feetAt, mixGaits, settleFeet, type Braking } from './walk.ts'
 import { wallStartOf } from './wallFall.ts'
 import { wallPieces } from './walls.ts'
@@ -46,6 +53,10 @@ interface Look {
   /** 0 feet moving, 1 feet settled. Changes at a steady rate. */
   settled: number
   sinceShot: number
+  /** Shots he has fired in this burst. */
+  inBurst: number
+  /** How low he keeps under heavy fire. */
+  ducking: Ducking
   /** How far the weapon is turned toward a neighboring lane. -1 up, 1 down. */
   laneAim: number
   /** 1 right after a hit, fading to 0. */
@@ -63,13 +74,16 @@ export function createSoldierView() {
   const debris = createDebris()
   const guns = createDroppedGuns()
   const casings = createCasings()
+  const teams = createTeams({ debris, guns, casings })
+  const bullets = createBullets()
+  const stopSigns = createStopSigns()
 
   function lookOf(soldier: Soldier): Look {
     let look = looks.get(soldier.id)
     if (!look) {
       look = {
         lastX: soldier.x, lastAcross: soldier.across, waiting: 0, crouch: 0, climb: 0, up: 0, hold: { x: 0, y: 0 }, phase: startingPhase(soldier), jog: soldier.jogs ? 1 : 0, settled: 0, still: 0, ahead: 1,
-        sinceShot: Infinity, laneAim: 0, flinch: 0, flash: 0, missing: new Set(),
+        sinceShot: Infinity, inBurst: 0, ducking: createDucking(), laneAim: 0, flinch: 0, flash: 0, missing: new Set(),
       }
       looks.set(soldier.id, look)
     }
@@ -81,6 +95,7 @@ export function createSoldierView() {
     for (const soldier of world.soldiers) {
       const look = lookOf(soldier)
       age(look, dt)
+      stepDucking(look.ducking, soldier.squad.suppression, soldier.inLine && soldier.squad.wall !== undefined, dt)
       look.jog = toward(look.jog, soldier.jogs ? 1 : 0, dt / jogging.changeTime)
       const { gaits } = soldier.unit
       const gait = mixGaits(gaits.walk, gaits.jog, look.jog)
@@ -107,16 +122,42 @@ export function createSoldierView() {
     debris.step(dt)
     guns.step(dt)
     casings.step(dt)
+    bullets.step(dt)
+    stopSigns.step(dt)
     for (const event of takeEvents(world)) show(event, world)
+    teams.step(world, {
+      placeOf: (man) => placeOf(man, world),
+      walkingOf: (man) => walkingOf(man, lookOf(man), isInPlace(world, man)),
+      laneTurnOf: (man) => lookOf(man).laneAim * laneAim.angle,
+      duckingOf,
+    }, dt)
+  }
+
+  const duckingOf = (man: Soldier): Ducking => lookOf(man).ducking
+
+  /** How he is drawn now, wherever his body is if he works a heavy weapon. */
+  function shownPose(soldier: Soldier, look: Look): Pose {
+    const pose = livingPose(soldier, look)
+    if (!isDrawnInTeam(soldier)) return pose
+    const body = teams.bodyOf(soldier, look.ducking)
+    return { ...pose, limbs: body?.limbs, low: teams.lowOf(soldier, look.ducking) }
   }
 
   function show(event: GameEvent, world: World): void {
     const { soldier } = event
     const look = lookOf(soldier)
     if (event.type === 'shot') {
+      look.inBurst = look.sinceShot < bulletLook.burstGap ? look.inBurst + 1 : 0
       look.sinceShot = 0
-      throwCasing(casings, soldier.unit, placeOf(soldier, world), livingPose(soldier, look))
+      const place = placeOf(soldier, world)
+      if (isDrawnInTeam(soldier)) fly(event, look, teams.shoot(soldier, place), world)
+      else {
+        const pose = livingPose(soldier, look)
+        throwCasing(casings, soldier.unit, place, pose)
+        fly(event, look, muzzleOf(soldier.unit, place, pose), world)
+      }
     }
+    if (event.type === 'heldBack' && soldier.direction === 1) stopSigns.add(soldier.squad)
     if (event.type === 'hit') {
       // A dying man flinches the way his death says.
       if (!event.fatal && soldier.health > 0) look.flinch = 1
@@ -127,17 +168,34 @@ export function createSoldierView() {
     if (event.type === 'died') die(soldier, look, world, event.headshot)
   }
 
+  /** A bullet on its way, and whoever it lands close to flinches. */
+  function fly({ soldier, target, hit }: Extract<GameEvent, { type: 'shot' }>, { inBurst }: Look, from: Spot | undefined, world: World): void {
+    const { bullet, magazine } = soldier.unit.weapon
+    if (!bullet || !from) return
+    const to = landingAt(world, soldier, target, hit, inBurst)
+    // This round is already gone from his magazine.
+    bullets.add(bullet, from, to, magazine - soldier.rounds - 1)
+    for (const man of world.soldiers) {
+      if (man.lane === target.lane && man.direction === target.direction) jolt(lookOf(man).ducking, Math.abs(man.x - to.x))
+    }
+  }
+
   function die(soldier: Soldier, look: Look, world: World, headshot: boolean): void {
     const { x, groundY: y } = placeOf(soldier, world)
     const climbs = look.climb > 0
-    const death = chooseDeath(
+    const inTeam = isDrawnInTeam(soldier)
+    const unit = unitOf(soldier)
+    const body = inTeam ? teams.bodyOf(soldier, look.ducking) : undefined
+    const death = body?.lies ? proneDeath : chooseDeath(
       {
         headshot, x, y, climbs,
         onFeet: soldier.kneel === 0 && !climbs,
         room: roomToWall(world, soldier),
         jogs: soldier.jogs && soldier.speed >= soldier.unit.walkSpeed,
         behindWall: soldier.kneel === 1 && soldier.inLine && soldier.squad.wall !== undefined,
-        loaded: soldier.rounds > 0 && soldier.reload === undefined,
+        // The weapon of a team is not his to lean on, to drop or to fire on his way down.
+        armed: !inTeam,
+        loaded: !inTeam && soldier.rounds > 0 && soldier.reload === undefined,
       },
       fallen.map(({ body }) => ({ death: body.death, x: body.place.x, y: body.place.groundY, age: body.age })),
     )
@@ -146,24 +204,25 @@ export function createSoldierView() {
     breakOff(soldier, look, world, death.blocksFrom, death.blocks, death.hitHeight)
     looks.delete(soldier.id)
     const place = placeOf(soldier, world)
-    const empty = looseEmpty(soldier.unit, place, livingPose(soldier, look))
+    const empty = looseEmpty(unit, place, livingPose(soldier, look))
     if (empty) debris.add({ ...empty, groundY: place.groundY, scale: soldier.unit.height / soldier.unit.figure.height })
-    const body: Fallen = {
-      soldier, death, place, pose: livingPose(soldier, look), missing: look.missing,
-      age: 0, shots: 0, droppedWeapon: false, lostHelmet: false, landed: false,
+    const dead: Fallen = {
+      soldier, death, place, pose: { ...livingPose(soldier, look), low: inTeam ? { ...teams.lowOf(soldier, look.ducking), gun: 0 } : lowOf(soldier, look) }, missing: look.missing,
+      age: 0, shots: 0, droppedWeapon: inTeam, lostHelmet: false, landed: false,
     }
     if (death.slide) {
       const speed = (soldier.speed * soldier.unit.figure.height) / soldier.unit.height
-      body.slideFrom = { limbs: limbsOf(soldier.unit, body.pose), speed, nearLeads: nearLeads(look.phase) }
+      dead.slideFrom = { limbs: limbsOf(unit, dead.pose), speed, nearLeads: nearLeads(look.phase) }
     }
-    if (death.wallFall) body.wallFrom = wallStartOf(soldier.unit, body.pose)
-    fallen.push({ body, look })
+    if (death.wallFall) dead.wallFrom = wallStartOf(unit, { ...dead.pose, limbs: body?.limbs })
+    if (death.limp) dead.limpFrom = body?.limbs
+    fallen.push({ body: dead, look })
   }
 
   function breakOff(soldier: Soldier, look: Look, world: World, area: HitArea, count: Range, height: Range): void {
-    const { unit } = soldier
+    const unit = unitOf(soldier)
     const place = placeOf(soldier, world)
-    const pose = livingPose(soldier, look)
+    const pose = shownPose(soldier, look)
     const hit = -between(height)
     for (const block of nearestBlocks(unit.figure, area, look.missing, smallArms.hitX, hit, wholeBetween(count))) {
       look.missing.add(block.id)
@@ -184,7 +243,7 @@ export function createSoldierView() {
 
   /** Marked is a wall to show whitish. */
   function draw(ctx: CanvasRenderingContext2D, world: World, marked?: Pick<Wall, 'lane' | 'x'>): void {
-    const men = world.soldiers.map((soldier) => {
+    const men = world.soldiers.filter((soldier) => !isDrawnInTeam(soldier)).map((soldier) => {
       const place = placeOf(soldier, world)
       const look = lookOf(soldier)
       return { y: place.groundY, draw: () => drawFigure(ctx, soldier.unit, place, livingPose(soldier, look), look.missing) }
@@ -193,13 +252,20 @@ export function createSoldierView() {
     const layers = [
       ...fallen.map(({ body }) => ({ y: body.place.groundY, draw: () => drawFallen(ctx, body) })),
       ...men,
+      ...teams.layers(world, (man) => placeOf(man, world), (man) => {
+        const { missing, flash, flinch } = lookOf(man)
+        return { figure: unitOf(man).figure, missing, flash: flash > 0, flinch }
+      }, duckingOf),
       ...world.map.lanes.flatMap((_, lane) => wallPieces(world.map, lane).map((piece) =>
         marked?.lane === lane && marked.x === piece.wall ? { y: piece.y, draw: () => piece.draw(ctx, laneArrow.wallMark.white) } : piece)),
       ...debris.layers(),
       ...guns.layers(debris.lowestNear),
       ...casings.layers(),
+      ...bullets.layers(),
     ]
     for (const { draw } of layers.sort((a, b) => a.y - b.y)) draw(ctx)
+    bullets.draw(ctx)
+    stopSigns.draw(ctx, world.map)
   }
 
   /** The dead who still show, and how a living man is drawn now, for tests. */
@@ -207,7 +273,7 @@ export function createSoldierView() {
 
   const poseOf = (soldier: Soldier): Pose => livingPose(soldier, lookOf(soldier))
 
-  return { step, draw, bodies, bodyPose: fallingPose, poseOf, casings: () => casings.all().length }
+  return { step, draw, bodies, bodyPose: fallingPose, poseOf, casings: () => casings.all().length, teams, bullets, stopSigns, duckingOf }
 }
 
 /** How far it is to the middle of the next wall ahead of a man, whoever holds it. The walls lean. */
@@ -306,8 +372,28 @@ const placeOf = (soldier: Soldier, world: World): Place => ({
   direction: soldier.direction,
 })
 
+/** How low he keeps under heavy fire, on his own legs. Crouched behind friends or up on a wall he already is as low as he can. */
+function lowOf({ kneel }: Soldier, { ducking, crouch, climb }: Look): Lowering {
+  const low = manLowering(ducking, ease(kneel, 0, 1))
+  const left = (1 - ease(crouch, 0, 1)) * (1 - climb)
+  return low === NOT_LOW || left === 1 ? low : mixLowering(NOT_LOW, low, left)
+}
+
+/** How his legs carry him, for whoever is drawn with his team. */
+function walkingOf(soldier: Soldier, look: Look, isInPlace: boolean): Walking {
+  const { walk, jog } = soldier.unit.gaits
+  // The team shows its flinches in its own way.
+  const low = { ...livingPose(soldier, look), lean: 0 }
+  const pose = { ...low, kneel: 0 }
+  const body = jointsOf(limbsOf(soldier.unit, pose))
+  const beat = Math.cos(4 * Math.PI * (look.phase - mixGaits(walk, jog, look.jog).planted / 2))
+  return { body, low: low.kneel > 0 ? jointsOf(limbsOf(soldier.unit, low)) : body, isInPlace, bob: beat * (1 - pose.stand), isStill: isStanding(look) }
+}
+
 function livingPose(soldier: Soldier, look: Look): Pose {
   const peek = peekOf(look, soldier)
+  // A heavy weapon is never held up like a rifle.
+  const inTeam = isDrawnInTeam(soldier)
   return {
     ...STANDING,
     phase: look.phase,
@@ -315,14 +401,17 @@ function livingPose(soldier: Soldier, look: Look): Pose {
     braking: look.braking,
     feet: look.feet && { near: look.feet.near.shown, far: look.feet.far.shown },
     stand: ease(look.settled, 0, 1),
-    aim: ease(soldier.raised, 0, 1),
+    aim: inTeam ? 0 : ease(soldier.raised, 0, 1),
     kneel: ease(soldier.kneel, 0, 1),
+    // A team is lowered all together.
+    low: inTeam ? NOT_LOW : lowOf(soldier, look),
     crouch: ease(look.crouch, 0, 1) * (1 - peek * crouching.peek.up),
     look: peek * crouching.peek.look,
     climb: look.climb,
     hold: look.hold,
     up: look.up,
-    reload: soldier.reload,
+    reload: inTeam ? undefined : soldier.reload,
+    hideWeapon: inTeam,
     laneAim: look.laneAim * laneAim.angle,
     sinceShot: look.sinceShot,
     lean: look.flinch * smallArms.flinchAngle,

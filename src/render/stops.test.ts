@@ -3,7 +3,7 @@ import { testMap } from '../data/ww2/maps/test.ts'
 import { createBattle, deploy, stepBattle } from '../game/battle.ts'
 import { STEP } from '../game/clock.ts'
 import { canOrder, orderAdvance } from '../game/orders.ts'
-import { seeded } from '../game/testMap.ts'
+import { onlyRifles, seeded } from '../game/testMap.ts'
 import type { Soldier } from '../game/world.ts'
 import { createBootCheck } from './bootCheck.ts'
 import { createSoldierView } from './soldiers.ts'
@@ -17,7 +17,7 @@ it.each([
 ] as const)('no boot slides or jumps and nobody stops dead in a real battle where the player %s, run %i', (player, seed) => {
   const random = seeded(seed * 7919)
   vi.spyOn(Math, 'random').mockImplementation(seeded(seed))
-  const battle = createBattle(testMap, random)
+  const battle = createBattle(onlyRifles(testMap), random)
   const { world } = battle
   const view = createSoldierView()
   const check = createBootCheck()

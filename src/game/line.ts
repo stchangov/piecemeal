@@ -1,5 +1,5 @@
 import { lineUp } from '../data/rules.ts'
-import type { CoverDef, LinePlace } from '../data/types.ts'
+import type { CoverDef, LinePlace, UnitDef } from '../data/types.ts'
 import type { Wall } from './walls.ts'
 import type { Soldier, Squad, World } from './world.ts'
 
@@ -9,6 +9,9 @@ import type { Soldier, Squad, World } from './world.ts'
 /** Rounding errors smaller than this do not count. */
 export const TINY = 1e-6
 
+/** This close to his place in the line a man counts as there. */
+const IN_PLACE = 0.5
+
 /** A walk to another place across the lane. */
 export interface Shift {
   from: number
@@ -17,8 +20,9 @@ export interface Shift {
   over: number
 }
 
-/** Where a man walks across the lane while his squad is in a row. The same man always gets the same place. */
-export function rowOf({ rank, id }: Pick<Soldier, 'rank' | 'id'>): number {
+/** Where a man walks across the lane while his squad is in a row. The same man always gets the same place. The helper of a team walks right behind his gunner. */
+export function rowOf(man: Pick<Soldier, 'rank' | 'id'> & { unit?: UnitDef }): number {
+  const [rank, id] = man.unit?.weapon.team ? [0, man.id - man.rank] : [man.rank, man.id]
   const spread = ((id * 0.618) % 1) * 2 - 1
   return lineUp.rows[rank % lineUp.rows.length] + spread * lineUp.jitter
 }
@@ -27,6 +31,14 @@ const placesOf = ({ map }: World): readonly LinePlace[] => map.cover.line
 
 const placeIn = (world: World, place: number): LinePlace => placesOf(world)[Math.min(place, placesOf(world).length - 1)]
 
+/** A man's own place in the line. The helper of a team is right behind his gunner. */
+export function placeOf(world: World, { place = 0, unit }: Soldier): LinePlace {
+  const { team } = unit.weapon
+  if (!team || place === 0) return placeIn(world, place)
+  const { across, behind } = placeIn(world, 0)
+  return { across, behind: behind + team.helperBehind, kneels: true }
+}
+
 /** Where a place in the line is along the lane. The wall leans, so it depends on how far across it is. */
 function slotOf({ map }: World, wall: Wall, { behind, across }: LinePlace, direction: number): number {
   return (wall.x - across * map.cover.slant) * direction - behind
@@ -34,9 +46,13 @@ function slotOf({ map }: World, wall: Wall, { behind, across }: LinePlace, direc
 
 /** Where a man stands in his squad's line along the lane. */
 export const slotFor = (world: World, wall: Wall, man: Soldier): number =>
-  slotOf(world, wall, placeIn(world, man.place ?? 0), man.direction)
+  slotOf(world, wall, placeOf(world, man), man.direction)
 
-export const kneelsInLine = (world: World, man: Soldier): boolean => placeIn(world, man.place ?? 0).kneels
+/** Whether a man is in his place in his squad's line, and not still on his way to it after a loss. */
+export const isInPlace = (world: World, man: Soldier): boolean =>
+  man.squad.wall !== undefined && man.inLine && Math.abs(slotFor(world, man.squad.wall, man) - man.x * man.direction) < IN_PLACE
+
+export const kneelsInLine = (world: World, man: Soldier): boolean => placeOf(world, man).kneels
 
 /** How far back from the middle of a wall a full line starts and ends. The same from either side. */
 export function lineDepth({ line, slant }: CoverDef): { nearest: number; furthest: number } {
@@ -70,12 +86,16 @@ export function closeUp(world: World, { men, wall }: Squad): void {
   standing.forEach((man, index) => (man.place = best[index]))
 }
 
-/** Sends the men off one after another: the middle man first, then outward, then any who had not got there yet. */
-export function breakLine(world: World, { men, wall }: Squad): void {
+/**
+ * Sends the men off one after another: the middle man first, then outward, then any who had not got
+ * there yet. In a team the gunner always goes first, so the helper stays behind him.
+ */
+export function breakLine(world: World, { men, wall, crew }: Squad): void {
   const turn = ({ inLine, place }: Soldier) => (inLine ? place! : placesOf(world).length)
-  men.sort((a, b) => turn(a) - turn(b) || (b.x - a.x) * a.direction)
+  if (!crew) men.sort((a, b) => turn(a) - turn(b) || (b.x - a.x) * a.direction)
   men.forEach((man, index) => {
     man.climbsFrom = wall && past(world, wall, man)
+    man.leftPlace = { place: man.place!, inLine: man.inLine }
     man.place = undefined
     // He no longer goes there. Else the rest of the way would carry him back from where he starts to climb.
     man.shift = undefined
@@ -86,9 +106,25 @@ export function breakLine(world: World, { men, wall }: Squad): void {
   })
 }
 
+/** Puts a squad back in the line it just left, as long as nobody has started climbing. */
+export function restoreLine(world: World, squad: Squad, wall: Wall): void {
+  for (const man of squad.men) {
+    const { place, inLine } = man.leftPlace!
+    // Whoever has already taken a step toward the wall walks back.
+    const hasMoved = past(world, wall, man) > man.climbsFrom! + TINY
+    Object.assign(man, { place, inLine: inLine && !hasMoved, setOff: 0, pace: 1, fallingIn: false })
+  }
+  // Somebody may have fallen since.
+  closeUp(world, squad)
+}
+
 /** How far a man is past the middle of a wall right next to him. The wall leans, so it depends on where he is across the lane. */
 const past = ({ map }: World, wall: Wall, { x, across, direction }: Soldier): number =>
   (x - wall.x + across * map.cover.slant) * direction
+
+/** Whether a man still has to get over the wall his squad was sent off. */
+export const isBehindOldWall = (world: World, man: Soldier): boolean =>
+  man.squad.leaving !== undefined && past(world, man.squad.leaving, man) < world.map.cover.climb.to - TINY
 
 /** Notes again where a man starts to climb from, if he still braked after his squad was called off the wall. */
 export function resetClimb(world: World, man: Soldier): void {
@@ -159,12 +195,12 @@ export function spotInRow({ rules, map }: World, man: Soldier): number {
  */
 export function chooseShift(world: World, man: Soldier, stopped: boolean): void {
   const { rules } = world
-  const { wall, leaving } = man.squad
+  const { wall } = man.squad
   const { walkSpeed, jogSpeed } = man.unit
   let to: number
   let over: number
   if (wall && man.place !== undefined) {
-    to = placeIn(world, man.place).across
+    to = placeOf(world, man).across
     if (man.inLine) over = Math.abs(to - man.across) / walkSpeed
     else {
       const left = slotFor(world, wall, man) - man.x * man.direction
@@ -175,7 +211,7 @@ export function chooseShift(world: World, man: Soldier, stopped: boolean): void 
     }
   } else {
     // He first gets over the wall he is leaving.
-    if (leaving && past(world, leaving, man) < world.map.cover.climb.to - TINY) return
+    if (isBehindOldWall(world, man)) return
     to = stopped ? spotInRow(world, man) : rowOf(man)
     over = rules.regroupTime
   }

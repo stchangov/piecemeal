@@ -182,8 +182,6 @@ export const sling = {
   /** How far it swings while he walks, and back with a shot. */
   sway: 3,
   kick: 2.5,
-  /** How far it still hangs when he is pinned. */
-  tight: 5,
   /** Once the gun lies on the ground it drops flat in this many seconds, with its middle this high. */
   slackTime: 0.25,
   lies: 3,
@@ -225,4 +223,71 @@ export const body = {
     stay: 0.5,
     fade: 0.5,
   },
+} as const
+
+/** Bullets in the air and where they land. Matches B under "Bullets" on the page, except the trails of each weapon. Distances are screen pixels, a man is 36 tall. */
+export const bullets = {
+  /** Pixels a second, so 300 pixels take 0.06 seconds. */
+  speed: 5000,
+  /** The front of the streak is this share of it. */
+  headShare: 0.35,
+  /** Most shots on screen at once. The oldest are reused first. */
+  limit: 240,
+  /** After so many seconds without a shot the next one starts a new burst. */
+  burstGap: 0.4,
+  /** Dirt or dust jumps up for this long. A dark mark stays longer. */
+  puffTime: 0.38,
+  scarTime: 1.1,
+  dirt: ['#7a5a34', '#a8814c', '#5c4326'],
+  dust: ['#fff8e4', '#7d6231', '#fff8e4'],
+  /** How high above his feet a hit ends: on his feet, behind a wall, on one knee and lying down. */
+  hits: { standing: 19, covered: 24, kneeling: 15, lying: 8 },
+  /** A hit ends this far in front of his middle. */
+  hitShort: 4,
+  /** Where misses land on the ground. Short is before him, seen from the shooter, and the rest goes past him. Aside is up or down the lane. */
+  misses: { shortShare: 0.65, short: [10, 18] as Range, past: [14, 26] as Range, aside: [2, 6] as Range },
+  /** At a man behind a wall: this share hits the bags, from the front and from a neighboring lane, this far from the middle of the wall and this high. */
+  bags: { front: 0.6, side: 0.4, out: [6, 9] as Range, high: [6, 15] as Range },
+} as const
+
+/** How much lower a man holds himself, in figure units and radians. */
+export interface Lowering {
+  /** How far his hips sink, and his head between his shoulders. */
+  hip: number
+  neck: number
+  /** How far his body leans in, and how much his head tips toward his weapon on top of that. */
+  tip: number
+  nod: number
+  /** How far his weapon is held up again, so it still clears a wall. */
+  gun: number
+}
+
+/** Men under heavy fire do everything as usual, only lower. Matches "Suppressed" on the page: A for whoever works a team's weapon, B for everyone else. */
+export const suppressedLook = {
+  /** At full suppression: on his feet in the open, on his feet behind a wall, and on one knee. */
+  man: {
+    standing: { hip: 10, tip: 0.13, neck: 9, nod: 0.13, gun: 0 },
+    atWall: { hip: 20, tip: 0.13, neck: 9, nod: 0.13, gun: 0 },
+    kneeling: { hip: 6, tip: 0.09, neck: 10, nod: 0.13, gun: 6 },
+  },
+  gunner: {
+    standing: { hip: 5, tip: 0.07, neck: 5, nod: 0.07, gun: 0 },
+    wall: { hip: 4, tip: 0.06, neck: 6, nod: 0.07, gun: 0 },
+    open: { hip: 0, tip: 0.04, neck: 6, nod: 0.06, gun: 0 },
+  },
+  helper: {
+    standing: { hip: 10, tip: 0.13, neck: 9, nod: 0.13, gun: 0 },
+    wall: { hip: 8, tip: 0.18, neck: 10, nod: 0.06, gun: 0 },
+    open: { hip: 6, tip: 0.22, neck: 10, nod: 0.06, gun: 0 },
+  },
+  /** The look follows the rules no faster than this: seconds from 0 to 1, how long it stays after the last round, and seconds back to 0. */
+  sink: 0.3,
+  hold: 0.4,
+  ease: 1.8,
+  /** Seconds to change between standing in the open and at a wall. */
+  changes: 0.3,
+  /** The small flinch when a round lands within so many screen pixels: there in this time, then fading. Not again within so many seconds, and never weaker than this share. */
+  jolt: { neck: 3, tip: 0.03, up: 0.05, fades: 9, apart: 0.5, near: 40, least: 0.3 },
+  /** He straightens up from it as he falls, in this many seconds. */
+  fallsOut: 0.3,
 } as const

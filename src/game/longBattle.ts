@@ -47,7 +47,7 @@ export function playLongBattle(map: MapDef, seed: number, rules: Partial<SquadRu
   // Checking every step is slow and finds nothing more.
   const every = 20
   for (let step = 0; step < 600 / STEP; step++) {
-    deploy(battle, battle.cards[0], Math.floor(random() * 3))
+    for (const card of battle.cards) deploy(battle, card, Math.floor(random() * 3))
     // Now and then the player sends somebody on.
     const ready = world.squads.filter((squad) => squad.direction === 1 && canOrder(world, squad))
     if (ready.length > 0 && random() < STEP / 8) orderAdvance(world, ready[Math.floor(random() * ready.length)])

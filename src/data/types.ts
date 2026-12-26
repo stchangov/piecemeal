@@ -1,7 +1,9 @@
+import type { TeamLook } from './teamLook.ts'
+
 // Shapes of the data files. Sizes are screen pixels and speeds are pixels per
 // second unless a comment says otherwise.
 
-export type PartKind = 'boot' | 'leg' | 'body' | 'vest' | 'arm' | 'head' | 'helmet' | 'gun' | 'sling'
+export type PartKind = 'boot' | 'leg' | 'body' | 'vest' | 'arm' | 'head' | 'helmet' | 'gun' | 'sling' | 'pack'
 
 /**
  * One colored rectangle of a figure, in figure units.
@@ -49,10 +51,13 @@ export interface CasingLook {
 export interface Figure {
   /** Height of the figure in figure units. Drawing scales this to the unit's height. */
   height: number
+  /** Color of his far arm. */
+  farSleeve: string
   /**
    * Listed back to front. Parts left of the middle are the far leg and boot.
    * Boots are placed right under their hip. The arm is laid out level, with the shoulder at its
-   * rear end, and drawing turns it to rest on the weapon.
+   * rear end, as long as it is when it hangs down. Drawing turns it to the weapon and bends it.
+   * His far arm is no part: it is always on the weapon.
    */
   parts: FigurePart[]
 }
@@ -85,8 +90,30 @@ export interface CarryLook {
   /** How far below its walking height it is, and how far it sinks after each footfall. */
   low: number
   sag: number
-  /** The spot on it that he holds, in the same numbers as its blocks. */
-  grip: { x: number; y: number }
+}
+
+/** The size of a man's two arms, in figure units. Each has two halves and an elbow. */
+export interface ArmsLook {
+  /** How thick the near arm is, and how long its two halves are. */
+  width: number
+  upper: number
+  fore: number
+  /** The far arm, behind his body: how thick, where its shoulder is on his body, and how long each half is. */
+  farWidth: number
+  farShoulder: { x: number; y: number }
+  farLength: number
+}
+
+/** How a weapon is held with two hands. Spots on it are in the same numbers as its blocks. */
+export interface HoldLook {
+  /** Where his near hand is, by the trigger, and his far hand, further forward. */
+  trigger: { x: number; y: number }
+  front: { x: number; y: number }
+  /** How much further forward and lower the weapon sits than its usual place. */
+  push: { x: number; y: number }
+  /** His arms with the weapon up, and while it is lowered. */
+  still: ArmsLook
+  move: ArmsLook
 }
 
 /** A small block that shows during a reload. */
@@ -162,6 +189,83 @@ export interface ReloadLook {
   }
 }
 
+/** Firing a few rounds at a time, with a pause after each burst. Both are picked evenly between two numbers, pauses in seconds. */
+export interface BurstDef {
+  min: number
+  max: number
+  pauseMin: number
+  pauseMax: number
+}
+
+/** Seconds something takes with a helper, and for one man alone. */
+export interface TeamTime {
+  helped: number
+  alone: number
+}
+
+/**
+ * A heavy weapon worked by a gunner and a helper. Only the gunner fires. He lies down with it in the
+ * open and rests it on the wall behind one, and it has to be loaded there before it can fire.
+ */
+export interface TeamWeapon {
+  /** How far behind the gunner his helper kneels, behind a wall. In the open he stays as far back as when they walk. */
+  helperBehind: number
+  /** Seconds to lie down with it, and to get up again, also from behind a wall. */
+  dropTime: number
+  riseTime: number
+  /** Loading it after lying down in the open, and once in place behind a wall. */
+  loadInOpen: TeamTime
+  loadOnWall: TeamTime
+  /** The reload time of a man alone. With a helper it is the weapon's own. */
+  reloadAlone: number
+  /** Seconds before the helper can use the weapon after the gunner has died. */
+  takeOverTime: number
+  /** He does not fire down his own lane at an enemy with a friend this close to him. */
+  holdFireNear: number
+  /** How often shots hit the team, compared with other men: down the same lane, and from a neighboring one. */
+  hitShare: {
+    /** In the open, once the gunner lies down. */
+    prone: { front: number; side: number }
+    /** Behind a wall, on top of what the wall does. */
+    onWall: { front: number; side: number }
+  }
+  /** How the two work it. Without this they are drawn like any other men. */
+  look?: TeamLook
+}
+
+/** Heavy fire that suppresses the enemy. */
+export interface SuppressDef {
+  /** Rounds down the same lane it takes to suppress a squad fully, if the fire never pauses. */
+  rounds: number
+  /** Every squad in the target's lane with a man this close to the target is under fire. */
+  area: number
+  /** It does not work on a squad with a man this close to the weapon. */
+  tooClose: number
+  /** How much a round from a neighboring lane counts, compared with one down the same lane. */
+  sideShare: number
+}
+
+/** One flat streak of a bullet, in screen pixels: how long, how thick and how solid it is, and its two colors. */
+export interface StreakLook {
+  length: number
+  wide: number
+  alpha: number
+  head: string
+  tail: string
+}
+
+/** What a weapon's bullets look like in the air and where they land. */
+export interface BulletLook {
+  /** Its trail. Without one only its tracers draw a trail, and the other rounds just show where they land. */
+  streak?: StreakLook
+  /** One round in so many, starting with the first of a full magazine, is a tracer. */
+  tracer?: StreakLook & { every: number }
+  /** How big the dirt is that a miss kicks up. 1 is a rifle. */
+  puff: number
+  /** The first misses of a burst land this far short of the man, one after the other, so the fire walks in. */
+  walksIn?: readonly number[]
+}
+
 export interface WeaponDef {
   id: string
   range: number
@@ -175,6 +279,12 @@ export interface WeaponDef {
   /** Seconds between shots, longer or shorter by up to the spread. */
   interval: number
   intervalSpread: number
+  /** Without it he fires single shots, all this far apart. */
+  burst?: BurstDef
+  /** Set for a weapon that suppresses. */
+  suppresses?: SuppressDef
+  /** Set for a weapon that takes a team. */
+  team?: TeamWeapon
   /** Seconds to bring the weapon up level, or to lower it again. */
   raiseTime: number
   /** Shots before he has to reload, and the seconds that takes. */
@@ -188,7 +298,9 @@ export interface WeaponDef {
   reloadLook?: ReloadLook
   action?: GunAction
   casing?: CasingLook
+  bullet?: BulletLook
   carry: CarryLook
+  hold: HoldLook
   /** How hard a shot rocks the man firing. 1 is the hardest hand held kick. */
   recoil: number
 }
@@ -210,6 +322,8 @@ export interface UnitDef {
   /** Whether he goes down on one knee when he is in front and his squad stops to shoot. */
   kneels: boolean
   figure: Figure
+  /** The helper of a team, if he looks different. He keeps his looks if he takes over the weapon. */
+  helperFigure?: Figure
   gaits: { walk: Gait; jog: Gait }
   /** Seconds for the feet to settle from walking to standing, or back. */
   settleTime: number
@@ -301,12 +415,14 @@ export interface MapDef {
   name: string
   /** May be wider than the screen. */
   width: number
-  /** Where the front man of a squad enters and where he stops. The player moves right, the enemy left. */
+  /** Where the front man of a new squad starts, which can be off the map, and where he stops at the far end. The player moves right, the enemy left. */
   player: { enter: number; stop: number }
   enemy: { enter: number; stop: number }
   /** Units on the player's bar, left to right. */
   cards: UnitDef[]
   waves: WaveDef
+  /** Enemy squads already there when the battle starts, each on its side's first wall in a lane. */
+  enemyHolds: { unit: UnitDef; lane: number }[]
   /** The one kind of cover on this map. */
   cover: CoverDef
   /** Top to bottom. Later lanes are drawn in front. */

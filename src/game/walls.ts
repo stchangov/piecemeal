@@ -1,5 +1,5 @@
 import type { MapDef } from '../data/types.ts'
-import { formLine, lineDepth, lineSpan, slotFor, TINY } from './line.ts'
+import { formLine, isBehindOldWall, lineDepth, lineSpan, restoreLine, slotFor, TINY } from './line.ts'
 import type { Direction, Soldier, Squad, World } from './world.ts'
 
 /** A piece of cover across a lane. One squad of either side can hold it. */
@@ -28,9 +28,9 @@ export const frontOf = ({ men, direction }: Squad): number =>
 /** Where a squad coming from its own side is close enough to have a wall. */
 const reachOf = ({ map }: World, wall: Wall, direction: Direction): number => wall.x * direction - map.cover.reach
 
-/** Where the front man of a waiting squad stops, one gap behind his friends' line. */
-const waitingSpot = ({ rules }: World, wall: Wall, direction: Direction): number =>
-  lineSpan(wall, direction).rear - rules.gap
+/** Where the front man of a waiting squad stops, one gap behind his friends' line, or a helper further back. */
+const waitingSpot = (world: World, wall: Wall, direction: Direction): number =>
+  Math.min(lineSpan(wall, direction).rear, ...(wall.holder?.men.map((man) => slotFor(world, wall, man)) ?? [])) - world.rules.gap
 
 /** The first wall a side comes to in a lane. */
 export function firstWall({ walls }: World, lane: number, direction: Direction): Wall | undefined {
@@ -132,6 +132,17 @@ function take(wall: Wall, squad: Squad): void {
   formLine(squad)
 }
 
+/** Gives a squad back the wall it was just sent off, if nobody is over it yet and it is still free. That cancels the order. Only for a squad with nobody on top of a wall. */
+export function returnToWall(world: World, squad: Squad): void {
+  const wall = squad.leaving
+  if (!wall || wall.holder || wall.rivals) return
+  if (!squad.men.every((man) => isBehindOldWall(world, man))) return
+  take(wall, squad)
+  restoreLine(world, squad, wall)
+  // Also if they all have to walk back, or they would lie short of their places until the fire eases.
+  squad.settled = true
+}
+
 /** Notes when a squad is in place, or when the wall it was waiting for is no longer a friend's. */
 export function settle(world: World, squad: Squad): void {
   if (squad.settled && squad.wall) return
@@ -158,12 +169,20 @@ export function meetFaceToFace({ squads, rules }: World): void {
   }
 }
 
-/** How often a shot hits because of cover, compared with a man in the open. Covers everybody in place in the line. */
-export function coverShare({ map }: World, shooter: Soldier, target: Soldier): number {
-  const { wall, faced } = target.squad
-  if (!wall || !target.inLine || faced.has(shooter.squad)) return 1
-  const { front, side } = map.cover.hitShare
-  return shooter.lane === target.lane ? front : side
+/**
+ * How often a shot hits because of cover, compared with a man in the open. A wall covers everybody in
+ * place in the line. Men under heavy fire keep low, which only helps against shots from far away in front. A team with a heavy weapon is harder to hit, there and once its gunner lies down.
+ */
+export function coverShare({ map, rules }: World, shooter: Soldier, target: Soldier): number {
+  const { wall, faced, crew } = target.squad
+  if (faced.has(shooter.squad)) return 1
+  const from = shooter.lane === target.lane ? 'front' : 'side'
+  const team = target.unit.weapon.team?.hitShare
+  const { hit, far } = rules.suppressed
+  const isLow = from === 'front' && Math.abs(shooter.x - target.x) > far
+  const low = (share: number) => (isLow ? 1 - (1 - share) * target.squad.suppression.level : 1)
+  if (wall && target.inLine) return low(hit.covered) * map.cover.hitShare[from] * (team?.onWall[from] ?? 1)
+  return low(hit.open) * (team && crew?.gunner.prone === 1 ? team.prone[from] : 1)
 }
 
 /** Frees the walls of squads that are gone. */

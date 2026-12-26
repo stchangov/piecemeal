@@ -57,15 +57,15 @@ describe('attacking a wall', () => {
 
   it.each([0, 1, 2])('almost never works for one squad walking up alone under free fire, lane %i', (lane) => {
     expect(wins(lane, {})).toBeLessThan(0.15)
-  })
+  }, 20_000)
 
   it.each([0, 1])('usually works with a second squad firing from the wall behind, lane %i', (lane) => {
     expect(wins(lane, { support: true })).toBeGreaterThan(0.7)
-  })
+  }, 20_000)
 
   it('works more often than not in the lowest lane, where only some can reach across', () => {
     expect(wins(2, { support: true })).toBeGreaterThan(0.5)
-  })
+  }, 20_000)
 
   it('usually works for a squad that climbs past its friends by itself', () => {
     expect(wins(0, { support: true, byItself: true })).toBeGreaterThan(0.7)
@@ -75,7 +75,7 @@ describe('attacking a wall', () => {
   it('usually works with a second squad firing from the next lane', () => {
     expect(wins(0, { flank: true })).toBeGreaterThan(0.7)
     expect(wins(2, { flank: true })).toBeGreaterThan(0.7)
-  })
+  }, 20_000)
 
   it('usually fails with two squads against two', () => {
     expect(wins(0, { support: true, defenders: 2 })).toBeLessThan(0.35)

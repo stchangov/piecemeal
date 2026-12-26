@@ -1,3 +1,4 @@
+import { TINY } from './line.ts'
 import { onMap } from './spacing.ts'
 import { isWaiting } from './walls.ts'
 import type { Soldier, Squad, World } from './world.ts'
@@ -5,7 +6,7 @@ import type { Soldier, Squad, World } from './world.ts'
 /** Whether an enemy is ahead, in this lane or a neighboring one, and close enough to shoot. */
 function isNear(man: Soldier, other: Soldier, reach: number): boolean {
   if (other.direction === man.direction || Math.abs(other.lane - man.lane) > 1) return false
-  return isAhead(man, other) && Math.abs(other.x - man.x) <= reach
+  return isAhead(man, other) && Math.abs(other.x - man.x) <= reach + TINY
 }
 
 /** Whether a man can shoot an enemy now. */
@@ -42,6 +43,10 @@ export function chooseTargets(world: World, squad: Squad): void {
     aimedAt.set(target, (aimedAt.get(target) ?? 0) + 1)
   }
   const reach = reachOf(world, squad, world.rules.extraReach)
+  if (squad.crew) {
+    aimTeam(world, squad.crew.gunner, squad.men, reach)
+    return
+  }
   const choosing: { man: Soldier; choices: Soldier[] }[] = []
   for (const man of squad.men) {
     const choices = world.soldiers.filter((other) => canReach(man, other, reach))
@@ -53,6 +58,22 @@ export function chooseTargets(world: World, squad: Squad): void {
     const best = pick(world, man, choices, aimedAt)
     if (best) aim(man, best)
   }
+}
+
+/** Whether a gunner would fire down his own lane past friends who are close to his target. */
+function endangersFriends(world: World, gunner: Soldier, target: Soldier): boolean {
+  const near = gunner.unit.weapon.team!.holdFireNear
+  const isInTheWay = (man: Soldier) =>
+    man.direction === gunner.direction && man.lane === gunner.lane && man.squad !== gunner.squad && isAhead(gunner, man) && Math.abs(man.x - target.x) < near
+  return target.lane === gunner.lane && world.soldiers.some(isInTheWay)
+}
+
+/** Only the gunner aims. He keeps his target during a burst, and picks the nearest again before the next. */
+function aimTeam(world: World, gunner: Soldier, men: Soldier[], reach: number): void {
+  for (const man of men) if (man !== gunner) man.target = undefined
+  const choices = world.soldiers.filter((other) => canReach(gunner, other, reach) && !endangersFriends(world, gunner, other))
+  if (gunner.burst > 0 && gunner.target && choices.includes(gunner.target)) return
+  gunner.target = pick(world, gunner, choices, new Map())
 }
 
 /** The nearest enemy who still has room for another shooter, or else the one with the fewest. His own lane wins a tie. */

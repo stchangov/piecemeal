@@ -1,8 +1,10 @@
 import { squadRules, type SquadRules } from '../data/rules.ts'
-import type { MapDef, UnitDef, WeaponDef } from '../data/types.ts'
+import type { BurstDef, MapDef, UnitDef, WeaponDef } from '../data/types.ts'
 import { chooseShift, climbing, closeUp, kneelsInLine, nextClimb, resetClimb, rowOf, slotFor, stepShift, TINY, type Shift } from './line.ts'
 import { brake, brakeRoom, canBrake, chooseGait, isStopping, isTooSudden, leadSpeed, speedOf } from './pace.ts'
 import { finishPassing, lookAhead, mayAdvance, nextStep, onMap } from './spacing.ts'
+import { canFire, createCrew, handOver, isGunner, kneelsAtWeapon, liesDown, reloadTimeOf, stepCrew, type Crew } from './crew.ts'
+import { aimUnderFire, createSuppression, isHeld, press, stepSuppression, type Suppression } from './suppression.ts'
 import { chooseTargets, isAhead, isThreat, reachOf } from './targets.ts'
 import { claimWalls, coverShare, createWalls, freeWalls, frontOf, goalOf, isRushing, meetFaceToFace, settle, type Wall } from './walls.ts'
 
@@ -36,6 +38,8 @@ export interface Soldier {
   place?: number
   /** Whether he has got there. From then on he is in cover. */
   inLine: boolean
+  /** What place he had when his squad was sent off its wall, and whether he had got there. */
+  leftPlace?: { place: number; inLine: boolean }
   /** How far past the middle of the wall he was when his squad left it. Below 0 is behind it. */
   climbsFrom?: number
   /** Seconds until it is his turn to climb over the wall. */
@@ -56,8 +60,12 @@ export interface Soldier {
   raised: number
   /** 0 on his feet, 1 down on one knee. */
   kneel: number
+  /** 0 on his feet, 1 lying down. Only for the gunner of a team. */
+  prone: number
   /** Shots left before he has to reload. */
   rounds: number
+  /** Shots left in the burst he is firing. 0 between bursts. */
+  burst: number
   /** How far through a reload he is, from 0 to 1. */
   reload?: number
   /** Seconds until he can fire again. */
@@ -77,6 +85,9 @@ export interface Squad {
   men: Soldier[]
   /** Stopped to fight. */
   halted: boolean
+  suppression: Suppression
+  /** Set if it works a heavy weapon together. */
+  crew?: Crew
   /** Still coming onto the map. Nobody can shoot him until he could shoot back. */
   entering: boolean
   /** The wall it holds. It may still be walking into place behind it. */
@@ -103,10 +114,13 @@ export interface Squad {
 
 /** Things that happened in the rules, for the drawing to show. */
 export type GameEvent =
-  | { type: 'shot'; soldier: Soldier }
+  /** Who was shot at, and whether it hit him. */
+  | { type: 'shot'; soldier: Soldier; target: Soldier; hit: boolean }
   /** fatal is only true for the one hit that kills him. */
   | { type: 'hit'; soldier: Soldier; fatal: boolean }
   | { type: 'died'; soldier: Soldier; headshot: boolean }
+  /** A squad, given by its front man, was told to go while heavy fire keeps it. */
+  | { type: 'heldBack'; soldier: Soldier }
 
 export interface World {
   map: MapDef
@@ -143,7 +157,7 @@ export function addSquad(world: World, unit: UnitDef, lane: number, direction: D
     if ((behind - front) * direction < 0) front = behind
   }
   const squad: Squad = {
-    lane, direction, men: [],
+    lane, direction, men: [], suppression: createSuppression(),
     halted: false, entering: true, settled: false, ordered: false, reached: -Infinity, stoodFor: 0, edged: 0, faced: new Set(),
   }
   for (let rank = 0; rank < unit.squadSize; rank++) {
@@ -156,7 +170,7 @@ export function addSquad(world: World, unit: UnitDef, lane: number, direction: D
       lane,
       direction,
       x: front - direction * rules.gap * rank,
-      across: rowOf({ rank, id }),
+      across: rowOf({ rank, id, unit }),
       inLine: false,
       setOff: 0,
       speed: unit.jogSpeed,
@@ -168,12 +182,15 @@ export function addSquad(world: World, unit: UnitDef, lane: number, direction: D
       health: unit.health,
       raised: 0,
       kneel: 0,
+      prone: 0,
       rounds: firstRounds(unit.weapon, world.random),
+      burst: 0,
       cooldown: 0,
       stepping: false,
       idle: false,
     })
   }
+  squad.crew = createCrew(squad)
   world.squads.push(squad)
   world.soldiers.push(...squad.men)
   return squad
@@ -191,7 +208,7 @@ export function takeEvents(world: World): GameEvent[] {
   return events
 }
 
-interface Shot {
+export interface Shot {
   shooter: Soldier
   target: Soldier
 }
@@ -201,6 +218,7 @@ interface Shot {
  * anyone moves, and all shots land before anyone is removed, so list order never decides a fight.
  */
 export function stepWorld(world: World, dt: number): void {
+  stepSuppression(world, dt)
   claimWalls(world)
   meetFaceToFace(world)
   for (const squad of world.squads) {
@@ -230,7 +248,7 @@ export function stepWorld(world: World, dt: number): void {
       const lining = isLining(man, advancing[index])
       let room = 0
       if (lining) room = slotFor(world, squad.wall!, man) - man.x * man.direction
-      else if (moving[index]) room = roomAhead(world, squad, place, advancing[index])
+      else if (moving[index]) room = roomAhead(world, squad, place, advancing[index], dt)
       // He gets down from a wall even if there is no room for him in the row yet.
       if (climb) room = Math.max(climb.left, room)
       if (Math.abs(room) < TINY) room = 0
@@ -244,11 +262,13 @@ export function stepWorld(world: World, dt: number): void {
     })
     const [front] = squad.men
     squad.stoodFor = front.state === 'standing' ? squad.stoodFor + dt : 0
+    stepCrew(squad, dt)
     if (!front.stepping) squad.edged = 0
     else if (front.kneel === 0) squad.edged += front.unit.walkSpeed * dt
   })
   const headshots = new Set<Soldier>()
   for (const shot of shots) if (land(world, shot) === 'headshot') headshots.add(shot.target)
+  press(world, shots)
   removeDead(world, headshots)
 }
 
@@ -256,12 +276,15 @@ export function stepWorld(world: World, dt: number): void {
  * A squad stops once its front man has an enemy in range, and stays while any of its men can
  * reach one. It first walks fully onto the map and clear of friends, so nobody fights unseen
  * or inside someone else. A squad in place at a wall fights whenever any man can reach someone.
- * One heading for a wall or under orders fights only when it cannot go on.
+ * One heading for a wall or under orders fights only when it cannot go on. A squad under too much fire stops as well, and shoots back if it can.
  */
 function shouldHalt(world: World, squad: Squad, dt: number): boolean {
+  if (isHeld(squad) && !squad.settled) return true
   const { rules, soldiers } = world
   const far = reachOf(world, squad, rules.extraReach)
-  const anyReach = () => squad.men.some((man) => soldiers.some((other) => isThreat(world, man, other, far)))
+  // Only the gunner of a team counts, or it would stay for an enemy nobody can shoot.
+  const shooters = squad.crew ? [squad.crew.gunner] : squad.men
+  const anyReach = () => shooters.some((man) => soldiers.some((other) => isThreat(world, man, other, far)))
   const rushing = isRushing(world, squad)
   if (squad.halted) {
     if (!anyReach()) return false
@@ -301,7 +324,8 @@ export const isFacing = ({ faced }: Squad): boolean => [...faced].some((other) =
 
 /** Whether a squad that has stopped to fight should still edge forward, weapons up. Never off a wall. */
 function stepsUp(world: World, squad: Squad): boolean {
-  if (squad.settled) return false
+  // Edging up would cost a team everything it has set up.
+  if (squad.settled || squad.crew || isHeld(squad)) return false
   return isLeftOut(squad) || (isRushing(world, squad) && !isFacing(squad))
 }
 
@@ -317,13 +341,14 @@ function isLeftOut({ men }: Squad): boolean {
 }
 
 /** How far a man can walk before he reaches his stopping point or the man in front of him. */
-function roomAhead(world: World, squad: Squad, place: number, advancing: boolean): number {
+function roomAhead(world: World, squad: Squad, place: number, advancing: boolean, dt: number): number {
   const man = squad.men[place]
   if (place === 0) return advancing ? Math.max(0, goalOf(world, squad) - man.x * squad.direction) : 0
   const lead = (squad.men[place - 1].x - man.x) * squad.direction
   let room = lead - world.rules.gap
   if (man.fallingIn) {
-    if (room >= -TINY) man.fallingIn = false
+    // The man in front has already moved in this step. A jogging man needs room for his own, or he would stop dead for a moment.
+    if (room >= (man.jogs && advancing ? man.speed * dt : 0) - TINY) man.fallingIn = false
     // Just off the wall the men are too close together. He walks slower than the man in front until they are
     // not, and lets him go first if they are almost in the same spot.
     else room = advancing && lead >= world.rules.gap / 2 ? lead : 0
@@ -338,16 +363,24 @@ function roomAhead(world: World, squad: Squad, place: number, advancing: boolean
 
 /** He carries on whatever his squad does, on the move too. */
 function keepReloading(soldier: Soldier, dt: number): void {
-  const { reloadTime, magazine } = soldier.unit.weapon
-  soldier.reload = soldier.reload! + dt / reloadTime
+  const { magazine } = soldier.unit.weapon
+  soldier.reload = soldier.reload! + dt / reloadTimeOf(soldier)
   if (soldier.reload < 1) return
   soldier.reload = undefined
   soldier.rounds = magazine
 }
 
-/** Goes down on one knee or gets up. */
+/** Lies down with his weapon or gets up. */
+function drop(soldier: Soldier, down: boolean, dt: number): void {
+  const { team } = soldier.unit.weapon
+  if (team) soldier.prone = Math.min(1, Math.max(0, soldier.prone + (down ? dt / team.dropTime : -dt / team.riseTime)))
+}
+
+/** Goes down on one knee or gets up. With a heavy weapon that takes him longer, once he has it. */
 function bend(soldier: Soldier, down: boolean, { kneelTime }: SquadRules, dt: number): void {
-  soldier.kneel = Math.min(1, Math.max(0, soldier.kneel + (down ? dt : -dt) / kneelTime))
+  const hasWeapon = isGunner(soldier) && soldier.squad.crew!.takeOver === 0
+  const upTime = hasWeapon ? soldier.unit.weapon.team!.riseTime : kneelTime
+  soldier.kneel = Math.min(1, Math.max(0, soldier.kneel + (down ? dt / kneelTime : -dt / upTime)))
 }
 
 /**
@@ -367,17 +400,38 @@ function fight(soldier: Soldier, room: number, down: boolean, world: World, dt: 
     soldier.cooldown = Math.max(soldier.cooldown, world.random() * weapon.intervalSpread)
   }
   soldier.idle = !soldier.target
+  if (soldier.idle) cutBurst(soldier, world.random)
   soldier.raised = Math.min(1, soldier.raised + dt / weapon.raiseTime)
   const coasting = coast(world, soldier, false, dt)
   soldier.stepping = coasting || room !== 0 || soldier.shift !== undefined
-  bend(soldier, down && soldier.unit.kneels && !soldier.stepping, world.rules, dt)
-  if (!coasting && soldier.stepping && soldier.kneel === 0) walk(world, soldier, room, false, soldier.unit.walkSpeed, dt)
+  bend(soldier, (isGunner(soldier) ? kneelsAtWeapon(soldier) : down && soldier.unit.kneels) && !soldier.stepping, world.rules, dt)
+  drop(soldier, liesDown(world, soldier) && !soldier.stepping, dt)
+  if (!coasting && soldier.stepping && soldier.kneel === 0 && soldier.prone === 0) walk(world, soldier, room, false, soldier.unit.walkSpeed, dt)
   if (soldier.stepping || !soldier.target || soldier.raised < 1 || soldier.cooldown > 0) return false
-  if (soldier.reload !== undefined) return false
+  if (soldier.reload !== undefined || !canFire(soldier)) return false
   soldier.cooldown = weapon.interval + (world.random() * 2 - 1) * weapon.intervalSpread
   soldier.rounds--
-  if (soldier.rounds <= 0) soldier.reload = 0
+  if (weapon.burst) countBurst(soldier, weapon.burst, world.random)
+  if (soldier.rounds <= 0) {
+    soldier.reload = 0
+    soldier.burst = 0
+  }
   return true
+}
+
+/** Counts a shot of a burst, starting a new one if he was between bursts. After the last he pauses. */
+function countBurst(soldier: Soldier, { min, max, pauseMin, pauseMax }: BurstDef, random: () => number): void {
+  if (soldier.burst === 0) soldier.burst = min + Math.floor(random() * (max - min + 1))
+  soldier.burst--
+  if (soldier.burst === 0) soldier.cooldown = pauseMin + random() * (pauseMax - pauseMin)
+}
+
+/** Ends a burst early, with the same pause as after a whole one. */
+function cutBurst(soldier: Soldier, random: () => number): void {
+  const { burst } = soldier.unit.weapon
+  if (!burst || soldier.burst === 0) return
+  soldier.burst = 1
+  countBurst(soldier, burst, random)
 }
 
 /** Lets a jogging man brake to a stop once his squad stops to fight or has no way on. Returns whether he did in this step. */
@@ -389,24 +443,32 @@ function coast(world: World, soldier: Soldier, lining: boolean, dt: number): boo
     return false
   }
   soldier.x += soldier.direction * brake(world, soldier, lining, dt)
+  // Sent off his wall before he had stopped there, he only starts to climb from where he stops. Once his turn to go
+  // has come this must not move any more, or a man already on the bags would drop back down.
+  if (soldier.setOff > 0) resetClimb(world, soldier)
   soldier.stopping = soldier.jogs
   stepShift(soldier, dt)
   return true
 }
 
-/** Lowers the weapon if it is up and gets off his knee, then goes on as far as there is room. Lead is how fast the front man goes. */
+/** Lowers the weapon if it is up and gets to his feet, then goes on as far as there is room. Lead is how fast the front man goes. */
 function advance(world: World, soldier: Soldier, room: number, lining: boolean, lead: number, dt: number): void {
   soldier.stepping = false
   if (soldier.state === 'fighting') soldier.state = 'lowering'
+  cutBurst(soldier, world.random)
   soldier.raised = Math.max(0, soldier.raised - dt / soldier.unit.weapon.raiseTime)
-  bend(soldier, false, world.rules, dt)
-  if (soldier.state === 'lowering' && (coast(world, soldier, lining, dt) || soldier.raised > 0 || soldier.kneel > 0)) return
+  const staysDown = kneelsAtWeapon(soldier) && room === 0 && !soldier.shift
+  bend(soldier, staysDown, world.rules, dt)
+  drop(soldier, false, dt)
+  const isLow = !staysDown && (soldier.kneel > 0 || soldier.prone > 0)
+  if (soldier.state === 'lowering' && (coast(world, soldier, lining, dt) || soldier.raised > 0 || isLow)) return
+  // Off a wall with no enemy near, his weapon was not up. He still has to get to his feet with it.
+  if (isLow && isGunner(soldier)) return
 
   if (soldier.setOff > 0) {
     soldier.setOff -= dt
     // Called off the wall before he was in place, he first comes to a stop.
     const coasting = coast(world, soldier, lining, dt)
-    if (coasting) resetClimb(world, soldier)
     // By then he can be too close behind the man in front.
     if (coasting && soldier !== soldier.squad.men[0]) soldier.fallingIn = true
     soldier.state = coasting && soldier.speed > 0 ? 'walking' : 'standing'
@@ -437,10 +499,11 @@ function walk(world: World, soldier: Soldier, room: number, lining: boolean, lea
 /** Works out one shot. Says so if it killed with a headshot. */
 function land(world: World, { shooter, target }: Shot): 'headshot' | undefined {
   const { weapon } = shooter.unit
-  world.events.push({ type: 'shot', soldier: shooter })
   const accuracy = shooter.lane === target.lane ? 1 : world.rules.neighborAccuracy
-  const steady = shooter.kneel === 1 ? world.rules.kneelAccuracy : 1
-  if (world.random() >= weapon.hitChance * steady * accuracy * coverShare(world, shooter, target)) return
+  const steady = shooter.kneel === 1 && !isGunner(shooter) ? world.rules.kneelAccuracy : 1
+  const hit = world.random() < weapon.hitChance * steady * aimUnderFire(world, shooter) * accuracy * coverShare(world, shooter, target)
+  world.events.push({ type: 'shot', soldier: shooter, target, hit })
+  if (!hit) return
   const wasAlive = target.health > 0
   const headshot = wasAlive && world.random() < weapon.headshotChance
   const damage = weapon.damageMin + world.random() * (weapon.damageMax - weapon.damageMin)
@@ -458,6 +521,7 @@ function removeDead(world: World, headshots: ReadonlySet<Soldier>): void {
   for (const squad of world.squads) {
     if (squad.men.every(alive)) continue
     squad.men = squad.men.filter(alive)
+    handOver(squad)
     closeUp(world, squad)
   }
   world.squads = world.squads.filter((squad) => squad.men.length > 0)

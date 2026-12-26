@@ -11,6 +11,7 @@ import { testCanvas } from './testCanvas.ts'
 const [rifleman] = testMap.cards
 const { parts } = rifleman.figure
 const scale = rifleman.height / rifleman.figure.height
+const legWidth = parts.find(({ kind }) => kind === 'leg')!.w
 const gunParts = parts.filter(({ kind }) => kind === 'gun')
 const behindWall: Death[] = smallArmsDeaths.behindWall.map(({ death }) => death)
 
@@ -22,7 +23,7 @@ function killed(direction: 1 | -1, wanted?: Death, change: Partial<Soldier> = {}
     const view = createSoldierView()
     const man = squad.men[place]
     Object.assign(man, { state: 'fighting', raised: 1, kneel: 1, ...change })
-    if (justShot) world.events.push({ type: 'shot', soldier: man }, { type: 'hit', soldier: man, fatal: false })
+    if (justShot) world.events.push({ type: 'shot', soldier: man, target: man, hit: false }, { type: 'hit', soldier: man, fatal: false })
     view.step(world, STEP)
     const spot = { x: man.x, groundY: testMap.lanes[0].groundY + man.across, direction }
     const middles = (pose: Pose) => parts.filter(({ kind }) => kind !== 'sling' && kind !== 'leg')
@@ -32,7 +33,7 @@ function killed(direction: 1 | -1, wanted?: Death, change: Partial<Soldier> = {}
     const drawnIn = (pose: Pose) => {
       const { ctx, rects, lines } = testCanvas()
       drawFigure(ctx, rifleman, spot, pose, new Set())
-      return { rects, legs: lines.map(({ points }) => points) }
+      return { rects, legs: lines.filter(({ width }) => width === legWidth).map(({ points }) => points) }
     }
     const legsAlive = drawnIn(view.poseOf(man)).legs
     world.events.push({ type: 'hit', soldier: man, fatal: true }, { type: 'died', soldier: man, headshot })

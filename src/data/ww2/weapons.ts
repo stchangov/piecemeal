@@ -1,5 +1,6 @@
 import type { WeaponDef } from '../types.ts'
-import { rifleAction, rifleCarry, rifleCasing } from './guns.ts'
+import { machineGunAction, machineGunBullet, machineGunCarry, machineGunCasing, rifleAction, rifleBullet, rifleCarry, rifleCasing, rifleHold } from './guns.ts'
+import { machineGunTeam } from './machineGunTeam.ts'
 import { clipReload } from './reloads.ts'
 
 export const rifle: WeaponDef = {
@@ -18,6 +19,46 @@ export const rifle: WeaponDef = {
   reloadLook: clipReload,
   action: rifleAction,
   casing: rifleCasing,
+  bullet: rifleBullet,
   carry: rifleCarry,
+  hold: rifleHold,
   recoil: 1,
+}
+
+/** It holds men down more than it kills, so one alone loses to a rifle squad. */
+export const beltGun: WeaponDef = {
+  id: 'belt-gun',
+  range: 300,
+  damageMin: 13,
+  damageMax: 17,
+  hitChance: 0.45,
+  headshotChance: 0.01,
+  // Eight steps of the rules.
+  interval: 0.133,
+  intervalSpread: 0,
+  burst: { min: 10, max: 18, pauseMin: 0.7, pauseMax: 1.5 },
+  suppresses: { rounds: 12, area: 60, tooClose: 100, sideShare: 0.7 },
+  raiseTime: 0.5,
+  magazine: 50,
+  reloadTime: 8.5,
+  firstMagazine: 50,
+  team: {
+    helperBehind: 23,
+    dropTime: 0.7,
+    riseTime: 1.3,
+    loadInOpen: { helped: 4, alone: 5.8 },
+    loadOnWall: { helped: 4, alone: 4.5 },
+    reloadAlone: 11.5,
+    takeOverTime: 1.5,
+    holdFireNear: 80,
+    // On sandbags, a rifle's 55 percent becomes about 13 from the front and 22 from a neighboring lane.
+    hitShare: { prone: { front: 0.6, side: 0.85 }, onWall: { front: 0.6, side: 0.75 } },
+    look: machineGunTeam,
+  },
+  action: machineGunAction,
+  casing: machineGunCasing,
+  bullet: machineGunBullet,
+  carry: machineGunCarry,
+  hold: rifleHold,
+  recoil: 0.65,
 }
