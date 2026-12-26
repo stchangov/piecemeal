@@ -85,12 +85,10 @@ export interface Limp {
 
 /** A death where he falls in one piece. */
 export interface Death {
-  /** How hard the hit snaps him back. 1 is a full flinch. */
-  flinch: number
-  /** Blocks that break off, from which part, and how high up the bullet lands. */
-  blocks: Range
-  blocksFrom: 'torso' | 'head'
-  hitHeight: Range
+  /** How much of the killing round his body shows on top of this death. 1 is all of it. */
+  jolt: number
+  /** The round lands on his head and takes this many blocks out of it. Else it lands on his body. */
+  headBlocks?: number
   moves: Partial<Record<Move, readonly Eased[]>>
   /** Moves back and forth, growing from the first moment to the second and dying out from the third to the fourth. */
   sways?: readonly { move: Move; by: number; speed: number; times: readonly [number, number, number, number] }[]
@@ -138,15 +136,15 @@ export interface Death {
   limp?: Limp
 }
 
-/** What they share: the bullet lands in the chest and a few blocks break off. */
-const chestHit = { flinch: 1, blocks: [4, 4], blocksFrom: 'torso', hitHeight: [68, 92], lieHeight: 22, forward: 0, letGoTime: 0.3 } as const
+/** What they share: the bullet lands on his body. */
+const bodyHit = { jolt: 1, lieHeight: 22, forward: 0, letGoTime: 0.3 } as const
 
 /** Room to fall forward. */
 const ROOM_TO_FALL = 45
 
 /** The usual one: he staggers and falls on his back. */
 export const fallDeath: Death = {
-  ...chestHit,
+  ...bodyHit,
   moves: { back: [[22, 0, 0.35]], lean: [[0.12, 0.175, 0.5]], look: [[-0.25, 0, 0.35]], spread: [[13, 0, 0.25]] },
   fallAt: 0.5, fallTime: 0.42, fallAngle: 1.5, lyingNod: 0.2,
   weaponAt: 0.45, weapon: { back: -10, up: 150, spin: -4 },
@@ -155,7 +153,7 @@ export const fallDeath: Death = {
 
 /** "Down on one knee": he sinks holding his chest, sways, then tips over forward. */
 export const kneeDeath: Death = {
-  ...chestHit,
+  ...bodyHit,
   moves: {
     back: [[12, 0, 0.25]], lean: [[-0.1, 0.2, 0.6]], look: [[-0.35, 0.45, 0.85], [0.25, 1, 1.35], [-0.3, 1.4, 1.65]],
     spread: [[22, 0.2, 0.6]], sink: [[22.8, 0.2, 0.6]], flail: [[0.95, 0.1, 0.35]],
@@ -169,8 +167,7 @@ export const kneeDeath: Death = {
 
 /** "Spun around": the hit whips him around twice and he drops face down. */
 export const spinDeath: Death = {
-  ...chestHit,
-  blocks: [6, 6],
+  ...bodyHit,
   moves: {
     back: [[58, 0, 0.65]], lean: [[-0.12, 0.45, 0.65]], look: [[0.15, 0, 0.1], [-0.15, 0.5, 0.65]],
     spread: [[11, 0.45, 0.65]], flail: [[1.5, 0, 0.1], [-1.5, 0.5, 0.65], [2.4, 0.55, 0.85]],
@@ -185,7 +182,7 @@ export const spinDeath: Death = {
 
 /** "Last shots": his finger tightens as he falls back, and his weapon fires into the sky. */
 export const lastShotsDeath: Death = {
-  ...chestHit,
+  ...bodyHit,
   moves: { back: [[26, 0, 0.45]], lean: [[0.1, 0.1, 0.35]], look: [[0.2, 0.15, 0.55]], spread: [[13.6, 0.05, 0.25]] },
   shots: [0.57, 0.67, 0.77, 0.87],
   fallAt: 0.37, fallTime: 0.62, fallAngle: 1.49, lyingNod: 0.2,
@@ -196,7 +193,7 @@ export const lastShotsDeath: Death = {
 
 /** "Leaning on his rifle": he props himself up on his weapon for a moment, then it slips and he goes with it. */
 export const leanDeath: Death = {
-  ...chestHit,
+  ...bodyHit,
   moves: {
     back: [[10, 0, 0.25]], lean: [[-0.16, 0.15, 0.55], [-0.1, 1.6, 1.75]], look: [[-0.45, 0.55, 1.05], [0.175, 1.15, 1.4], [-0.175, 1.6, 1.75]],
     spread: [[18.8, 0.15, 0.55]], sink: [[13.2, 0.15, 0.55], [7.2, 0.95, 1.55]], flail: [[0.8, 0.15, 0.55]], droop: [[0.47, 0.15, 0.55]],
@@ -210,7 +207,7 @@ export const leanDeath: Death = {
 
 /** "Rolling helmet": he drops, and his helmet rolls away on its rim and rocks to a stop. */
 export const rollingHelmetDeath: Death = {
-  ...chestHit,
+  ...bodyHit,
   moves: { back: [[22, 0, 0.35]], lean: [[0.12, 0.1, 0.4]], look: [[-0.2, 0.05, 0.35]], spread: [[13.6, 0.05, 0.25]] },
   fallAt: 0.4, fallTime: 0.42, fallAngle: 1.49, lyingNod: 0.2,
   weaponAt: 0.4, weapon: { back: -10, up: 150, spin: -4 },
@@ -225,8 +222,8 @@ export const rollingHelmetDeath: Death = {
 
 /** "Killed while jogging", A: a stumbling step, then he pitches onto his face and slides. */
 export const slideDeath: Death = {
-  ...chestHit,
-  flinch: 0, blocks: [5, 5],
+  ...bodyHit,
+  jolt: 0.5,
   moves: {},
   fallAt: 0.34, fallTime: 0.2, fallAngle: 0, lyingNod: 0, lieHeight: 0,
   weaponAt: 0.1, weapon: { back: -104, up: 190, spin: -1.4 },
@@ -253,7 +250,7 @@ export const slideDeath: Death = {
 }
 
 /** What the three deaths behind a wall share. They use none of the other moves. */
-const wallHit = { ...chestHit, flinch: 0, blocks: [6, 6], moves: {}, fallAngle: 0, lyingNod: 0, lieHeight: 0 } as const
+const wallHit = { ...bodyHit, jolt: 0.5, moves: {}, fallAngle: 0, lyingNod: 0, lieHeight: 0 } as const
 /** He keeps his helmet, or his weapon stays on the wall. */
 const NEVER = Infinity
 const NOT_THROWN: Throw = { back: 0, up: 0, spin: 0 }
@@ -312,7 +309,7 @@ export const offWallDeath: Death = {
 
 /** A headshot. A smaller version of the sniper's head hit: the head stays on and he drops where he stands. */
 export const headshotDeath: Death = {
-  flinch: 0.4, blocks: [3, 3], blocksFrom: 'head', hitHeight: [118, 130],
+  jolt: 1, headBlocks: 3,
   moves: { look: [[0.3, 0, 0.1]], spread: [[26, 0, 0.26]], sink: [[26, 0, 0.26]] },
   fallAt: 0.16, fallTime: 0.36, fallAngle: 1.5, lyingNod: 0.2, forward: 70, lieHeight: 22,
   weaponAt: 0.08, weapon: { back: -20, up: 60, spin: -3 },
@@ -322,7 +319,7 @@ export const headshotDeath: Death = {
 
 /** For whoever lies behind his weapon. His weapon stays where it is. */
 export const proneDeath: Death = {
-  flinch: 0, blocks: [1, 2], blocksFrom: 'head', hitHeight: [115, 130],
+  jolt: 0.4, headBlocks: 2,
   moves: {}, limp: { time: 0.35, hips: -24, tip: 1.5, nod: 0.25, arm: { angle: -1.35, length: 47 }, held: { angle: -1.1, length: 50 } },
   fallAt: 0, fallTime: 0.35, fallAngle: 0, lyingNod: 0, forward: 0, lieHeight: 0,
   weaponAt: Infinity, weapon: { back: 0, up: 0, spin: 0 }, letGoTime: 0.1,

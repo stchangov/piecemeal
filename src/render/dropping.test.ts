@@ -3,6 +3,7 @@ import { fallDeath } from '../data/deaths.ts'
 import { casing } from '../data/effects.ts'
 import { rifleGun } from '../data/ww2/guns.ts'
 import { testMap } from '../data/ww2/maps/test.ts'
+import { hitForces } from '../data/hits.ts'
 import { rifleman } from '../data/ww2/units.ts'
 import { STEP } from '../game/clock.ts'
 import { withoutWalls } from '../game/testMap.ts'
@@ -56,9 +57,8 @@ it('drops every block of a dead man\'s gun, and draws it above the cubes around 
   const guns = rects.flatMap((rect, index) => (isGun(rect.color) ? [{ ...rect, index }] : []))
   expect(guns).toHaveLength(2 * rifleGun.length)
   for (const { y } of guns) expect(y).toBeGreaterThan(lowest - 6)
-  // A loose block is as big as it was on him. Those still on a body are drawn a hair larger.
   const torso = rifleman.figure.parts.find((part) => part.kind === 'body')!
-  const cubes = rects.flatMap(({ color, w }, index) => (color === torso.color && Math.abs(w - 12 * SCALE) < 0.01 ? [index] : []))
+  const cubes = rects.flatMap(({ color, w }, index) => (color === torso.color && hitForces.kill.pieces.some((piece) => Math.abs(w - piece.w * SCALE) < 0.01) ? [index] : []))
   expect(cubes.length).toBeGreaterThan(3)
   expect(Math.min(...guns.map(({ index }) => index))).toBeGreaterThan(Math.max(...cubes))
 })

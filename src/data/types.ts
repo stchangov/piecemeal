@@ -284,6 +284,8 @@ export interface BulletLook {
   tracer?: StreakLook & { every: number }
   /** How big the dirt is that a miss kicks up. 1 is a rifle. */
   puff: number
+  /** How a man answers when it hits him: to one strong round, or to one of many. */
+  force: 'single' | 'burst'
   /** The first misses of a burst land this far short of the man, one after the other, so the fire walks in. */
   walksIn?: readonly number[]
 }

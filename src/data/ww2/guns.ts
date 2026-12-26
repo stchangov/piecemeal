@@ -106,14 +106,15 @@ const pale = '#fff8e4'
 export const tracerEvery = 3
 
 /** Short and faint, so it does not look like a tracer. */
-export const rifleBullet: BulletLook = { streak: { length: 30, wide: 1, alpha: 0.35, head: pale, tail: pale }, puff: 1 }
+export const rifleBullet: BulletLook = { streak: { length: 30, wide: 1, alpha: 0.35, head: pale, tail: pale }, puff: 1, force: 'single' }
 
 /** The same trail as a rifle's. The rounds kick up a little less dirt. */
-export const submachineBullet: BulletLook = { ...rifleBullet, puff: 0.75 }
+export const submachineBullet: BulletLook = { ...rifleBullet, puff: 0.75, force: 'burst' }
 
 /** Only the tracers draw a trail. */
 export const machineGunBullet: BulletLook = {
   tracer: { every: tracerEvery, length: 90, wide: 2, alpha: 1, head: pale, tail: '#e8641b' },
   puff: 1.15,
+  force: 'burst',
   walksIn: [44, 26, 12],
 }

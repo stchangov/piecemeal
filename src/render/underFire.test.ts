@@ -11,6 +11,7 @@ import { garrison, seeded, withoutWalls } from '../game/testMap.ts'
 import { addSquad, createWorld, stepWorld, type GameEvent, type Soldier } from '../game/world.ts'
 import { locate } from './figure.ts'
 import { drawOrderSigns, signStrength, squadAt, squadToSend } from './orderSign.ts'
+import { unhurt } from './bootCheck.ts'
 import { createSoldierView } from './soldiers.ts'
 import { unitOf } from './team/teams.ts'
 import { testCanvas } from './testCanvas.ts'
@@ -42,7 +43,7 @@ function scene(unit: UnitDef, where: 'open' | 'wall' | 'jog', level = 1) {
     const limbs = view.teams.bodyOf(man, view.duckingOf(man))?.limbs
     const pose = body ? view.bodyPose(body) : { ...view.poseOf(man), limbs }
     const place = body?.place ?? { x: man.x, groundY: testMap.lanes[1].groundY + man.across, direction: man.direction }
-    return locate(unit, place, pose, head, head.x + head.w / 2, head.y + head.h / 2)
+    return locate(unit, place, unhurt(pose), head, head.x + head.w / 2, head.y + head.h / 2)
   }
   return { world, squad, view, run, headOf }
 }

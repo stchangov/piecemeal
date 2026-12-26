@@ -158,7 +158,7 @@ export interface TeamLook {
   /** Seconds: to get from one picture into another that does not follow from it, for the slide as he throws himself down, to swing the weapon to another lane, and without a shot until a burst is over. */
   times: { blend: number; slide: number; level: number; burstGap: number }
   belt: { color: string; wide: number; tracer: string; every: number; perRound: number }
-  /** A hit that does not kill jerks a man's body back by this share of what it does to a man with a rifle. */
+  /** A hit that does not kill moves the body of a man who works the weapon by this share of what it does to others. */
   flinch: number
   /** More of the flash, for the first moment of a shot. */
   flash: { time: number; boxes: readonly ColorBox[] }

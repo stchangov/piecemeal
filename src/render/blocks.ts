@@ -1,8 +1,8 @@
-import { smallArms } from '../data/effects.ts'
+import { blockSize } from '../data/effects.ts'
 import type { Figure, FigurePart } from '../data/types.ts'
 
 /** Parts that break into blocks, by the area a bullet can hit. */
-const AREAS = { torso: ['body', 'vest'], head: ['head'] } as const
+const AREAS = { torso: ['body'], head: ['head'] } as const
 export type HitArea = keyof typeof AREAS
 
 const inArea = (part: FigurePart, area: HitArea) => (AREAS[area] as readonly string[]).includes(part.kind)
@@ -35,7 +35,7 @@ export function blocksOf(figure: Figure): Block[] {
 }
 
 function split(part: FigurePart): Block[] {
-  const size = smallArms.blockSize[inArea(part, 'head') ? 'head' : 'torso']
+  const size = blockSize[inArea(part, 'head') ? 'head' : 'torso']
   const columns = Math.max(1, Math.round(part.w / size))
   const rows = Math.max(1, Math.round(part.h / size))
   const w = part.w / columns

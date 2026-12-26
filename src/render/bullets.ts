@@ -152,9 +152,9 @@ function drawPuff(ctx: CanvasRenderingContext2D, { from, to: { x, y, on }, puff:
 
 /**
  * Where a shot at a man ends. A miss lands near him, on the ground or on the bags of a wall. Miss counts the shots of this burst
- * so far, so that a long burst can walk in on him.
+ * so far, so that a long burst can walk in on him. StruckAt is how high above his feet a hit lands, if that is known.
  */
-export function landingAt(world: World, shooter: Soldier, target: Soldier, hit: boolean, inBurst: number): Landing {
+export function landingAt(world: World, shooter: Soldier, target: Soldier, hit: boolean, inBurst: number, struckAt?: number): Landing {
   const { map } = world
   const { cover } = map
   const { squad, lane, x, across } = target
@@ -164,7 +164,7 @@ export function landingAt(world: World, shooter: Soldier, target: Soldier, hit: 
   const wall = target.inLine ? squad.wall : undefined
   if (hit) {
     const { standing, covered, kneeling, lying } = look.hits
-    const high = target.prone > 0.5 ? lying : wall ? covered : target.kneel > 0.5 ? kneeling : standing
+    const high = struckAt ?? (target.prone > 0.5 ? lying : wall ? covered : target.kneel > 0.5 ? kneeling : standing)
     return { x: x - look.hitShort * way, y: feet - high, on: 'man', order: feet }
   }
   const { misses, bags } = look

@@ -5,6 +5,7 @@ import { STEP } from '../game/clock.ts'
 import { garrison } from '../game/testMap.ts'
 import { createWorld, type Soldier } from '../game/world.ts'
 import { drawFigure, locate, type Pose } from './figure.ts'
+import { unhurt } from './bootCheck.ts'
 import { createSoldierView } from './soldiers.ts'
 import { testCanvas } from './testCanvas.ts'
 
@@ -27,12 +28,12 @@ function killed(direction: 1 | -1, wanted?: Death, change: Partial<Soldier> = {}
     view.step(world, STEP)
     const spot = { x: man.x, groundY: testMap.lanes[0].groundY + man.across, direction }
     const middles = (pose: Pose) => parts.filter(({ kind }) => kind !== 'sling' && kind !== 'leg')
-      .map((part) => locate(rifleman, spot, pose, part, part.kind === 'arm' ? part.x + 5 : part.x + part.w / 2, part.y + part.h / 2))
+      .map((part) => locate(rifleman, spot, unhurt(pose), part, part.kind === 'arm' ? part.x + 5 : part.x + part.w / 2, part.y + part.h / 2))
     const alive = middles(view.poseOf(man))
     /** Everything drawn of him in a pose: the blocks, and the points of both legs. */
     const drawnIn = (pose: Pose) => {
       const { ctx, rects, lines } = testCanvas()
-      drawFigure(ctx, rifleman, spot, pose, new Set())
+      drawFigure(ctx, rifleman, spot, unhurt(pose), new Set())
       return { rects, legs: lines.filter(({ width }) => width === legWidth).map(({ points }) => points) }
     }
     const legsAlive = drawnIn(view.poseOf(man)).legs
@@ -107,7 +108,6 @@ describe.each([1, -1] as const)('dying on one knee behind a wall, facing %i', (d
       for (const seconds of [0, 0.3, 2]) {
         wait(seconds)
         const { rects } = drawn()
-        // The first frames flash in one color, so parts are told apart by their size.
         const at = (kind: string) => rects.findIndex(({ w, h }) => Math.abs(w - partOf(kind).w * scale) < 0.01 && Math.abs(h - partOf(kind).h * scale) < 0.01)
         const boots = rects.flatMap(({ w, h }, index) => (Math.abs(w - partOf('boot').w * scale) < 0.01 && Math.abs(h - partOf('boot').h * scale) < 0.01 ? [index] : []))
         expect(boots).toHaveLength(2)

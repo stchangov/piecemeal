@@ -187,26 +187,8 @@ export const sling = {
   lies: 3,
 } as const
 
-/** What a small bullet does to a soldier. */
-export const smallArms = {
-  /** Size of the blocks each area breaks into. Smaller on the head, so losing a few leaves it whole. */
-  blockSize: { torso: 11, head: 7.5 },
-  flashTime: 0.05,
-  flashColor: '#ffe08a',
-  flinchAngle: 0.3,
-  /** Share of the flinch left after one second. */
-  flinchDecay: 0.004,
-  /** Forward of the middle, where the bullet lands. */
-  hitX: 16,
-  /** Below the arm and weapon, so the hole can be seen. */
-  hitHeight: [48, 72] as Range,
-  blocksPerHit: [1, 2] as Range,
-  /** Blocks fly away from the shooter. */
-  blockSpeed: [60, 300] as Range,
-  blockRise: [160, 420] as Range,
-  blockSpin: 14,
-  blockHot: 0.1,
-} as const
+/** Size of the blocks each part breaks into. Smaller on the head, so losing a few leaves it whole. */
+export const blockSize = { torso: 11, head: 7.5 } as const
 
 /** A dead soldier on the ground. */
 export const body = {

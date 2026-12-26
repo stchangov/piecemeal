@@ -5,6 +5,7 @@ import { enemyRifleman, machineGunner, rifleman } from '../../data/ww2/units.ts'
 import { orderAdvance } from '../../game/orders.ts'
 import { garrison, seeded, withoutWalls } from '../../game/testMap.ts'
 import { addSquad, createWorld, stepWorld, type Soldier } from '../../game/world.ts'
+import { noWounds, struckNow, wound } from '../hits.ts'
 import { createSoldierView } from '../soldiers.ts'
 import { testCanvas } from '../testCanvas.ts'
 import { beltPath } from './belt.ts'
@@ -343,43 +344,49 @@ describe('a man of a gun team who is hit but lives', () => {
     until(() => view.teams.stateOf(squad)!.shots > 0)
     run(0.5)
     // The same moment, drawn with and without it.
-    const drawnWith = (flinch: number) => {
+    const wounds = noWounds()
+    wound(wounds, machineGunner.figure, 'shoulder', 'single')
+    const struck = struckNow(wounds, 0)
+    const drawnWith = (isHit: boolean) => {
       const canvas = testCanvas()
       const layers = view.teams.layers(world, ({ x, direction }) => ({ x, groundY: 300, direction }), (man) => ({
-        figure: man.rank === 0 ? machineGunner.figure : machineGunner.helperFigure!, missing: new Set<number>(), flash: false, flinch: man === squad.men[index] ? flinch : 0,
+        figure: man.rank === 0 ? machineGunner.figure : machineGunner.helperFigure!, missing: new Set<number>(), struck: isHit && man === squad.men[index] ? struck : undefined,
       }), view.duckingOf)
       for (const { draw } of layers) draw(canvas.ctx)
       return canvas.rects
     }
-    const [calm, hit] = [drawnWith(0), drawnWith(1)]
-    const heads = calm.flatMap(({ color }, i) => (color === machineGunner.figure.parts.find(({ kind }) => kind === 'head')!.color ? [i] : []))
-    expect(heads).toHaveLength(2)
-    // The helper is drawn first.
-    const [his, other] = index === 1 ? heads : heads.toReversed()
-    const moved = (i: number) => calm[i].x - hit[i].x
-    expect(Math.hypot(moved(his), calm[his].y - hit[his].y)).toBeGreaterThan(1)
-    expect(Math.hypot(moved(his), calm[his].y - hit[his].y)).toBeLessThan(4)
-    expect(moved(his)).toBeGreaterThan(0)
-    expect(moved(other)).toBe(0)
-    const barrel = calm.findIndex(({ color }) => color === '#7c7c7c')
-    expect(hit[barrel]).toEqual(calm[barrel])
+    const [calm, hit] = [drawnWith(false), drawnWith(true)]
+    const skin = machineGunner.figure.parts.find(({ kind }) => kind === 'head')!.color
+    // A hurt body is drawn in more blocks, so parts are found by their color. The helper is drawn first.
+    const headsOf = (rects: typeof calm) => {
+      const heads = rects.filter(({ color }) => color === skin)
+      expect(heads).toHaveLength(2)
+      return index === 1 ? heads : heads.toReversed()
+    }
+    const [[his, other], [hisHit, otherHit]] = [headsOf(calm), headsOf(hit)]
+    expect(Math.hypot(his.x - hisHit.x, his.y - hisHit.y)).toBeGreaterThan(1)
+    expect(Math.hypot(his.x - hisHit.x, his.y - hisHit.y)).toBeLessThan(4)
+    expect(his.x).toBeGreaterThan(hisHit.x)
+    expect(otherHit).toEqual(other)
+    const barrelOf = (rects: typeof calm) => rects.find(({ color }) => color === '#7c7c7c')
+    expect(barrelOf(calm)).toBeDefined()
+    expect(barrelOf(hit)).toEqual(barrelOf(calm))
   })
 
   it('shows in the game', () => {
     const { until, run, view, world, squad } = fight('wall', true)
     until(() => view.teams.stateOf(squad)!.shots > 0)
-    const flinches: number[] = []
+    const tips: number[] = []
     const { layers } = view.teams
     view.teams.layers = (on, placeOf, lookOf, duckingOf) => layers(on, placeOf, (man) => {
       const look = lookOf(man)
-      flinches.push(look.flinch)
+      tips.push(look.struck?.tip ?? 0)
       return look
     }, duckingOf)
     world.events.push({ type: 'hit', soldier: squad.men[1], fatal: false })
     run(STEP)
     view.draw(testCanvas().ctx, world)
-    expect(Math.max(...flinches)).toBeGreaterThan(0.9)
-    expect(Math.min(...flinches)).toBe(0)
+    expect(tips.filter((tip) => tip !== 0)).toHaveLength(1)
   })
 })
 

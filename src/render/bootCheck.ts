@@ -21,6 +21,9 @@ export interface BootMove {
 /** On the ground, give or take this much. */
 const DOWN = 0.02
 
+/** What a round does to him moves his boots on purpose, so it does not count here. */
+export const unhurt = (pose: Pose): Pose => ({ ...pose, struck: undefined })
+
 /** For tests: follows where the boots of living men really are drawn, step by step. */
 export function createBootCheck() {
   const last = new Map<number, Boot[]>()
@@ -28,7 +31,7 @@ export function createBootCheck() {
     const moves: BootMove[] = []
     for (const soldier of world.soldiers) {
       const { unit, direction, id } = soldier
-      const pose = poseOf(soldier)
+      const pose = unhurt(poseOf(soldier))
       const ground = world.map.lanes[soldier.lane].groundY + soldier.across
       const boots = unit.figure.parts.filter(({ kind }) => kind === 'boot').map((part): Boot => ({
         ground,

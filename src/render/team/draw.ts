@@ -1,10 +1,13 @@
-import { shot, smallArms } from '../../data/effects.ts'
+import { shot } from '../../data/effects.ts'
+import { hitFlash, hitZones } from '../../data/hits.ts'
 import type { BodyStance, ColorBox, HelperStance, LegSpots, Spot, TeamLook } from '../../data/teamLook.ts'
 import type { Figure, FigurePart, WeaponDef } from '../../data/types.ts'
 import type { Direction } from '../../game/world.ts'
 import { drawPieces, elbowOf } from '../arms.ts'
 import { blocksOf, hasBlocks } from '../blocks.ts'
+import type { Struck } from '../hits.ts'
 import { boltAt } from '../reload.ts'
+import { torsoBoxes } from '../torso.ts'
 import { drawBelt, type BeltAt } from './belt.ts'
 import { ARM, BONE, NECK, onBody, onGun, reachFor, turned, type GunAt, type GunnerPose } from './joints.ts'
 import { FAR_SHOULDER, lidTurn, NEAR_SHOULDER, type CanAt } from './load.ts'
@@ -15,9 +18,10 @@ import { FAR_SHOULDER, lidTurn, NEAR_SHOULDER, type CanAt } from './load.ts'
 export interface ManLook {
   figure: Figure
   missing: ReadonlySet<number>
-  flash: boolean
-  /** How far a hit still jerks him back, from 0 to 1. */
-  flinch: number
+  /** What the rounds that hit him do to him now. */
+  struck?: Struck
+  /** His helmet is gone. */
+  bare?: boolean
   /** How far his head has sunk between his shoulders under heavy fire. */
   neck: number
 }
@@ -105,13 +109,33 @@ function drawFist(ctx: CanvasRenderingContext2D, color: string, [x, y]: Spot, an
   ctx.restore()
 }
 
+/** The corner his helmet turns around when a round hits it. */
+const HAT_TURNS: Spot = [-8, -132]
+
 /** Overlaps blocks a hair, so no lines show between them. */
 const SEAM = 0.6
 
 /** Some parts of his figure, measured from a point on it. */
-function drawParts(ctx: CanvasRenderingContext2D, { figure, missing, flash }: ManLook, kinds: readonly FigurePart['kind'][], from: Spot): void {
+function drawParts(ctx: CanvasRenderingContext2D, { figure, missing, struck, bare }: ManLook, kinds: readonly FigurePart['kind'][], from: Spot): void {
+  const isHurt = missing.size > 0 || (struck !== undefined && struck.shoves.length > 0)
+  if (isHurt && kinds.includes('body')) {
+    for (const box of torsoBoxes(figure, missing, struck)) drawBox(ctx, { ...box, x: box.x - from[0], y: box.y - from[1] })
+    return
+  }
   for (const part of figure.parts.filter(({ kind }) => kinds.includes(kind))) {
-    const color = flash ? smallArms.flashColor : part.color
+    if (part.kind === 'helmet' && bare) continue
+    const isHot = struck?.hot === hitZones.head.y && !kinds.includes('body')
+    const color = !isHot ? part.color : part.kind === 'helmet' ? hitFlash.gear : hitFlash.cloth
+    if (part.kind === 'helmet' && struck?.hat) {
+      // It turns around its low back corner.
+      const [x, y] = [HAT_TURNS[0] - from[0], HAT_TURNS[1] - from[1]]
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(struck.hat)
+      drawBox(ctx, { x: part.x - HAT_TURNS[0], y: part.y - HAT_TURNS[1], w: part.w, h: part.h, color })
+      ctx.restore()
+      continue
+    }
     const boxes = missing.size > 0 && hasBlocks(part)
       ? blocksOf(figure).filter((block) => block.part === part && !missing.has(block.id)).map(({ x, y, w, h }) => ({ x: x - SEAM / 2, y: y - SEAM / 2, w: w + SEAM, h: h + SEAM }))
       : [part]
@@ -135,14 +159,14 @@ function drawTorso(ctx: CanvasRenderingContext2D, look: ManLook, { hip, tip, hea
   ctx.restore()
 }
 
-function drawLegs(ctx: CanvasRenderingContext2D, { figure, flash }: ManLook, { hip, near, far }: BodyStance): void {
-  const colorOf = (kind: 'leg' | 'boot', isNear: boolean) => (flash ? smallArms.flashColor : partOf(figure, kind, isNear).color)
+function drawLegs(ctx: CanvasRenderingContext2D, { figure }: ManLook, { hip, near, far }: BodyStance): void {
+  const colorOf = (kind: 'leg' | 'boot', isNear: boolean) => partOf(figure, kind, isNear).color
   drawLeg(ctx, hip, far, colorOf('leg', false), colorOf('boot', false))
   drawLeg(ctx, hip, near, colorOf('leg', true), colorOf('boot', true))
 }
 
-const sleevesOf = ({ figure, flash }: ManLook) => ({
-  near: flash ? smallArms.flashColor : partOf(figure, 'arm').color, far: flash ? smallArms.flashColor : figure.farSleeve,
+const sleevesOf = ({ figure }: ManLook) => ({
+  near: partOf(figure, 'arm').color, far: figure.farSleeve,
 })
 
 export function drawCan(ctx: CanvasRenderingContext2D, { can }: TeamLook, { x, y, open, dir }: CanAt, alpha = 1): void {
@@ -180,7 +204,7 @@ function drawHelper(ctx: CanvasRenderingContext2D, team: TeamLook, { pose, look,
   ctx.rotate(pose.tip)
   const board = look.figure.parts.find(({ kind }) => kind === 'pack')
   if (board) {
-    drawBox(ctx, { ...board, y: board.y - HIPS, color: look.flash ? smallArms.flashColor : board.color })
+    drawBox(ctx, { ...board, y: board.y - HIPS, color: board.color })
     for (const [y, alpha] of [[-57, pack], [-33, 1]]) {
       ctx.save()
       ctx.translate(-36, y + 21)
@@ -283,10 +307,11 @@ export function drawGun(ctx: CanvasRenderingContext2D, look: TeamLook, blocks: r
 
 const NO_HOP: HopAt = { up: 0, skid: 0, rock: 0, splay: 0, back: 0 }
 
-/** A hit jerks his body and head back. His hands stay where they are. */
-const flinching = <T extends BodyStance>(pose: T, { flinch }: ManLook, team: TeamLook): T => {
-  const back = flinch * smallArms.flinchAngle * team.flinch
-  return { ...pose, tip: pose.tip - back, head: pose.head - back }
+/** A hit moves his body and head. His hands stay where they are. */
+const flinching = <T extends BodyStance>(pose: T, { struck }: ManLook, team: TeamLook): T => {
+  if (!struck) return pose
+  const tip = struck.tip * team.flinch
+  return { ...pose, tip: pose.tip + tip, head: pose.head + tip + struck.nod * team.flinch }
 }
 
 export function drawTeam(ctx: CanvasRenderingContext2D, look: TeamLook, scene: TeamScene, weapon: WeaponDef): void {

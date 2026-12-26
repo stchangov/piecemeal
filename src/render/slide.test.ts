@@ -7,6 +7,7 @@ import { withoutWalls } from '../game/testMap.ts'
 import { addSquad, createWorld, stepWorld } from '../game/world.ts'
 import { locate } from './figure.ts'
 import { slidBy } from './slide.ts'
+import { unhurt } from './bootCheck.ts'
 import { createSoldierView } from './soldiers.ts'
 
 const [harmless] = [{ ...rifleman, weapon: { ...rifleman.weapon, hitChance: 0 } }]
@@ -31,14 +32,14 @@ function killedOnTheRun(direction: 1 | -1, steps: number, hitBefore = 0) {
   }
   const place = { x: man.x, groundY: testMap.lanes[1].groundY + man.across, direction }
   const middles = (pose: Parameters<typeof locate>[2]) => parts.filter(({ kind }) => kind !== 'sling' && kind !== 'arm')
-    .map((part) => locate(rifleman, place, pose, part, part.x + part.w / 2, part.y + part.h / 2))
+    .map((part) => locate(rifleman, place, unhurt(pose), part, part.x + part.w / 2, part.y + part.h / 2))
   const alive = middles(view.poseOf(man))
   world.events.push({ type: 'hit', soldier: man, fatal: true }, { type: 'died', soldier: man, headshot: false })
   world.soldiers = world.soldiers.filter((one) => one !== man)
   view.step(world, 0)
   const [body] = view.bodies()
   const spots = () => middles(view.bodyPose(body))
-  const boot = (index: number) => [0, boots[index].w].map((along) => locate(rifleman, place, view.bodyPose(body), boots[index], boots[index].x + along, boots[index].y + boots[index].h))
+  const boot = (index: number) => [0, boots[index].w].map((along) => locate(rifleman, place, unhurt(view.bodyPose(body)), boots[index], boots[index].x + along, boots[index].y + boots[index].h))
   return { man, view, body, alive, spots, boot, place, step: () => view.step(world, STEP) }
 }
 

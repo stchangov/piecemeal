@@ -1,12 +1,15 @@
-import { climbing, crouching, jogging, kneeling, shot, sling, smallArms, stopping, type Lowering } from '../data/effects.ts'
+import { climbing, crouching, jogging, kneeling, shot, sling, stopping, type Lowering } from '../data/effects.ts'
+import { bittenLeg, hitFlash, hitMotion, hitZones } from '../data/hits.ts'
 import type { ArmsLook, FigurePart, HoldLook, ReloadBlock, UnitDef } from '../data/types.ts'
 import type { Direction } from '../game/world.ts'
 import { drawFarArm, drawFarHand, drawNearArm, drawPieces, SHOULDER_INSET } from './arms.ts'
 import { blocksOf, hasBlocks } from './blocks.ts'
 import { boltAt, handAt, isMagazineOff, slapAt, tipAt } from './reload.ts'
+import type { Struck } from './hits.ts'
 import { NOT_LOW } from './lowering.ts'
 import { strapsOf } from './sling.ts'
 import { ease } from './random.ts'
+import { torsoBoxes } from './torso.ts'
 import { feetAt, hipsAt, mixGaits, settleFeet, type Braking, type Foot } from './walk.ts'
 
 // Measurements in figure units, from drawWalker() in docs/animation-reference.html.
@@ -18,6 +21,8 @@ const SHANK = 18.7
 const HIP_OVERLAP = 12
 /** A standing leg is bent once his hips have sunk this far under heavy fire. */
 const BENDS_BY = 3
+/** The corner his helmet turns around when a round hits it. */
+const HAT_TURNS = { x: -8, y: -132 }
 /** The same for a leg given point by point, along the thigh. */
 const LIMB_OVERLAP = 4
 /** From the back of the boot to the middle of the leg, and from there to the front. */
@@ -123,8 +128,8 @@ export interface Pose {
   back: number
   up: number
   tip: number
-  /** Flashes the whole figure for a moment when he is hit. */
-  flash: boolean
+  /** What the rounds that hit him do to him. */
+  struck?: Struck
   hideWeapon: boolean
   hideHelmet: boolean
   /** The empty clip is no longer drawn with him. */
@@ -135,7 +140,7 @@ export interface Pose {
 
 export const STANDING: Readonly<Pose> = {
   phase: 0, jog: 0, stand: 1, aim: 0, kneel: 0, crouch: 0, low: NOT_LOW, climb: 0, hold: { x: 0, y: 0 }, laneAim: 0, sinceShot: Infinity, lean: 0, look: 0, spread: 0, sink: 0, letGo: 0, flail: 0, droop: 0,
-  back: 0, up: 0, tip: 0, flash: false, hideWeapon: false, hideHelmet: false, hideEmpty: false,
+  back: 0, up: 0, tip: 0, hideWeapon: false, hideHelmet: false, hideEmpty: false,
 }
 
 /** Where a figure stands on the map. */
@@ -188,21 +193,24 @@ function solve(unit: UnitDef, pose: Pose) {
   const moving = (1 - pose.stand) * (braking ? ease(braking.go, 0, 1) : 1)
   const jog = Math.min(pose.jog * moving, 1 - pose.aim)
   const dip = braking ? Math.sin(Math.PI * braking.go) * (1 - pose.stand) : 0
-  const drop = hipsAt(pose.phase, gait) * moving * (1 - pose.climb) + stopping.sink * dip + mix(pose.sink, kneeling.drop, pose.kneel) + climbing.drop * pose.climb + crouching.drop * pose.crouch + pose.low.hip
+  const calmDrop = hipsAt(pose.phase, gait) * moving * (1 - pose.climb) + stopping.sink * dip + mix(pose.sink, kneeling.drop, pose.kneel) + climbing.drop * pose.climb + crouching.drop * pose.crouch + pose.low.hip
   const spread = pose.spread + crouching.spread * pose.crouch
   near.x += spread
   far.x -= spread
+  const { struck } = pose
+  const hipsBack = struck ? recoilFrom(struck, pose, near, far) : 0
+  const drop = struck ? sunkBy(struck, pose, calmDrop, hipsBack, near, far) : calmDrop
   const tilt = gait.lean * moving - stopping.lean * dip
   const whole: Frame = { x: -pose.back, y: -pose.up, angle: -pose.tip }
   const slap = slapAt(unit.weapon, pose.reload)
   // A shot or a hit rocks the upper body back from the hips.
   const { limbs } = pose
-  const upper = limbs ? shift({ x: limbs.x, y: limbs.hips, angle: limbs.tip }, 0, LEG_LENGTH) : turnAround(
-    shift(whole, -4 * recoil, drop), 0, -LEG_LENGTH, -shot.rockAngle * recoil - pose.lean + kneeling.lean * pose.kneel + climbing.lean * pose.climb + crouching.lean * pose.crouch + slap.lean + tilt + pose.low.tip,
+  const upper = limbs ? shift({ x: limbs.x, y: limbs.hips, angle: limbs.tip + (struck?.tip ?? 0) }, 0, LEG_LENGTH) : turnAround(
+    shift(whole, -4 * recoil - hipsBack, drop), 0, -LEG_LENGTH, -shot.rockAngle * recoil - pose.lean + kneeling.lean * pose.kneel + climbing.lean * pose.climb + crouching.lean * pose.crouch + slap.lean + tilt + pose.low.tip + (struck?.tip ?? 0),
   )
   const tip = tipAt(unit.weapon, pose.reload)
-  const head = limbs ? shift(turnAround(upper, 0, COLLAR_Y, limbs.nod), 0, pose.low.neck) : turnAround(
-    turnAround(shift(upper, 0, pose.low.neck), 0, COLLAR_Y, pose.low.nod + tip.look - kneeling.lean * pose.kneel - crouching.lean * pose.crouch - jogging.headUp * tilt), 0, NECK_Y, -pose.look,
+  const head = limbs ? shift(turnAround(upper, 0, COLLAR_Y, limbs.nod + (struck?.nod ?? 0)), 0, pose.low.neck) : turnAround(
+    turnAround(shift(upper, 0, pose.low.neck), 0, COLLAR_Y, (struck?.nod ?? 0) + pose.low.nod + tip.look - kneeling.lean * pose.kneel - crouching.lean * pose.crouch - jogging.headUp * tilt), 0, NECK_Y, -pose.look,
   )
   // At a jog the weapon is held up across his chest and rocks with his steps.
   const { carry, hold } = unit.weapon
@@ -216,7 +224,7 @@ function solve(unit: UnitDef, pose: Pose) {
     y: mix(GRIP.y + GRIP.aimY * pose.aim + low, tip.y, tip.share) + slap.y + mix(pushMoving.y, push.y, pose.aim) + crouching.weaponDrop * pose.crouch - pose.low.gun,
     angle:
       mix(carried + pose.laneAim * pose.aim + pose.droop - 0.1 * recoil, tip.angle, tip.share) -
-      kneeling.lean * pose.kneel - climbing.weaponUp * pose.climb + (crouching.weaponDown - crouching.lean) * pose.crouch - pose.low.tip,
+      kneeling.lean * pose.kneel - climbing.weaponUp * pose.climb + (crouching.weaponDown - crouching.lean) * pose.crouch - pose.low.tip + (struck?.gun ?? 0),
   }
   const weapon = shift(limbs?.weapon ? { ...inside(upper, limbs.weapon), angle: limbs.weapon.angle - upper.angle } : grip, -GRIP.x, -GRIP.y)
   const rest = shift(weapon, hold.trigger.x, hold.trigger.y)
@@ -231,10 +239,38 @@ function solve(unit: UnitDef, pose: Pose) {
   const front = shift(weapon, hold.front.x, hold.front.y)
   const farHand = { x: mix(front.x, FAR_HANGING.x, farLetGo), y: mix(front.y, FAR_HANGING.y, farLetGo) }
   const boltBack = boltAt(unit.weapon, pose.sinceShot, pose.reload)
-  return { jog, arms, shoulder: tip.shoulder, farLetGo, farHand, straight: (1 - (1 - pose.stand) * (braking ? moving : 1)) * (1 - Math.min(1, pose.low.hip / BENDS_BY)), slap, recoil, near, far, drop, whole, upper, head, weapon, hand, planted, boltBack }
+  return { jog, arms, shoulder: tip.shoulder, farLetGo, farHand, straight: (1 - (1 - pose.stand) * (braking ? moving : 1)) * (1 - Math.min(1, pose.low.hip / BENDS_BY)) * (1 - Math.min(1, ((struck?.sink ?? 0) + hipsBack + Math.max(near.lift, far.lift) * (struck ? 1 : 0)) / BENDS_BY)), slap, recoil, near, far, drop, hipsBack, whole, upper, head, weapon, hand, planted, boltBack }
 }
 
 type Solved = ReturnType<typeof solve>
+
+/** Moves his feet for a hit, as far as he stands on them. Returns how far his hips are pushed back. */
+function recoilFrom(struck: Struck, { stand, climb, kneel }: Pose, near: Foot, far: Foot): number {
+  const { step, bootTurn } = hitMotion
+  const steady = stand * (1 - climb)
+  const planted = 1 - climb
+  const hop = (share: number) => step.lift * Math.sin(Math.PI * share)
+  const [stepNear, stepFar] = [struck.stepNear * steady, struck.stepFar * steady]
+  const foot = struck.foot * planted
+  near.x -= step.near * stepNear + foot
+  near.lift += hop(stepNear) + foot * 0.35
+  near.tilt += foot * bootTurn
+  far.x -= step.far * stepFar
+  far.lift += hop(stepFar)
+  return struck.back * mix(planted, 1, kneel) + (step.back * (stepNear + stepFar)) / 2
+}
+
+/** How far down his hips are once a hit has pushed him: low enough for both legs to reach the ground at their own length. */
+function sunkBy(struck: Struck, { kneel, climb }: Pose, calm: number, hipsBack: number, near: Foot, far: Foot): number {
+  const drop = calm + struck.sink * (1 - climb)
+  const moved = Math.min(1, (hipsBack + struck.foot) / BENDS_BY) * (1 - kneel) * (1 - climb)
+  if (moved <= 0) return drop
+  const needed = [near, far].map((foot) => {
+    const ankle = ankleOf(foot, 0)
+    return ankle.y - Math.sqrt(Math.max(0, 4 * SHANK ** 2 - Math.min(LEG_LENGTH - ANKLE_HEIGHT, Math.abs(ankle.x + hipsBack)) ** 2)) + LEG_LENGTH
+  })
+  return drop + Math.max(0, ...needed.map((least) => least - drop)) * moved
+}
 
 /** Frame and size of one part. The part's own rectangle is drawn inside the frame. */
 function framePart(part: FigurePart, pose: Pose, solved: Solved): { frame: Frame; w: number; h: number; bend?: number } {
@@ -245,7 +281,7 @@ function framePart(part: FigurePart, pose: Pose, solved: Solved): { frame: Frame
   const limbs = pose.limbs?.[isNear(part) ? 'near' : 'far']
   switch (part.kind) {
     case 'leg':
-      return { w, ...frameLeg(part, foot, whole, drop) }
+      return { w, ...frameLeg(part, foot, whole, drop, solved.hipsBack) }
     case 'boot': {
       const boot = limbs?.boot ?? (pose.kneel > 0 ? kneelingLeg(part, pose, solved).boot : undefined)
       frame = boot ? shift({ x: boot.x, y: boot.y, angle: boot.angle }, -(part.x + HEEL + boot.pivot), 0) : frameBoot(part, foot, whole)
@@ -256,6 +292,7 @@ function framePart(part: FigurePart, pose: Pose, solved: Solved): { frame: Frame
       return { frame: head, w, h: part.h + jogging.neck * solved.jog }
     case 'helmet':
       frame = shift(head, -2 * recoil, -4 * recoil - solved.slap.helmet)
+      if (pose.struck?.hat) frame = turnAround(frame, HAT_TURNS.x, HAT_TURNS.y, pose.struck.hat)
       break
     case 'gun':
       frame = shift(within(upper, solved.weapon), part.bolt ? -solved.boltBack : 0, 0)
@@ -316,12 +353,12 @@ function ankleOf(foot: Foot, hipX: number): Point {
 }
 
 /** One rectangle from the hip to the ankle. */
-function frameLeg(part: FigurePart, foot: Foot, whole: Frame, drop: number): { frame: Frame; h: number } {
+function frameLeg(part: FigurePart, foot: Foot, whole: Frame, drop: number, hipsBack = 0): { frame: Frame; h: number } {
   const middle = part.x + part.w / 2
   const hipY = drop - LEG_LENGTH
   const ankle = ankleOf(foot, middle)
-  const along = { x: ankle.x - middle, y: ankle.y - hipY }
-  const frame = turn(shift(whole, middle, hipY), -Math.atan2(along.x, along.y))
+  const along = { x: ankle.x - middle + hipsBack, y: ankle.y - hipY }
+  const frame = turn(shift(whole, middle - hipsBack, hipY), -Math.atan2(along.x, along.y))
   return { frame: shift(frame, -middle, LEG_LENGTH), h: Math.hypot(along.x, along.y) - (part.y + LEG_LENGTH) }
 }
 
@@ -332,7 +369,7 @@ type PlacedLeg = Omit<LimbsLeg, 'hip'> & { top: Point }
  * A leg of a man on one knee, or on his way down or up. Part is the leg or its boot. One foot after the
  * other is lifted over to its new spot, so no boot is dragged along the ground.
  */
-function kneelingLeg(part: FigurePart, { kneel }: Pick<Pose, 'kneel'>, { near, far, whole, drop, straight }: Pick<Solved, 'near' | 'far' | 'whole' | 'drop' | 'straight'>): PlacedLeg {
+function kneelingLeg(part: FigurePart, { kneel }: Pick<Pose, 'kneel'>, { near, far, whole, drop, straight, hipsBack = 0 }: Pick<Solved, 'near' | 'far' | 'whole' | 'drop' | 'straight'> & { hipsBack?: number }): PlacedLeg {
   const isNearLeg = isNear(part)
   const foot = isNearLeg ? near : far
   const to = kneeling[isNearLeg ? 'near' : 'far']
@@ -340,7 +377,8 @@ function kneelingLeg(part: FigurePart, { kneel }: Pick<Pose, 'kneel'>, { near, f
   const stepped = Math.min(1, Math.max(0, (kneel - to.step[0]) / (to.step[1] - to.step[0])))
   const share = ease(stepped, 0.15, 0.85)
   const lift = to.lift * Math.sin(Math.PI * stepped)
-  const hip = { x: mix(middle, to.hip, kneel), y: drop - LEG_LENGTH }
+  // On his knee his legs stay where they are.
+  const hip = { x: mix(middle - hipsBack, to.hip, kneel), y: drop - LEG_LENGTH }
   const standing = ankleOf(foot, middle)
   const ankle = { x: mix(standing.x, to.ankle.x, share), y: mix(standing.y, to.ankle.y, share) - lift }
   // The middle of the boot. A turned boot never goes into the ground.
@@ -406,30 +444,44 @@ export function drawFigure(
     ctx.save()
     ctx.translate(frame.x, frame.y)
     ctx.rotate(frame.angle)
-    ctx.fillStyle = pose.flash ? smallArms.flashColor : part.color
+    ctx.fillStyle = part.color
+    const isBitten = pose.struck?.bitten === true && isNear(part)
     if (part.kind === 'leg' && pose.limbs) {
       ctx.restore()
       const { x, hips: y, [isNear(part) ? 'near' : 'far']: leg } = pose.limbs
-      drawLimb(ctx, part, { top: { x: x + leg.hip, y }, ...leg }, kneels && !isNear(part) ? HIP_OVERLAP : LIMB_OVERLAP, pose.flash)
+      drawLimb(ctx, part, { top: { x: x + leg.hip, y }, ...leg }, kneels && !isNear(part) ? HIP_OVERLAP : LIMB_OVERLAP, isBitten)
       continue
     }
     if (part.kind === 'leg' && pose.kneel > 0) {
       ctx.restore()
       // The raised leg starts at the hip and soon reaches a little into the body.
-      drawLimb(ctx, part, kneelingLeg(part, pose, solved), isNear(part) ? LIMB_OVERLAP * Math.min(1, 3 * pose.kneel) : HIP_OVERLAP, pose.flash)
+      drawLimb(ctx, part, kneelingLeg(part, pose, solved), isNear(part) ? LIMB_OVERLAP * Math.min(1, 3 * pose.kneel) : HIP_OVERLAP, isBitten)
       continue
     }
-    if (part.kind === 'leg' && drawBentLeg(ctx, part, h, solved.straight, frame.angle)) {
+    if (part.kind === 'leg' && drawBentLeg(ctx, part, h, solved.straight, frame.angle, isBitten)) {
       ctx.restore()
       continue
     }
     if (part.kind === 'arm') {
       ctx.translate(part.x + SHOULDER_INSET, part.y + part.h / 2)
-      drawNearArm(ctx, pose.flash ? smallArms.flashColor : part.color, solved.arms, w - HAND, bend)
+      drawNearArm(ctx, part.color, solved.arms, w - HAND, bend)
       ctx.restore()
       continue
     }
-    if (missing.size > 0 && hasBlocks(part)) drawBlocks(ctx, unit, part, missing)
+    const { struck } = pose
+    const isHurt = missing.size > 0 || (struck !== undefined && struck.shoves.length > 0)
+    if (isHurt && part.kind === 'vest') {
+      // Drawn together with the blocks under it.
+      ctx.restore()
+      continue
+    }
+    if (struck?.hot === hitZones.head.y && (part.kind === 'head' || part.kind === 'helmet')) ctx.fillStyle = part.kind === 'head' ? hitFlash.cloth : hitFlash.gear
+    if (isHurt && part.kind === 'body') {
+      for (const box of torsoBoxes(unit.figure, missing, struck)) {
+        ctx.fillStyle = box.color
+        ctx.fillRect(box.x, box.y, box.w, box.h)
+      }
+    } else if (missing.size > 0 && hasBlocks(part)) drawBlocks(ctx, unit, part, missing)
     else ctx.fillRect(part.x, part.y, w, h)
     if (part === guns[guns.length - 1]) {
       const opening = unit.weapon.action?.opening
@@ -458,7 +510,7 @@ function drawHolding(ctx: CanvasRenderingContext2D, { figure }: UnitDef, pose: P
   ctx.translate(upper.x, upper.y)
   ctx.rotate(upper.angle)
   const sleeve = figure.parts.find(({ kind }) => kind === 'arm')!.color
-  const color = pose.flash ? smallArms.flashColor : what === 'arm' ? figure.farSleeve : sleeve
+  const color = what === 'arm' ? figure.farSleeve : sleeve
   if (what === 'arm') drawFarArm(ctx, color, arms, farHand)
   else drawFarHand(ctx, color, arms, farHand, weapon.angle)
   ctx.restore()
@@ -472,17 +524,26 @@ function kneeOf(length: number, straight: number): number {
 }
 
 /** A leg given point by point. Overlap is how far the thigh reaches past the hip into the body. */
-function drawLimb(ctx: CanvasRenderingContext2D, part: FigurePart, { top, knee, ankle }: Omit<PlacedLeg, 'boot'>, overlap: number, flash: boolean): void {
+function drawLimb(ctx: CanvasRenderingContext2D, part: FigurePart, { top, knee, ankle }: Omit<PlacedLeg, 'boot'>, overlap: number, isBitten: boolean): void {
   const thigh = Math.hypot(top.x - knee.x, top.y - knee.y) || 1
   const start = { x: top.x + ((top.x - knee.x) / thigh) * overlap, y: top.y + ((top.y - knee.y) / thigh) * overlap }
-  drawPieces(ctx, flash ? smallArms.flashColor : part.color, part.w, [start, top, knee, ankle])
+  if (isBitten) drawBittenLeg(ctx, part.color, part.w, start, top, knee, ankle)
+  else drawPieces(ctx, part.color, part.w, [start, top, knee, ankle])
+}
+
+/** A leg that has lost part of its thigh. */
+function drawBittenLeg(ctx: CanvasRenderingContext2D, color: string, wide: number, start: Point, hip: Point, knee: Point, ankle: Point): void {
+  const cut = { x: mix(hip.x, knee.x, bittenLeg.from), y: mix(hip.y, knee.y, bittenLeg.from) }
+  drawPieces(ctx, color, wide, [start, hip, cut])
+  drawPieces(ctx, color, bittenLeg.wide, [{ x: hip.x + bittenLeg.forward, y: hip.y }, { x: knee.x + bittenLeg.forward, y: knee.y }])
+  drawPieces(ctx, color, wide, [knee, ankle])
 }
 
 /** Where every part of him is in a pose, point by point, so a fall can go on from there. */
 export function limbsOf(unit: UnitDef, pose: Pose): Limbs {
   if (pose.limbs) return pose.limbs
   const solved = solve(unit, pose)
-  const { upper, head, near, far, whole, drop, straight } = solved
+  const { upper, head, near, far, whole, drop, straight, hipsBack } = solved
   const { parts } = unit.figure
   const hips = shift(upper, 0, -LEG_LENGTH)
   const leg = (isNearLeg: boolean, foot: Foot): LimbsLeg => {
@@ -492,7 +553,7 @@ export function limbsOf(unit: UnitDef, pose: Pose): Limbs {
       const { top, ...rest } = kneelingLeg(part, pose, solved)
       return { hip: top.x - hips.x, ...rest }
     }
-    const { frame, h } = frameLeg(part, foot, whole, drop)
+    const { frame, h } = frameLeg(part, foot, whole, drop, hipsBack)
     const length = h + part.y + LEG_LENGTH
     const middle = part.x + part.w / 2
     const at = (x: number, y: number): Point => {
@@ -532,12 +593,17 @@ export function shoulderOf({ figure }: UnitDef): Point {
 }
 
 /** Thigh and shin with a knee, for a man on the move. Returns false for a straight leg, which is one block. Drawn in the frame of that block. */
-function drawBentLeg(ctx: CanvasRenderingContext2D, { x, y, w }: FigurePart, height: number, straight: number, turned: number): boolean {
+function drawBentLeg(ctx: CanvasRenderingContext2D, { x, y, w, color }: FigurePart, height: number, straight: number, turned: number, isBitten: boolean): boolean {
   // From the hip to the ankle. The knee bends forward by as much as it takes to fit.
   const length = height + y + LEG_LENGTH
   const knee = kneeOf(length, straight)
-  if (!knee) return false
+  if (!knee && !isBitten) return false
   const hip = { x: x + w / 2, y: -LEG_LENGTH }
+  if (isBitten) {
+    const start = { x: hip.x - HIP_OVERLAP * Math.sin(turned), y: hip.y - HIP_OVERLAP * Math.cos(turned) }
+    drawBittenLeg(ctx, color, w, start, hip, { x: hip.x + knee, y: hip.y + length / 2 }, { x: hip.x, y: hip.y + length })
+    return true
+  }
   ctx.strokeStyle = ctx.fillStyle
   ctx.lineWidth = w
   ctx.lineJoin = 'bevel'

@@ -6,6 +6,7 @@ import { throwCasing, type createCasings } from './casings.ts'
 import type { createDebris } from './debris.ts'
 import type { createDroppedGuns } from './droppedGuns.ts'
 import { isMagazineOff } from './reload.ts'
+import type { Struck } from './hits.ts'
 import { drawFigure, locate, looseStraps, type Limbs, type Place, type Pose } from './figure.ts'
 import { mixLowering, NOT_LOW } from './lowering.ts'
 import { between, ease } from './random.ts'
@@ -158,9 +159,15 @@ function movedBy({ death: { moves, sways = [] }, age }: Fallen, move: Move): num
     sum + by * Math.sin(speed * age) * ease(age, start, full) * (1 - ease(age, fade, end)), eased)
 }
 
+const turnedStruck = (struck: Struck | undefined): Struck | undefined => struck && {
+  ...struck, tip: -struck.tip, back: -struck.back, shoves: struck.shoves.map(({ y, by }) => ({ y, by: -by })),
+}
+
 /** Adds the fall to the pose he died in. */
 export function fallingPose(body: Fallen): Pose {
   const { death, age, droppedWeapon, lostHelmet, slideFrom, wallFrom, limpFrom } = body
+  // Spun around, what pushes him away from the shooter goes the other way.
+  const struck = isTurned(body) ? turnedStruck(body.pose.struck) : body.pose.struck
   const pose: Pose = { ...body.pose, low: mixLowering(body.pose.low, NOT_LOW, ease(age, 0, suppressedLook.fallsOut)) }
   const limbs = death.slide && slideFrom ? slidingLimbs(death.slide, death.weaponAt, slideFrom, age)
     : death.wallFall && wallFrom ? wallLimbs(unitOf(body.soldier), death.wallFall, wallFrom, age)
@@ -187,6 +194,7 @@ export function fallingPose(body: Fallen): Pose {
     look: movedBy(body, 'look') * upright + death.lyingNod * fall,
     spread: movedBy(body, 'spread') * upright,
     sink: movedBy(body, 'sink') * upright,
+    struck,
     flail: movedBy(body, 'flail'),
     droop: movedBy(body, 'droop'),
     letGo: ease(age, letGoFrom, letGoFrom + death.letGoTime),
