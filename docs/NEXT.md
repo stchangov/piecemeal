@@ -89,7 +89,7 @@ The user later changed two of its times: setting up on sandbags takes 4 seconds 
 The order to build it in:
 1. [x] The gun team. Rules in `src/game/crew.ts`, numbers in `beltGun` in `src/data/ww2/weapons.ts`, the units are `machineGunner` and `enemyMachineGunner` in `units.ts`. The looks are in `src/render/team/`: `scene.ts` works out what a team looks like from the rules, `moves.ts` and `load.ts` have the poses, `draw.ts` draws them. Every pose and time is in `src/data/ww2/machineGunTeam.ts`. The player has a card for it.
 2. [x] Suppression, which replaced pinning on the user's decision: nobody freezes, men under heavy machine gun fire do everything at normal speed but less accurately. The rules are in `src/game/suppression.ts`, what a gun does is `suppresses` in `weapons.ts`, what it does to men is `suppressed` in `src/data/rules.ts`. `isHeld(squad)` says who may not advance. The user has picked the numbers.
-   * [x] The looks, as on the user's page: how low men keep is in `src/render/lowering.ts` (`suppressedLook` in `effects.ts`), bullet trails (only tracers and rifles draw one) and what misses hit in `src/render/bullets.ts` (`bullets` in `effects.ts`, each weapon's `bullet` in `guns.ts`), and the sign for a canceled or refused order in `src/render/stopSign.ts` (`stopSign` in `bar.ts`). The sign is our own design, the page has none.
+   * [x] The looks, as on the user's page: how low men keep is in `src/render/lowering.ts` (`suppressedLook` in `effects.ts`), bullet trails (only tracers and rifles draw one) and what misses hit in `src/render/bullets.ts` (`bullets` in `effects.ts`, each weapon's `bullet` in `guns.ts`), and the sign for a refused order in `src/render/stopSign.ts` (`stopSign` in `bar.ts`). The sign is our own design, the page has none.
    * The shot event says who was shot at and whether it hit. Where a miss lands is made up by the drawing and never changes the rules.
 3. [x] The enemy's starting gun (`enemyHolds` in the map).
    * [ ] Guns among the squads the enemy sends in, and as many squads as a player with all three cards.
@@ -121,7 +121,7 @@ The user's ideas from before that, all kept except the reload times:
 All built.
 1. [x] Fully suppressed men in cover are hit half as often, not a quarter (`suppressed.hit.covered` in `rules.ts`). Later three quarters, see below.
 2. [x] Zeroing in is left out.
-3. [x] Clicking a squad that heavy fire keeps from going shows the same sign as a canceled order. `isKeptByFire` in `orders.ts` says when. If it would not go without the fire either, there is no sign.
+3. [x] Clicking a squad that heavy fire keeps from going shows a sign. `isKeptByFire` in `orders.ts` says when. If something else keeps it too, there is no sign. Later made smaller and only for clicks, see "The sign for a squad stopped by fire".
 4. [x] Rifles on their own sandbags beating a lone gun is fine.
 5. [x] The walls of the bottom lane are at 320 and 640 instead of 315 and 645, the same as in the top lane. That is the smallest move that lets two guns on them reach each other.
 6. [ ] The gun gliding to the loader can wait, see "For the looks" above.
@@ -147,7 +147,7 @@ So the bottom lane now plays like the top one, and attacks on its walls are a li
 #### The gun against men in cover
 [x] Decided by the user on 2026-12-25, because the gun felt weak: fully suppressed men in cover are hit 0.75 times as often instead of 0.5, and suppressed men hit 0.3 times as often instead of 0.5. The goal: rifles in cover usually beat a lone gun but lose 1 or 2 men, and the gun lasts at least 30 seconds.
 
-[ ] **For the user to decide:** the middle lane misses the 30 seconds. The Game Designer suggests one more change, how often a gun team on sandbags is hit from the front (`hitShare.onWall.front` in `weapons.ts`) from 0.6 to 0.45. A rifle then hits it about 10% of the time instead of 13%. The milder choice is 0.5. Neither is built.
+[x] Decided by the user on 2026-12-25, after playing: the gun team on sandbags stays as it is, no extra protection, though the middle lane misses the 30 seconds. The Game Designer had suggested one more change, how often a gun team on sandbags is hit from the front (`hitShare.onWall.front` in `weapons.ts`) from 0.6 to 0.45. A rifle then hits it about 10% of the time instead of 13%. The milder choice was 0.5. Neither is built.
 
 Its test, top / middle / bottom, 200 to 600 fights each. Percentages are good to 3 to 7 points, times to 2 or 3 seconds. `sims/coverfight.ts` runs it.
 
@@ -176,14 +176,23 @@ Its test, top / middle / bottom, 200 to 600 fights each. Percentages are good to
 * The arrow in the lane still starts 60 pixels in from the edge.
 
 #### The Code Reviewer's findings on the user's decisions after playing suppression
-From 2026-12-25, on 47c4681 to b483767. Nothing broken. Not changed yet, the user has to look at them first.
-1. [ ] For the user to decide: a squad that was sent on and then stopped by fire in the open shows no sign when clicked. It keeps its order and goes on by itself, but it looks the same as one without an order, which does show the sign.
-2. [ ] Wording: a new squad on its way in ignores clicks, but shows the sign once fire has stopped it. The comment on `isKeptByFire` and point 3 above say it never does if the squad would not go without the fire.
-3. [ ] The spec says the nearest of two overlapping squads gets the click. Now one that can go comes before a nearer one held by fire. It also does not say that a held squad shows no arrow under the mouse.
-4. [ ] A tracer shorter than about 30 pixels is pale instead of orange.
-5. [ ] If one picture covers two steps of the rules, a rifle's trail at a very close man can be skipped.
-6. [ ] If a squad dies in the step right after the click, its sign can flash in the corner of the map for one picture.
-7. [ ] No tests yet for clicking a held squad in the open, or that the enemy never makes a sign.
+From 2026-12-25, on 47c4681 to b483767. Nothing broken. All of them are fixed.
+1. [x] A squad that was sent on and then stopped by fire in the open shows no sign when clicked. It keeps its order and goes on by itself, but it looks the same as one without an order, which does show the sign. Now both do.
+2. [x] Wording: a new squad on its way in ignores clicks, but shows the sign once fire has stopped it. The comment on `isKeptByFire` and point 3 above say it never does if the squad would not go without the fire.
+3. [x] The spec says the nearest of two overlapping squads gets the click. Now one that can go comes before a nearer one held by fire. It also does not say that a held squad shows no arrow under the mouse.
+4. [x] A tracer shorter than about 30 pixels is pale instead of orange.
+5. [x] If one picture covers two steps of the rules, a rifle's trail at a very close man can be skipped.
+6. [x] If a squad dies in the step right after the click, its sign can flash in the corner of the map for one picture.
+7. [x] No tests yet for clicking a held squad in the open, or that the enemy never makes a sign.
+
+#### The sign for a squad stopped by fire
+[x] The user wants it only on a click, never by itself, and as small and short as still works. The Game Designer looked at pictures of a battle with 43 men and compared four signs:
+* The old one, with rounds coming in for 1.8 seconds: too big, and the rounds repeat the real ones.
+* Only the arrow turning orange: can look like the order was accepted.
+* The men blinking orange: looks like they are being hit.
+* Its pick, now built: the arrow in orange bumping once into a small bar, 0.8 seconds. If players miss it, try 1 second before making it bigger (`stopSign` in `bar.ts`).
+
+To check while playing: after one click, is it clear that fire stops them? If it reads as "the way is blocked", it needs another look.
 
 #### The Code Reviewer's findings on suppression and its looks
 It found nothing wrong in the rules. All of these are fixed, with tests in `src/render/underFire.test.ts` and a stricter random team battle:

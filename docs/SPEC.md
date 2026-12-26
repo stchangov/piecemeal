@@ -269,7 +269,7 @@ Decided: zones plus losses. All numbers are (proposed).
   * Machine gun: every third round is a tracer, in the air and on the belt. Only the orange tracers draw a trail. The rounds in between draw none, but keep their muzzle flash and the dirt or sandbag dust where they land.
   * Rifle: a short, faint, pale trail, 30 pixels long and 0.35 solid. The Thompson gets the same.
   * This replaces the trails under Bullets on the animation page, where every round draws one and they are longer and stronger. The page stays as it is. The dirt and dust still match it.
-* When heavy fire cancels the order of one of the player's squads, or the player clicks a squad that would go if heavy fire did not keep it, a small sign shows above it for about two seconds: its arrow runs into an orange bar, with rounds coming at it. (proposed)
+* When the player clicks a squad that only heavy fire keeps from going, a small sign answers above it for 0.8 seconds: its arrow, in orange, bumps once into a small orange bar. That includes a squad already on its way that is stopped in the open, which keeps its order. The sign never shows by itself, not even when fire cancels an order: the men going back to cover show that. A click on a squad with any other reason not to go shows nothing.
 * At a jog a man leans forward and carries his gun up across his chest, with his hand on it. A heavy gun hangs low instead. When he brakes, his feet come down where he will stand and never slide. See Jogging and Jog to a stop on the animation page.
 
 ## Damage
