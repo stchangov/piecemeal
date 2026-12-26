@@ -120,12 +120,18 @@ The user's ideas from before that, all kept except the reload times:
 #### What comes next: the user's message of 2026-12-26
 Do parts 1 to 3 in order. **After each one, show the results and one recommendation, and wait for the user's yes before building it or starting the next.** Commit in separate pieces, push, don't merge into main.
 
-> 1. Squads under heavy fire should never freeze in the open. They should rush for the nearest cover they can use. Have the Game Designer work out the rule. My idea:
-> * A free wall ahead: they keep going to it. In 60 test fights in the middle lane against a loaded gun, 3.7 of 5 riflemen got there instead of 2.1, and 4.6 of 5 assault troops instead of 2.2.
-> * The enemy holds the wall ahead: they hurry back to their own wall, unless they are already closer to the enemy. Then they charge.
-> * Don't just let everyone keep going. In the same test, riflemen then took the gun's own wall 87% of the time in the top lane instead of 3%, and 95% in the middle instead of 42%. A loaded gun must still beat a squad that comes straight at it alone.
-> * Work out what happens when their old wall is taken by friends, when there is no wall behind them, and how to stop them going back and forth. After falling back they wait for an order, or go on by themselves: compare both. The enemy gets the same rule.
-> * They go at the normal jog, ducked, with their heads down. Nobody runs. The ducked jog gets its own look on the animation page later, so use the normal jog until then.
+> 1. (Changed by the user later that day. This is the version that counts.) NOBODY falls back. Drop that idea completely. It would save squads from bad orders, and I want bad orders to be punished.
+>
+> The new rule for part 1: once a squad is on its way, heavy fire never stops it and never turns it round. They duck and keep jogging until they reach cover or die. The enemy gets the same rule.
+> * The machine gun must then stop attacks by killing men in the open, not by freezing them. Try making it hit more often against men who are not behind a wall. In 60 test fights per lane with twice the hit chance, riflemen took a loaded gun's wall 0% of the time, and assault troops 5% in the top lane and 47% in the middle. Without it, both took it 87 to 100% of the time. Find the right number, and suggest something better if there is one.
+> * Goals: riflemen straight into a loaded gun nearly always fail. Assault troops alone at most about 40%, on average over the lanes. A squad going to a free wall should still mostly get there with some men left. Show all of this for both classes in all three lanes, before and after.
+> * A squad behind a wall is still suppressed as now: it keeps firing and loading, but less accurately. Decide if heavy fire should still keep a squad on its wall from taking an order, or if I may send them anyway and pay for it. I prefer that I may.
+> * If nothing gets stopped any more, say what happens to the stop sign.
+>
+> The looks are approved, and docs/animation-reference.html is updated. Build both only after I say yes to part 1:
+> * "Firing on the jog", B: from the hip. This replaces the jog with the gun held level. Start the flash, trail and casings at the real muzzle and gun, because he holds it lower than when he stands.
+> * "Ducked jog", B: leaning far forward, as in "Ducked jog: rushing to a wall". For riflemen and assault troops, while they move under heavy fire. "Falling back" in that file is NOT used.
+> * Work out what assault troops do when they are under heavy fire and also want to shoot on the move. My idea: they stay ducked and don't fire until it eases.
 >
 > 2. Have the Game Designer work out how the Thompson and the Garand should differ by distance. What I want: the Garand is better far away, the Thompson clearly better up close, and the Thompson can always shoot back far away, just badly. Compare at least:
 > a. Accuracy that drops smoothly with distance, for each weapon, replacing the two separate modes (normal within 120, weak bursts up to 360).
@@ -147,7 +153,8 @@ Do parts 1 to 3 in order. **After each one, show the results and one recommendat
 > For each part, show me the results and one recommendation. Commit in separate pieces, push, and don't merge into main.
 
 Where it stands:
-1. [ ] Rushing for cover. The Game Designer is working on it.
+1. [ ] Nobody is stopped by heavy fire: they duck and keep jogging. The Game Designer is working on it. The two looks wait for the user's yes too.
+   * [ ] From the Code Reviewer, left until this part is decided: while heavy fire holds a squad, fire on the move has no effect on it at all, also behind a wall (`press` in `src/game/suppression.ts`). So for up to about 1.5 seconds of a pause in a gun's fire, its men hit 58 to 76% as often as normal instead of staying at 58%. If nothing is held any more, check that this is gone.
 2. [ ] The Thompson and the Garand by distance. Until this is decided, assault squads **keep firing their weak bursts from their own wall too**, up to 360 away. The user said so: otherwise a rifle squad on the opposite wall kills all five for free. Don't adjust the grenade's scatter before this either.
 3. [ ] More grenades.
 4. [ ] The step after that, not to be started yet: make good orders clearly matter. Six battles of 5 minutes with all three cards (`CARDS=0,1,2 node sims/assault/plans.ts never 1-6`): without any orders 25 men lost and 150 killed on average, spamming the middle lane 18 lost and 148 killed.
@@ -166,7 +173,7 @@ On the branch `assault-troops`. Pushed, not merged: the user has to play it firs
   * Rules: `src/game/grenades.ts` and `src/game/marching.ts`. Numbers: `src/data/ww2/grenade.ts` and `marching` of `submachineGun`.
   * Looks: numbers in `src/data/blast.ts`. The throw is `throwing.ts`, the grenade in the air `grenades.ts`, the blast and torn bags `blasts.ts`, the men near it `blown.ts`, all in `src/render/`.
   * Pictures: `node sims/browser/bundle.mjs`, then `grenade.mjs` (moment by moment), `grenadePage.mjs` (the page's own scenes) and `assault.mjs` (a real battle), with `OUT` set to a folder outside the project.
-  * [ ] There is no look yet for firing while jogging: it is the jog with the gun level.
+  * [ ] Firing while jogging is still the jog with the gun level. The approved look is "Firing on the jog", B, on the animation page, see part 1 above.
 * Results with the final rules, taking the wall:
 
 | Assault squad | Took it |
@@ -180,7 +187,7 @@ On the branch `assault-troops`. Pushed, not merged: the user has to play it firs
 | Without the grenade, alone against rifles | 6% |
 
 * The last two were given as 33% and 50% before, from fewer fights. The rules did not change that: with 2,100 fights each, the rules before and after the fixes below agree within 1 point in every row.
-* The Code Reviewer's findings on the assault package are fixed, each with a test: fire on the move no longer keeps a stopped squad stopped, the man who sees the grenade stays put, nobody throws at a wall the enemy has left (his arm goes back), a shaken gun team also pauses its first loading, nothing is kept of a dead thrower, and the speeds and timings of the blast are in `src/data/blast.ts`. The gunner's body moving no more than half a pixel has a test too. After the fixes: no squads inside each other in 15 battles.
+* The Code Reviewer's findings on the assault package are fixed, each with a test: fire on the move no longer keeps a stopped squad stopped, the man who sees the grenade stays put, nobody throws at a wall the enemy has left (his arm goes back), a shaken gun team also pauses its first loading, nothing is kept of a dead thrower, and the speeds and timings of the blast are in `src/data/blast.ts`. The gunner's body moving no more than half a pixel has a test too. A second review found nothing serious: with two grenades near him a man drops his weapon only once, and one who keeps his grenade fires only once his arm is back. After the fixes: no squads inside each other in 15 battles.
 * Battles with all three cards: no squads inside each other in 18 battles of 10 minutes (12 random, 6 spamming one lane). Spamming the middle lane with all three cards still wins by far: about 18 men lost and 150 killed in 5 minutes.
 
 The Game Designer's first round, with the numbers as they are, 300 fights each unless it says less:
