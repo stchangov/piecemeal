@@ -52,6 +52,14 @@ describe('a bullet in the air', () => {
     expect(last).toBeLessThan(0.1)
   })
 
+  it('shows a close shot even if one picture covers two steps, and keeps a short tracer orange', () => {
+    for (const far of [20, 50, 90, 130]) {
+      for (const age of [0, STEP]) expect(flight(ground(100 + far, 100), age, rifleBullet).length).toBeGreaterThan(0)
+      expect(flight(ground(100 + far, 100), 3 * STEP, rifleBullet)).toEqual([])
+    }
+    for (const far of [20, 50]) expect(flight(ground(100 + far, 100), 0).map(({ color }) => color)).toEqual([machineGunBullet.tracer!.tail])
+  })
+
   it('draws a trail for every third round of a full belt only, the tracers, which are the same ones as on the belt', () => {
     const colorsOf = (round: number) => [...new Set(flight(ground(600, 100), 0.02, machineGunBullet, round).map(({ color }) => color))]
     const { head, tail } = machineGunBullet.tracer!

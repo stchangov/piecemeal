@@ -76,8 +76,8 @@ function drawFlight(ctx: CanvasRenderingContext2D, { from, to, streak, far, age 
   if (!streak) return
   const at = (age + FIRST) * look.speed
   const tip = Math.min(far, at)
-  // In its first picture it is drawn even if it has already landed, or a short streak would never show up close.
-  const back = age === 0 ? tip : at
+  // A short streak at a man close by would land before it ever shows. Then it is still drawn for the first moment, which one picture can never skip.
+  const back = at - streak.length >= tip && age < FIRST * 1.5 ? tip : at
   const end = Math.max(0, back - streak.length)
   if (tip <= end) return
   const cut = Math.max(end, Math.min(tip, back - streak.length * look.headShare))
