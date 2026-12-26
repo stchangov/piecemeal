@@ -11,13 +11,12 @@ export interface Strap {
 
 /**
  * The straps of a sling, in the same numbers as the blocks of its gun. Turn is how far the gun is
- * turned on the screen, so the sling still hangs straight down. Tight is 1 when he is pinned.
+ * turned on the screen, so the sling still hangs straight down.
  */
-export function strapsOf({ x, y, w, h }: FigurePart, turn: number, sway = 0, tight = 0): Strap[] {
-  const sag = h + (look.tight - h) * tight
+export function strapsOf({ x, y, w, h }: FigurePart, turn: number, sway = 0): Strap[] {
   const low = look.corners.map(({ along, down }) => ({
-    x: x + w * along + Math.sin(turn) * sag * down + sway,
-    y: y + Math.cos(turn) * sag * down,
+    x: x + w * along + Math.sin(turn) * h * down + sway,
+    y: y + Math.cos(turn) * h * down,
   }))
   const points = [{ x: x + w, y }, ...low, { x, y }]
   return points.slice(1).map((to, index) => {

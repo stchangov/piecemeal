@@ -1,11 +1,12 @@
 import { lastShot, type Death, type Move, type Throw } from '../data/deaths.ts'
-import { body as bodyEffect } from '../data/effects.ts'
+import { body as bodyEffect, suppressedLook } from '../data/effects.ts'
 import type { FigurePart, PartKind } from '../data/types.ts'
 import type { Soldier } from '../game/world.ts'
 import { throwCasing, type createCasings } from './casings.ts'
 import type { createDebris } from './debris.ts'
 import type { createDroppedGuns } from './droppedGuns.ts'
 import { drawFigure, locate, looseStraps, type Limbs, type Place, type Pose } from './figure.ts'
+import { mixLowering, NOT_LOW } from './lowering.ts'
 import { between, ease } from './random.ts'
 import { limpLimbs } from './limp.ts'
 import { slidingLimbs, type SlideStart } from './slide.ts'
@@ -156,7 +157,8 @@ function movedBy({ death: { moves, sways = [] }, age }: Fallen, move: Move): num
 
 /** Adds the fall to the pose he died in. */
 export function fallingPose(body: Fallen): Pose {
-  const { death, age, pose, droppedWeapon, lostHelmet, slideFrom, wallFrom, limpFrom } = body
+  const { death, age, droppedWeapon, lostHelmet, slideFrom, wallFrom, limpFrom } = body
+  const pose: Pose = { ...body.pose, low: mixLowering(body.pose.low, NOT_LOW, ease(age, 0, suppressedLook.fallsOut)) }
   const limbs = death.slide && slideFrom ? slidingLimbs(death.slide, death.weaponAt, slideFrom, age)
     : death.wallFall && wallFrom ? wallLimbs(unitOf(body.soldier), death.wallFall, wallFrom, age)
       : death.limp && limpFrom ? limpLimbs(death.limp, limpFrom, age) : undefined

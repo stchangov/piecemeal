@@ -347,7 +347,7 @@ describe('a man of a gun team who is hit but lives', () => {
       const canvas = testCanvas()
       const layers = view.teams.layers(world, ({ x, direction }) => ({ x, groundY: 300, direction }), (man) => ({
         figure: man.rank === 0 ? machineGunner.figure : machineGunner.helperFigure!, missing: new Set<number>(), flash: false, flinch: man === squad.men[index] ? flinch : 0,
-      }))
+      }), view.duckingOf)
       for (const { draw } of layers) draw(canvas.ctx)
       return canvas.rects
     }
@@ -370,11 +370,11 @@ describe('a man of a gun team who is hit but lives', () => {
     until(() => view.teams.stateOf(squad)!.shots > 0)
     const flinches: number[] = []
     const { layers } = view.teams
-    view.teams.layers = (on, placeOf, lookOf) => layers(on, placeOf, (man) => {
+    view.teams.layers = (on, placeOf, lookOf, duckingOf) => layers(on, placeOf, (man) => {
       const look = lookOf(man)
       flinches.push(look.flinch)
       return look
-    })
+    }, duckingOf)
     world.events.push({ type: 'hit', soldier: squad.men[1], fatal: false })
     run(STEP)
     view.draw(testCanvas().ctx, world)

@@ -1,9 +1,10 @@
-import { climbing, crouching, jogging, kneeling, shot, sling, smallArms, stopping } from '../data/effects.ts'
+import { climbing, crouching, jogging, kneeling, shot, sling, smallArms, stopping, type Lowering } from '../data/effects.ts'
 import type { ArmsLook, FigurePart, HoldLook, ReloadBlock, UnitDef } from '../data/types.ts'
 import type { Direction } from '../game/world.ts'
 import { drawFarArm, drawFarHand, drawNearArm, drawPieces, SHOULDER_INSET } from './arms.ts'
 import { blocksOf, hasBlocks } from './blocks.ts'
 import { boltAt, handAt, slapAt, tipAt } from './reload.ts'
+import { NOT_LOW } from './lowering.ts'
 import { strapsOf } from './sling.ts'
 import { ease } from './random.ts'
 import { feetAt, hipsAt, mixGaits, settleFeet, type Braking, type Foot } from './walk.ts'
@@ -15,6 +16,8 @@ export const ANKLE_HEIGHT = 9
 const SHANK = 18.7
 /** How far a bent leg reaches up into the body. */
 const HIP_OVERLAP = 12
+/** A standing leg is bent once his hips have sunk this far under heavy fire. */
+const BENDS_BY = 3
 /** The same for a leg given point by point, along the thigh. */
 const LIMB_OVERLAP = 4
 /** From the back of the boot to the middle of the leg, and from there to the front. */
@@ -94,8 +97,8 @@ export interface Pose {
   kneel: number
   /** 0 standing up, 1 crouched low with his weapon down. */
   crouch: number
-  /** 1 when he is pinned to the ground. So far only a sling shows it, by pulling tight. */
-  pinned: number
+  /** How much lower he keeps under heavy fire. */
+  low: Lowering
   /** How high up he is as he goes over a wall, from 0 to 1, and the spot on it where he puts his hand, in figure units. */
   climb: number
   hold: { x: number; y: number }
@@ -131,7 +134,7 @@ export interface Pose {
 }
 
 export const STANDING: Readonly<Pose> = {
-  phase: 0, jog: 0, stand: 1, aim: 0, kneel: 0, crouch: 0, pinned: 0, climb: 0, hold: { x: 0, y: 0 }, laneAim: 0, sinceShot: Infinity, lean: 0, look: 0, spread: 0, sink: 0, letGo: 0, flail: 0, droop: 0,
+  phase: 0, jog: 0, stand: 1, aim: 0, kneel: 0, crouch: 0, low: NOT_LOW, climb: 0, hold: { x: 0, y: 0 }, laneAim: 0, sinceShot: Infinity, lean: 0, look: 0, spread: 0, sink: 0, letGo: 0, flail: 0, droop: 0,
   back: 0, up: 0, tip: 0, flash: false, hideWeapon: false, hideHelmet: false, hideEmpty: false,
 }
 
@@ -185,7 +188,7 @@ function solve(unit: UnitDef, pose: Pose) {
   const moving = (1 - pose.stand) * (braking ? ease(braking.go, 0, 1) : 1)
   const jog = Math.min(pose.jog * moving, 1 - pose.aim)
   const dip = braking ? Math.sin(Math.PI * braking.go) * (1 - pose.stand) : 0
-  const drop = hipsAt(pose.phase, gait) * moving * (1 - pose.climb) + stopping.sink * dip + mix(pose.sink, kneeling.drop, pose.kneel) + climbing.drop * pose.climb + crouching.drop * pose.crouch
+  const drop = hipsAt(pose.phase, gait) * moving * (1 - pose.climb) + stopping.sink * dip + mix(pose.sink, kneeling.drop, pose.kneel) + climbing.drop * pose.climb + crouching.drop * pose.crouch + pose.low.hip
   const spread = pose.spread + crouching.spread * pose.crouch
   near.x += spread
   far.x -= spread
@@ -195,11 +198,11 @@ function solve(unit: UnitDef, pose: Pose) {
   // A shot or a hit rocks the upper body back from the hips.
   const { limbs } = pose
   const upper = limbs ? shift({ x: limbs.x, y: limbs.hips, angle: limbs.tip }, 0, LEG_LENGTH) : turnAround(
-    shift(whole, -4 * recoil, drop), 0, -LEG_LENGTH, -shot.rockAngle * recoil - pose.lean + kneeling.lean * pose.kneel + climbing.lean * pose.climb + crouching.lean * pose.crouch + slap.lean + tilt,
+    shift(whole, -4 * recoil, drop), 0, -LEG_LENGTH, -shot.rockAngle * recoil - pose.lean + kneeling.lean * pose.kneel + climbing.lean * pose.climb + crouching.lean * pose.crouch + slap.lean + tilt + pose.low.tip,
   )
   const tip = tipAt(unit.weapon, pose.reload)
-  const head = limbs ? turnAround(upper, 0, COLLAR_Y, limbs.nod) : turnAround(
-    turnAround(upper, 0, COLLAR_Y, tip.look - kneeling.lean * pose.kneel - crouching.lean * pose.crouch - jogging.headUp * tilt), 0, NECK_Y, -pose.look,
+  const head = limbs ? shift(turnAround(upper, 0, COLLAR_Y, limbs.nod), 0, pose.low.neck) : turnAround(
+    turnAround(shift(upper, 0, pose.low.neck), 0, COLLAR_Y, pose.low.nod + tip.look - kneeling.lean * pose.kneel - crouching.lean * pose.crouch - jogging.headUp * tilt), 0, NECK_Y, -pose.look,
   )
   // At a jog the weapon is held up across his chest and rocks with his steps.
   const { carry, hold } = unit.weapon
@@ -209,10 +212,10 @@ function solve(unit: UnitDef, pose: Pose) {
   // Where the weapon is held, inside the upper body.
   const grip: Frame = {
     x: mix(GRIP.x - kick + GRIP.aimX * pose.aim, tip.x, tip.share) + slap.x + hold.push.x,
-    y: mix(GRIP.y + GRIP.aimY * pose.aim + low, tip.y, tip.share) + slap.y + hold.push.y + crouching.weaponDrop * pose.crouch,
+    y: mix(GRIP.y + GRIP.aimY * pose.aim + low, tip.y, tip.share) + slap.y + hold.push.y + crouching.weaponDrop * pose.crouch - pose.low.gun,
     angle:
       mix(carried + pose.laneAim * pose.aim + pose.droop - 0.1 * recoil, tip.angle, tip.share) -
-      kneeling.lean * pose.kneel - climbing.weaponUp * pose.climb + (crouching.weaponDown - crouching.lean) * pose.crouch,
+      kneeling.lean * pose.kneel - climbing.weaponUp * pose.climb + (crouching.weaponDown - crouching.lean) * pose.crouch - pose.low.tip,
   }
   const weapon = shift(limbs?.weapon ? { ...inside(upper, limbs.weapon), angle: limbs.weapon.angle - upper.angle } : grip, -GRIP.x, -GRIP.y)
   const rest = shift(weapon, hold.trigger.x, hold.trigger.y)
@@ -227,7 +230,7 @@ function solve(unit: UnitDef, pose: Pose) {
   const front = shift(weapon, hold.front.x, hold.front.y)
   const farHand = { x: mix(front.x, FAR_HANGING.x, farLetGo), y: mix(front.y, FAR_HANGING.y, farLetGo) }
   const boltBack = boltAt(unit.weapon, pose.sinceShot, pose.reload)
-  return { jog, arms, farLetGo, farHand, straight: 1 - (1 - pose.stand) * (braking ? moving : 1), slap, recoil, near, far, drop, whole, upper, head, weapon, hand, planted, boltBack }
+  return { jog, arms, farLetGo, farHand, straight: (1 - (1 - pose.stand) * (braking ? moving : 1)) * (1 - Math.min(1, pose.low.hip / BENDS_BY)), slap, recoil, near, far, drop, whole, upper, head, weapon, hand, planted, boltBack }
 }
 
 type Solved = ReturnType<typeof solve>
@@ -546,12 +549,12 @@ function drawBentLeg(ctx: CanvasRenderingContext2D, { x, y, w }: FigurePart, hei
 }
 
 /** The straps of his sling, each with the frame of the middle of its top edge. */
-function slingStraps({ figure }: UnitDef, { phase, stand, aim, pinned }: Pose, { upper, weapon, recoil }: Solved) {
+function slingStraps({ figure }: UnitDef, { phase, stand, aim }: Pose, { upper, weapon, recoil }: Solved) {
   const gun = within(upper, weapon)
   const sway = sling.sway * Math.sin(phase * Math.PI * 4) * (1 - aim) * (1 - stand) - sling.kick * recoil
   return figure.parts
     .filter((part) => part.kind === 'sling')
-    .flatMap((part) => strapsOf(part, gun.angle, sway, pinned).map(({ x, y, angle, length }) => ({ frame: turn(shift(gun, x, y), angle), length, color: part.color })))
+    .flatMap((part) => strapsOf(part, gun.angle, sway).map(({ x, y, angle, length }) => ({ frame: turn(shift(gun, x, y), angle), length, color: part.color })))
 }
 
 function drawSling(ctx: CanvasRenderingContext2D, unit: UnitDef, pose: Pose, solved: Solved): void {
@@ -663,6 +666,12 @@ export function locate(
   y: number,
 ): { x: number; y: number; angle: number } {
   return onScreen(unit, place, shift(framePart(part, pose, solve(unit, pose)).frame, x, y))
+}
+
+/** The end of his barrel on the screen. */
+export function muzzleOf(unit: UnitDef, place: Place, pose: Pose): Point {
+  const barrel = unit.figure.parts.filter(({ kind }) => kind === 'gun').at(-1)!
+  return onWeapon(unit, place, pose, barrel.x + barrel.w, barrel.y + barrel.h / 2)
 }
 
 /** Where a point on the weapon is on the screen. Given in the same numbers as the blocks of the gun. */

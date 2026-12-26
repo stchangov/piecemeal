@@ -1,6 +1,7 @@
 import type { HelperStance, LoadPlan, LoadSpot, Spot, TeamLook } from '../../data/teamLook.ts'
 import { ease } from '../random.ts'
-import { apart, inGun, leanTo, mix, mixSpot, onBody, onGun, path, reachFor, turned, type GunnerPose } from './joints.ts'
+import type { Lowering } from '../../data/effects.ts'
+import { apart, inGun, leanTo, lowered, mix, mixSpot, onBody, onGun, path, reachFor, turned, type GunnerPose } from './joints.ts'
 import { canUnder } from './moves.ts'
 
 // Loading a team weapon and working it. Matches load() and working() in docs/animation-reference.html.
@@ -64,7 +65,7 @@ export function tossOf(look: TeamLook, where: 'open' | 'wall', helped: boolean):
 }
 
 /** Both men in the middle of loading, or with the weapon ready once the plan is over. */
-export function loadingAt(look: TeamLook, where: 'open' | 'wall', helped: boolean, kind: 'first' | 'again', time: number): Loading {
+export function loadingAt(look: TeamLook, where: 'open' | 'wall', helped: boolean, kind: 'first' | 'again', time: number, low?: Lowering): Loading {
   const plan = look[where][kind][helped ? 'helped' : 'alone']
   const stance = look[where].gunner
   const { x, dir, gun, at } = spotsOf(look, where, helped)
@@ -99,7 +100,7 @@ export function loadingAt(look: TeamLook, where: 'open' | 'wall', helped: boolea
   // The lid settles with a small bounce once it is open.
   const bounce = time > opened && time < opened + 0.3 ? 0.05 * Math.sin((Math.PI * (time - opened)) / 0.3) : 0
   const loading: Loading = {
-    gunner: pose, helper: theirs && { ...leanTo(look[where].helper, NEAR_SHOULDER, theirs, 50), nearHand: theirs },
+    gunner: pose, helper: theirs && { ...reachingOver(look[where].helper, theirs, low), nearHand: theirs },
     can: { x, y: 0, open: lid - bounce, dir }, belt, hasFresh: true, sinceDown: -1,
   }
   if (!plan.freshCan || plan.canOff === undefined) return loading
@@ -119,6 +120,13 @@ export function loadingAt(look: TeamLook, where: 'open' | 'wall', helped: boolea
     loading.empty = { at: [handX, handY - 10], turn: -0.5 * share, open: 1 - 0.65 * share }
   }
   return loading
+}
+
+/** The helper leans over as far as he has to. Lower under heavy fire, he has to lean less, and that is already taken off here, as he is only drawn lower later. */
+function reachingOver(stance: HelperStance, hand: Spot, low?: Lowering): HelperStance {
+  if (!low) return leanTo(stance, NEAR_SHOULDER, hand, 50)
+  const down = lowered(stance, low)
+  return { ...stance, tip: stance.tip + leanTo(down, NEAR_SHOULDER, hand, 50).tip - down.tip }
 }
 
 /** At a wall he leans or sinks down to reach things. The arm stays the same length. */

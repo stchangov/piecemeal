@@ -182,8 +182,6 @@ export const sling = {
   /** How far it swings while he walks, and back with a shot. */
   sway: 3,
   kick: 2.5,
-  /** How far it still hangs when he is pinned. */
-  tight: 5,
   /** Once the gun lies on the ground it drops flat in this many seconds, with its middle this high. */
   slackTime: 0.25,
   lies: 3,
@@ -225,4 +223,46 @@ export const body = {
     stay: 0.5,
     fade: 0.5,
   },
+} as const
+
+/** How much lower a man holds himself, in figure units and radians. */
+export interface Lowering {
+  /** How far his hips sink, and his head between his shoulders. */
+  hip: number
+  neck: number
+  /** How far his body leans in, and how much his head tips toward his weapon on top of that. */
+  tip: number
+  nod: number
+  /** How far his weapon is held up again, so it still clears a wall. */
+  gun: number
+}
+
+/** Men under heavy fire do everything as usual, only lower. Matches "Suppressed" on the page: A for whoever works a team's weapon, B for everyone else. */
+export const suppressedLook = {
+  /** At full suppression: on his feet in the open, on his feet behind a wall, and on one knee. */
+  man: {
+    standing: { hip: 10, tip: 0.13, neck: 9, nod: 0.13, gun: 0 },
+    atWall: { hip: 20, tip: 0.13, neck: 9, nod: 0.13, gun: 0 },
+    kneeling: { hip: 6, tip: 0.09, neck: 10, nod: 0.13, gun: 6 },
+  },
+  gunner: {
+    standing: { hip: 5, tip: 0.07, neck: 5, nod: 0.07, gun: 0 },
+    wall: { hip: 4, tip: 0.06, neck: 6, nod: 0.07, gun: 0 },
+    open: { hip: 0, tip: 0.04, neck: 6, nod: 0.06, gun: 0 },
+  },
+  helper: {
+    standing: { hip: 10, tip: 0.13, neck: 9, nod: 0.13, gun: 0 },
+    wall: { hip: 8, tip: 0.18, neck: 10, nod: 0.06, gun: 0 },
+    open: { hip: 6, tip: 0.22, neck: 10, nod: 0.06, gun: 0 },
+  },
+  /** The look follows the rules no faster than this: seconds from 0 to 1, how long it stays after the last round, and seconds back to 0. */
+  sink: 0.3,
+  hold: 0.4,
+  ease: 1.8,
+  /** Seconds to change between standing in the open and at a wall. */
+  changes: 0.3,
+  /** The small flinch when a round lands within so many screen pixels: there in this time, then fading. Not again within so many seconds, and never weaker than this share. */
+  jolt: { neck: 3, tip: 0.03, up: 0.05, fades: 9, apart: 0.5, near: 40, least: 0.3 },
+  /** He straightens up from it as he falls, in this many seconds. */
+  fallsOut: 0.3,
 } as const

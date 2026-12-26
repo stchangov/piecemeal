@@ -1,4 +1,5 @@
 import type { BodyStance, GunnerStance, HelperStance, LegSpots, Spot } from '../../data/teamLook.ts'
+import type { Lowering } from '../../data/effects.ts'
 import type { Limbs, LimbsLeg } from '../figure.ts'
 import { ease } from '../random.ts'
 
@@ -203,4 +204,34 @@ export function limbsFrom({ hip, tip, head, near, far }: BodyStance, along = 0):
     return { hip: 0, knee: { x: knee[0] + along, y: knee[1] }, ankle: { x: ankle[0] + along, y: ankle[1] }, boot: { x: boot[0] + a + along, y: boot[1] + b, angle: boot[2], pivot: BOOT.x } }
   }
   return { x: hip[0] + along, hips: hip[1], tip, nod: head - tip, arm: { angle: 0, length: REACH }, near: leg(near), far: leg(far) }
+}
+
+/** A man who keeps lower. His feet and hands stay where they are. */
+export const lowered = <T extends BodyStance>(pose: T, { hip, tip, nod }: Lowering): T =>
+  ({ ...pose, hip: [pose.hip[0], pose.hip[1] + hip], tip: pose.tip + tip, head: pose.head + tip + nod })
+
+/** The longest an arm on the weapon gets before his shoulder follows, and how far it can. */
+const ARM_OUT = 51
+const SHOULDER_GOES = 24
+
+/** The same for a gunner. By rests is how much the weapon still rests on his shoulder and goes along, with 0 it stands by itself. */
+export function loweredGunner(pose: GunnerPose, low: Lowering, rests: number, shoulder: Spot): GunnerPose {
+  if (low.hip === 0 && low.tip === 0 && low.neck === 0) return pose
+  const down = lowered(pose, low)
+  if (rests > 0) {
+    const [from, to] = [onBody(pose, shoulder), onBody(down, shoulder)]
+    down.gun = { ...pose.gun, x: pose.gun.x + (to[0] - from[0]) * rests, y: pose.gun.y + (to[1] - from[1]) * rests }
+  }
+  // A shoulder comes forward if the hand on the weapon would get out of reach.
+  const follows = (spot: Spot, hand: Spot): Spot => {
+    const at = onBody(down, spot)
+    const far = apart(at, hand)
+    if (far <= ARM_OUT) return spot
+    const share = Math.min(SHOULDER_GOES, far - ARM_OUT) / far
+    const [a, b] = turned((hand[0] - at[0]) * share, (hand[1] - at[1]) * share, -down.tip)
+    return [spot[0] + a, spot[1] + b]
+  }
+  down.nearShoulder = follows(pose.nearShoulder, pose.nearAt ?? onGun(down.gun, pose.nearHand))
+  if (!pose.tuck) down.farShoulder = follows(pose.farShoulder, pose.farAt ?? onGun(down.gun, pose.farHand))
+  return down
 }

@@ -208,6 +208,7 @@ export const machineGunTeam: TeamLook = {
   },
   slides: 22,
   sunk,
+  sinksLow: { from: -17, over: 15 },
   freeHand: [5, -13],
   pushesOff: { open: [35, -6], wall: [50, -66] },
   spots: { cover: [12, -95], up: [14, -101], feed: [27, -80], press: [27, -86], shut: [14, -94], bolt: [36, -81], back: [10, -81] },

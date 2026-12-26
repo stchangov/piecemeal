@@ -1,4 +1,5 @@
 import type { BodyStance, HelperStance, Spot, TeamLook } from '../../data/teamLook.ts'
+import type { Lowering } from '../../data/effects.ts'
 import type { WeaponDef } from '../../data/types.ts'
 import { canFire, kneelsAtWeapon } from '../../game/crew.ts'
 import type { Soldier } from '../../game/world.ts'
@@ -110,7 +111,7 @@ export interface TeamNews {
 }
 
 /** Follows a team by one step. Walking is how each of the two moves on his own legs. */
-export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Soldier) => Walking, laneTurn: number, dt: number): TeamNews {
+export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Soldier) => Walking, laneTurn: number, dt: number, helperLow?: Lowering): TeamNews {
   const news: TeamNews = { landed: [] }
   const { squad } = state.gunner
   const { gunner } = squad.crew!
@@ -167,7 +168,7 @@ export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Sold
     }
   } else {
     mode = 'work'
-    drawn = workingAt(state, look, weapon, helped, news, dt)
+    drawn = workingAt(state, look, weapon, helped, news, dt, helperLow)
   }
   if (mode !== 'work') {
     state.ready = 0
@@ -206,6 +207,9 @@ function isCalledOff(where: Where, { gunner, isRising, share }: TeamState, isAtW
   // The way he goes is only worked out after this.
   return isAtWeapon || (gunner.prone > 0 ? isRising || gunner.prone < share : gunner.stepping || gunner.state !== 'fighting')
 }
+
+/** How far the helper is down beside the weapon, from 0 to 1. */
+export const helperDownOf = ({ settled, share }: TeamState, look: TeamLook): number => ease(settled / helperDropTime(look), 0, 1) * Math.min(1, share * 2)
 
 /** Whether the weapon stands by itself, on the ground or on the wall. */
 export function isStanding({ drawn, share, taking, where }: TeamState, look: TeamLook): boolean {
@@ -268,7 +272,7 @@ function takingAt(state: TeamState, look: TeamLook, live: Walking, takes: number
 }
 
 /** Loading, or ready and firing. */
-function workingAt(state: TeamState, look: TeamLook, weapon: WeaponDef, helped: boolean, news: TeamNews, dt: number): Drawn {
+function workingAt(state: TeamState, look: TeamLook, weapon: WeaponDef, helped: boolean, news: TeamNews, dt: number, helperLow?: Lowering): Drawn {
   const { gunner, where } = state
   const { loaded } = gunner.squad.crew!
   const { first, again, can: cans, spare: spareAt } = look[where]
@@ -280,7 +284,7 @@ function workingAt(state: TeamState, look: TeamLook, weapon: WeaponDef, helped: 
   const starts = isAgain ? 0 : plan.gunner[0][0]
   const passed = isAgain ? gunner.reload! : where === 'wall' ? Math.max(0, (loaded - state.loadedFrom) / (1 - state.loadedFrom || 1)) : loaded
   const time = isDone ? Infinity : starts + passed * (plan.lasts - starts)
-  const loading = loadingAt(look, where, helped, isAgain ? 'again' : 'first', Math.min(time, plan.lasts + 1))
+  const loading = loadingAt(look, where, helped, isAgain ? 'again' : 'first', Math.min(time, plan.lasts + 1), helperLow)
   if (isAgain) {
     const toss = tossOf(look, where, helped)
     if (state.isAgain && state.planTime < toss.at && time >= toss.at) news.threw = { from: toss.from, helped, where }

@@ -18,6 +18,8 @@ export interface ManLook {
   flash: boolean
   /** How far a hit still jerks him back, from 0 to 1. */
   flinch: number
+  /** How far his head has sunk between his shoulders under heavy fire. */
+  neck: number
 }
 
 /** How the weapon jumps under fire. All 0 at rest. */
@@ -126,7 +128,7 @@ function drawTorso(ctx: CanvasRenderingContext2D, look: ManLook, { hip, tip, hea
   ctx.rotate(tip)
   drawParts(ctx, look, ['body', 'vest'], [0, HIPS])
   ctx.restore()
-  const [x, y] = onBody({ hip: from, tip }, NECK)
+  const [x, y] = onBody({ hip: from, tip }, [NECK[0], NECK[1] + look.neck])
   ctx.save()
   ctx.translate(x - 3 * kick, y)
   ctx.rotate(head - 0.13 * kick)

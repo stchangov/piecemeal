@@ -131,6 +131,8 @@ export interface TeamLook {
   slides: number
   /** The deepest he sinks beside the weapon to reach the ground. */
   sunk: BodyStance
+  /** With his hips below from he has already gone some of the way down that heavy fire takes him, and over that far all of it. */
+  sinksLow: { from: number; over: number }
   /** Where his far hand hides by his body, from the hip, while it holds nothing. */
   freeHand: Spot
   /** Where his far hand pushes off the ground, and off a wall, to get up. */
