@@ -23,8 +23,8 @@ export const laneArrow = {
   /** How solid the arrowhead is. The tiles behind it are fainter. */
   opacity: 0.45,
   glow: 3,
-  /** How far in front of where the squad enters the arrow starts. */
-  start: 20,
+  /** How far in from the edge of the map the arrow starts. */
+  start: 60,
   /** Flat tiles leading up to the head, as many as fit. The first has the faintest share of the head's strength. */
   trail: { tiles: 3, length: 20, height: 6, gap: 8, faintest: 0.45 },
   /** Upright blocks side by side, getting shorter toward the tip. */

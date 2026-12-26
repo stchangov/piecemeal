@@ -1,7 +1,7 @@
 import * as L from './lib.ts'
 import {createWorld,addSquad,stepWorld} from '../../src/game/world.ts'
 // mirrored: both sides same unit, same timing, same lane picks in mirror, both order via squadsToSend
-const map={...L.testMap,player:{enter:40,stop:860},enemy:{enter:920,stop:100}, lanes:[{groundY:290,walls:[320,640]},{groundY:360,walls:[380,580]},{groundY:430,walls:[320,640]}]}
+const map={...L.testMap,player:{enter:-24,stop:860},enemy:{enter:984,stop:100}, lanes:[{groundY:290,walls:[320,640]},{groundY:360,walls:[380,580]},{groundY:430,walls:[320,640]}]}
 // node sims/review/fair.ts [rule set 0-2] [seeds from-to]: all three and 1-24 without them
 const [,,only,seeds='1-24']=process.argv,[from,to]=seeds.split('-').map(Number),N=to-from+1
 for(const [c,l] of only===undefined?L.modes.slice(0,3):[L.modes[+only]]){let k=[0,0],adv=0,wins=[0,0]

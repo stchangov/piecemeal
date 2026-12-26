@@ -6,8 +6,9 @@ export const testMap: MapDef = {
   id: 'test',
   name: 'Test map',
   width: 960,
-  player: { enter: 40, stop: 860 },
-  enemy: { enter: 920, stop: 100 },
+  // Just outside the picture, weapons and all.
+  player: { enter: -24, stop: 860 },
+  enemy: { enter: 984, stop: 100 },
   cards: [rifleman, machineGunner],
   waves: { unit: enemyRifleman, first: 6, interval: 10, intervalSpread: 1, orderDelay: 2 },
   // The middle lane.

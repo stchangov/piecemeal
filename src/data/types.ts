@@ -416,6 +416,7 @@ export interface MapDef {
   /** May be wider than the screen. */
   width: number
   /** Where the front man of a squad enters and where he stops. The player moves right, the enemy left. */
+  /** Where the front man of a new squad starts, which can be off the map, and where squads stop at the far end. */
   player: { enter: number; stop: number }
   enemy: { enter: number; stop: number }
   /** Units on the player's bar, left to right. */
