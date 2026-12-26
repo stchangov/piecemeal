@@ -52,6 +52,15 @@ describe.each([1, -1] as const)('throwing, moving %i', (direction) => {
     expect((man.x - from) * direction).toBeCloseTo(assaultTrooper.jogSpeed * real.throwTime, 0)
   })
 
+  it('is seen by the man it lands next to, who stops firing and dies of it', () => {
+    const { world } = attack(direction)
+    until(world, () => world.grenades.some(({ time, flight }) => time >= flight))
+    const { seenBy } = world.grenades[0]
+    expect(seenBy).toBeDefined()
+    expect(seenBy!.shaken).toBeGreaterThan(0)
+    expect(deadIn(until(world, hasBlown)).map(({ soldier }) => soldier)).toContain(seenBy)
+  })
+
   it('lies there before it goes off, and there is only one', () => {
     const { world, squad } = attack(direction)
     until(world, () => world.grenades.length > 0)

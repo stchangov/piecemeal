@@ -37,6 +37,8 @@ export interface Grenade {
   time: number
   flight: number
   bang: number
+  /** The man it landed next to. He sees it and does nothing else any more. */
+  seenBy?: Soldier
 }
 
 /** How far a spot is past the middle of a wall, seen from whoever goes in a direction. A wall leans, so it depends on how far across it is. */
@@ -86,7 +88,9 @@ export function stepGrenades(world: World, dt: number): Map<Soldier, Grenade> {
   for (const squad of world.squads) stepThrow(world, squad, dt)
   const killed = new Map<Soldier, Grenade>()
   for (const grenade of world.grenades) {
+    const hasLanded = grenade.time >= grenade.flight
     grenade.time += dt
+    if (!hasLanded && grenade.time >= grenade.flight) alarm(world, grenade)
     if (grenade.time >= grenade.bang) for (const man of goOff(world, grenade)) killed.set(man, grenade)
   }
   world.grenades = world.grenades.filter(({ time, bang }) => time < bang)
@@ -128,18 +132,32 @@ function release(world: World, squad: Squad, throwing: Throwing, def: GrenadeDef
 const isShielded = (world: World, { lane, to, direction }: Grenade, man: Soldier): boolean =>
   world.walls.some((wall) => wall.lane === lane && beyond(world, wall, to, direction) < 0 !== beyond(world, wall, man, direction) < 0)
 
+/** Every enemy it can hurt or shake where it is, and how far away he is. */
+const inReach = (world: World, grenade: Grenade): { man: Soldier; away: number }[] =>
+  world.soldiers
+    .filter((man) => man.lane === grenade.lane && man.direction !== grenade.direction && man.health > 0 && !man.squad.entering)
+    .map((man) => ({ man, away: Math.hypot(man.x - grenade.to.x, man.across - grenade.to.across) }))
+    .filter(({ man, away }) => away <= grenade.def.shakes && !isShielded(world, grenade, man))
+
+const damageAt = ({ damage, full, reach }: GrenadeDef, away: number): number => damage * Math.min(1, Math.max(0, (reach - away) / (reach - full)))
+
+/** The closest man sees it land, if it is going to kill him. */
+function alarm(world: World, grenade: Grenade): void {
+  const [closest] = inReach(world, grenade).sort((a, b) => a.away - b.away)
+  if (!closest || damageAt(grenade.def, closest.away) < closest.man.health) return
+  grenade.seenBy = closest.man
+  cutBurst(closest.man, world.random)
+  closest.man.shaken = Math.max(closest.man.shaken, grenade.def.fuse)
+}
+
 /** Hurts and shakes the enemies close to it, but no friends. Returns the men it kills. */
 function goOff(world: World, grenade: Grenade): Soldier[] {
-  const { damage, full, reach, shakes, shaken } = grenade.def
   world.events.push({ type: 'blast', soldier: grenade.thrower, grenade })
   const killed: Soldier[] = []
-  for (const man of world.soldiers) {
-    if (man.lane !== grenade.lane || man.direction === grenade.direction || man.health <= 0 || man.squad.entering) continue
-    const away = Math.hypot(man.x - grenade.to.x, man.across - grenade.to.across)
-    if (away > shakes || isShielded(world, grenade, man)) continue
+  for (const { man, away } of inReach(world, grenade)) {
     cutBurst(man, world.random)
-    man.shaken = shaken
-    man.health -= damage * Math.min(1, Math.max(0, (reach - away) / (reach - full)))
+    man.shaken = grenade.def.shaken
+    man.health -= damageAt(grenade.def, away)
     if (man.health <= 0) killed.push(man)
   }
   return killed
