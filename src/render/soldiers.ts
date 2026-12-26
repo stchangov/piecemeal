@@ -140,7 +140,7 @@ export function createSoldierView() {
     const pose = livingPose(soldier, look)
     if (!isDrawnInTeam(soldier)) return pose
     const body = teams.bodyOf(soldier, look.ducking)
-    return { ...pose, limbs: body?.limbs, low: body?.low ?? NOT_LOW }
+    return { ...pose, limbs: body?.limbs, low: teams.lowOf(soldier, look.ducking) }
   }
 
   function show(event: GameEvent, world: World): void {
@@ -207,7 +207,7 @@ export function createSoldierView() {
     const empty = looseEmpty(unit, place, livingPose(soldier, look))
     if (empty) debris.add({ ...empty, groundY: place.groundY, scale: soldier.unit.height / soldier.unit.figure.height })
     const dead: Fallen = {
-      soldier, death, place, pose: { ...livingPose(soldier, look), low: body ? { ...body.low, gun: 0 } : lowOf(soldier, look) }, missing: look.missing,
+      soldier, death, place, pose: { ...livingPose(soldier, look), low: inTeam ? { ...teams.lowOf(soldier, look.ducking), gun: 0 } : lowOf(soldier, look) }, missing: look.missing,
       age: 0, shots: 0, droppedWeapon: inTeam, lostHelmet: false, landed: false,
     }
     if (death.slide) {

@@ -6,7 +6,7 @@ import { drawPieces, elbowOf } from '../arms.ts'
 import { blocksOf, hasBlocks } from '../blocks.ts'
 import { boltAt } from '../reload.ts'
 import { drawBelt, type BeltAt } from './belt.ts'
-import { ARM, BONE, onBody, onGun, reachFor, turned, type GunAt, type GunnerPose } from './joints.ts'
+import { ARM, BONE, NECK, onBody, onGun, reachFor, turned, type GunAt, type GunnerPose } from './joints.ts'
 import { FAR_SHOULDER, lidTurn, NEAR_SHOULDER, type CanAt } from './load.ts'
 
 // Draws a gunner, his weapon and his helper. Matches draw(), loader() and can() in docs/animation-reference.html.
@@ -62,7 +62,6 @@ const FIST = 12
 const OVERLAP = 5
 /** A figure's own numbers have his hips here. */
 const HIPS = -46
-const NECK: Spot = [0, -58]
 
 const partOf = (figure: Figure, kind: FigurePart['kind'], isNear = true): FigurePart =>
   figure.parts.find((part) => part.kind === kind && part.x + part.w / 2 > 0 === isNear)!

@@ -55,7 +55,8 @@ export const isGone = (body: Fallen): boolean => body.age >= LIFETIME
 export function stepFallen(body: Fallen, pose: Pose, { debris, guns, casings }: Pieces, dt: number): void {
   const { death } = body
   body.age += dt
-  body.pose = pose
+  // He straightens up by himself while he falls, from how low he was.
+  body.pose = { ...pose, low: body.pose.low }
   if (!body.lostHelmet && body.age >= death.helmetAt) {
     if (death.roll) for (const part of partsOf(body, 'helmet')) body.helmetFrom = middleOf(body, part)
     else dropHelmet(body, death.helmet, debris)

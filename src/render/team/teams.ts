@@ -8,7 +8,7 @@ import { throwCasingAt } from '../casings.ts'
 import type { createDebris } from '../debris.ts'
 import type { createDroppedGuns, GunPiece } from '../droppedGuns.ts'
 import type { Limbs, Place } from '../figure.ts'
-import { loweredBy, mixLowering, type Ducking } from '../lowering.ts'
+import { loweredBy, mixLowering, NOT_LOW, type Ducking } from '../lowering.ts'
 import { between, ease } from '../random.ts'
 import { drawGun, drawTeam, drawTurnedCan, type ManLook, type TeamScene } from './draw.ts'
 import { limbsFrom, lowered, loweredGunner, onGun, turned, type GunAt } from './joints.ts'
@@ -63,16 +63,28 @@ export function createTeams({ debris, guns, casings }: Pieces) {
   const teams = new Map<Squad, TeamState>()
   let left: Left[] = []
 
-  /** How low a man of a team keeps under heavy fire. */
-  function lowOf(state: TeamState, look: TeamLook, man: Soldier, ducking: Ducking): Lowering {
+  /** How low he would keep at full suppression, for what he is doing now. */
+  function fullLowOf(state: TeamState, look: TeamLook, man: Soldier): Lowering {
     const isFirst = state.gunner === man
     const { standing, [state.where]: down } = isFirst ? suppressedLook.gunner : suppressedLook.helper
-    const low = loweredBy(ducking, mixLowering(standing, down, isFirst ? ease(state.share, 0, 1) : helperDownOf(state, look)))
-    if (!isFirst || state.where === 'open' || !state.drawn) return low
+    const low = mixLowering(standing, down, isFirst ? ease(state.share, 0, 1) : helperDownOf(state, look))
+    if (!isFirst) return low
+    const { lowFrom } = state
+    const change = (to: Lowering) => (lowFrom ? mixLowering(lowFrom.low, to, ease(lowFrom.time, 0, suppressedLook.changes)) : to)
+    if (state.where === 'open' || !state.drawn) return change(low)
     // Alone behind a wall he already sinks down to load, so there is less left to go.
     const { from, over } = look.sinksLow
     const left = Math.max(0, Math.min(1, (from - state.drawn.gunner.hip[1]) / over))
-    return { ...low, hip: low.hip * left, tip: low.tip * left, nod: low.nod * left, neck: low.neck * (0.5 + 0.5 * left) }
+    return change({ ...low, hip: low.hip * left, tip: low.tip * left, nod: low.nod * left, neck: low.neck * (0.5 + 0.5 * left) })
+  }
+
+  /** How low a man of a team keeps under heavy fire. */
+  const lowOf = (state: TeamState, look: TeamLook, man: Soldier, ducking: Ducking): Lowering => loweredBy(ducking, fullLowOf(state, look, man))
+
+  /** A helper who takes over moves smoothly from how low a helper keeps to how low a gunner does. */
+  function stepLowFrom(state: TeamState, look: TeamLook, gunner: Soldier, dt: number): void {
+    if (state.gunner !== gunner) state.lowFrom = { low: fullLowOf(state, look, gunner), time: 0 }
+    else if (state.lowFrom && (state.lowFrom.time += dt) >= suppressedLook.changes) state.lowFrom = undefined
   }
 
   /** The gunner as he is drawn. The weapon goes along with him while he carries it. */
@@ -92,6 +104,7 @@ export function createTeams({ debris, guns, casings }: Pieces) {
       if (!look) continue
       let state = teams.get(squad)
       if (!state) teams.set(squad, (state = createTeamState(squad.crew!.gunner)))
+      stepLowFrom(state, look, squad.crew!.gunner, dt)
       const { threw, landed } = stepTeam(state, look, walkingOf, laneTurnOf(squad.crew!.gunner), dt, helperLowOf(state, look, squad, duckingOf))
       const place = placeOf(state.gunner)
       const scale = scaleOf(state.gunner.unit)
@@ -169,6 +182,27 @@ export function createTeams({ debris, guns, casings }: Pieces) {
     return { low, limbs: limbsFrom(lowered(body, low), shiftOf(state, man)), lies: isFirst && state.where === 'open' && state.share > 0.5 }
   }
 
+  /** How low he keeps, also while he is on his feet. */
+  function lowOfMan(man: Soldier, ducking: Ducking): Lowering {
+    const state = teams.get(man.squad)
+    return state ? lowOf(state, teamLookOf(man.unit)!, man, ducking) : NOT_LOW
+  }
+
+  /** Both men as they are drawn, and how low they keep. */
+  function posesOf(squad: Squad, duckingOf: Hooks['duckingOf']) {
+    const state = teams.get(squad)
+    if (!state?.drawn || !squad.crew) return undefined
+    const { gunner } = squad.crew
+    const look = teamLookOf(gunner.unit)!
+    const low = lowOf(state, look, gunner, duckingOf(gunner))
+    const helper = squad.men.find((man) => !isGunner(man))
+    const helperLow = helperLowOf(state, look, squad, duckingOf)
+    return {
+      gunner: { man: gunner, low, pose: gunnerOf(state, look, low) },
+      helper: helper && helperLow && state.drawn.helper && { man: helper, low: helperLow, pose: lowered(state.drawn.helper, helperLow) },
+    }
+  }
+
   /** From where the gunner stands to where this man does, in figure units. */
   const shiftOf = ({ x }: TeamState, man: Soldier): number => x - (man.x * man.direction) / scaleOf(man.unit)
 
@@ -176,18 +210,16 @@ export function createTeams({ debris, guns, casings }: Pieces) {
   function layers(world: World, placeOf: Hooks['placeOf'], lookOf: (man: Soldier) => Omit<ManLook, 'neck'>, duckingOf: Hooks['duckingOf']) {
     const men = world.squads.flatMap((squad) => {
       const state = teams.get(squad)
-      if (!state?.drawn || !squad.crew) return []
-      const { gunner } = squad.crew
-      const { unit } = gunner
+      const poses = posesOf(squad, duckingOf)
+      if (!state?.drawn || !poses) return []
+      const { gunner, helper } = poses
+      const { unit } = gunner.man
       const look = teamLookOf(unit)!
       const { drawn } = state
-      const helper = squad.men.find((man) => !isGunner(man))
-      const place = placeOf(gunner)
-      const low = lowOf(state, look, gunner, duckingOf(gunner))
-      const helperLow = helper && lowOf(state, look, helper, duckingOf(helper))
+      const place = placeOf(gunner.man)
       const scene: TeamScene = {
-        ...place, scale: scaleOf(unit), gunner: { pose: gunnerOf(state, look, low), look: { ...lookOf(gunner), neck: low.neck } },
-        helper: helper && drawn.helper && { pose: lowered(drawn.helper, helperLow!), look: { ...lookOf(helper), neck: helperLow!.neck }, pack: drawn.pack },
+        ...place, scale: scaleOf(unit), gunner: { pose: gunner.pose, look: { ...lookOf(gunner.man), neck: gunner.low.neck } },
+        helper: helper && { pose: helper.pose, look: { ...lookOf(helper.man), neck: helper.low.neck }, pack: drawn.pack },
         can: drawn.can, spare: drawn.spare, empty: drawn.empty, belt: drawn.belt, reaches: drawn.reaches,
         sinceShot: state.sinceShot, hop: hopAt(look, state, state.where),
       }
@@ -207,7 +239,7 @@ export function createTeams({ debris, guns, casings }: Pieces) {
     return [...things, ...men]
   }
 
-  return { step, shoot, bodyOf, layers, stateOf: (squad: Squad) => teams.get(squad), left: (): number => left.length }
+  return { step, shoot, bodyOf, lowOf: lowOfMan, posesOf, layers, stateOf: (squad: Squad) => teams.get(squad), left: (): number => left.length }
 }
 
 /** The blocks of a weapon as it is held, so it can fall in one piece. */

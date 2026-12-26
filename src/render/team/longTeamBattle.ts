@@ -8,10 +8,10 @@ import { seeded } from '../../game/testMap.ts'
 import type { Wall } from '../../game/walls.ts'
 import { addSquad, type Soldier, type Squad } from '../../game/world.ts'
 import { createSoldierView } from '../soldiers.ts'
-import { apart, onGun } from './joints.ts'
+import { apart, NECK, onBody, onGun } from './joints.ts'
 
 /** The furthest anything may move in one step, in screen pixels. The muzzle is not checked, as it swings much faster than the rest. */
-const MOST = { gun: 4, gunner: 3.5, helper: 3.5, can: 5 }
+const MOST = { gun: 4, gunner: 3.5, helper: 3.5, can: 5, head: 2.5 }
 /** The furthest a weapon may turn in one step, and the longest somebody may take to take it over, in seconds. */
 const MOST_TURN = 0.45
 const LONGEST = 8
@@ -37,6 +37,8 @@ export function playTeamBattle(map: MapDef, seed: number, seconds: number): Team
   const view = createSoldierView()
   const found: TeamBattle = { problems: [], takeovers: 0, suppressed: 0, carried: 0, shots: 0 }
   const last = new Map<Squad, { gunner: Soldier; isSetUp: boolean; spots: Partial<Record<keyof typeof MOST, Spot>>; turn: number; wall?: Wall; stood?: Spot; taking: number }>()
+  /** Where each man's head was in the last picture, as drawn, so with how low he keeps. */
+  const heads = new Map<Soldier, Spot>()
   const isNow = (every: number) => random() < STEP / every
   const teamUnits = [...map.cards, ...map.enemyHolds.map(({ unit }) => unit)].filter(({ weapon }) => weapon.team)
 
@@ -80,6 +82,14 @@ export function playTeamBattle(map: MapDef, seed: number, seconds: number): Team
         can: onMap(drawn.can && [drawn.can.x, drawn.can.y]),
       }
       if (!Object.values(spots).flat().every((value) => value === undefined || Number.isFinite(value))) found.problems.push(`${at}: a place that is not a number`)
+      const poses = view.teams.posesOf(squad, view.duckingOf)!
+      for (const one of [poses.gunner, poses.helper]) {
+        if (!one) continue
+        const head = onMap(onBody(one.pose, [NECK[0], NECK[1] + one.low.neck]))!
+        const from = heads.get(one.man)
+        if (from && apart(from, head) > MOST.head) found.problems.push(`${at}: the head of the ${one === poses.gunner ? 'gunner' : 'helper'} jumps ${apart(from, head).toFixed(1)} pixels (${state.mode})`)
+        heads.set(one.man, head)
+      }
       const before = last.get(squad)
       const { taking } = state
       const turn = drawn.gunner.gun.turn + (drawn.gunner.gun.flip < 0 ? Math.PI : 0)
@@ -116,6 +126,7 @@ export function playTeamBattle(map: MapDef, seed: number, seconds: number): Team
       }
       if (gunner.prone === 1 && !state.blend && drawn.gunner.tip < 0.9) found.problems.push(`${at}: drawn upright while he lies down`)
     }
+    for (const man of heads.keys()) if (man.health <= 0) heads.delete(man)
     for (const squad of last.keys()) if (squad.men.length === 0) last.delete(squad)
   }
   return found

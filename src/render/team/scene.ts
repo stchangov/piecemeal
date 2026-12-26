@@ -5,7 +5,7 @@ import { canFire, kneelsAtWeapon } from '../../game/crew.ts'
 import type { Soldier } from '../../game/world.ts'
 import { ease, fixedRandom } from '../random.ts'
 import type { HopAt, TeamScene } from './draw.ts'
-import { apart, mix, mixGunner, mixHelper, mixSpot, movedBy, movedGunner, onGun, placeGun, type GunAt, type GunnerPose } from './joints.ts'
+import { apart, mix, mixGunner, mixHelper, mixSpot, movedBy, movedGunner, NECK, onBody, onGun, placeGun, type GunAt, type GunnerPose } from './joints.ts'
 import { FAR_SHOULDER, helperReach, loadingAt, NEAR_SHOULDER, tossOf } from './load.ts'
 import { canUnder, carrying, carryingWith, droppingAt, helperDroppingAt, helperDropTime, helperMoving, helperRisingAt, risingAt } from './moves.ts'
 
@@ -54,6 +54,8 @@ export interface TeamState {
   shots: number
   sinceShot: number
   walkedBack: number
+  /** How low he kept as a helper, right after he has taken over, and seconds since. */
+  lowFrom?: { low: Lowering; time: number }
   /** Moves from the last picture to the new one when something unexpected happens. Time is how much of it has passed. */
   blend?: { from: Drawn; x: number; time: number }
   mode: string
@@ -361,7 +363,7 @@ function moveAll(drawn: Drawn, x: number): void {
 
 /** How far a man or the weapon would jump from one picture to the next. */
 function jumpOf(from: Drawn, to: Drawn, shift: number): number {
-  const spots = ({ gunner, helper, can }: Drawn): Spot[] => [gunner.hip, onGun(gunner.gun, [4, -78]), onGun(gunner.gun, [95, -78]), can ? [can.x, can.y] : gunner.hip, ...(helper ? [helper.hip] : [])]
+  const spots = ({ gunner, helper, can }: Drawn): Spot[] => [gunner.hip, onBody(gunner, NECK), onGun(gunner.gun, [4, -78]), onGun(gunner.gun, [95, -78]), can ? [can.x, can.y] : gunner.hip, ...(helper ? [helper.hip, onBody(helper, NECK)] : [])]
   const [a, b] = [spots(from), spots(to)]
   return Math.max(...a.slice(0, b.length).map(([x, y], i) => apart([x + shift, y], b[i])))
 }

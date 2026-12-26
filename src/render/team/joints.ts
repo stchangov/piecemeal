@@ -61,6 +61,9 @@ export function onBody({ hip, tip }: Pick<BodyStance, 'hip' | 'tip'>, [x, y]: Sp
   return [hip[0] + a, hip[1] + b]
 }
 
+/** Where his head sits, from his hip. */
+export const NECK: Spot = [0, -58]
+
 /** Both halves of an arm, and the longest a bone of a leg gets. */
 export const ARM = { upper: 26, fore: 28 } as const
 export const REACH = ARM.upper + ARM.fore
