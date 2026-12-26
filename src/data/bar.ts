@@ -49,18 +49,3 @@ export const squadArea = {
   /** Beyond the middle of the first and last man. */
   margin: 9,
 } as const
-
-/**
- * Shown for a moment above a squad that is clicked while heavy fire keeps it from going: its arrow, in orange, bumps into a small bar once.
- * Sizes are screen pixels, times are seconds.
- */
-export const stopSign = {
-  color: '#e8641b',
-  /** Dark, so it shows against sandbags and faces. As wide as the arrow's own rim. */
-  rim: '#7a2c08',
-  lasts: 0.8,
-  fade: 0.2,
-  bar: { width: 2, height: 12, gap: 3 },
-  /** The arrow starts this far back, is at the bar at one time, and has bounced back and rests at the other. */
-  bump: { from: 4, hits: 0.12, back: 2, rests: 0.25 },
-} as const

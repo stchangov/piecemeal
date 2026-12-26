@@ -25,7 +25,6 @@ import { ease } from './random.ts'
 import { nearLeads } from './slide.ts'
 import { jointsOf } from './team/joints.ts'
 import type { Walking } from './team/scene.ts'
-import { createStopSigns } from './stopSign.ts'
 import { createTeams, isDrawnInTeam, unitOf } from './team/teams.ts'
 import { cycleLength, feetAt, mixGaits, settleFeet, type Braking } from './walk.ts'
 import { wallStartOf } from './wallFall.ts'
@@ -95,7 +94,6 @@ export function createSoldierView() {
   const casings = createCasings()
   const teams = createTeams({ debris, guns, casings })
   const bullets = createBullets()
-  const stopSigns = createStopSigns()
   const grenades = createGrenades()
 
   function lookOf(soldier: Soldier): Look {
@@ -149,7 +147,6 @@ export function createSoldierView() {
     guns.step(dt)
     casings.step(dt)
     bullets.step(dt)
-    stopSigns.step(dt)
     noticeGrenades(world)
     grenades.step(world, ({ thrower }) => handOf(thrower.unit, placeOf(thrower, world), livingPose(thrower, lookOf(thrower))), dt)
     const events = takeEvents(world)
@@ -200,7 +197,6 @@ export function createSoldierView() {
         fly(event, events, look, muzzleOf(soldier.unit, place, pose), world)
       }
     }
-    if (event.type === 'heldBack' && soldier.direction === 1) stopSigns.add(soldier.squad)
     if (event.type === 'hit') {
       // The death decides where the killing round lands. A round into a man who is already falling changes nothing.
       if (!event.fatal && soldier.health > 0) strike(soldier, look, world, takeRound(soldier, look))
@@ -427,7 +423,6 @@ export function createSoldierView() {
     ]
     for (const { draw } of layers.sort((a, b) => a.y - b.y)) draw(ctx)
     bullets.draw(ctx)
-    stopSigns.draw(ctx, world.map)
   }
 
   /** The dead who still show, and how a living man is drawn now, for tests. */
@@ -435,7 +430,7 @@ export function createSoldierView() {
 
   const poseOf = (soldier: Soldier): Pose => livingPose(soldier, lookOf(soldier))
 
-  return { step, draw, shake: grenades.shake, grenades, bodies, bodyPose: fallingPose, poseOf, looks: () => looks.size, droppedGuns: () => guns.all().length, casings: () => casings.all().length, teams, bullets, stopSigns, duckingOf }
+  return { step, draw, shake: grenades.shake, grenades, bodies, bodyPose: fallingPose, poseOf, looks: () => looks.size, droppedGuns: () => guns.all().length, casings: () => casings.all().length, teams, bullets, duckingOf }
 }
 
 /** The middle of his face, in figure units. */

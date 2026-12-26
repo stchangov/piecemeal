@@ -6,12 +6,12 @@ import { testMap } from '../data/ww2/maps/test.ts'
 import { machineGunner, rifleman } from '../data/ww2/units.ts'
 import { STEP } from './clock.ts'
 import { canFire } from './crew.ts'
-import { climbing, isInPlace } from './line.ts'
+import { isInPlace } from './line.ts'
 import { canOrder, orderAdvance } from './orders.ts'
 import { fakeMap, fakeRules, garrison, seeded, withoutWalls } from './testMap.ts'
-import { aimUnderFire, isHeld, press } from './suppression.ts'
+import { aimUnderFire, isDucked, press } from './suppression.ts'
 import { coverShare } from './walls.ts'
-import { addSquad, createWorld, stepWorld, takeEvents, type Direction, type Squad, type World } from './world.ts'
+import { addSquad, createWorld, exposure, stepWorld, takeEvents, type Direction, type Squad, type World } from './world.ts'
 
 const map: MapDef = { ...fakeMap, width: 400, player: { enter: 50, stop: 330 }, enemy: { enter: 350, stop: 70 } }
 const walled: MapDef = { ...map, lanes: map.lanes.map((lane) => ({ ...lane, walls: [150, 250] })) }
@@ -46,15 +46,15 @@ function under(size = 3) {
   return { world, squad: place(world, armed(size), 1, 120), from: place(world, gun, -1, 300) }
 }
 
-describe('getting stopped by heavy fire', () => {
+describe('how heavy fire adds up', () => {
   it('takes enough rounds, whether they hit or not', () => {
     const { world, squad, from } = under()
     fire(world, from, squad, 3)
     stepWorld(world, STEP)
-    expect(isHeld(squad)).toBe(false)
+    expect(squad.suppression.ducks).toBe(false)
     fire(world, from, squad, 1)
     stepWorld(world, STEP)
-    expect(isHeld(squad)).toBe(true)
+    expect(squad.suppression.ducks).toBe(true)
   })
 
   it('takes more rounds from a neighboring lane', () => {
@@ -62,10 +62,10 @@ describe('getting stopped by heavy fire', () => {
     const beside = place(world, gun, -1, 300, 1)
     fire(world, beside, squad, 7)
     stepWorld(world, STEP)
-    expect(isHeld(squad)).toBe(false)
+    expect(squad.suppression.ducks).toBe(false)
     fire(world, beside, squad, 1)
     stepWorld(world, STEP)
-    expect(isHeld(squad)).toBe(true)
+    expect(squad.suppression.ducks).toBe(true)
   })
 
   it('hits every squad in that lane with a man close to the target, and nobody else', () => {
@@ -76,7 +76,7 @@ describe('getting stopped by heavy fire', () => {
     const beside = place(world, armed(1), 1, 120, 1)
     fire(world, from, squad, 4)
     stepWorld(world, STEP)
-    expect([squad, near, far, beside, from].map(isHeld)).toEqual([true, true, false, false, false])
+    expect([squad, near, far, beside, from].map(({ suppression }) => suppression.ducks)).toEqual([true, true, false, false, false])
   })
 
   it('does not work on a squad with a man too close to the gun', () => {
@@ -84,7 +84,7 @@ describe('getting stopped by heavy fire', () => {
     const close = place(world, armed(2), 1, 275)
     fire(world, from, close, 10)
     stepWorld(world, STEP)
-    expect(isHeld(close)).toBe(false)
+    expect(close.suppression.ducks).toBe(false)
   })
 
   it('only comes from weapons that suppress, and not before a squad is on the map', () => {
@@ -116,22 +116,33 @@ describe('getting stopped by heavy fire', () => {
 })
 
 describe('a squad under heavy fire', () => {
-  it('stops in the open, shoots back, and goes on once it has eased', () => {
+  it('ducks on its way, and gets up once it has eased enough', () => {
     const { world, squad, from } = under()
-    fire(world, from, squad, 4)
+    fire(world, from, squad, 3)
     stepWorld(world, STEP)
-    const { x } = squad.men[0]
-    run(world, 0.7)
-    expect(isHeld(squad)).toBe(true)
-    expect(squad.halted).toBe(true)
-    fire(world, from, squad, 4)
-    run(world, 0.9)
-    expect(squad.men[0].x).toBe(x)
-    expect(isHeld(squad)).toBe(true)
-    run(world, 0.1)
-    expect(isHeld(squad)).toBe(false)
-    run(world, 1)
-    expect(squad.men[0].x).toBeGreaterThan(x)
+    expect(isDucked(squad)).toBe(false)
+    fire(world, from, squad, 1)
+    stepWorld(world, STEP)
+    expect(isDucked(squad)).toBe(true)
+    // Between the two numbers it stays as it was, so it does not flicker.
+    squad.suppression.level = 0.5
+    stepWorld(world, STEP)
+    expect(isDucked(squad)).toBe(true)
+    squad.suppression.level = fakeRules.suppressed.upAt
+    stepWorld(world, STEP)
+    expect(isDucked(squad)).toBe(false)
+    squad.suppression.level = 0.5
+    stepWorld(world, STEP)
+    expect(isDucked(squad)).toBe(false)
+  })
+
+  it('never counts as ducked behind its wall', () => {
+    const world = newWorld(walled)
+    const squad = garrison(world, armed(3), 0, 1)
+    fire(world, place(world, gun, -1, 300), squad, 4)
+    stepWorld(world, STEP)
+    expect(squad.suppression.ducks).toBe(true)
+    expect(isDucked(squad)).toBe(false)
   })
 
   it.each([['in the open', false], ['behind a wall', true]])('shoots and reloads as fast as ever, only less accurately: %s', (_, covered) => {
@@ -187,69 +198,20 @@ describe('a squad under heavy fire', () => {
     expect(coverShare(world, from.men[0], squad.men[0])).toBe(0.5 * 0.25)
   })
 
-  it('takes no new orders, but keeps the one it has', () => {
+  it('can be sent off its wall, and does not get it back', () => {
     const world = newWorld(walled)
     const squad = garrison(world, armed(3), 0, 1)
     const from = place(world, gun, -1, 330)
     fire(world, from, squad, 4)
     stepWorld(world, STEP)
-    expect(canOrder(world, squad)).toBe(false)
-    run(world, 1.1)
+    expect(canOrder(world, squad)).toBe(true)
     expect(orderAdvance(world, squad)).toBe(true)
-    run(world, 2)
-    fire(world, from, squad, 4)
-    stepWorld(world, STEP)
-    expect(squad).toMatchObject({ ordered: true, halted: true })
-    const { x } = squad.men[0]
-    run(world, 2)
-    expect(squad.men[0].x).toBeGreaterThan(x)
-  })
-
-  it('waits until everybody is over a wall', () => {
-    const world = newWorld(walled)
-    const squad = garrison(world, armed(3), 0, 1)
-    const from = place(world, gun, -1, 330)
-    orderAdvance(world, squad)
-    while (Math.max(...squad.men.map(({ x }) => x)) < 149) stepWorld(world, STEP)
-    let frontWasOver = false
-    while (!isHeld(squad)) {
+    run(world, 2, () => {
       fire(world, from, squad, 4)
-      stepWorld(world, STEP)
-      const over = squad.men.filter(({ x }) => x >= 153 - 1e-6).length
-      if (over > 0 && over < 3) frontWasOver = true
-      if (isHeld(squad)) expect(over).toBe(3)
-    }
-    expect(frontWasOver).toBe(true)
-    // It does not go on any further than that.
-    expect(Math.min(...squad.men.map(({ x }) => x))).toBeLessThan(154)
-  })
-
-  it('waits until a squad is past the friends it is walking past', () => {
-    const { world, squad, from } = under(1)
-    const friend = place(world, { ...armed(1), walkSpeed: 0, jogSpeed: 0 }, 1, 130)
-    friend.halted = true
-    // Keeps him fighting where he is.
-    place(world, { ...armed(1), walkSpeed: 0, jogSpeed: 0 }, -1, 175)
-    while (squad.passingTo === undefined) stepWorld(world, STEP)
-    let steps = 0
-    while (!isHeld(squad)) {
-      fire(world, from, squad, 4)
-      stepWorld(world, STEP)
-      if (++steps > 600) throw new Error('It never got stopped')
-    }
-    expect(steps).toBeGreaterThan(5)
-    expect(squad.men[0].x).toBeGreaterThanOrEqual(friend.men[0].x + fakeRules.gap - 0.5)
-  })
-
-  it('takes hold of friends at once while somebody walks past them', () => {
-    const { world, squad, from } = under(1)
-    const friend = place(world, { ...armed(1), walkSpeed: 0, jogSpeed: 0 }, 1, 130)
-    friend.halted = true
-    place(world, { ...armed(1), walkSpeed: 0, jogSpeed: 0 }, -1, 175)
-    while (squad.men[0].x < 129) stepWorld(world, STEP)
-    fire(world, from, friend, 4)
-    stepWorld(world, STEP)
-    expect([squad, friend].map(isHeld)).toEqual([false, true])
+      expect(squad).toMatchObject({ ordered: true, wall: undefined })
+    })
+    expect(world.walls[0].holder).toBeUndefined()
+    expect(squad.men.every(({ x }) => x > 150)).toBe(true)
   })
 
   it('closes up behind a wall as usual', () => {
@@ -261,241 +223,117 @@ describe('a squad under heavy fire', () => {
   })
 })
 
-describe('a squad stopped right after it was sent off its wall', () => {
-  /** Sent off some time before enough rounds have fallen. */
-  function sentOff(unit: UnitDef, seconds: number, before: (world: World, squad: Squad) => void = () => {}) {
-    const world = newWorld(walled)
-    const squad = garrison(world, unit, 0, 1)
-    const from = place(world, gun, -1, 300)
-    const [wall] = world.walls
-    const spots = new Map(squad.men.map((man) => [man, { place: man.place, x: man.x, across: man.across }]))
-    expect(orderAdvance(world, squad)).toBe(true)
-    run(world, seconds)
-    before(world, squad)
-    fire(world, from, squad, 4)
-    stepWorld(world, STEP)
-    expect(isHeld(squad)).toBe(true)
-    return { world, squad, from, wall, spots }
+describe.each([1, -1] as const)('on the real map, a squad on its way is never stopped by heavy fire, going %i', (direction) => {
+  const tough: UnitDef = { ...rifleman, health: 1e9, weapon: { ...rifleman.weapon, headshotChance: 0 } }
+  const dummy: UnitDef = { ...tough, walkSpeed: 0, jogSpeed: 0, weapon: { ...tough.weapon, range: -100 } }
+  const hold = ({ suppression }: Squad) => Object.assign(suppression, { level: 1, quiet: 0 })
+  /** Where its front man is after every step, with and without the fire. */
+  const paths = (unit: UnitDef, seconds: number, start: (world: World) => Squad) => [true, false].map((underFire) => {
+    const world = createWorld({ ...testMap, enemyHolds: [] }, seeded(3), squadRules)
+    const squad = start(world)
+    const path: number[] = []
+    let ducked = 0
+    run(world, seconds, () => {
+      if (underFire) hold(squad)
+      if (isDucked(squad)) ducked++
+      path.push(squad.men[0].x)
+    })
+    expect(squad.men[0].unit).toBe(unit)
+    return { path, ducked, squad }
+  })
+  const same = (unit: UnitDef, seconds: number, start: (world: World) => Squad) => {
+    const [under, without] = paths(unit, seconds, start)
+    expect(under.ducked).toBeGreaterThan(30)
+    expect(without.ducked).toBe(0)
+    expect(under.path).toEqual(without.path)
+    return under.squad
   }
 
-  it('gets its wall and its places back, and has to be sent again', () => {
-    const { world, squad, from, wall, spots } = sentOff(armed(5), 0)
-    expect(squad).toMatchObject({ wall, ordered: false, settled: true })
-    expect(squad.leaving).toBeUndefined()
-    expect(wall.holder).toBe(squad)
-    for (const man of squad.men) {
-      expect(man).toMatchObject({ ...spots.get(man), inLine: true, setOff: 0, pace: 1, fallingIn: false })
-      expect(coverShare(world, from.men[0], man)).toBe(0.5 * 0.25)
+  it('on its way in to a free wall', () => {
+    const squad = same(tough, 20, (world) => addSquad(world, tough, 0, direction))
+    expect(squad).toMatchObject({ settled: true })
+    expect(squad.wall).toBeDefined()
+  })
+
+  it('climbing off its wall and on, also as a gun team', () => {
+    for (const unit of [tough, { ...machineGunner, health: 1e9 }]) {
+      const squad = same(unit, 14, (world) => {
+        const sent = garrison(world, unit, 1, direction)
+        orderAdvance(world, sent)
+        return sent
+      })
+      expect(squad.wall).toBeDefined()
     }
-    run(world, 3)
-    for (const man of squad.men) expect(man).toMatchObject(spots.get(man)!)
-    expect(orderAdvance(world, squad)).toBe(true)
-    run(world, 3)
-    expect(squad.men.every(({ x }) => x > 150)).toBe(true)
   })
 
-  it('has a man who had only taken a step toward the wall walk back', () => {
-    const { world, squad, wall, spots } = sentOff(armed(3), 0.1)
-    const [front] = squad.men
-    expect(front.x).toBeGreaterThan(spots.get(front)!.x)
-    expect(front.inLine).toBe(false)
-    run(world, 0.5)
-    expect(isHeld(squad)).toBe(true)
-    expect(front.x).toBeCloseTo(spots.get(front)!.x)
-    expect(front.inLine).toBe(true)
-    expect(squad.wall).toBe(wall)
-  })
-
-  it('has everybody walk into cover under fire, even if nobody is in his place after a loss', () => {
-    const { squad, world, wall } = sentOff(armed(2, { team: { ...machineGunner.weapon.team!, helperBehind: fakeRules.gap } }), 0.2, (on, { men }) => {
-      men[0].health = 0
-      stepWorld(on, STEP)
+  it('climbing past friends', () => {
+    same(tough, 25, (world) => {
+      garrison(world, tough, 0, direction)
+      return addSquad(world, tough, 0, direction)
     })
-    const [helper] = squad.men
-    expect(squad.men).toHaveLength(1)
-    expect(squad.wall).toBe(wall)
-    expect(helper.inLine).toBe(false)
-    run(world, 0.8)
-    expect(isHeld(squad)).toBe(true)
-    expect(helper.inLine).toBe(true)
-    expect(helper.x).toBeCloseTo(145)
   })
 
-  it('gives no cover to a man who had not reached his place, until he gets there', () => {
-    const world = newWorld(walled)
-    const squad = garrison(world, armed(3), 0, 1)
-    const from = place(world, gun, -1, 300)
-    const late = squad.men[2]
-    const spot = late.x
-    Object.assign(late, { x: spot - 8, inLine: false })
-    expect(orderAdvance(world, squad)).toBe(true)
-    fire(world, from, squad, 4)
-    stepWorld(world, STEP)
-    expect(squad.wall).toBe(world.walls[0])
-    expect(squad.men.map(({ inLine }) => inLine)).toEqual([true, true, false])
-    expect(coverShare(world, from.men[0], late)).toBe(0.75)
-    run(world, 0.8)
-    expect(isHeld(squad)).toBe(true)
-    expect(late.x).toBeCloseTo(spot)
-    squad.suppression.level = 1
-    expect(coverShare(world, from.men[0], late)).toBe(0.5 * 0.25)
-  })
-
-  it('does not get its wall back while two others fight over it', () => {
-    const { squad, wall } = sentOff(armed(1), 0, (world) => {
-      world.walls[0].rivals = [place(world, armed(1), 1, 60), place(world, armed(1), -1, 200)]
+  it('but it still stops to fight an enemy in range', () => {
+    const [under, without] = paths(tough, 20, (world) => {
+      garrison(world, dummy, 0, -direction as Direction)
+      world.walls = world.walls.filter(({ holder, lane }) => lane !== 0 || holder)
+      return addSquad(world, tough, 0, direction)
     })
-    expect(wall.holder).toBeUndefined()
-    expect(squad.wall).toBeUndefined()
-    expect(squad.ordered).toBe(true)
-  })
-
-  it('goes on once somebody is climbing', () => {
-    const world = newWorld(walled)
-    const squad = garrison(world, armed(3), 0, 1)
-    const from = place(world, gun, -1, 330)
-    orderAdvance(world, squad)
-    while (squad.men[0].x <= 147.1) stepWorld(world, STEP)
-    while (!isHeld(squad)) {
-      fire(world, from, squad, 4)
-      stepWorld(world, STEP)
-    }
-    expect(squad.ordered).toBe(true)
-    expect(squad.wall).toBeUndefined()
-    expect(world.walls[0].holder).toBeUndefined()
-  })
-
-  it('does not get its wall back if somebody else has it', () => {
-    const { squad, wall } = sentOff(armed(1), 0, (world) => {
-      world.walls[0].holder = place(world, armed(1), -1, 158)
-    })
-    expect(wall.holder).not.toBe(squad)
-    expect(squad.wall).toBeUndefined()
-    expect(squad.ordered).toBe(true)
-  })
-
-  it('gets the same places back if its line had a gap at one end', () => {
-    const world = newWorld(walled)
-    const squad = garrison(world, armed(5), 0, 1)
-    const from = place(world, gun, -1, 300)
-    squad.men[3].health = 0
-    run(world, 1)
-    const places = () => squad.men.map((man) => [man.id, man.place])
-    const before = places()
-    expect(before.map(([, at]) => at)).toEqual([0, 1, 2, 4])
-    orderAdvance(world, squad)
-    fire(world, from, squad, 4)
-    stepWorld(world, STEP)
-    expect(squad.wall).toBe(world.walls[0])
-    expect(places()).toEqual(before)
-  })
-
-  it('closes up if it lost somebody in between', () => {
-    const { world, squad } = sentOff(armed(5), 0, (on, { men }) => {
-      men[0].health = 0
-      stepWorld(on, STEP)
-    })
-    expect(squad.men.map(({ place: at }) => at).sort()).toEqual([0, 1, 2, 3])
-    // Everybody is in cover right away.
-    expect(squad.settled).toBe(true)
-    expect(squad.men.every(({ inLine }) => inLine)).toBe(true)
-    run(world, 4)
-    expect(squad.men.every(({ inLine, shift }) => inLine && !shift)).toBe(true)
-    expect(squad.men.some(({ across }) => across === 0)).toBe(true)
-  })
-
-  it('has to set up its weapon again if it is a gun team', () => {
-    const { team } = machineGunner.weapon
-    const crewed = armed(2, { team: { ...team!, loadOnWall: { helped: 0.5, alone: 0.5 } } })
-    const { world, squad, wall } = sentOff(crewed, 0)
-    expect(squad).toMatchObject({ wall })
-    expect(squad.crew!.loaded).toBeLessThan(0.05)
-    run(world, 0.25)
-    expect(isHeld(squad)).toBe(true)
-    expect(squad.crew!.loaded).toBeCloseTo(0.5, 1)
-    run(world, 0.3)
-    expect(squad.crew!.loaded).toBe(1)
+    expect(under.squad.halted).toBe(true)
+    expect(without.squad.halted).toBe(true)
+    expect(Math.abs(under.path.at(-1)! - without.path.at(-1)!)).toBeLessThan(3)
   })
 })
 
-describe('stopping on the real map', () => {
-  const tough: UnitDef = { ...rifleman, health: 1e9, weapon: { ...rifleman.weapon, headshotChance: 0 } }
-  const realWorld = () => createWorld(testMap, seeded(3), squadRules)
-  /** A squad in a row that starts from a stand. */
-  function standing(world: World, unit: UnitDef, lane: number, x: number): Squad {
-    const squad = place(world, unit, 1, x, lane)
-    squad.men.forEach((man, rank) => Object.assign(man, { x: x - squadRules.gap * rank, speed: 0, jogs: false }))
-    return squad
+describe('what a weapon does more to men in the open', () => {
+  const exposed = { hit: 2, damage: 3, from: 10, close: 20, near: 40, far: 60 }
+  /** Men behind a wall with one still on his way to his place, and somebody who fires at them. */
+  function scene(away: number, lane = 0) {
+    const world = newWorld(walled)
+    const squad = garrison(world, armed(3), 0, 1)
+    const [covered, late] = squad.men
+    late.inLine = false
+    const [shooter] = place(world, armed(1, { exposed }), -1, late.x + away, lane).men
+    return { shooter, covered, late, squad }
   }
-  const hold = ({ suppression }: Squad) => Object.assign(suppression, { level: 1, quiet: 0 })
-  const xs = ({ men }: Squad) => men.map(({ x }) => x)
 
-  it('never stops a squad inside friends, also if it is just taking a free wall past them', () => {
-    const [, wall] = testMap.lanes[1].walls
-    let [taken, stopped] = [0, 0]
-    for (let back = 94; back <= 134; back += 8) {
-      const world = realWorld()
-      const friends = standing(world, tough, 1, wall - back)
-      const squad = standing(world, tough, 1, wall - back - 74)
-      hold(friends)
-      run(world, 15, () => {
-        hold(friends)
-        if (squad.wall && xs(squad).some((x) => x < Math.max(...xs(friends)))) taken++
-        if (squad.passingTo !== undefined || squad.wall) hold(squad)
-        if (!isHeld(squad)) return
-        expect(squad.passingTo).toBeUndefined()
-        stopped++
-        const nearest = Math.min(...xs(squad).flatMap((x) => xs(friends).map((other) => Math.abs(x - other))))
-        expect(nearest).toBeGreaterThan(squadRules.gap - 1)
+  it('depends on how far away they are, without a jump', () => {
+    const at = (away: number) => {
+      const { shooter, late } = scene(away)
+      return exposure(shooter, late)
+    }
+    expect([5, 10, 15, 20, 30, 40, 50, 60, 90].map(at)).toEqual([0, 0, 0.5, 1, 1, 1, 0.5, 0, 0])
+  })
+
+  it('never counts for a man in his place, also from the next lane or face to face', () => {
+    for (const lane of [0, 1]) {
+      const { shooter, covered, late, squad } = scene(30, lane)
+      squad.faced.add(shooter.squad)
+      expect(exposure(shooter, covered)).toBe(0)
+      expect(exposure(shooter, late)).toBe(1)
+    }
+  })
+
+  it('counts for a man climbing over a wall', () => {
+    const { shooter, covered, squad } = scene(30)
+    Object.assign(squad, { wall: undefined, settled: false })
+    expect(exposure(shooter, covered)).toBe(1)
+  })
+
+  it('makes rounds hit more often and do more damage', () => {
+    const shoot = (more: Partial<WeaponDef>) => {
+      const world = createWorld(map, seeded(5), fakeRules)
+      const from = place(world, armed(1, { hitChance: 0.4, headshotChance: 0, damageMin: 10, damageMax: 10, magazine: 1e6, range: 100, ...more }), 1, 120)
+      const at = place(world, { ...armed(1), health: 1e9, walkSpeed: 0, jogSpeed: 0 }, -1, 150)
+      let [shots, hits] = [0, 0]
+      run(world, 600, () => {
+        for (const event of takeEvents(world)) if (event.type === 'shot' && event.soldier.squad === from) (shots++, (hits += Number(event.hit)))
       })
+      return { share: hits / shots, damage: (1e9 - at.men[0].health) / hits }
     }
-    // Else this tries nothing.
-    expect(taken).toBeGreaterThan(0)
-    expect(stopped).toBeGreaterThan(0)
-  })
-
-  it('gives a squad its wall back if its last men were still jogging in when it was sent off', () => {
-    const [x] = testMap.lanes[0].walls
-    let braking = 0
-    for (let back = 100; back < 200; back += 12) {
-      for (let wait = 0; wait < 1.6; wait += 0.2) {
-        const world = realWorld()
-        const friends = garrison(world, tough, 0, 1)
-        const squad = standing(world, tough, 0, x - back)
-        place(world, { ...tough, walkSpeed: 0, jogSpeed: 0 }, -1, x + 230)
-        orderAdvance(world, friends)
-        for (let i = 0; i < 900 && !(squad.settled && squad.wall); i++) stepWorld(world, STEP)
-        run(world, wait)
-        if (!squad.wall || !orderAdvance(world, squad)) continue
-        if (squad.men.some(({ speed, setOff }) => speed > 0 && setOff > 0)) braking++
-        run(world, 0.3, () => expect(squad.men.some((man) => man.setOff > 0 && climbing(world, man))).toBe(false))
-        hold(squad)
-        stepWorld(world, STEP)
-        expect(squad.wall?.x).toBe(x)
-      }
-    }
-    expect(braking).toBeGreaterThan(0)
-  })
-
-  it('does not stop a squad whose front man is too fast to stop before a wall', () => {
-    const [wall] = testMap.lanes[0].walls
-    let before = 0
-    for (let away = 32; away > 18; away -= 0.5) {
-      const world = realWorld()
-      const friends = garrison(world, tough, 0, 1)
-      const squad = standing(world, tough, 0, 100)
-      while (xs(squad)[0] < wall - away) stepWorld(world, STEP)
-      // The friends it was going to climb past are suddenly gone.
-      squad.passingTo = undefined
-      for (const man of friends.men) man.health = 0
-      hold(squad)
-      run(world, 2.5)
-      if (!isHeld(squad)) continue
-      const ahead = xs(squad).filter((x) => x > wall).length
-      expect([0, 5]).toContain(ahead)
-      if (ahead === 0) before++
-    }
-    expect(before).toBeGreaterThan(0)
+    const [plain, worse] = [shoot({}), shoot({ exposed })]
+    expect(worse.share / plain.share).toBeCloseTo(exposed.hit, 0)
+    expect(worse.damage).toBeCloseTo(plain.damage * exposed.damage)
   })
 })
 
@@ -548,7 +386,7 @@ describe('a gun team under heavy fire the whole time', () => {
 it('has the numbers of the spec, and only the machine gun suppresses', () => {
   expect(machineGunner.weapon.suppresses).toEqual({ rounds: 12, area: 60, tooClose: 100, sideShare: 0.7 })
   expect(rifleman.weapon.suppresses).toBeUndefined()
-  expect(squadRules.suppressed).toEqual({ easeAfter: 0.2, easeTime: 4, stopAt: 0.7, goAt: 0.35, aim: 0.3, hit: { covered: 0.75, open: 1 }, far: 150 })
+  expect(squadRules.suppressed).toEqual({ easeAfter: 0.2, easeTime: 4, duckAt: 0.7, upAt: 0.6, aim: 0.3, hit: { covered: 0.75, open: 1 }, far: 150 })
   // It never eases between two rounds of a burst, and always in the pause after one.
   const { interval, burst } = machineGunner.weapon
   expect(squadRules.suppressed.easeAfter).toBeGreaterThan(interval)

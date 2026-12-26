@@ -99,7 +99,6 @@ export function breakLine(world: World, { men, wall, crew }: Squad): void {
   if (!crew) men.sort((a, b) => turn(a) - turn(b) || (b.x - a.x) * a.direction)
   men.forEach((man, index) => {
     man.climbsFrom = wall && past(world, wall, man)
-    man.leftPlace = { place: man.place!, inLine: man.inLine }
     man.place = undefined
     // He no longer goes there. Else the rest of the way would carry him back from where he starts to climb.
     man.shift = undefined
@@ -108,18 +107,6 @@ export function breakLine(world: World, { men, wall, crew }: Squad): void {
     man.pace = 0
     man.fallingIn = index > 0
   })
-}
-
-/** Puts a squad back in the line it just left, as long as nobody has started climbing. */
-export function restoreLine(world: World, squad: Squad, wall: Wall): void {
-  for (const man of squad.men) {
-    const { place, inLine } = man.leftPlace!
-    // Whoever has already taken a step toward the wall walks back.
-    const hasMoved = past(world, wall, man) > man.climbsFrom! + TINY
-    Object.assign(man, { place, inLine: inLine && !hasMoved, setOff: 0, pace: 1, fallingIn: false })
-  }
-  // Somebody may have fallen since.
-  closeUp(world, squad)
 }
 
 /** How far a man is past the middle of a wall right next to him. The wall leans, so it depends on where he is across the lane. */

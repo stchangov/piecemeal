@@ -1,53 +1,34 @@
-import { climbing, nextClimb, TINY } from './line.ts'
-import { brakeRoom } from './pace.ts'
-import { isInsideFriends } from './spacing.ts'
-import { returnToWall } from './walls.ts'
+import { TINY } from './line.ts'
 import type { Shot, Soldier, Squad, World } from './world.ts'
 
 // Heavy fire suppresses squads. It builds up round by round and eases as soon as the fire pauses, for a squad as a whole.
-// Suppressed men do everything they usually do, but hit less often. With enough of it their squad stops advancing.
+// Suppressed men do everything they usually do, but hit less often. It never stops or turns a squad: with enough of it
+// men on their way duck, and go on.
 
 export interface Suppression {
   /** From 0, not at all, to 1. */
   level: number
   /** Seconds since the last round that counted. */
   quiet: number
-  /** Whether it keeps the squad from going on. */
-  holds: boolean
+  /** Whether it is enough for men on their way to duck. */
+  ducks: boolean
 }
 
-export const createSuppression = (): Suppression => ({ level: 0, quiet: Infinity, holds: false })
+export const createSuppression = (): Suppression => ({ level: 0, quiet: Infinity, ducks: false })
 
-/** Whether a squad is under too much fire to advance. */
-export const isHeld = ({ suppression }: Squad): boolean => suppression.holds
+/** Whether a squad is on its way with its heads down. Behind a wall men fight on. */
+export const isDucked = ({ suppression, settled }: Squad): boolean => suppression.ducks && !settled
 
 /** How often a man hits as things are now, compared with one nobody fires at. */
 export const aimUnderFire = ({ rules }: World, { squad }: Soldier): number => 1 - (1 - rules.suppressed.aim) * squad.suppression.level
 
-/** Nobody is held on top of a wall, or inside friends he is walking past. It stops the squad as soon as he is clear. */
-function canStopHere(world: World, squad: Squad): boolean {
-  const { passingTo, men } = squad
-  if (passingTo !== undefined || men.some((man) => climbing(world, man)) || isInsideFriends(world, squad)) return false
-  // A front man too fast to stop before a wall would end up over it alone.
-  const climb = nextClimb(world, men[0])
-  return !climb || climb.start >= brakeRoom(world, men[0]) - TINY
-}
-
-/** Lets it ease wherever the fire has paused, and stops squads or lets them go on. */
-export function stepSuppression(world: World, dt: number): void {
-  const { easeAfter, easeTime, stopAt, goAt } = world.rules.suppressed
-  for (const squad of world.squads) {
-    const { suppression } = squad
+/** Lets it ease wherever the fire has paused, and has men duck or get up. */
+export function stepSuppression({ squads, rules }: World, dt: number): void {
+  const { easeAfter, easeTime, duckAt, upAt } = rules.suppressed
+  for (const { suppression } of squads) {
     suppression.quiet += dt
     if (suppression.quiet > easeAfter) suppression.level = Math.max(0, suppression.level - dt / easeTime)
-    if (suppression.holds) {
-      if (suppression.level <= goAt) suppression.holds = false
-      continue
-    }
-    if (suppression.level < stopAt - TINY || !canStopHere(world, squad)) continue
-    suppression.holds = true
-    // Just sent off its wall, it would stand right behind it without cover.
-    returnToWall(world, squad)
+    suppression.ducks = suppression.level >= (suppression.ducks ? upAt + TINY : duckAt - TINY)
   }
 }
 
@@ -62,11 +43,11 @@ export function press(world: World, shots: readonly Shot[]): void {
       if (entering || lane !== target.lane || direction !== target.direction) continue
       if (!men.some(({ x }) => Math.abs(x - target.x) <= suppresses.area)) continue
       if (men.some(({ x }) => Math.abs(x - shooter.x) < suppresses.tooClose)) continue
-      // Fire too light to stop a squad does not keep a stopped one there either.
-      if (suppression.holds && most < world.rules.suppressed.stopAt) continue
+      // Light fire does nothing to a squad under heavier fire than it can add up to.
+      if (suppression.level > most) continue
       suppression.quiet = 0
       const more = suppression.level + (lane === shooter.lane ? 1 : suppresses.sideShare) / suppresses.rounds
-      suppression.level = Math.max(suppression.level, Math.min(most, more))
+      suppression.level = Math.min(most, more)
     }
   }
 }

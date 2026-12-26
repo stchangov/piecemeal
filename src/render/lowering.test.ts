@@ -3,7 +3,6 @@ import { suppressedLook } from '../data/effects.ts'
 import { testMap } from '../data/ww2/maps/test.ts'
 import { machineGunner, rifleman } from '../data/ww2/units.ts'
 import { STEP } from '../game/clock.ts'
-import { orderAdvance } from '../game/orders.ts'
 import { garrison, seeded, withoutWalls } from '../game/testMap.ts'
 import { addSquad, createWorld, stepWorld, type Squad, type World } from '../game/world.ts'
 import { createDucking, jolt, loweredBy, manLowering, NOT_LOW, stepDucking } from './lowering.ts'
@@ -18,7 +17,7 @@ describe('how low a man keeps', () => {
     const lows: number[] = []
     const run = (seconds: number, level: number, quiet: number) => {
       for (let i = 0; i < Math.round(seconds / STEP); i++) {
-        stepDucking(ducking, { level, quiet: quiet + i * STEP, holds: false }, false, STEP)
+        stepDucking(ducking, { level, quiet: quiet + i * STEP, ducks: false }, false, STEP)
         lows.push(loweredBy(ducking, full).hip)
       }
     }
@@ -36,7 +35,7 @@ describe('how low a man keeps', () => {
 
   it('only goes as low as the level', () => {
     const ducking = createDucking()
-    for (let i = 0; i < 120; i++) stepDucking(ducking, { level: 0.5, quiet: 0, holds: false }, false, STEP)
+    for (let i = 0; i < 120; i++) stepDucking(ducking, { level: 0.5, quiet: 0, ducks: false }, false, STEP)
     expect(loweredBy(ducking, full).hip).toBeCloseTo(full.hip / 2)
   })
 
@@ -44,7 +43,7 @@ describe('how low a man keeps', () => {
     const ducking = createDucking()
     let flinches = 0
     for (let i = 0; i < 120; i++) {
-      stepDucking(ducking, { level: 1, quiet: 0, holds: false }, false, STEP)
+      stepDucking(ducking, { level: 1, quiet: 0, ducks: false }, false, STEP)
       const before = ducking.sinceJolt
       jolt(ducking, 10)
       if (ducking.sinceJolt === 0 && before !== 0) flinches++
@@ -105,33 +104,5 @@ describe.each([['rifles', rifleman, 'wall'], ['rifles', rifleman, 'open'], ['gun
     if (unit !== machineGunner) return
     expect(low.barrel!.x).toBeCloseTo(calm.barrel!.x)
     expect(low.barrel!.y).toBeCloseTo(calm.barrel!.y)
-  })
-})
-
-describe('an order that heavy fire cancels', () => {
-  it.each([[1, 1], [-1, 0]] as const)('shows no sign by itself, only once the player orders again, facing %d', (direction, signs) => {
-    const world = createWorld(testMap, seeded(3))
-    const squad = garrison(world, rifleman, 1, direction)
-    const view = createSoldierView()
-    const run = (seconds: number) => {
-      for (let i = 0; i < seconds / STEP; i++) {
-        stepWorld(world, STEP)
-        view.step(world, STEP)
-      }
-    }
-    run(0.5)
-    expect(orderAdvance(world, squad)).toBe(true)
-    expect(view.stopSigns.all()).toHaveLength(0)
-    Object.assign(squad.suppression, { level: 1, quiet: 0 })
-    run(0.1)
-    expect(squad.ordered).toBe(false)
-    expect(squad.wall).toBeDefined()
-    expect(view.stopSigns.all()).toHaveLength(0)
-    // The men may still be on their way back. The enemy's squads never show it.
-    expect(orderAdvance(world, squad)).toBe(false)
-    run(0.1)
-    expect(view.stopSigns.all()).toHaveLength(signs)
-    run(2)
-    expect(view.stopSigns.all()).toHaveLength(0)
   })
 })

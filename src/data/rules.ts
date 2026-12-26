@@ -68,9 +68,9 @@ export interface SquadRules {
     /** Seconds after the last round until it starts to ease, just longer than between two rounds of a burst, and seconds from 1 back to 0. */
     easeAfter: number
     easeTime: number
-    /** A squad stops advancing once it is this much, and goes on once it has eased to this. */
-    stopAt: number
-    goAt: number
+    /** Men on their way duck once it is this much, and get up once it has eased to this. Nobody is ever stopped by it. */
+    duckAt: number
+    upAt: number
     /** How often men hit at 1, compared with others. */
     aim: number
     /** How often they are hit at 1 down their own lane from further away than far, compared with others: behind a wall, and in the open. */
@@ -110,7 +110,7 @@ export const squadRules: SquadRules = {
   kneelTime: 0.5,
   // A 55 percent chance becomes about 60.
   kneelAccuracy: 1.09,
-  suppressed: { easeAfter: 0.2, easeTime: 4, stopAt: 0.7, goAt: 0.35, aim: 0.3, hit: { covered: 0.75, open: 1 }, far: 150 },
+  suppressed: { easeAfter: 0.2, easeTime: 4, duckAt: 0.7, upAt: 0.6, aim: 0.3, hit: { covered: 0.75, open: 1 }, far: 150 },
   squadsBeforeFull: 2,
 }
 

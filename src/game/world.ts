@@ -6,7 +6,7 @@ import { finishPassing, lookAhead, mayAdvance, nextStep, onMap } from './spacing
 import { canFire, createCrew, handOver, isGunner, kneelsAtWeapon, liesDown, reloadTimeOf, stepCrew, type Crew } from './crew.ts'
 import { seesGrenade, stepGrenades, type Grenade, type Throwing } from './grenades.ts'
 import { fireOnTheMove, marchTarget } from './marching.ts'
-import { aimUnderFire, createSuppression, isHeld, press, stepSuppression, type Suppression } from './suppression.ts'
+import { aimUnderFire, createSuppression, press, stepSuppression, type Suppression } from './suppression.ts'
 import { chooseTargets, isAhead, isThreat, reachOf } from './targets.ts'
 import { claimWalls, coverShare, createWalls, freeWalls, frontOf, goalOf, isRushing, meetFaceToFace, settle, type Wall } from './walls.ts'
 
@@ -40,8 +40,6 @@ export interface Soldier {
   place?: number
   /** Whether he has got there. From then on he is in cover. */
   inLine: boolean
-  /** What place he had when his squad was sent off its wall, and whether he had got there. */
-  leftPlace?: { place: number; inLine: boolean }
   /** How far past the middle of the wall he was when his squad left it. Below 0 is behind it. */
   climbsFrom?: number
   /** Seconds until it is his turn to climb over the wall. */
@@ -128,8 +126,6 @@ export type GameEvent =
   | { type: 'died'; soldier: Soldier; headshot: boolean; blast?: Grenade }
   /** A grenade the soldier threw has gone off. Comes before the deaths it causes. */
   | { type: 'blast'; soldier: Soldier; grenade: Grenade }
-  /** A squad, given by its front man, was told to go while heavy fire keeps it. */
-  | { type: 'heldBack'; soldier: Soldier }
 
 export interface World {
   map: MapDef
@@ -296,10 +292,9 @@ export function stepWorld(world: World, dt: number): void {
  * A squad stops once its front man has an enemy in range, and stays while any of its men can
  * reach one. It first walks fully onto the map and clear of friends, so nobody fights unseen
  * or inside someone else. A squad in place at a wall fights whenever any man can reach someone.
- * One heading for a wall or under orders fights only when it cannot go on. A squad under too much fire stops as well, and shoots back if it can.
+ * One heading for a wall or under orders fights only when it cannot go on. Heavy fire stops nobody.
  */
 function shouldHalt(world: World, squad: Squad, dt: number): boolean {
-  if (isHeld(squad) && !squad.settled) return true
   const { rules, soldiers } = world
   const far = reachOf(world, squad, rules.extraReach)
   // Only the gunner of a team counts, or it would stay for an enemy nobody can shoot.
@@ -345,7 +340,7 @@ export const isFacing = ({ faced }: Squad): boolean => [...faced].some((other) =
 /** Whether a squad that has stopped to fight should still edge forward, weapons up. Never off a wall. */
 function stepsUp(world: World, squad: Squad): boolean {
   // Edging up would cost a team everything it has set up.
-  if (squad.settled || squad.crew || isHeld(squad)) return false
+  if (squad.settled || squad.crew) return false
   return isLeftOut(squad) || (isRushing(world, squad) && !isFacing(squad))
 }
 
@@ -517,17 +512,29 @@ function walk(world: World, soldier: Soldier, room: number, lining: boolean, lea
   stepShift(soldier, dt)
 }
 
+/** How much of what a weapon does more to men in the open counts here, from 0 to 1. */
+export function exposure({ x, unit: { weapon } }: Soldier, target: Soldier): number {
+  const { exposed } = weapon
+  if (!exposed || (target.squad.wall && target.inLine)) return 0
+  const { from, close, near, far } = exposed
+  const away = Math.abs(target.x - x)
+  if (away <= from || away >= far) return 0
+  return Math.min(1, (away - from) / (close - from), (far - away) / (far - near))
+}
+
 /** Works out one shot. Says so if it killed with a headshot. */
 function land(world: World, { shooter, target, marching }: Shot): 'headshot' | undefined {
   const { weapon } = shooter.unit
   const accuracy = shooter.lane === target.lane ? 1 : world.rules.neighborAccuracy
   const steady = shooter.kneel === 1 && !isGunner(shooter) ? world.rules.kneelAccuracy : 1
-  const hit = world.random() < weapon.hitChance * (marching ? weapon.marching!.accuracy : 1) * steady * aimUnderFire(world, shooter) * accuracy * coverShare(world, shooter, target)
+  const { hit: more = 1, damage: harder = 1 } = weapon.exposed ?? {}
+  const open = exposure(shooter, target)
+  const hit = world.random() < weapon.hitChance * (1 + (more - 1) * open) * (marching ? weapon.marching!.accuracy : 1) * steady * aimUnderFire(world, shooter) * accuracy * coverShare(world, shooter, target)
   world.events.push({ type: 'shot', soldier: shooter, target, hit })
   if (!hit) return
   const wasAlive = target.health > 0
   const headshot = wasAlive && world.random() < weapon.headshotChance
-  const damage = weapon.damageMin + world.random() * (weapon.damageMax - weapon.damageMin)
+  const damage = (weapon.damageMin + world.random() * (weapon.damageMax - weapon.damageMin)) * (1 + (harder - 1) * open)
   target.health = headshot ? 0 : target.health - damage
   world.events.push({ type: 'hit', soldier: target, fatal: wasAlive && target.health <= 0 })
   return headshot ? 'headshot' : undefined

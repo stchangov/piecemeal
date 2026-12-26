@@ -1,5 +1,5 @@
 import type { MapDef } from '../data/types.ts'
-import { formLine, isBehindOldWall, lineDepth, lineSpan, restoreLine, slotFor, TINY } from './line.ts'
+import { formLine, lineDepth, lineSpan, slotFor, TINY } from './line.ts'
 import type { Direction, Soldier, Squad, World } from './world.ts'
 
 /** A piece of cover across a lane. One squad of either side can hold it. */
@@ -144,17 +144,6 @@ function take(wall: Wall, squad: Squad): void {
   squad.leaving = undefined
   squad.passingTo = undefined
   formLine(squad)
-}
-
-/** Gives a squad back the wall it was just sent off, if nobody is over it yet and it is still free. That cancels the order. Only for a squad with nobody on top of a wall. */
-export function returnToWall(world: World, squad: Squad): void {
-  const wall = squad.leaving
-  if (!wall || wall.holder || wall.rivals) return
-  if (!squad.men.every((man) => isBehindOldWall(world, man))) return
-  take(wall, squad)
-  restoreLine(world, squad, wall)
-  // Also if they all have to walk back, or they would lie short of their places until the fire eases.
-  squad.settled = true
 }
 
 /** Notes when a squad is in place, or when the wall it was waiting for is no longer a friend's. */

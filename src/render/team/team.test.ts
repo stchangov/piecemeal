@@ -294,7 +294,8 @@ describe('a gun team that loses a man', () => {
     until(() => now().shots > 0)
     kill(squad.men[0])
     run(9)
-    expect(view.bodies()).toHaveLength(0)
+    // A headshot can have killed one of the enemies.
+    expect(view.bodies().filter(({ soldier }) => soldier.squad === squad)).toHaveLength(0)
     expect(world.squads).toContain(squad)
     const torso = (figure = machineGunner.figure) => figure.parts.find(({ kind }) => kind === 'body')!.color
     const colors = drawn().rects.map(({ color }) => color)

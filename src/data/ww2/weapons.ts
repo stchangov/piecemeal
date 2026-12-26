@@ -38,7 +38,7 @@ export const submachineGun: WeaponDef = {
   burst: { min: 3, max: 3, pauseMin: 0.6, pauseMax: 0.9, startsWithin: 0.6 },
   marching: {
     range: 360, accuracy: 0.3, burst: { min: 3, max: 3, pauseMin: 0.9, pauseMax: 1.3 },
-    // Less than what stops a squad.
+    // Less than what makes men duck.
     suppresses: { rounds: 24, area: 60, tooClose: 0, sideShare: 0, most: 0.6 },
   },
   raiseTime: 0.5,

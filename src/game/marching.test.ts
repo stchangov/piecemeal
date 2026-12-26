@@ -70,7 +70,7 @@ it('covers a squad that climbs off its wall, but nobody fires on top of it', () 
   expect(shotsOnTheMove(world, squad, 3).length).toBeGreaterThan(0)
 })
 
-it('never suppresses anybody enough to stop them', () => {
+it('never suppresses anybody enough to make them duck', () => {
   const world = createWorld(open, seeded(1), squadRules)
   at(world, { ...attacker, squadSize: 5, weapon: { ...attacker.weapon, range: 0, reloadTime: 0.1 } }, 1, 100)
   const target = at(world, dummy, -1, 440)
@@ -80,25 +80,42 @@ it('never suppresses anybody enough to stop them', () => {
     most = Math.max(most, target.suppression.level)
   }
   expect(most).toBeCloseTo(marching.suppresses!.most!)
-  expect(most).toBeLessThan(squadRules.suppressed.stopAt)
+  expect(most).toBeLessThan(squadRules.suppressed.duckAt)
 })
 
-it('does not keep a stopped squad stopped any longer, but still spoils its aim', () => {
-  const stopped = (fires: boolean) => {
+it('does not keep men ducked, and holds how much they are suppressed at its own limit', () => {
+  const ducked = (fires: boolean) => {
     const world = createWorld(open, seeded(1), squadRules)
     const unit = { ...attacker, weapon: { ...attacker.weapon, range: 0, reloadTime: 0.1, marching: fires ? { ...marching, accuracy: 0 } : undefined } }
     at(world, unit, 1, 100)
     const target = at(world, dummy, -1, 440)
     until(world, () => false, 1.5)
-    Object.assign(target.suppression, { level: 1, quiet: 0, holds: true })
-    const seconds = until(world, () => !target.suppression.holds, 20)
+    Object.assign(target.suppression, { level: 1, quiet: 0, ducks: true })
+    const seconds = until(world, () => !target.suppression.ducks, 20)
     until(world, () => false, 1)
     return { seconds, level: target.suppression.level }
   }
-  const [under, without] = [stopped(true), stopped(false)]
-  expect(under.seconds).toBeCloseTo(without.seconds)
-  expect(without.seconds).toBeLessThan(4)
+  const [under, without] = [ducked(true), ducked(false)]
+  expect(under.seconds).toBeCloseTo(without.seconds, 1)
+  expect(without.seconds).toBeLessThan(2.5)
   expect(under.level).toBeGreaterThan(without.level + 0.1)
+  expect(under.level).toBeLessThanOrEqual(marching.suppresses!.most!)
+})
+
+it('stops while he is ducked on his way, but not behind his wall', () => {
+  for (const [where, level] of [['open', 1], ['open', 0], ['wall', 1]] as const) {
+    const world = createWorld(where === 'wall' ? map : open, seeded(1), squadRules)
+    const squad = where === 'wall' ? garrison(world, attacker, 0, 1) : at(world, attacker, 1, 200)
+    at(world, dummy, -1, squad.men[0].x + 300)
+    let shots = 0
+    for (let i = 0; i < 4 / STEP; i++) {
+      Object.assign(squad.suppression, { level, quiet: 0 })
+      stepWorld(world, STEP)
+      shots += takeEvents(world).filter(({ type, soldier }) => type === 'shot' && soldier.squad === squad).length
+    }
+    if (where === 'open' && level === 1) expect(shots).toBe(0)
+    else expect(shots).toBeGreaterThan(5)
+  }
 })
 
 it('hits less often on the move', () => {

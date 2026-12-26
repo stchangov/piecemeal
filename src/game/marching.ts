@@ -1,4 +1,5 @@
 import { climbing } from './line.ts'
+import { isDucked } from './suppression.ts'
 import { canReach } from './targets.ts'
 import { countBurst, type Soldier, type World } from './world.ts'
 
@@ -8,7 +9,8 @@ import { countBurst, type Soldier, type World } from './world.ts'
 export function marchTarget(world: World, man: Soldier): Soldier | undefined {
   const { marching } = man.unit.weapon
   const { entering, throwing } = man.squad
-  if (!marching || entering || throwing?.man === man || climbing(world, man)) return undefined
+  // With his head down he only goes on.
+  if (!marching || isDucked(man.squad) || entering || throwing?.man === man || climbing(world, man)) return undefined
   let nearest: Soldier | undefined
   for (const other of world.soldiers) {
     if (other.lane !== man.lane || !canReach(man, other, marching.range)) continue

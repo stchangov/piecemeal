@@ -8,7 +8,7 @@ Items marked (proposed) are starting points that have not been playtested or con
 
 ## Core idea: suppress and close
 Suppress them, then finish them up close or from a neighboring lane.
-* Heavy fire makes men keep low and shoot less accurately, and stops squads from advancing in the open. Nobody ever freezes. See Suppressed.
+* Heavy fire makes men keep low and shoot less accurately. It never stops a squad or turns it round, and nobody ever freezes: men on their way duck and keep going until they reach cover or die. See Suppressed.
 * Suppressed men behind cover are hard to hit from far away in front, but not up close or from the side.
 * It eases as soon as the fire pauses.
 * Both sides follow the same rules.
@@ -88,8 +88,8 @@ Built in steps 4a, 4c and 4e. All of it is (proposed).
 * A waiting squad gets no protection from the wall in front of it.
 * With the waiting rule, only one squad can wait in a lane, behind its side's first wall. The lane is full when two of its side's squads are at or short of that wall, standing or still on their way. This limit is also what stops a huge reserve.
 * When a lane is full, clicking it does nothing and the card stays picked and unspent. With the rules as they are no lane is ever full, so it has no look.
-* Giving the order: the player clicks the squad itself. Its click area is its whole patch of lane, at least 44 wide and the full lane height. On a wall it includes the wall. Clicking on a man always means his squad, even where his head reaches into the lane above. If two overlap, one that can go comes before one that heavy fire keeps, and then the nearest wins.
-* An arrow above the squad is only a sign. It is small and dim above squads holding or waiting at a wall, and brightens under the mouse. Squads fighting in the open show it only under the mouse. Moving squads show nothing and ignore clicks. A squad that heavy fire keeps from going shows no arrow either, but answers a click, see Look and feel.
+* Giving the order: the player clicks the squad itself. Its click area is its whole patch of lane, at least 44 wide and the full lane height. On a wall it includes the wall. Clicking on a man always means his squad, even where his head reaches into the lane above. If two overlap, the nearest one that can go wins.
+* An arrow above the squad is only a sign. It is small and dim above squads holding or waiting at a wall, and brightens under the mouse. Squads fighting in the open show it only under the mouse. Moving squads show nothing and ignore clicks. Heavy fire changes nothing about this: a squad under it can be sent off its wall like any other.
 * While a card is picked, a click on a lane always deploys. Otherwise a click on a squad is an order.
 * The enemy uses the same order and the same rules. It advances when the next wall is empty and no friend is on the way there. With the waiting rule, when a second squad is waiting, it sends that one past while the squad on the wall keeps firing. If a lane is full, a new enemy squad picks another lane, or waits off the map if all are full, never more than one.
 * A free wall goes to whoever reaches it first. On an exact tie, neither enters until one side is dead.
@@ -207,20 +207,19 @@ Part of step 5. It replaces being pinned. The user decided how it works. The use
 * The gun suppresses every squad in the target's lane with a man within 60 pixels of the target, but not one with a man within 100 pixels of the gun.
 * It starts to ease 0.2 seconds after the last round, so in every pause between bursts, and takes 4 seconds from 1 to 0. Accuracy comes back with it, so a man shoots better in the enemy's pauses.
 * At 1 men hit 30 percent as often, and in between in proportion.
-* A squad in the open stops advancing at 0.7. It shoots back if it can reach somebody, and goes on by itself once it has eased to 0.35. It takes no new orders until then, but keeps the one it has.
-* Nobody stops on top of a wall, inside friends, or too fast to stop before a wall. The squad stops as soon as it is clear.
+* Heavy fire never stops a squad on its way and never turns it round. That goes for both sides and every class. It still stops for its own reasons: an enemy in range, face to face, friends in the way, or its wall.
+* Men on their way duck at 0.7 and get up again once it has eased to 0.6. They jog just as fast.
+* A squad under heavy fire takes orders like any other, also to leave its wall. Fire never cancels an order, and a squad that was sent off doesn't get its wall back.
 * From the front and more than 150 pixels away, men behind cover are hit three quarters as often at 1, and in between in proportion. In the open it gives no protection. From closer or from a neighboring lane they are hit as often as usual.
-* If a squad that was sent off its wall is stopped by fire before anybody has started climbing, the order is canceled and it gets its wall and cover back, unless somebody else has taken the wall. Anyone out of place walks back into cover. It has to be sent again. A gun team has to set up again.
-* If a squad is stopped while it takes a wall for the first time and one man is already in place, the others still walk to their places. If nobody is in place yet, they all stop where they are.
 * The goal: one loaded gun on sandbags usually stops one rifle squad rushing it in the open, in every lane, but loses to two squads, to flanking, or to a rush by a fresh squad during its reload. Two guns firing at each other both keep fighting. Rifles on their own sandbags usually beat a lone gun, but lose 1 or 2 men, and the gun lasts at least 30 seconds.
 
 ## Assault squad
 The user has picked all these numbers, unless it says (proposed).
-* 5 men with the Thompson, in blue. They jog at 36, so they are the squad that charges a gun during its reload. They stop at 120, and heavy fire suppresses them like anyone else. The card takes 20 seconds.
+* 5 men with the Thompson, in blue. They jog at 36, so they are the squad that charges a gun during its reload. They stop at 120, and heavy fire suppresses them like anyone else. While they are ducked on their way they don't fire, but they still throw their grenade. Behind their wall they keep firing. The card takes 20 seconds.
 * About 3 shots a second, in bursts of 3 that are 0.11 seconds apart inside, as on the animation page. 50 percent to hit, 15 to 21 damage, 20 rounds.
 * 2 percent of their hits are headshots, against 5 with a rifle. Each man starts with 11 to 20 rounds, and waits up to 0.6 seconds before his first burst, so they don't fire all together. (proposed)
 * They never kneel. Behind a wall they all stand in one line, as far back as the riflemen who stand there, and bend their knees under heavy fire.
-* Marching fire: on the move they fire short bursts of 3 at the nearest enemy ahead in their own lane within 360, every 0.9 to 1.3 seconds, without slowing down. That includes waiting for their turn to climb off a wall, but not climbing, coming onto the map or throwing. These rounds hit 30 percent as often. They spoil the enemy's aim (24 rounds suppress a squad as far as they can), but only up to 0.6, so they alone never stop anybody, and they don't keep a squad stopped that a machine gun has stopped. After a halt the gun goes down before they set off, as for everybody. There is no look of its own for it yet: the jog with the gun held level, the normal flash and trail.
+* Marching fire: on the move they fire short bursts of 3 at the nearest enemy ahead in their own lane within 360, every 0.9 to 1.3 seconds, without slowing down. That includes waiting for their turn to climb off a wall, but not climbing, coming onto the map or throwing. These rounds hit 30 percent as often. They spoil the enemy's aim (24 rounds suppress a squad as far as they can), but only up to 0.6, so they alone never make anybody duck, and they don't keep men ducked that a machine gun made duck. After a halt the gun goes down before they set off, as for everybody. There is no look of its own for it yet: the jog with the gun held level, the normal flash and trail.
 * One grenade per squad. Once the front man is within 150 of a wall the enemy is in place on, one man who isn't reloading throws it, on the jog. It leaves his hand after 0.62 seconds, flies 0.55 seconds and 0.004 more for every pixel, and lies there for 0.8 seconds. If the enemy is gone from the wall before it has left his hand, he takes his arm back and keeps it. He can't fire until his arm is back, a quarter of a second at most.
   * He aims where most of the men behind the wall are: at the top, in the middle or at the bottom. It lands up to 8 pixels along and 10 across from there. About one in eight falls short, 18 to 28 pixels in front of the wall, and then the wall protects everyone behind it.
   * 110 damage within 8 pixels, less and less down to 0 at 30. Every enemy within 60 is shaken: for 2.2 seconds he can't shoot, and a reload or the setting up of a gun stands still. It hurts no friends. The wall and its cover stay as they are.
@@ -288,7 +287,6 @@ Decided: zones plus losses. All numbers are (proposed).
   * Machine gun: every third round is a tracer, in the air and on the belt. Only the orange tracers draw a trail. The rounds in between draw none, but keep their muzzle flash and the dirt or sandbag dust where they land.
   * Rifle: a short, faint, pale trail, 30 pixels long and 0.35 solid. The Thompson gets the same.
   * This replaces the trails under Bullets on the animation page, where every round draws one and they are longer and stronger. The page stays as it is. The dirt and dust still match it.
-* When the player clicks a squad that only heavy fire keeps from going, a small sign answers above it for 0.8 seconds: its arrow, in orange, bumps once into a small orange bar. That includes a squad already on its way that is stopped in the open or just short of a wall, which goes on by itself later. The sign never shows by itself, not even when fire cancels an order: the men going back to cover show that. A squad that is face to face with an enemy, fights over a wall or has no room to land behind one shows nothing.
 * At a jog a man leans forward and carries his gun up across his chest, with his hand on it. A heavy gun hangs low instead. When he brakes, his feet come down where he will stand and never slide. See Jogging and Jog to a stop on the animation page.
 
 ## Damage

@@ -270,6 +270,20 @@ export interface SuppressDef {
   most?: number
 }
 
+/**
+ * What a weapon does more to men in the open: everybody not yet in his place behind his squad's wall. All of it
+ * between close and near, less and less toward from and far, and nothing extra outside of those.
+ */
+export interface ExposedDef {
+  /** How many times as often it hits them, and how much more damage a hit does. */
+  hit: number
+  damage: number
+  from: number
+  close: number
+  near: number
+  far: number
+}
+
 /** Firing on the move, at the nearest enemy ahead in his own lane. */
 export interface MarchingDef {
   range: number
@@ -355,6 +369,8 @@ export interface WeaponDef {
   burst?: BurstDef
   /** Set for a weapon that suppresses. */
   suppresses?: SuppressDef
+  /** Set for a weapon that is worse for men in the open. */
+  exposed?: ExposedDef
   /** Set for a weapon that can be fired on the move. */
   marching?: MarchingDef
   /** Set for a weapon that takes a team. */
