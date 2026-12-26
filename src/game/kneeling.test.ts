@@ -56,6 +56,21 @@ describe('kneeling', () => {
     expect(knees(squad)).toEqual([0, 1, 1, 0, 0])
   })
 
+  it('never brings down men who do not kneel, and behind a wall they stand as far back as the others who stand', () => {
+    const upright = { ...armed(5), kneels: false }
+    const open = facing(upright)
+    run(open.world, 1)
+    expect(knees(open.squad)).toEqual([0, 0, 0, 0, 0])
+    const world = newWorld(undefined, { ...map, lanes: map.lanes.map((lane) => ({ ...lane, walls: [150] })) })
+    const squad = place(world, upright, 1, 144)
+    place(world, { ...armed(1), walkSpeed: 0, jogSpeed: 0 }, -1, 180)
+    run(world, 2)
+    expect(squad).toMatchObject({ settled: true, halted: true })
+    expect(knees(squad)).toEqual([0, 0, 0, 0, 0])
+    for (const { x } of squad.men) expect(x).toBeCloseTo(145)
+    expect(squad.men.map(({ across }) => Math.round(across)).sort((a, b) => a - b)).toEqual([-6, -3, 0, 3, 6])
+  })
+
   it('brings the next man down when a front man dies', () => {
     const { world, squad } = facing(armed(4))
     run(world, 1)

@@ -57,6 +57,17 @@ describe('getting stopped by heavy fire', () => {
     expect(isHeld(squad)).toBe(true)
   })
 
+  it('takes as many more rounds against men with more nerve', () => {
+    const { world, from } = under()
+    const steady = place(world, { ...armed(3), nerve: 1.5 }, 1, 120, 1)
+    fire(world, place(world, gun, -1, 300, 1), steady, 5)
+    stepWorld(world, STEP)
+    expect(isHeld(steady)).toBe(false)
+    fire(world, from, steady, 2)
+    stepWorld(world, STEP)
+    expect(isHeld(steady)).toBe(true)
+  })
+
   it('takes more rounds from a neighboring lane', () => {
     const { world, squad } = under()
     const beside = place(world, gun, -1, 300, 1)

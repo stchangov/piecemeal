@@ -195,6 +195,8 @@ export interface BurstDef {
   max: number
   pauseMin: number
   pauseMax: number
+  /** Each man waits up to this long before his first burst, so a squad does not fire all together. Without it that is the spread between shots. */
+  startsWithin?: number
 }
 
 /** Seconds something takes with a helper, and for one man alone. */
@@ -314,6 +316,8 @@ export interface UnitDef {
   cooldown: number
   height: number
   health: number
+  /** How many times as many rounds it takes to suppress his squad, compared with others. 1 unless set. */
+  nerve?: number
   weapon: WeaponDef
   /** For short moves and climbing. */
   walkSpeed: number

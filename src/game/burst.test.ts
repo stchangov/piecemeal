@@ -55,3 +55,26 @@ it('ends a burst with the magazine and starts a new one after the reload', () =>
   expect(sizes.slice(0, 4)).toEqual([4, 2, 4, 2])
   expect(pauses[1]).toBeCloseTo(3, 1)
 })
+
+it('does not have a whole squad start its first bursts together', () => {
+  const firstShots = (startsWithin?: number) => {
+    const world = createWorld(map, seeded(3), fakeRules)
+    const squad = addSquad(world, { ...armed({ range: 60, interval: 0.1, burst: { ...burst, startsWithin } }), squadSize: 4 }, 0, 1)
+    const enemy = addSquad(world, armed({}), 0, -1)
+    for (const one of [squad, enemy]) one.entering = false
+    squad.men.forEach((man, rank) => (man.x = 160 - rank * fakeRules.gap))
+    enemy.men[0].x = 195
+    const times = new Map<number, number>()
+    for (let time = 0; time < 3; time += STEP) {
+      stepWorld(world, STEP)
+      for (const event of takeEvents(world)) {
+        if (event.type === 'shot' && event.soldier.direction === 1 && !times.has(event.soldier.id)) times.set(event.soldier.id, time)
+      }
+    }
+    expect(times.size).toBe(4)
+    return Math.max(...times.values()) - Math.min(...times.values())
+  }
+  expect(firstShots()).toBeCloseTo(0)
+  expect(firstShots(0.8)).toBeGreaterThan(0.2)
+  expect(firstShots(0.8)).toBeLessThanOrEqual(0.8)
+})

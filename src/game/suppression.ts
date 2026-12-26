@@ -61,7 +61,8 @@ export function press(world: World, shots: readonly Shot[]): void {
       if (!men.some(({ x }) => Math.abs(x - target.x) <= suppresses.area)) continue
       if (men.some(({ x }) => Math.abs(x - shooter.x) < suppresses.tooClose)) continue
       suppression.quiet = 0
-      suppression.level = Math.min(1, suppression.level + (lane === shooter.lane ? 1 : suppresses.sideShare) / suppresses.rounds)
+      const rounds = suppresses.rounds * (men[0].unit.nerve ?? 1)
+      suppression.level = Math.min(1, suppression.level + (lane === shooter.lane ? 1 : suppresses.sideShare) / rounds)
     }
   }
 }

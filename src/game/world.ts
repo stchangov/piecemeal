@@ -389,15 +389,16 @@ function bend(soldier: Soldier, down: boolean, { kneelTime }: SquadRules, dt: nu
  */
 function fight(soldier: Soldier, room: number, down: boolean, world: World, dt: number): boolean {
   const { weapon } = soldier.unit
+  const startsWithin = weapon.burst?.startsWithin ?? weapon.intervalSpread
   if (soldier.state !== 'fighting') {
     soldier.state = 'fighting'
     // A small random wait, so two soldiers who meet do not fire in sync.
-    const ready = (1 - soldier.raised) * weapon.raiseTime + world.random() * weapon.intervalSpread
+    const ready = (1 - soldier.raised) * weapon.raiseTime + world.random() * startsWithin
     soldier.cooldown = Math.max(soldier.cooldown, ready)
   }
   // The same wait when somebody turns up in front of raised weapons, so they do not all fire at once.
   if (soldier.idle && soldier.target) {
-    soldier.cooldown = Math.max(soldier.cooldown, world.random() * weapon.intervalSpread)
+    soldier.cooldown = Math.max(soldier.cooldown, world.random() * startsWithin)
   }
   soldier.idle = !soldier.target
   if (soldier.idle) cutBurst(soldier, world.random)

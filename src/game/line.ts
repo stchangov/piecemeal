@@ -31,10 +31,14 @@ const placesOf = ({ map }: World): readonly LinePlace[] => map.cover.line
 
 const placeIn = (world: World, place: number): LinePlace => placesOf(world)[Math.min(place, placesOf(world).length - 1)]
 
-/** A man's own place in the line. The helper of a team is right behind his gunner. */
+/** A man's own place in the line. One who never kneels stands as far back as the others who stand. The helper of a team is right behind his gunner. */
 export function placeOf(world: World, { place = 0, unit }: Soldier): LinePlace {
   const { team } = unit.weapon
-  if (!team || place === 0) return placeIn(world, place)
+  if (!team || place === 0) {
+    const own = placeIn(world, place)
+    const standing = own.kneels && !unit.kneels && placesOf(world).find(({ kneels }) => !kneels)
+    return standing ? { ...standing, across: own.across } : own
+  }
   const { across, behind } = placeIn(world, 0)
   return { across, behind: behind + team.helperBehind, kneels: true }
 }
