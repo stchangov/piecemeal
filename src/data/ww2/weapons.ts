@@ -1,5 +1,5 @@
 import type { WeaponDef } from '../types.ts'
-import { machineGunAction, machineGunCarry, machineGunCasing, rifleAction, rifleCarry, rifleCasing, rifleHold } from './guns.ts'
+import { machineGunAction, machineGunBullet, machineGunCarry, machineGunCasing, rifleAction, rifleBullet, rifleCarry, rifleCasing, rifleHold } from './guns.ts'
 import { machineGunTeam } from './machineGunTeam.ts'
 import { clipReload } from './reloads.ts'
 
@@ -19,6 +19,7 @@ export const rifle: WeaponDef = {
   reloadLook: clipReload,
   action: rifleAction,
   casing: rifleCasing,
+  bullet: rifleBullet,
   carry: rifleCarry,
   hold: rifleHold,
   recoil: 1,
@@ -56,6 +57,7 @@ export const beltGun: WeaponDef = {
   },
   action: machineGunAction,
   casing: machineGunCasing,
+  bullet: machineGunBullet,
   carry: machineGunCarry,
   hold: rifleHold,
   recoil: 0.65,

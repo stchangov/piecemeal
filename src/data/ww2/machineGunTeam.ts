@@ -1,4 +1,5 @@
 import type { BodyStance, ColorBox, GunnerStance, HelperStance, LegSpots, LoadPlan, RiseKey, StanceKey, TeamLook } from '../teamLook.ts'
+import { tracerEvery } from './guns.ts'
 
 // How the machine gun team moves. Every number matches the machine gun part of docs/animation-reference.html.
 
@@ -233,7 +234,7 @@ export const machineGunTeam: TeamLook = {
   grit: { time: 0.09, size: 4, color: '#b9b3a2' },
   times: { blend: 0.25, slide: 0.13, level: 0.2, burstGap: 0.3 },
   hop: { air: 0.075, wall: 0.45, push: 9, up: 5, turn: 0.03, decay: 22 },
-  belt: { color: '#d0a03a', wide: 6.5, tracer: '#b8432c', every: 5, perRound: 3.6 },
+  belt: { color: '#d0a03a', wide: 6.5, tracer: '#b8432c', every: tracerEvery, perRound: 3.6 },
   flinch: 0.4,
   flash: {
     time: 0.035,

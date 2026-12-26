@@ -1,4 +1,4 @@
-import type { ArmsLook, CarryLook, CasingLook, FigurePart, GunAction, HoldLook } from '../types.ts'
+import type { ArmsLook, BulletLook, CarryLook, CasingLook, FigurePart, GunAction, HoldLook } from '../types.ts'
 
 // Shapes and colors match the guns in UNITS in docs/animation-reference.html. Each is cut into
 // chunky blocks, which only fly apart when a shell or bomb lands right on the man holding it. The
@@ -94,3 +94,17 @@ export const machineGunCasing: CasingLook = { x: 30, y: -71, w: 7, h: 3.5, up: -
 
 /** Too heavy to hold up, so it hangs low, rocks little and sinks a lot. */
 export const machineGunCarry: CarryLook = { angle: 0.02, swing: 0.025, low: 9, sag: 3 }
+
+/** Bullets in the air. Matches B under "Bullets" in docs/animation-reference.html. */
+const pale = '#fff8e4'
+/** Every third round of a belt is a tracer, in the air and on the belt. */
+export const tracerEvery = 3
+
+export const rifleBullet: BulletLook = { streak: { length: 60, wide: 1, alpha: 0.75, head: pale, tail: pale }, puff: 1 }
+
+export const machineGunBullet: BulletLook = {
+  streak: { length: 60, wide: 1, alpha: 0.6, head: pale, tail: pale },
+  tracer: { every: tracerEvery, length: 90, wide: 2, alpha: 1, head: pale, tail: '#e8641b' },
+  puff: 1.15,
+  walksIn: [44, 26, 12],
+}

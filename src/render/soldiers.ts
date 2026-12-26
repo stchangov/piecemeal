@@ -1,11 +1,12 @@
 import { laneArrow } from '../data/bar.ts'
-import { climbing as climbLook, crouching, footwork, jogging, laneAim, smallArms, stopping, type Lowering, type Range } from '../data/effects.ts'
+import { bullets as bulletLook, climbing as climbLook, crouching, footwork, jogging, laneAim, smallArms, stopping, type Lowering, type Range } from '../data/effects.ts'
 import type { Gait } from '../data/types.ts'
 import { climbing, isInPlace } from '../game/line.ts'
 import { brakeRoom } from '../game/pace.ts'
 import type { Wall } from '../game/walls.ts'
 import { takeEvents, type GameEvent, type Soldier, type World } from '../game/world.ts'
 import { nearestBlocks, type HitArea } from './blocks.ts'
+import { createBullets, landingAt, type Spot } from './bullets.ts'
 import { createCasings, throwCasing } from './casings.ts'
 import { proneDeath } from '../data/deaths.ts'
 import { chooseDeath } from './deaths.ts'
@@ -13,8 +14,8 @@ import { createDebris } from './debris.ts'
 import { createDroppedGuns } from './droppedGuns.ts'
 import { drawFallen, fallingPose, isGone, stepFallen, type Fallen } from './fallen.ts'
 import { createFeet, stepFeet, type Feet } from './feet.ts'
-import { drawFigure, locate, limbsOf, looseEmpty, STANDING, type Place, type Pose } from './figure.ts'
-import { createDucking, manLowering, mixLowering, NOT_LOW, stepDucking, type Ducking } from './lowering.ts'
+import { drawFigure, locate, limbsOf, looseEmpty, muzzleOf, STANDING, type Place, type Pose } from './figure.ts'
+import { createDucking, jolt, manLowering, mixLowering, NOT_LOW, stepDucking, type Ducking } from './lowering.ts'
 import { between, ease, wholeBetween } from './random.ts'
 import { nearLeads } from './slide.ts'
 import { jointsOf } from './team/joints.ts'
@@ -52,6 +53,8 @@ interface Look {
   /** 0 feet moving, 1 feet settled. Changes at a steady rate. */
   settled: number
   sinceShot: number
+  /** Shots he has fired in this burst. */
+  inBurst: number
   /** How low he keeps under heavy fire. */
   ducking: Ducking
   /** How far the weapon is turned toward a neighboring lane. -1 up, 1 down. */
@@ -72,6 +75,7 @@ export function createSoldierView() {
   const guns = createDroppedGuns()
   const casings = createCasings()
   const teams = createTeams({ debris, guns, casings })
+  const bullets = createBullets()
   const stopSigns = createStopSigns()
 
   function lookOf(soldier: Soldier): Look {
@@ -79,7 +83,7 @@ export function createSoldierView() {
     if (!look) {
       look = {
         lastX: soldier.x, lastAcross: soldier.across, waiting: 0, crouch: 0, climb: 0, up: 0, hold: { x: 0, y: 0 }, phase: startingPhase(soldier), jog: soldier.jogs ? 1 : 0, settled: 0, still: 0, ahead: 1,
-        sinceShot: Infinity, ducking: createDucking(), laneAim: 0, flinch: 0, flash: 0, missing: new Set(),
+        sinceShot: Infinity, inBurst: 0, ducking: createDucking(), laneAim: 0, flinch: 0, flash: 0, missing: new Set(),
       }
       looks.set(soldier.id, look)
     }
@@ -118,6 +122,7 @@ export function createSoldierView() {
     debris.step(dt)
     guns.step(dt)
     casings.step(dt)
+    bullets.step(dt)
     stopSigns.step(dt)
     for (const event of takeEvents(world)) show(event, world)
     teams.step(world, {
@@ -142,10 +147,15 @@ export function createSoldierView() {
     const { soldier } = event
     const look = lookOf(soldier)
     if (event.type === 'shot') {
+      look.inBurst = look.sinceShot < bulletLook.burstGap ? look.inBurst + 1 : 0
       look.sinceShot = 0
       const place = placeOf(soldier, world)
-      if (isDrawnInTeam(soldier)) teams.shoot(soldier, place)
-      else throwCasing(casings, soldier.unit, place, livingPose(soldier, look))
+      if (isDrawnInTeam(soldier)) fly(event, look, teams.shoot(soldier, place), world)
+      else {
+        const pose = livingPose(soldier, look)
+        throwCasing(casings, soldier.unit, place, pose)
+        fly(event, look, muzzleOf(soldier.unit, place, pose), world)
+      }
     }
     if (event.type === 'heldBack' && soldier.direction === 1) stopSigns.add(soldier.squad)
     if (event.type === 'hit') {
@@ -156,6 +166,18 @@ export function createSoldierView() {
       if (!event.fatal) breakOff(soldier, look, world, 'torso', smallArms.blocksPerHit, smallArms.hitHeight)
     }
     if (event.type === 'died') die(soldier, look, world, event.headshot)
+  }
+
+  /** A bullet on its way, and whoever it lands close to flinches. */
+  function fly({ soldier, target, hit }: Extract<GameEvent, { type: 'shot' }>, { inBurst }: Look, from: Spot | undefined, world: World): void {
+    const { bullet, magazine } = soldier.unit.weapon
+    if (!bullet || !from) return
+    const to = landingAt(world, soldier, target, hit, inBurst)
+    // This round is already gone from his magazine.
+    bullets.add(bullet, from, to, magazine - soldier.rounds - 1)
+    for (const man of world.soldiers) {
+      if (man.lane === target.lane && man.direction === target.direction) jolt(lookOf(man).ducking, Math.abs(man.x - to.x))
+    }
   }
 
   function die(soldier: Soldier, look: Look, world: World, headshot: boolean): void {
@@ -239,8 +261,10 @@ export function createSoldierView() {
       ...debris.layers(),
       ...guns.layers(debris.lowestNear),
       ...casings.layers(),
+      ...bullets.layers(),
     ]
     for (const { draw } of layers.sort((a, b) => a.y - b.y)) draw(ctx)
+    bullets.draw(ctx)
     stopSigns.draw(ctx, world.map)
   }
 
@@ -249,7 +273,7 @@ export function createSoldierView() {
 
   const poseOf = (soldier: Soldier): Pose => livingPose(soldier, lookOf(soldier))
 
-  return { step, draw, bodies, bodyPose: fallingPose, poseOf, casings: () => casings.all().length, teams, stopSigns, duckingOf }
+  return { step, draw, bodies, bodyPose: fallingPose, poseOf, casings: () => casings.all().length, teams, bullets, stopSigns, duckingOf }
 }
 
 /** How far it is to the middle of the next wall ahead of a man, whoever holds it. The walls lean. */

@@ -245,6 +245,26 @@ export interface SuppressDef {
   sideShare: number
 }
 
+/** One flat streak of a bullet, in screen pixels: how long, how thick and how solid it is, and its two colors. */
+export interface StreakLook {
+  length: number
+  wide: number
+  alpha: number
+  head: string
+  tail: string
+}
+
+/** What a weapon's bullets look like in the air and where they land. */
+export interface BulletLook {
+  streak: StreakLook
+  /** One round in so many, starting with the first of a full magazine, is a tracer. */
+  tracer?: StreakLook & { every: number }
+  /** How big the dirt is that a miss kicks up. 1 is a rifle. */
+  puff: number
+  /** The first misses of a burst land this far short of the man, one after the other, so the fire walks in. */
+  walksIn?: readonly number[]
+}
+
 export interface WeaponDef {
   id: string
   range: number
@@ -277,6 +297,7 @@ export interface WeaponDef {
   reloadLook?: ReloadLook
   action?: GunAction
   casing?: CasingLook
+  bullet?: BulletLook
   carry: CarryLook
   hold: HoldLook
   /** How hard a shot rocks the man firing. 1 is the hardest hand held kick. */

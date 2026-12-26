@@ -225,6 +225,31 @@ export const body = {
   },
 } as const
 
+/** Bullets in the air and where they land. Matches B under "Bullets" on the page. Distances are screen pixels, a man is 36 tall. */
+export const bullets = {
+  /** Pixels a second, so 300 pixels take 0.06 seconds. */
+  speed: 5000,
+  /** The front of the streak is this share of it. */
+  headShare: 0.35,
+  /** Most shots on screen at once. The oldest are reused first. */
+  limit: 240,
+  /** After so many seconds without a shot the next one starts a new burst. */
+  burstGap: 0.4,
+  /** Dirt or dust jumps up for this long. A dark mark stays longer. */
+  puffTime: 0.38,
+  scarTime: 1.1,
+  dirt: ['#7a5a34', '#a8814c', '#5c4326'],
+  dust: ['#fff8e4', '#7d6231', '#fff8e4'],
+  /** How high above his feet a hit ends: on his feet, behind a wall, on one knee and lying down. */
+  hits: { standing: 19, covered: 24, kneeling: 15, lying: 8 },
+  /** A hit ends this far in front of his middle. */
+  hitShort: 4,
+  /** Where misses land on the ground. Short is before him, seen from the shooter, and the rest goes past him. Aside is up or down the lane. */
+  misses: { shortShare: 0.65, short: [10, 18] as Range, past: [14, 26] as Range, aside: [2, 6] as Range },
+  /** At a man behind a wall: this share hits the bags, from the front and from a neighboring lane, this far from the middle of the wall and this high. */
+  bags: { front: 0.6, side: 0.4, out: [6, 9] as Range, high: [6, 15] as Range },
+} as const
+
 /** How much lower a man holds himself, in figure units and radians. */
 export interface Lowering {
   /** How far his hips sink, and his head between his shoulders. */
