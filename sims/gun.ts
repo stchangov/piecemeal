@@ -1,4 +1,4 @@
-// node sims/gun.ts <fights each> <lanes, e.g. 0,1,2>: one gun team against one rifle squad, without pinning. How often the gun wins, and what is left of it.
+// node sims/gun.ts <fights each> <lanes, e.g. 0,1,2>: one gun team against one rifle squad. How often the gun wins, and what is left of it.
 const R='../src/'
 const { testMap } = await import(R+'data/ww2/maps/test.ts'); const { machineGunner, rifleman } = await import(R+'data/ww2/units.ts')
 const { garrison, seeded, withoutWalls } = await import(R+'game/testMap.ts'); const { addSquad, createWorld, stepWorld, takeEvents } = await import(R+'game/world.ts')

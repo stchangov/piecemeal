@@ -87,7 +87,7 @@ describe('getting stopped by heavy fire', () => {
     expect(isHeld(close)).toBe(false)
   })
 
-  it('only comes from weapons that pin, and not before a squad is on the map', () => {
+  it('only comes from weapons that suppress, and not before a squad is on the map', () => {
     const { world, squad, from } = under()
     fire(world, place(world, armed(1), -1, 290), squad, 20)
     const entering = addSquad(world, armed(1), 1, 1)
@@ -432,7 +432,7 @@ describe('stopping on the real map', () => {
 
   it('never stops a squad inside friends, also if it is just taking a free wall past them', () => {
     const [, wall] = testMap.lanes[1].walls
-    let [taken, pinned] = [0, 0]
+    let [taken, stopped] = [0, 0]
     for (let back = 94; back <= 134; back += 8) {
       const world = realWorld()
       const friends = standing(world, tough, 1, wall - back)
@@ -444,14 +444,14 @@ describe('stopping on the real map', () => {
         if (squad.passingTo !== undefined || squad.wall) hold(squad)
         if (!isHeld(squad)) return
         expect(squad.passingTo).toBeUndefined()
-        pinned++
+        stopped++
         const nearest = Math.min(...xs(squad).flatMap((x) => xs(friends).map((other) => Math.abs(x - other))))
         expect(nearest).toBeGreaterThan(squadRules.gap - 1)
       })
     }
     // Else this tries nothing.
     expect(taken).toBeGreaterThan(0)
-    expect(pinned).toBeGreaterThan(0)
+    expect(stopped).toBeGreaterThan(0)
   })
 
   it('gives a squad its wall back if its last men were still jogging in when it was sent off', () => {
