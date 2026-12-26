@@ -110,7 +110,7 @@ export const squadRules: SquadRules = {
   kneelTime: 0.5,
   // A 55 percent chance becomes about 60.
   kneelAccuracy: 1.09,
-  suppressed: { easeAfter: 0.2, easeTime: 4, stopAt: 0.7, goAt: 0.35, aim: 0.5, hit: { covered: 0.25, open: 1 }, far: 150 },
+  suppressed: { easeAfter: 0.2, easeTime: 4, stopAt: 0.7, goAt: 0.35, aim: 0.5, hit: { covered: 0.5, open: 1 }, far: 150 },
   squadsBeforeFull: 2,
 }
 
