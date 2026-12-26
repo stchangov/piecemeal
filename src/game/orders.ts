@@ -16,7 +16,7 @@ export function readyFor({ ordered, entering, passingTo, settled, halted, wall }
   return halted && !wall ? 'open' : undefined
 }
 
-/** Whether a squad would take an order if nobody fired at it. It takes none to go over a wall with no room to land behind it, or it would lose its cover for nothing. */
+/** Whether a squad would take an order, standing as it does now, if nobody fired at it. It takes none to go over a wall with no room to land behind it, or it would lose its cover for nothing. */
 function couldGo(world: World, squad: Squad): boolean {
   const ready = readyFor(squad)
   if (!ready || isFacing(squad) || squad.contesting) return false
@@ -26,7 +26,7 @@ function couldGo(world: World, squad: Squad): boolean {
 /** A squad under too much fire takes no orders. */
 export const canOrder = (world: World, squad: Squad): boolean => !isHeld(squad) && couldGo(world, squad)
 
-/** Whether heavy fire is the only reason a squad takes no order. */
+/** Whether heavy fire is the only reason a squad takes no order where it stands. That includes a new one that was only marching in until the fire stopped it. */
 export const isKeptByFire = (world: World, squad: Squad): boolean => isHeld(squad) && couldGo(world, squad)
 
 /** Sends a squad on, leaving its wall free. Returns false if it takes no orders now, and says so if only heavy fire keeps it. */

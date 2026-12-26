@@ -9,6 +9,8 @@ export function createStopSigns() {
   let signs: { squad: Squad; age: number }[] = []
 
   function add(squad: Squad): void {
+    // It can lose its last man in the step right after the click.
+    if (squad.men.length === 0) return
     signs = [...signs.filter((sign) => sign.squad !== squad), { squad, age: 0 }]
   }
 
