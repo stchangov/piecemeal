@@ -4,7 +4,7 @@ For a new session: read this first, then docs/SPEC.md. Keep it current as pieces
 
 The user played `jog-and-deaths` on 2026-12-25 and is happy with it, so it is merged into main, together with `kneel-and-deaths`. That covers the jog, the new legs and knees, all the new deaths and the wall mark. All tests pass and the build works. The user also played `machine-gun-and-pinning` (the machine gun, suppression and the sign for a stopped squad) and is happy with it, so it is merged into main too. Work goes on in the branch `assault-troops`, started from main at 4647ce3. Don't merge it before the user has played it.
 
-Not built yet: 4d (gathered attacks, needs a new design first) and the rest of step 5 (balance of the assault squad, guns among the enemy's squads). The assault squad with marching fire and its grenade, and the new bullet hits, are built, see "The assault squad and the bullet hits". Read "For later, from the user" below too.
+Not built yet: 4d (gathered attacks, needs a new design first) and the rest of step 5 (balance of the assault squad, guns among the enemy's squads). The assault squad with marching fire and its grenade, and the new bullet hits, are built, see "The assault squad and the bullet hits". **What to do next is under "What comes next: the user's message of 2026-12-26".** Read "For later, from the user" below too.
 
 ## The user's big message, word for word
 Pasted by the user on 2026-12-24.
@@ -117,6 +117,41 @@ The user's ideas from before that, all kept except the reload times:
 * The loader hands the belt to the gunner. Alone, the gunner loads it himself, which is slower.
 * Reloads of about 7.5 seconds with a loader and 10.5 alone, so there is a real chance to charge.
 
+#### What comes next: the user's message of 2026-12-26
+Do parts 1 to 3 in order. **After each one, show the results and one recommendation, and wait for the user's yes before building it or starting the next.** Commit in separate pieces, push, don't merge into main.
+
+> 1. Squads under heavy fire should never freeze in the open. They should rush for the nearest cover they can use. Have the Game Designer work out the rule. My idea:
+> * A free wall ahead: they keep going to it. In 60 test fights in the middle lane against a loaded gun, 3.7 of 5 riflemen got there instead of 2.1, and 4.6 of 5 assault troops instead of 2.2.
+> * The enemy holds the wall ahead: they hurry back to their own wall, unless they are already closer to the enemy. Then they charge.
+> * Don't just let everyone keep going. In the same test, riflemen then took the gun's own wall 87% of the time in the top lane instead of 3%, and 95% in the middle instead of 42%. A loaded gun must still beat a squad that comes straight at it alone.
+> * Work out what happens when their old wall is taken by friends, when there is no wall behind them, and how to stop them going back and forth. After falling back they wait for an order, or go on by themselves: compare both. The enemy gets the same rule.
+> * They go at the normal jog, ducked, with their heads down. Nobody runs. The ducked jog gets its own look on the animation page later, so use the normal jog until then.
+>
+> 2. Have the Game Designer work out how the Thompson and the Garand should differ by distance. What I want: the Garand is better far away, the Thompson clearly better up close, and the Thompson can always shoot back far away, just badly. Compare at least:
+> a. Accuracy that drops smoothly with distance, for each weapon, replacing the two separate modes (normal within 120, weak bursts up to 360).
+> b. The same, but with less damage far away as well or instead.
+> c. What we have now.
+> d. The Game Designer's own ideas.
+> Also look at where an assault squad should stop to fight, so that more range doesn't make them stop far away instead of closing in.
+> Check each one with:
+> * A squad behind a wall against an equal squad in the open: the wall should nearly always win, whatever the class.
+> * Wall against wall at long range: rifles should win, but the assault squad should not be helpless. Today it wins about 5% in the top and bottom lanes and 37% in the middle.
+> * In the open, close and far.
+> * An assault squad alone against a rifle wall, sent off its own wall: still 40 to 50%. The grenade's scatter may be adjusted for this, but not until almost every throw is perfect.
+> Prefer the simplest rule that works and that a player can see.
+>
+> 3. Have the Game Designer work out how an assault squad could get more grenades. After the first wall they have none left. Test on a copy of the map with two or three enemy walls per lane: a new grenade after holding a wall for about 20 seconds, two from the start, or no resupply and you send a fresh squad. No extra button, pushing on without a grenade should be a real choice, and one squad should not clear wall after wall by itself.
+>
+> 4. In docs/NEXT.md, make this the step after that, but don't start it: never giving orders works as well as good orders, and spamming the middle lane kills 150 for 18 lost. The Game Designer should find out why and suggest how to make good orders clearly matter.
+>
+> For each part, show me the results and one recommendation. Commit in separate pieces, push, and don't merge into main.
+
+Where it stands:
+1. [ ] Rushing for cover. The Game Designer is working on it.
+2. [ ] The Thompson and the Garand by distance. Until this is decided, assault squads **keep firing their weak bursts from their own wall too**, up to 360 away. The user said so: otherwise a rifle squad on the opposite wall kills all five for free. Don't adjust the grenade's scatter before this either.
+3. [ ] More grenades.
+4. [ ] The step after that, not to be started yet: make good orders clearly matter. Six battles of 5 minutes with all three cards (`CARDS=0,1,2 node sims/assault/plans.ts never 1-6`): without any orders 25 men lost and 150 killed on average, spamming the middle lane 18 lost and 148 killed.
+
 #### The assault squad and the bullet hits
 On the branch `assault-troops`. Pushed, not merged: the user has to play it first.
 * The assault squad is built with the user's numbers (`assaultTrooper` in `units.ts`, `submachineGun` in `weapons.ts`).
@@ -136,14 +171,16 @@ On the branch `assault-troops`. Pushed, not merged: the user has to play it firs
 
 | Assault squad | Took it |
 |---|---|
-| Alone against rifles, sent off its own wall (900 fights) | 42% (top 31, middle 64, bottom 31) |
-| Alone against rifles, straight from the edge of the map (600) | 33% (33, 30, 35) |
+| Alone against rifles, sent off its own wall (2,100 fights) | 42% (top 31, middle 65, bottom 31) |
+| Alone against rifles, straight from the edge of the map (300) | 34% (36, 30, 37) |
 | With a gun or rifles helping next door | 100% and 98% |
-| A gun's reload, after waiting under fire | 97% |
-| Straight into a loaded gun | 33% |
-| In the open against a rifle squad | 50% |
+| A gun's reload, after waiting under fire | 96% |
+| Straight into a loaded gun (2,100) | 42% (44, 39, 43) |
+| In the open against a rifle squad (2,100) | 40% (41, 41, 38) |
 | Without the grenade, alone against rifles | 6% |
 
+* The last two were given as 33% and 50% before, from fewer fights. The rules did not change that: with 2,100 fights each, the rules before and after the fixes below agree within 1 point in every row.
+* The Code Reviewer's findings on the assault package are fixed, each with a test: fire on the move no longer keeps a stopped squad stopped, the man who sees the grenade stays put, nobody throws at a wall the enemy has left (his arm goes back), a shaken gun team also pauses its first loading, nothing is kept of a dead thrower, and the speeds and timings of the blast are in `src/data/blast.ts`. The gunner's body moving no more than half a pixel has a test too. After the fixes: no squads inside each other in 15 battles.
 * Battles with all three cards: no squads inside each other in 18 battles of 10 minutes (12 random, 6 spamming one lane). Spamming the middle lane with all three cards still wins by far: about 18 men lost and 150 killed in 5 minutes.
 
 The Game Designer's first round, with the numbers as they are, 300 fights each unless it says less:
