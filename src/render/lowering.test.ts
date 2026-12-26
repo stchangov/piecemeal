@@ -88,7 +88,7 @@ describe.each([['rifles', rifleman, 'wall'], ['rifles', rifleman, 'open'], ['gun
     const { heads, rects } = headsOf(world, squad, level)
     const isOurs = ({ x }: { x: number }) => x < squad.men[0].x + 60
     const barrel = rects.find((rect) => rect.color === '#7c7c7c' && isOurs(rect))
-    // From the gunner, because heavy fire may stop a team a step earlier.
+    // From the gunner, as he does not stand in the same place each time.
     return { heads: heads.filter(isOurs), barrel: barrel && { x: barrel.x - squad.men[0].x, y: barrel.y } }
   }
 

@@ -131,10 +131,6 @@ export function finishPassing(world: World, squad: Squad): void {
 /** Friends a squad may walk past: those who have stopped to fight, or are in place at a wall. */
 const isStaying = (squad: Squad): boolean => squad.halted || squad.settled
 
-/** Whether a squad on the move is in the middle of friends. Those it walks past are not, as they stay where they are. */
-export const isInsideFriends = (world: World, squad: Squad): boolean =>
-  !isStaying(squad) && friendsOf(world, squad).some((other) => overlaps(world, spanOf(squad), spanOf(other)))
-
 /**
  * What a squad finds if it goes on by some distance: nothing, a squad to walk past to a free spot
  * on the far side, a friend who will soon be out of the way, or no way on for now.

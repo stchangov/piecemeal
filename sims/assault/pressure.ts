@@ -10,7 +10,7 @@ for (const [name, u] of [['gun', machineGunner], ['assault', assaultTrooper]] as
   for (let s = 1; s <= 20; s++) {
     const w = createWorld({ ...testMap, enemyHolds: [] }, seeded(s * 7919), rules); garrison(w, u, lane, -1); while (w.squads[0].crew && w.squads[0].crew.loaded < 1) stepWorld(w, S)
     const foe = garrison(w, rifleman, lane, 1)
-    for (let i = 0; i < 2400; i++) { stepWorld(w, S); w.events.length = 0; for (const m of w.soldiers) m.health = 100; if (w.soldiers.length < 6) break; sum += foe.suppression.level; if (foe.suppression.holds) low++; n++ }
+    for (let i = 0; i < 2400; i++) { stepWorld(w, S); w.events.length = 0; for (const m of w.soldiers) m.health = 100; if (w.soldiers.length < 6) break; sum += foe.suppression.level; if (foe.suppression.ducks) low++; n++ }
   }
-  console.log(process.env.OPT, 'lane', lane, name, 'average level', (sum / n).toFixed(2), 'too low to advance', Math.round(low / n * 100) + '%')
+  console.log(process.env.OPT, 'lane', lane, name, 'average level', (sum / n).toFixed(2), 'enough to duck', Math.round(low / n * 100) + '%')
 }
