@@ -4,6 +4,7 @@ import type { GrenadeDef, UnitDef } from '../data/types.ts'
 import { testMap } from '../data/ww2/maps/test.ts'
 import { assaultTrooper, machineGunner, rifleman } from '../data/ww2/units.ts'
 import { STEP } from './clock.ts'
+import { climbing } from './line.ts'
 import { groupToHit, type Grenade } from './grenades.ts'
 import { orderAdvance } from './orders.ts'
 import { garrison, seeded } from './testMap.ts'
@@ -167,7 +168,8 @@ describe('where he aims', () => {
 
 it('keeps the man who sees it where he is until it goes off, whatever his squad does', () => {
   for (const happens of ['a loss', 'an order'] as const) {
-    const { world, squad, defenders } = attack(1)
+    // Long enough that he would have left with the others.
+    const { world, squad, defenders } = attack(1, thrower({ fuse: 2.5 }))
     until(world, () => world.grenades.some(({ seenBy }) => seenBy))
     // The defenders only take an order while there is room over the wall.
     for (const attacker of squad.men) attacker.x -= 200
@@ -183,10 +185,34 @@ it('keeps the man who sees it where he is until it goes off, whatever his squad 
   }
 })
 
+it('never stops a man on top of a wall, but somebody else who sees it', () => {
+  const world = createWorld(map, seeded(1), squadRules)
+  const defenders = garrison(world, target, 0, -1)
+  const { wall } = defenders
+  orderAdvance(world, defenders)
+  const [first] = defenders.men
+  until(world, () => (climbing(world, first)?.height ?? 0) > 0.8)
+  const holder = addSquad(world, thrower(), 0, 1).men[0]
+  const spot = { x: first.x, across: first.across }
+  const grenade: Grenade = { def: { ...real, reach: 60 }, thrower: holder, lane: 0, direction: 1, from: spot, to: spot, wall: wall!, short: false, time: 0, flight: STEP / 2, bang: real.fuse }
+  world.grenades.push(grenade)
+  stepWorld(world, STEP)
+  expect(climbing(world, first)).toBeDefined()
+  expect(grenade.seenBy).not.toBe(first)
+  const at = first.x
+  until(world, () => false, 0.3)
+  expect(Math.abs(first.x - at)).toBeGreaterThan(1)
+})
+
 it('is kept if nobody is left on the wall by the time he lets go of it', () => {
   const { world, squad, defenders } = attack(1)
   until(world, () => squad.throwing !== undefined)
-  for (const man of defenders.men) man.health = 0
+  const { man } = squad.throwing!
+  until(world, () => squad.throwing!.time > 0.5)
+  for (const one of defenders.men) one.health = 0
+  until(world, () => squad.throwing === undefined)
+  // He can't fire while his hand is still on its way back.
+  expect(man.cooldown).toBeGreaterThan(0.45 / real.putsBack)
   until(world, () => false, 1)
   expect(squad.throwing).toBeUndefined()
   expect(world.grenades).toHaveLength(0)

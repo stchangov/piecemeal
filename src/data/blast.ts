@@ -24,8 +24,6 @@ export const throwLook = {
   /** He takes it off his belt at this moment. */
   takes: 0.2,
   belt: { x: -19, y: -54, size: 0.7 },
-  /** If he does not throw it after all, his arm goes back this many times as fast. */
-  putsBack: 2.5,
   /** It sits this far past his wrist. */
   grip: 10,
 } as const

@@ -288,6 +288,8 @@ export interface GrenadeDef {
   /** From letting go of his weapon to both hands back on it, and when it leaves his hand. He keeps moving meanwhile. */
   throwTime: number
   release: number
+  /** If he keeps it after all, his arm goes back this many times as fast. He can't fire until then. */
+  putsBack: number
   /** How long it flies: at least this, and more for every pixel. Then it lies there for the fuse. */
   flight: { least: number; perPixel: number }
   fuse: number

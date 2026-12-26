@@ -106,8 +106,8 @@ function stepThrow(world: World, squad: Squad, dt: number): void {
   const { throwing } = squad
   if (throwing) {
     throwing.time += dt
-    // With nobody left to throw it at he keeps it.
-    if (!squad.men.includes(throwing.man) || (!throwing.released && !isHeldAgainst(squad, throwing.wall))) squad.throwing = undefined
+    if (!squad.men.includes(throwing.man)) squad.throwing = undefined
+    else if (!throwing.released && !isHeldAgainst(squad, throwing.wall)) keep(squad, throwing, def)
     else if (!throwing.released && throwing.time >= def.release) release(world, squad, throwing, def)
     else if (throwing.time >= def.throwTime) squad.throwing = undefined
     return
@@ -118,6 +118,12 @@ function stepThrow(world: World, squad: Squad, dt: number): void {
   if (!man) return
   cutBurst(man, world.random)
   squad.throwing = { man, wall, time: 0, released: false }
+}
+
+/** With nobody left to throw it at he keeps it, and needs a moment to get his hand back on his weapon. */
+function keep(squad: Squad, { man, time }: Throwing, { putsBack }: GrenadeDef): void {
+  squad.throwing = undefined
+  man.cooldown = Math.max(man.cooldown, time / putsBack)
 }
 
 function release(world: World, squad: Squad, throwing: Throwing, def: GrenadeDef): void {

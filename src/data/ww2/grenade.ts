@@ -6,6 +6,7 @@ export const handGrenade: GrenadeDef = {
   within: 150,
   throwTime: 1,
   release: 0.62,
+  putsBack: 2.5,
   flight: { least: 0.55, perPixel: 0.004 },
   fuse: 0.8,
   aim: { spots: [-20, 0, 20], scatter: { along: 8, across: 10 }, closest: 12, edge: 27, short: { chance: 0.12, before: [18, 28] } },

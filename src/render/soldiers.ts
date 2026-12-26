@@ -1,4 +1,4 @@
-import { blownLook, throwLook } from '../data/blast.ts'
+import { blownLook } from '../data/blast.ts'
 import { bullets as bulletLook, climbing as climbLook, crouching, footwork, jogging, laneAim, stopping, type Lowering } from '../data/effects.ts'
 import type { Gait, PartKind } from '../data/types.ts'
 import { climbing, isInPlace } from '../game/line.ts'
@@ -468,8 +468,8 @@ const startingPhase = ({ rank }: Soldier): number => rank * 0.38 + Math.random()
 function throwingNow(man: Soldier, { throwing }: Look, dt: number): number | undefined {
   const { squad, unit } = man
   if (squad.throwing?.man === man) return squad.throwing.time
-  if (throwing === undefined || throwing >= unit.grenade!.release) return undefined
-  const left = throwing - dt * throwLook.putsBack
+  if (!unit.grenade || throwing === undefined || throwing >= unit.grenade.release) return undefined
+  const left = throwing - dt * unit.grenade.putsBack
   return left > 0 ? left : undefined
 }
 
