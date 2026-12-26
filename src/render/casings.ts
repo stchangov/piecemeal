@@ -109,7 +109,10 @@ export function dropMagazine(casings: ReturnType<typeof createCasings>, unit: Un
 export function throwCasing(casings: ReturnType<typeof createCasings>, unit: UnitDef, place: Place, pose: Pose): void {
   const { casing } = unit.weapon
   if (!casing) return
-  throwCasingAt(casings, casing, onWeapon(unit, place, pose, casing.x, casing.y), place, unit.height / unit.figure.height)
+  const scale = unit.height / unit.figure.height
+  // On the jog it flies along with him.
+  const along = (pose.hip * look.keeps * unit.jogSpeed) / scale
+  throwCasingAt(casings, { ...casing, ahead: casing.ahead + along }, onWeapon(unit, place, pose, casing.x, casing.y), place, scale)
 }
 
 /** The same from a spot on the map. */

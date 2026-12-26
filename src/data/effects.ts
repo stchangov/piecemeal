@@ -38,6 +38,8 @@ export const droppedGun = {
 
 /** The empty casing every shot throws out. It bounces once. How it leaves the gun depends on the weapon. */
 export const casing = {
+  /** Fired on the jog, it keeps this share of the man's speed. */
+  keeps: 0.8,
   gravity: 1000,
   /** Most casings on screen at once. The oldest are reused first. */
   limit: 160,
@@ -67,6 +69,27 @@ export const jogging = {
   /** Share of his lean that the head makes up for, and how much longer his neck is then. */
   headUp: 0.6,
   neck: 2,
+} as const
+
+/** On the jog under so much fire that he ducks: leaning far forward, head down. Matches "Ducked jog", B, on the page. Lengths are in figure units, angles in radians. */
+export const duckedJog = {
+  /** How far his hips sink and sit back over his feet, and how much of their bounce is left. */
+  hip: 9,
+  back: 9,
+  bounce: 0.8,
+  /** How far his body leans and his head tips over the ground, and how far his head sinks between his shoulders. */
+  tip: 0.66,
+  head: 0.4,
+  neck: 9,
+  /** How high his heels come up, compared with the usual jog. */
+  lift: 13 / 15,
+  /** How much his weapon sinks and rocks with his steps. */
+  sag: 1,
+  rocks: 0.04,
+  /** Seconds to get into it and out again. */
+  time: 0.26,
+  /** Each man of a squad ducks this much later, so they don't all do it at once. */
+  late: [0, 0.13, 0.05, 0.2, 0.1],
 } as const
 
 /** Halfway through braking from a jog his hips sink and he leans back this far. Matches "Jog to a stop" on the page. */

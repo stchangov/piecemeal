@@ -107,6 +107,22 @@ export interface ArmsLook {
   farLength: number
 }
 
+/** A weapon fired from the hip on the jog. Distances are in figure units, angles in radians. */
+export interface HipLook {
+  /** Where the weapon is on his body and how it points over the ground, down above 0, and how far he leans in. */
+  x: number
+  y: number
+  angle: number
+  lean: number
+  /** It takes out this share of the bounce of his steps, and rocks this much with them. */
+  steady: number
+  rocks: number
+  /** His body takes only this share of the recoil. The weapon itself jumps instead: how far it turns and moves for each shot of a burst, and how fast that is over. */
+  body: number
+  jumps: readonly { angle: number; y: number }[]
+  decay: number
+}
+
 /** How a weapon is held with two hands. Spots on it are in the same numbers as its blocks. */
 export interface HoldLook {
   /** Where his near hand is, by the trigger, and his far hand, further forward. */
@@ -116,6 +132,10 @@ export interface HoldLook {
   push: { x: number; y: number }
   /** The same while it is lowered, if that differs. */
   pushMoving?: { x: number; y: number }
+  /** On the jog with his head down: where the weapon is on his body and how it points over the ground. Without it he carries it as always. */
+  ducked?: { x: number; y: number; angle: number }
+  /** Firing on the jog. Without it he holds it as when he stands. */
+  fromHip?: HipLook
   /** His arms with the weapon up, and while it is lowered. */
   still: ArmsLook
   move: ArmsLook

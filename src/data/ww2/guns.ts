@@ -39,7 +39,7 @@ const STILL: ArmsLook = { width: 11, upper: 18, fore: 21, farWidth: 11, farShoul
 const MOVE: ArmsLook = { width: 10, upper: 18, fore: 24, farWidth: 10, farShoulder: { x: 12, y: -85 }, farLength: 24 }
 
 /** One hand on the narrow of the stock, the other well forward under the wood. */
-export const rifleHold: HoldLook = { trigger: { x: 10, y: -76 }, front: { x: 52, y: -77 }, push: { x: 8, y: 1 }, still: STILL, move: MOVE }
+export const rifleHold: HoldLook = { trigger: { x: 10, y: -76 }, front: { x: 52, y: -77 }, push: { x: 8, y: 1 }, ducked: { x: 2, y: -64, angle: 0.42 }, still: STILL, move: MOVE }
 
 /** For the assault troops, a Thompson M1A1. The first block is the magazine, so the gun covers its top. */
 export const submachineGun: FigurePart[] = [
@@ -70,6 +70,11 @@ export const submachineCarry: CarryLook = { angle: -0.7, swing: 0.07, low: 15, s
 /** One hand on the grip behind the trigger, the other on the wood in front. Up, the stock sits against his shoulder. */
 export const submachineHold: HoldLook = {
   trigger: { x: 16, y: -73 }, front: { x: 52, y: -77 }, push: { x: 10, y: 1 }, pushMoving: { x: 0, y: 0 }, still: STILL, move: MOVE,
+  ducked: { x: 0, y: -65, angle: 0.42 },
+  fromHip: {
+    x: -3, y: -60, angle: -0.05, lean: 0.25, steady: 0.8, rocks: 0.01, body: 0.25, decay: 20,
+    jumps: [{ angle: -0.035, y: -1.2 }, { angle: 0.014, y: 1 }, { angle: -0.026, y: -1 }],
+  },
 }
 
 /** For the machine gun team, a Browning M1919A6. The first block is the top cover. The two tilted ones are its legs. */

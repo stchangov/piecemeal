@@ -1,4 +1,4 @@
-import { suppressedLook as looks, type Lowering } from '../data/effects.ts'
+import { duckedJog, jogging, suppressedLook as looks, type Lowering } from '../data/effects.ts'
 import type { Suppression } from '../game/suppression.ts'
 import { ease } from './random.ts'
 
@@ -36,16 +36,28 @@ export const mixLowering = (from: Lowering, to: Lowering, share: number): Loweri
   return { hip: mix('hip'), tip: mix('tip'), neck: mix('neck'), nod: mix('nod'), gun: mix('gun') }
 }
 
+/** How much of his flinch shows, from 0 to 1. */
+function jerkOf(sinceJolt: number, share: number): number {
+  const { up, fades, least } = looks.jolt
+  return sinceJolt === Infinity ? 0 : Math.min(1, sinceJolt / up) * Math.exp(-Math.max(0, sinceJolt - up) * fades) * Math.max(least, share)
+}
+
 /** How low he is now, given how low he would be at full suppression. */
 export function loweredBy({ level, sinceJolt }: Ducking, full: Lowering): Lowering {
   const share = ease(level, 0, 1)
-  const { neck, tip, up, fades, least } = looks.jolt
-  const jerk = sinceJolt === Infinity ? 0 : Math.min(1, sinceJolt / up) * Math.exp(-Math.max(0, sinceJolt - up) * fades) * Math.max(least, share)
+  const jerk = jerkOf(sinceJolt, share)
   if (share === 0 && jerk < 0.001) return NOT_LOW
-  const low = mixLowering(NOT_LOW, full, share)
-  return { ...low, neck: low.neck + neck * jerk, tip: low.tip + tip * jerk }
+  return jerked(mixLowering(NOT_LOW, full, share), jerk)
 }
 
-/** For a man on his own legs, with this much of him down on one knee. */
-export const manLowering = (ducking: Ducking, kneel: number): Lowering =>
-  loweredBy(ducking, mixLowering(mixLowering(looks.man.standing, looks.man.atWall, ducking.atWall), looks.man.kneeling, kneel))
+const jerked = (low: Lowering, jerk: number): Lowering => ({ ...low, neck: low.neck + looks.jolt.neck * jerk, tip: low.tip + looks.jolt.tip * jerk })
+
+/** What ducking on the jog adds to the way this man jogs, who leans forward this far as it is. */
+export const duckedLowering = (lean: number): Lowering =>
+  ({ hip: duckedJog.hip, tip: duckedJog.tip - lean, neck: duckedJog.neck, nod: duckedJog.head - duckedJog.tip + jogging.headUp * lean, gun: 0 })
+
+/** For a man on his own legs, with this much of him down on one knee, or ducked on the jog with this lean. */
+export function manLowering(ducking: Ducking, kneel: number, rush = 0, lean = 0): Lowering {
+  const low = loweredBy(ducking, mixLowering(mixLowering(looks.man.standing, looks.man.atWall, ducking.atWall), looks.man.kneeling, kneel))
+  return rush === 0 ? low : mixLowering(low, jerked(duckedLowering(lean), jerkOf(ducking.sinceJolt, 1)), rush)
+}
