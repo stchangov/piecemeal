@@ -4,7 +4,7 @@ For a new session: read this first, then docs/SPEC.md. Keep it current as pieces
 
 The user played `jog-and-deaths` on 2026-12-25 and is happy with it, so it is merged into main, together with `kneel-and-deaths`. That covers the jog, the new legs and knees, all the new deaths and the wall mark. All tests pass and the build works. The user also played `machine-gun-and-pinning` (the machine gun, suppression and the sign for a stopped squad) and is happy with it, so it is merged into main too. Work goes on in the branch `assault-troops`, started from main at 4647ce3. Don't merge it before the user has played it.
 
-Not built yet: 4d (gathered attacks, needs a new design first) and the rest of step 5 (balance of the assault squad, guns among the enemy's squads). The assault squad with marching fire and its grenade, and the new bullet hits, are built, see "The assault squad and the bullet hits". **What to do next is under "What comes next: the user's message of 2026-12-26".** Read "For later, from the user" below too.
+Not built yet: 4d (gathered attacks, needs a new design first) and the rest of step 5 (balance of the assault squad, guns among the enemy's squads). The assault squad with marching fire and its grenade, and the new bullet hits, are built, see "The assault squad and the bullet hits". **What to do next is under "The order now, and where it stands".** Read "For later, from the user" below too.
 
 ## The user's big message, word for word
 Pasted by the user on 2026-12-24.
@@ -152,12 +152,118 @@ Do parts 1 to 3 in order. **After each one, show the results and one recommendat
 >
 > For each part, show me the results and one recommendation. Commit in separate pieces, push, and don't merge into main.
 
-Where it stands:
-1. [ ] Nobody is stopped by heavy fire: they duck and keep jogging. The Game Designer is working on it. The two looks wait for the user's yes too.
-   * [ ] From the Code Reviewer, left until this part is decided: while heavy fire holds a squad, fire on the move has no effect on it at all, also behind a wall (`press` in `src/game/suppression.ts`). So for up to about 1.5 seconds of a pause in a gun's fire, its men hit 58 to 76% as often as normal instead of staying at 58%. If nothing is held any more, check that this is gone.
-2. [ ] The Thompson and the Garand by distance. Until this is decided, assault squads **keep firing their weak bursts from their own wall too**, up to 360 away. The user said so: otherwise a rifle squad on the opposite wall kills all five for free. Don't adjust the grenade's scatter before this either.
-3. [ ] More grenades.
-4. [ ] The step after that, not to be started yet: make good orders clearly matter. Six battles of 5 minutes with all three cards (`CARDS=0,1,2 node sims/assault/plans.ts never 1-6`): without any orders 25 men lost and 150 killed on average, spamming the middle lane 18 lost and 148 killed.
+#### The user's yes to part 1, and the new order (2026-12-26, later)
+> First save the Game Designer's full rule for part 1, with its numbers and tables, in docs/NEXT.md and commit it, so nothing gets lost.
+>
+> Yes to part 1. Build the rule as you described it, together with "Firing on the jog" B and "Ducked jog" B. The stop sign goes, I may send a squad off its wall under heavy fire, and ducked men use the normal throw for now.
+>
+> One change first: 99% hits per round is too many. I still want to see rounds miss and hit the dirt. Keep the hit chance in the open at about 75% at most, and let rounds do more damage in the open instead, so the gun kills just as fast. Also check the jump from 99% to 45% at a distance of 100: make it smooth if that gives about the same results. Have the Game Designer run the same table again. If the results stay close, build it without asking me. If not, show me.
+>
+> The deploy marks have a new approved look. docs/animation-reference.html is updated, commit it as it is, separate from your own work. Build "Light lanes: 1", as in "1, live" and "1, scrolled right". It replaces the current chevrons:
+> * Dotted lines on both borders of the lane, and one row of very light chevrons in the middle. No filled band.
+> * They run along the whole lane, so I still see the direction when I scroll far to the right. A soft light runs along the chevrons.
+> * Past the wall where the squad will stop, everything is a bit fainter. If friends hold the wall, it gets fainter slowly after it.
+> * Everything lies on the ground, under the men and bags. Nothing on the cover itself: remove the whitening of the bags, the chevron on top of the bags and the bigger last chevron.
+> * There is no such thing as a full lane, I can always send more squads. Remove the look of a full lane: the grey, the bar, the cross and the "Lane full" words.
+>
+> Then a new part 2, before the Thompson and the Garand: grenades are too weak. You see one thrown and it kills one man. Have the Game Designer work out how to buff them.
+> * My idea: a somewhat bigger blast. In 180 test attacks on a rifle wall, a full damage radius of 14 and a reach of 40, instead of 8 and 30, killed 2.0 men per grenade instead of 1.1. The squad took the wall 33% of the time instead of 24% in the same test.
+> * Compare it with a grenade for every man, which killed only 1.2 per grenade but took the wall 61% of the time, and with the Game Designer's own ideas.
+> * Goals: a good throw at a held wall usually kills 2 men, sometimes 3, and a bad one can still miss. Alone against a rifle wall up to about 55% is fine. Straight into a loaded gun stays at about 40% at most, on the new rule from part 1.
+> * The look must match: the blast, the thrown men and the torn bags should fit the new size, but it stays clearly smaller than artillery.
+> * Show me the results and one recommendation, and wait for my yes.
+>
+> After that come the Thompson and the Garand, then more grenades after the first wall, then why good orders don't matter. For that last one, use what you just found: with a gun in every lane, spamming the middle fails, but never giving orders still does as well as good orders. Update docs/NEXT.md with this order.
+>
+> Have the Code Reviewer check what you build, fix real bugs that have a clear fix, and ask me only about decisions. Run all tests and the build, commit in separate pieces, push, and don't merge into main. Tell me what to look at when I play.
+
+#### The order now, and where it stands
+The numbers in the first message above are the old ones. This is the order that counts:
+1. [ ] Part 1: nobody is stopped by heavy fire, with "Firing on the jog" B and "Ducked jog" B. The user said yes. The rule is in the next section.
+   * [ ] From the Code Reviewer: while heavy fire holds a squad, fire on the move has no effect on it at all, also behind a wall (`press` in `src/game/suppression.ts`). With the new rule this goes away: light fire does nothing to a squad already above its own limit, and otherwise counts as normal.
+2. [ ] The deploy marks, "Light lanes: 1". Approved.
+3. [ ] Part 2, new: stronger grenades. The Game Designer works it out, then **wait for the user's yes**.
+4. [ ] The Thompson and the Garand by distance (2 in the first message). Then wait for a yes. Until this is decided, assault squads **keep firing their weak bursts from their own wall too**, up to 360 away: otherwise a rifle squad on the opposite wall kills all five for free. Don't adjust the grenade's scatter for its own sake before this.
+5. [ ] More grenades after the first wall (3 in the first message). Then wait for a yes.
+6. [ ] Why good orders don't matter (4 in the first message). Not to be started before the user says so. Known so far:
+   * Six battles of 5 minutes with all three cards: without any orders 25 men lost and 150 killed on average, spamming the middle lane 18 lost and 148 killed.
+   * With an enemy gun in every lane at the start and in every second enemy squad, on the new rule: spamming the middle fails (1284 lost, 244 killed in six battles, against 180 / 666 on the old rule), but never giving orders (183 / 660) still does as well as good orders (184 / 662).
+
+#### The Game Designer's rule for part 1, in full
+From 2026-12-26. The user said yes, but the hit chance in the open is to be 75% at most, with more damage instead, see above. The option in the tests was called `final`.
+1. **On its way, a squad is never stopped or turned by heavy fire.** The same for both sides, both directions, every class, with or without an order. It still stops for its own reasons: an enemy in range, face to face, friends in the way, or a wall.
+2. **Ducked.** The existing amount from 0 to 1 for a whole squad. It ducks at 0.7, after about 1.1 seconds of fire, and gets up again at 0.6 (0.35 before). Jog speed stays the same. On a wall men keep firing and loading less accurately, as before.
+3. **Assault troops who are ducked and on their way don't fire.** They start again when they get up. On their own wall they keep firing their weak bursts. They still throw the grenade while ducked.
+4. **The gun hits more often in the open**, compared with before:
+
+| Distance to the gun | Times as often | Chance per round |
+|---|---|---|
+| Under 100 | 1 | 45% |
+| 100 to 200 | 2.2 | 99% |
+| 200 to 300 | falls smoothly from 2.2 to 1 | 99% down to 45% |
+| Over 300 | 1 | 45% |
+
+   Suppressed gunners still hit less. The next lane still counts 0.7 times. 100 is also the distance inside which the gun does not suppress.
+5. **"In the open" means everyone not yet in his own place in line behind his wall.** That includes men climbing, men still walking to their place, men waiting behind a friend's wall, and a gun team lying in the open (it keeps its own protection as well). A man in his place never gets the extra, not even from the next lane or face to face.
+6. **Orders under heavy fire are allowed**, for both sides. An order is never canceled, so a squad no longer gets its wall back. A gun team can be sent too, and dies for it.
+7. **The stop sign goes**, with its event, its click rule and its data. The normal arrow stays.
+
+Fights won in the top / middle / bottom lane, 100 to 200 fights per lane, so one lane is good to about 7 to 10 points. The main ones were run again with 300 per lane and came out the same.
+
+| Scene | Riflemen before | Riflemen new | Assault before | Assault new |
+|---|---|---|---|---|
+| Off own wall, straight at a loaded gun | 8 / 41 / 6 | 1 / 0 / 2 | 82 / 98 / 85 | 30 / 47 / 34 (average 37) |
+| From the map edge under an order, own wall removed for the test | 4 / 3 / 3 | 0 / 0 / 1 | 46 / 39 / 35 | 41 / 38 / 40 (average 40) |
+| Two squads at a loaded gun | 100 / 100 / 100 | 100 / 100 / 100 | 99 / 100 / 100 | 95 / 100 / 97 |
+| Climbing past riflemen who hold the wall and fire | 99 / 100 / 100 | 100 / 90 / 100 | 100 / 100 / 100 | 100 / 100 / 99 |
+| Riflemen helping from the next lane | 100 / 100 / 100 | 98 / 70 / 97 | 100 / 100 / 100 | 100 / 91 / 100 |
+| Fresh squad, sent as the reload starts | 69 / 100 / 72 | 76 / 100 / 80 | 100 / 100 / 100 | 100 / 100 / 100 |
+| Sent 2 seconds into the reload | 49 / 100 / 39 | 11 / 98 / 15 | 98 / 100 / 100 | 100 / 100 / 100 |
+| Sent 4 seconds into the reload | 33 / 65 / 23 | 2 / 77 / 0 | 93 / 100 / 95 | 89 / 100 / 95 |
+| Under fire on own wall, sent 1 second after it can be ordered in the reload | 37 / 58 / 28 | 30 / 99 / 23 | 94 / 100 / 92 | 100 / 100 / 99 |
+
+Going to a free wall under a loaded gun, how often somebody gets there and men left of 5:
+
+| Where the gun is | Riflemen before | Riflemen new | Assault before | Assault new |
+|---|---|---|---|---|
+| Same lane, opposite wall | 100 / 97 / 100%, 5.0 / 2.1 / 5.0 men | 100%, 5.0 / 3.1 / 5.0 | 100 / 99 / 100%, 5.0 / 2.1 / 5.0 | 100%, 5.0 / 3.9 / 5.0 |
+| Next lane, coming in from the edge | 99 to 100%, 4.7 / 4.8 / 4.7 | 100%, 4.8 in every lane | 100%, 4.8 / 4.8 / 4.9 | 100%, 4.8 / 4.8 / 4.9 |
+| Next lane, sent forward to the far wall | 99 to 100%, 2.8 / 3.6 / 2.7 | 93 / 92 / 90%, 1.5 / 1.4 / 1.4 | 100%, 2.7 / 3.2 / 2.7 | 95 / 97 / 94%, 1.6 / 1.8 / 1.5 |
+
+* Assault alone against a rifle wall, off its own wall: 42% (31 / 66 / 30) before and after, 900 fights each.
+* Meeting a gun team in the open: riflemen win 100% before and after, assault goes from 100% to 83%.
+* A gun team sent at a loaded gun always dies. Going to a free middle wall it gets there 42% of the time instead of 15%. Two gun teams that meet in the open are even.
+* Two rifle squads win every time but lose 5.2 men of 10, against 3.2 before.
+* Standing still in the open because of heavy fire: 8.5 to 10.4 seconds per fight before, now 0.
+
+Six battles of 5 minutes with all three cards, men lost / killed. No squads inside each other:
+
+| Player | Before | New | Lost in minute 1 | Enemy gun gone after |
+|---|---|---|---|---|
+| Never orders | 147 / 897 | 135 / 902 | 54, now 54 | 26 s, now 24 s |
+| Simple good orders | 154 / 895 | 164 / 902 | 55, now 70 | 33 s, now 29 s |
+| Spams the middle lane | 108 / 889 | 100 / 894 | 54, now 42 | 36 s, now 26 s |
+
+What was compared, straight at a loaded gun, 100 fights per lane:
+
+| Idea | Riflemen take it | Assault takes it | Riflemen left at the free middle wall |
+|---|---|---|---|
+| No extra | 85 / 95 / 86 | 99 / 100 / 100 | 3.8 |
+| 1.6 times everywhere | 3 / 6 / 2 | 36 / 86 / 28 | 2.5 |
+| 1.8 times everywhere | 0 / 0 / 0 | 5 / 75 / 5 | 2.0 |
+| 2 times everywhere | 0 / 0 / 0 | 0 / 42 / 0 | 1.6 |
+| Every hit in the open also hits the next man | 2 / 6 / 8 | 16 / 66 / 12 | 2.4 |
+| 2.2 times up to 180, less up to 300, also close up | 1 / 0 / 4 | 42 / 39 / 40 | 3.3 |
+| The same up to 200, but normal under 100 (picked) | 0 / 0 / 1 | 32 / 45 / 33 | 3.1 |
+| 2.1 times, less and less up to 360 | not noted | 19 / 56 / 21 | 2.8 |
+
+* One number everywhere can't suit all lanes: the middle walls are only 200 apart, the others 320.
+* Without normal hits under 100, riflemen sent the moment the reload starts win only 3 / 98 / 3.
+* If ducked assault troops keep firing, they take a loaded gun 92 / 61 / 95% of the time.
+* Getting up at 0.6 or 0.35 wins the same, but with 0.35 light fire, which tops out at 0.6, keeps men ducked for as long as it lasts.
+* Allowing orders under fire helps whoever times them well: 51% against 32% for riflemen in the reload scene, 99% against 91% for assault.
+* What gets worse: riflemen must leave almost at once when a gun reloads. Passing a gun in the next lane costs about twice as many men. New squads without an order still stop at 300 to shoot at a loaded gun, and lose.
+* Open: a look for a ducked man who throws his grenade. The normal throw until then.
 
 #### The assault squad and the bullet hits
 On the branch `assault-troops`. Pushed, not merged: the user has to play it first.
