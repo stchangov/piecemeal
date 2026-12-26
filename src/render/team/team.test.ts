@@ -416,6 +416,28 @@ describe('a burst', () => {
   })
 })
 
+describe('the gunner while he fires', () => {
+  it.each(everyWay)('never moves his body more than half a pixel: %s, helped %s', (where, helped) => {
+    const { until, run, view, squad, drawn } = fight(where, helped)
+    until(() => view.teams.stateOf(squad)!.shots > 0)
+    const body = machineGunner.figure.parts.find(({ kind }) => kind === 'body')!
+    const scale = machineGunner.height / machineGunner.figure.height
+    const isBody = ({ color, w, h }: { color: string; w: number; h: number }) => color === body.color && Math.abs(w / scale - body.w) < 2 && Math.abs(h / scale - body.h) < 2
+    const spots: { x: number; y: number }[] = []
+    run(3, () => {
+      const { x } = squad.men[0]
+      const [his] = drawn().rects.filter(isBody).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))
+      spots.push(his)
+    })
+    expect(view.teams.stateOf(squad)!.shots).toBeGreaterThan(8)
+    // Between bursts he is still, so the last picture shows where he rests.
+    const rest = spots.at(-1)!
+    const most = Math.max(...spots.map(({ x, y }) => Math.hypot(x - rest.x, y - rest.y)))
+    expect(most).toBeGreaterThan(0.1)
+    expect(most).toBeLessThanOrEqual(0.5)
+  })
+})
+
 describe('the ammo belt', () => {
   const at = { mouth: [-43, -19] as Spot, end: [67, -31] as Spot, hangs: 'low' as const, seated: 1, sway: 0, alpha: 1 }
 
