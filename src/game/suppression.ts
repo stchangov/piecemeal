@@ -1,5 +1,5 @@
 import { TINY } from './line.ts'
-import type { Shot, Soldier, Squad, World } from './world.ts'
+import type { Shot, Soldier, World } from './world.ts'
 
 // Heavy fire suppresses squads. It builds up round by round and eases as soon as the fire pauses, for a squad as a whole.
 // Suppressed men do everything they usually do, but hit less often. It never stops or turns a squad: with enough of it
@@ -16,8 +16,8 @@ export interface Suppression {
 
 export const createSuppression = (): Suppression => ({ level: 0, quiet: Infinity, ducks: false })
 
-/** Whether a squad is on its way with its heads down. Behind a wall men fight on. */
-export const isDucked = ({ suppression, settled }: Squad): boolean => suppression.ducks && !settled
+/** Whether a man is on his way with his head down. Once he is in his place behind a wall he fights on, and so does a squad that waits behind one. */
+export const isDucked = ({ squad: { suppression, settled, wall }, inLine }: Soldier): boolean => suppression.ducks && !(settled && (!wall || inLine))
 
 /** How often a man hits as things are now, compared with one nobody fires at. */
 export const aimUnderFire = ({ rules }: World, { squad }: Soldier): number => 1 - (1 - rules.suppressed.aim) * squad.suppression.level

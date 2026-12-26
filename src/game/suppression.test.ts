@@ -120,20 +120,20 @@ describe('a squad under heavy fire', () => {
     const { world, squad, from } = under()
     fire(world, from, squad, 3)
     stepWorld(world, STEP)
-    expect(isDucked(squad)).toBe(false)
+    expect(isDucked(squad.men[0])).toBe(false)
     fire(world, from, squad, 1)
     stepWorld(world, STEP)
-    expect(isDucked(squad)).toBe(true)
+    expect(isDucked(squad.men[0])).toBe(true)
     // Between the two numbers it stays as it was, so it does not flicker.
     squad.suppression.level = 0.5
     stepWorld(world, STEP)
-    expect(isDucked(squad)).toBe(true)
+    expect(isDucked(squad.men[0])).toBe(true)
     squad.suppression.level = fakeRules.suppressed.upAt
     stepWorld(world, STEP)
-    expect(isDucked(squad)).toBe(false)
+    expect(isDucked(squad.men[0])).toBe(false)
     squad.suppression.level = 0.5
     stepWorld(world, STEP)
-    expect(isDucked(squad)).toBe(false)
+    expect(isDucked(squad.men[0])).toBe(false)
   })
 
   it('never counts as ducked behind its wall', () => {
@@ -142,7 +142,7 @@ describe('a squad under heavy fire', () => {
     fire(world, place(world, gun, -1, 300), squad, 4)
     stepWorld(world, STEP)
     expect(squad.suppression.ducks).toBe(true)
-    expect(isDucked(squad)).toBe(false)
+    expect(isDucked(squad.men[0])).toBe(false)
   })
 
   it.each([['in the open', false], ['behind a wall', true]])('shoots and reloads as fast as ever, only less accurately: %s', (_, covered) => {
@@ -235,7 +235,7 @@ describe.each([1, -1] as const)('on the real map, a squad on its way is never st
     let ducked = 0
     run(world, seconds, () => {
       if (underFire) hold(squad)
-      if (isDucked(squad)) ducked++
+      if (isDucked(squad.men[0])) ducked++
       path.push(squad.men[0].x)
     })
     expect(squad.men[0].unit).toBe(unit)

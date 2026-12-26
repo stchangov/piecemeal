@@ -10,7 +10,7 @@ export function marchTarget(world: World, man: Soldier): Soldier | undefined {
   const { marching } = man.unit.weapon
   const { entering, throwing } = man.squad
   // With his head down he only goes on.
-  if (!marching || isDucked(man.squad) || entering || throwing?.man === man || climbing(world, man)) return undefined
+  if (!marching || isDucked(man) || entering || throwing?.man === man || climbing(world, man)) return undefined
   let nearest: Soldier | undefined
   for (const other of world.soldiers) {
     if (other.lane !== man.lane || !canReach(man, other, marching.range)) continue

@@ -70,7 +70,7 @@ interface Look {
   inBurst: number
   /** How low he keeps under heavy fire. */
   ducking: Ducking
-  /** How long his squad has been ducked on its way, in seconds, and how far down he is. */
+  /** How long he has been ducked on his way, in seconds, and how far down he is. */
   duckedFor: number
   rush: number
   /** How far the weapon is turned toward a neighboring lane. -1 up, 1 down. */
@@ -576,7 +576,7 @@ const rushOf = (look: Look): number => (look.rush === 0 ? 0 : ease(look.rush, 0,
 
 /** Ducks on his way under heavy fire, each man a little after another. He gets up to throw. */
 function rush(look: Look, soldier: Soldier, dt: number): void {
-  look.duckedFor = isDucked(soldier.squad) ? look.duckedFor + dt : 0
+  look.duckedFor = isDucked(soldier) ? look.duckedFor + dt : 0
   const down = look.duckedFor > duckedJog.late[soldier.id % duckedJog.late.length] && look.throwing === undefined && !isDrawnInTeam(soldier)
   look.rush = toward(look.rush, down ? 1 : 0, dt / duckedJog.time)
 }

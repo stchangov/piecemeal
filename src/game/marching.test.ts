@@ -118,6 +118,31 @@ it('stops while he is ducked on his way, but not behind his wall', () => {
   }
 })
 
+it.each([1, -1] as const)('stays stopped for every man who is not in his place yet, going %i', (direction) => {
+  let late = 0
+  let shots = 0
+  for (let seed = 1; seed <= 6; seed++) {
+    const world = createWorld(map, seeded(seed), squadRules)
+    const [, right] = map.lanes[1].walls
+    const [wall] = direction === 1 ? map.lanes[1].walls : [right]
+    const squad = at(world, attacker, direction, wall - direction * 150, 1)
+    at(world, dummy, -direction as 1 | -1, wall + direction * 250, 1)
+    for (let i = 0; i < 9 / STEP; i++) {
+      Object.assign(squad.suppression, { level: 1, quiet: 0 })
+      stepWorld(world, STEP)
+      if (squad.settled && squad.men.some(({ inLine }) => !inLine)) late++
+      for (const { type, soldier } of takeEvents(world)) {
+        if (type !== 'shot' || soldier.squad !== squad) continue
+        expect(soldier.inLine).toBe(true)
+        shots++
+      }
+    }
+  }
+  // Else this tries nothing.
+  expect(late).toBeGreaterThan(20)
+  expect(shots).toBeGreaterThan(20)
+})
+
 it('hits less often on the move', () => {
   let shots = 0
   let hits = 0

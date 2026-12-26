@@ -209,7 +209,7 @@ Part of step 5. It replaces being pinned. The user decided how it works. The use
 * It starts to ease 0.2 seconds after the last round, so in every pause between bursts, and takes 4 seconds from 1 to 0. Accuracy comes back with it, so a man shoots better in the enemy's pauses.
 * At 1 men hit 30 percent as often, and in between in proportion.
 * Heavy fire never stops a squad on its way and never turns it round. That goes for both sides and every class. It still stops for its own reasons: an enemy in range, face to face, friends in the way, or its wall.
-* Men on their way duck at 0.7 and get up again once it has eased to 0.6. They jog just as fast.
+* Men on their way duck at 0.7 and get up again once it has eased to 0.6. They jog just as fast. Behind a wall each man stays ducked until he is in his own place.
 * A squad under heavy fire takes orders like any other, also to leave its wall. Fire never cancels an order, and a squad that was sent off doesn't get its wall back.
 * From the front and more than 150 pixels away, men behind cover are hit three quarters as often at 1, and in between in proportion. In the open it gives no protection. From closer or from a neighboring lane they are hit as often as usual.
 * The goal: one loaded gun on sandbags usually stops one rifle squad rushing it in the open, in every lane, but loses to two squads, to flanking, or to a rush by a fresh squad during its reload. Two guns firing at each other both keep fighting. Rifles on their own sandbags usually beat a lone gun, but lose 1 or 2 men, and the gun lasts at least 30 seconds.
