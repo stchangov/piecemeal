@@ -221,7 +221,7 @@ The numbers in the first message above are the old ones. This is the order that 
    * [x] The gun's extra in the open, `exposed` in `weapons.ts`: 1.66 times as many hits, so just under 75%, and 1.4 times the damage, rising evenly from 80 to 130 away and falling from 200 to 300. The Game Designer's table came out close to the one below, so it was built without asking.
    * [x] The Code Reviewer checked all this and found nothing for the user to decide. Fixed: men still on their way to their places stay ducked and don't fire once the first man is in place, a man killed on the jog no longer lies 2 pixels too low or high, and five parts of the rule have tests now. Older and rare, not fixed: a man who pauses on a wall for half a second.
 2. [x] The deploy marks, "Light lanes: 1", in `src/render/laneMarks.ts` with the numbers in `src/data/deploying.ts`. `sims/browser/deploying.mjs` and `marksPage.mjs` take pictures of the game and the page.
-3. [ ] Grenades, from the user's first addition above: a bigger blast, any man can throw, one cooldown for the squad, also at enemies in the open. The Game Designer works it out, then **wait for the user's yes**. The look, "Stronger blast", version C, is approved, see the section above. Build it **together with the rule, after the yes**.
+3. [ ] Grenades (**worked out, waiting for the user's yes**, see the Game Designer's rule for stronger grenades below), from the user's first addition above: a bigger blast, any man can throw, one cooldown for the squad, also at enemies in the open. The Game Designer works it out, then **wait for the user's yes**. The look, "Stronger blast", version C, is approved, see the section above. Build it **together with the rule, after the yes**.
 4. [ ] Filling gaps, from the second addition above, with mixed squads. The Game Designer works it out, then **wait for the user's yes**.
 5. [ ] The Thompson and the Garand by distance (2 in the first message). Then wait for a yes. Until this is decided, assault squads **keep firing their weak bursts from their own wall too**, up to 360 away: otherwise a rifle squad on the opposite wall kills all five for free. Don't adjust the grenade's scatter for its own sake before this.
 6. [ ] Why good orders don't matter (4 in the first message). Not to be started before the user says so. Known so far:
@@ -250,6 +250,43 @@ Won in the top / middle / bottom lane on the real rules, 300 fights per lane, go
 * Six battles of 5 minutes with all three cards, lost / killed: never orders 161 / 897, simple good orders 168 / 900, spamming the middle 106 / 897. With an enemy gun in every lane, spamming the middle still fails: 490 lost for 50 killed in two battles.
 * No squads inside each other in 4 battles of 10 minutes. The Game Designer found one pair in 72 shorter battles, before and after these numbers: rare, not looked into yet.
 * A smooth rise that starts at 60 instead of 80 would halve what riflemen win as the reload starts.
+
+#### The Game Designer's rule for stronger grenades, waiting for the user's yes
+From 2026-12-26, on the rules of part 1. **Not approved yet.** The prototype is outside the project and can be gone: this is all that is needed to build it.
+1. **Who throws.** Any man with a grenade in his unit data: the first in the squad's order who isn't shaken, isn't reloading and has no grenade at his feet. There is no count any more. The same for both sides.
+2. **Cooldown.** 10 seconds for the squad, from when the grenade leaves the hand, whatever they do. A fresh squad starts ready. Never two of a squad in the air.
+3. **Nobody starts a throw** while the squad is coming onto the map, or any man is climbing or waiting to climb. Ducked men may throw.
+4. **Targets.** Enemies ahead in their own lane, never closer than 45 to their own front man. From the front man to the man aimed at: within 160 if he is in place behind a wall, within 70 in the open.
+5. **Aim.** At the man with the most others within 18 of him on the same side of any wall. Ties are random, but the gunner of a gun team wins a tie.
+6. **Lone men.** At least 2 men must be caught, or he doesn't throw, except at a gunner.
+7. **Enemies as good as dead.** In the open he keeps it if friends with those enemies in weapon range are at least twice as many as the enemies within 60 of the target.
+8. **No double throws.** Men within about 18 of where a friendly grenade will land don't count.
+9. **Moving men.** He aims where they will be when it goes off: their speed times the rest of the arm, flight and fuse, never past where they are heading or closer than the 60 at which squads stop. No lead for men who stand or fight.
+10. **Letting go, at 0.62 seconds.** He picks the target again, allowing 40 more distance. If nothing is left he keeps it, as today, and the cooldown doesn't start.
+11. **If the thrower dies first**, no grenade and no cooldown. The next man can start at once.
+12. **Where it lands.** Up to 18 off along the lane and 24 across (8 and 10 now). 15% fall short by 18 to 28 (12% now). Behind a wall one that isn't short lands at least 12 past its middle and at most 27 across, as now.
+13. **Blast.** 110 damage within 16, falling evenly to 0 at 45 (8 and 30 now). Shaken within 60 for 2.2 seconds, walls shield, it hurts no friends, the closest man sees it: all as now.
+
+Won, average of the three lanes, 400 fights per lane for the first five rows, 200 for the others. The rows with a star were repeated separately with 300 per lane and came out the same:
+
+| Assault squad | Today | New |
+|---|---|---|
+| Rifle wall, off its own wall * | 43 | 55 |
+| Rifle wall, from the edge | 30 | 43 |
+| Loaded gun, off its own wall * | 39 | 40 |
+| Loaded gun, from the edge * | 42 | 44 |
+| Open against rifles, sent on * | 41 | 52 |
+| Open against rifles, no order (they stop at 120, so nobody throws) | 48 | 48 |
+| Two squads at a gun | 88 | 83 |
+| Two / three squads at a rifle wall | 79 / 100 | 83 / 100 |
+| Holding its wall against an assault squad that charges | 50 | 69 |
+| Open against an assault squad, sent on | 27 | 9 |
+
+* Kills per grenade at a rifle wall: 2.0 instead of 1.1. Nobody 15%, one 6%, two 42%, three 33%, four or more 3%. At a loaded gun 0.8 instead of 0.5.
+* One squad against two rifle walls in a row never cleared both, in 600 fights, with any cooldown from 8 seconds up. About 3 men are left after the first wall.
+* Battles of 5 minutes hardly change: only about one grenade is thrown in each, because after the first minute our men stand at the far edge and shoot whoever walks in. That belongs to why good orders don't matter.
+* Throwing in the open from 130 instead of 70: 85% against rifles for a squad that is sent on and 63% for one without an order, so far above the 50 to 60% the user wants.
+* Tried: 14 / 40 gives 53% at a rifle wall and 1.8 kills. 18 / 50 gives 60%, and 47% at a gun from the edge. 16 / 45 with today's small spread gives 60%, and 44 to 50% at a gun. No throwing while ducked: about 30% at a gun, but two squads only 66%.
 
 #### The Game Designer's rule for part 1, in full
 From 2026-12-26. The user said yes, but the hit chance in the open is to be 75% at most, with more damage instead, see above. The option in the tests was called `final`.
