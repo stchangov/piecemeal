@@ -144,6 +144,24 @@ The bottom lane before and after, 200 fights each with `sims/lane.ts` and 400 wi
 
 So the bottom lane now plays like the top one, and attacks on its walls are a little easier. Whole battles, 24 each, lost / killed: 1525 / 2870 before and 1153 / 3331 after without orders, 2375 / 2198 and 2704 / 2170 with random orders, 2537 / 2229 and 2671 / 2036 with simple orders. They differ more from one set of 8 to the next than that, so it shows no clear change. The reload rows start with a squad that is not suppressed yet, so they are not the same test as the Game Designer's below.
 
+#### Squads jog in from off the screen
+[x] Decided by the user after playing: the front man starts at -24 or 984 (`enter` in the map), just outside the picture. `src/render/entering.test.ts` checks that nothing of a new squad shows, and that nobody shoots or is shot at before his whole squad is on the map.
+* Rifles: on the map after 0.8 seconds, all of them after 2.7, at the first wall after 13.1 instead of 10.9. The gun team is there after 13.0 instead of 10.8. Both sides are the same.
+* The enemy still sends a squad about every 10 seconds, the first at 6 seconds, so all of them arrive 2.1 seconds later, like the player's.
+* Whole battles, 24 each, lost / killed, before and after, with the old suppression numbers: 1153 / 3331 and 1394 / 3103 without orders, 2704 / 2170 and 2831 / 1912 with random orders, 2671 / 2036 and 2624 / 2157 with simple orders. No clear change.
+* Fixed on the way, older: a man closing up after a wall stopped dead for one step when he reached his distance behind the man in front (`roomAhead` in `world.ts`, `speedOf` in `pace.ts`). `sims/stops.ts random 1-3` found 4 sudden stops before and none after.
+* The arrow in the lane still starts 60 pixels in from the edge.
+
+#### The Code Reviewer's findings on the user's decisions after playing suppression
+From 2026-12-25, on 47c4681 to b483767. Nothing broken. Not changed yet, the user has to look at them first.
+1. [ ] For the user to decide: a squad that was sent on and then stopped by fire in the open shows no sign when clicked. It keeps its order and goes on by itself, but it looks the same as one without an order, which does show the sign.
+2. [ ] Wording: a new squad on its way in ignores clicks, but shows the sign once fire has stopped it. The comment on `isKeptByFire` and point 3 above say it never does if the squad would not go without the fire.
+3. [ ] The spec says the nearest of two overlapping squads gets the click. Now one that can go comes before a nearer one held by fire. It also does not say that a held squad shows no arrow under the mouse.
+4. [ ] A tracer shorter than about 30 pixels is pale instead of orange.
+5. [ ] If one picture covers two steps of the rules, a rifle's trail at a very close man can be skipped.
+6. [ ] If a squad dies in the step right after the click, its sign can flash in the corner of the map for one picture.
+7. [ ] No tests yet for clicking a held squad in the open, or that the enemy never makes a sign.
+
 #### The Code Reviewer's findings on suppression and its looks
 It found nothing wrong in the rules. All of these are fixed, with tests in `src/render/underFire.test.ts` and a stricter random team battle:
 1. [x] A man of a gun team who was killed while keeping low snapped upright in one picture.

@@ -38,13 +38,14 @@ Suppress them, then finish them up close or from a neighboring lane.
 * Squad members walk in already spread out, 14 pixels apart. Each is drawn at a slightly different height within his lane, up to about 10 pixels up or down, so they don't look lined up on rails. This is only drawing, and it must stay easy to tell which lane a man is in. (proposed)
 * A squad stops together when its front man has an enemy within 300 pixels. Once stopped, every man can shoot up to 360, the front man too. (proposed) The 14 and the 360 go together: change one, change both.
 * When men in a stopped squad have nobody in reach, but would if they were closer, the whole squad steps forward until they do, if there is room. They keep their guns up and hold their fire while stepping. (proposed)
-* A squad walks fully onto the map before it fights. Nobody can shoot it until it is fully on and, if there is an enemy in range, has its guns up. Same for both sides. (proposed)
+* Every squad of both sides jogs in from just off the screen. The front man starts outside the picture too, weapon and all.
+* A squad comes fully onto the map before it fights. Nobody can shoot it until it is fully on and, if there is an enemy in range, has its guns up. Same for both sides. (proposed)
 * Men already there stop and raise their guns once a new squad's front man is on the map, but cannot fire until it can be shot. Each then waits a fresh random moment, up to 0.2 seconds, so they do not all fire at once. A squad still waiting off the map stops nobody. (proposed)
 * A squad keeps 60 pixels from an enemy ahead in its lane, or 14 while it is still entering or already walking past a friend. Enemy squads can never walk through each other. (proposed)
 * When it is clear, the squad moves on.
 * In the open, a second squad walks past a squad that is fighting and stops on the first free spot ahead, at least 14 pixels clear of it. If there is no free spot before the enemy or the end of the lane, it waits behind. At walls, see Cover and orders. (proposed)
 * At the end of the lane the front man stops and the rest queue 14 pixels apart behind him. A later squad queues behind them. (proposed)
-* Each side stops 60 pixels short of where the other enters, so nobody appears inside an enemy. (proposed)
+* Each side stops 100 pixels short of the other's edge of the map, so nobody comes in inside an enemy. (proposed)
 
 ## Targets
 * A unit can fire at enemies in its own lane and in a neighboring lane. Top and middle can hit each other, and bottom and middle can hit each other. Top and bottom cannot. This applies to both sides.
@@ -243,7 +244,7 @@ Decided: zones plus losses. All numbers are (proposed).
 ## Screen and test map
 * The game is drawn at a fixed size of 960 by 540 and scaled to fit the window.
 * The first map is one fixed screen. Map width lives in the map data and everything is drawn through a camera offset, so a wider scrolling map can come later.
-* Test map (proposed numbers): 960 wide, three flat lanes with ground lines at 290, 360 and 430. The player enters at 40 and stops at 860. The enemy enters at 920 and stops at 100. The sky is above 250 and the unit bar goes below 470.
+* Test map (proposed numbers): 960 wide, three flat lanes with ground lines at 290, 360 and 430. The player enters at -24 and stops at 860. The enemy enters at 984 and stops at 100. Both start off the map, so a squad shows after 0.8 seconds and is at its first wall about 2 seconds later than when they entered at 40 and 920. The sky is above 250 and the unit bar goes below 470.
 * Soldiers are the same size in every lane. Lower lanes are drawn in front.
 * Cover is shared. Either side can use any piece.
 * Test map cover, added in step 4a and turned in step 4c (proposed): two low sandbag walls across each lane. Top at 320 and 640, middle at 380 and 580, bottom at 320 and 640. The bottom ones were at 315 and 645, too far apart for two guns on them to reach each other.
