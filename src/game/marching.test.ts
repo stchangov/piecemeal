@@ -36,6 +36,13 @@ function shotsOnTheMove(world: World, squad: Squad, seconds: number): number[] {
   return away
 }
 
+/** Steps until something is so, or the time is up. Returns how long it took. */
+function until(world: World, isDone: () => boolean, seconds: number): number {
+  let time = 0
+  for (; time < seconds && !isDone(); time += STEP) stepWorld(world, STEP)
+  return time
+}
+
 it('fires on the jog at an enemy ahead in its lane, without slowing down', () => {
   const world = createWorld(open, seeded(1), squadRules)
   const squad = at(world, attacker, 1, 200)
@@ -74,6 +81,24 @@ it('never suppresses anybody enough to stop them', () => {
   }
   expect(most).toBeCloseTo(marching.suppresses!.most!)
   expect(most).toBeLessThan(squadRules.suppressed.stopAt)
+})
+
+it('does not keep a stopped squad stopped any longer, but still spoils its aim', () => {
+  const stopped = (fires: boolean) => {
+    const world = createWorld(open, seeded(1), squadRules)
+    const unit = { ...attacker, weapon: { ...attacker.weapon, range: 0, reloadTime: 0.1, marching: fires ? { ...marching, accuracy: 0 } : undefined } }
+    at(world, unit, 1, 100)
+    const target = at(world, dummy, -1, 440)
+    until(world, () => false, 1.5)
+    Object.assign(target.suppression, { level: 1, quiet: 0, holds: true })
+    const seconds = until(world, () => !target.suppression.holds, 20)
+    until(world, () => false, 1)
+    return { seconds, level: target.suppression.level }
+  }
+  const [under, without] = [stopped(true), stopped(false)]
+  expect(under.seconds).toBeCloseTo(without.seconds)
+  expect(without.seconds).toBeLessThan(4)
+  expect(under.level).toBeGreaterThan(without.level + 0.1)
 })
 
 it('hits less often on the move', () => {

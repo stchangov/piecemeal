@@ -57,13 +57,16 @@ export function press(world: World, shots: readonly Shot[]): void {
     const { weapon } = shooter.unit
     const suppresses = marching ? weapon.marching!.suppresses : weapon.suppresses
     if (!suppresses) continue
+    const most = suppresses.most ?? 1
     for (const { lane, direction, entering, men, suppression } of world.squads) {
       if (entering || lane !== target.lane || direction !== target.direction) continue
       if (!men.some(({ x }) => Math.abs(x - target.x) <= suppresses.area)) continue
       if (men.some(({ x }) => Math.abs(x - shooter.x) < suppresses.tooClose)) continue
+      // Fire too light to stop a squad does not keep a stopped one there either.
+      if (suppression.holds && most < world.rules.suppressed.stopAt) continue
       suppression.quiet = 0
       const more = suppression.level + (lane === shooter.lane ? 1 : suppresses.sideShare) / suppresses.rounds
-      suppression.level = Math.max(suppression.level, Math.min(suppresses.most ?? 1, more))
+      suppression.level = Math.max(suppression.level, Math.min(most, more))
     }
   }
 }
