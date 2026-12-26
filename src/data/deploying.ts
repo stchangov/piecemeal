@@ -6,7 +6,7 @@ import type { Range } from './effects.ts'
 export const deploying = {
   color: '#d6ecff',
   /** Dotted lines on both borders of the lane, this far above and below the line soldiers stand on. */
-  dots: { up: 32, down: 36, first: 8, every: 16, w: 8, h: 2, strength: 0.55 },
+  dots: { up: 32, down: 36, first: 4, every: 16, w: 8, h: 2, strength: 0.55 },
   /** The row in the middle. A chevron is flat blocks on top of each other, each starting this far forward. It lies a little below the line. */
   chevron: { rows: [0, 4, 8, 4, 0], w: 7, h: 3, wide: 15, low: 2, first: 16, every: 28, strength: 0.26 },
   /** The light that runs along all of them: pixels a second, seconds between two, how much stronger and bigger it makes a chevron, and how fast one lights up and dims. */
