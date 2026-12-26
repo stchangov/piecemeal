@@ -95,15 +95,16 @@ export const machineGunCasing: CasingLook = { x: 30, y: -71, w: 7, h: 3.5, up: -
 /** Too heavy to hold up, so it hangs low, rocks little and sinks a lot. */
 export const machineGunCarry: CarryLook = { angle: 0.02, swing: 0.025, low: 9, sag: 3 }
 
-/** Bullets in the air. Matches B under "Bullets" in docs/animation-reference.html. */
+// Bullets in the air. They started from B under "Bullets" in docs/animation-reference.html, but the trails are the user's own, see Look and feel in docs/SPEC.md.
 const pale = '#fff8e4'
 /** Every third round of a belt is a tracer, in the air and on the belt. */
 export const tracerEvery = 3
 
-export const rifleBullet: BulletLook = { streak: { length: 60, wide: 1, alpha: 0.75, head: pale, tail: pale }, puff: 1 }
+/** Short and faint, so it does not look like a tracer. */
+export const rifleBullet: BulletLook = { streak: { length: 30, wide: 1, alpha: 0.35, head: pale, tail: pale }, puff: 1 }
 
+/** Only the tracers draw a trail. */
 export const machineGunBullet: BulletLook = {
-  streak: { length: 60, wide: 1, alpha: 0.6, head: pale, tail: pale },
   tracer: { every: tracerEvery, length: 90, wide: 2, alpha: 1, head: pale, tail: '#e8641b' },
   puff: 1.15,
   walksIn: [44, 26, 12],

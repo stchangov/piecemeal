@@ -4,7 +4,7 @@ import type { Soldier, World } from '../game/world.ts'
 import { between, fixedRandom } from './random.ts'
 
 // Bullets in the air and where they land. Only for looks: the rules have already decided who is hit. Matches B under "Bullets"
-// in docs/animation-reference.html. A shot is one small record, and everything drawn is worked out from its age.
+// in docs/animation-reference.html, except which rounds draw a trail and how strong it is. A shot is one small record, and everything drawn is worked out from its age.
 
 export interface Spot {
   x: number
@@ -21,7 +21,8 @@ export interface Landing extends Spot {
 interface Shot {
   from: Spot
   to: Landing
-  streak: StreakLook
+  /** Its trail, if this round draws one. */
+  streak?: StreakLook
   puff: number
   /** How far it flies, and seconds until it lands. */
   far: number
@@ -72,11 +73,14 @@ export function createBullets(limit: number = look.limit) {
 
 /** The streak goes from the muzzle to where it lands, and never past it. */
 function drawFlight(ctx: CanvasRenderingContext2D, { from, to, streak, far, age }: Shot): void {
+  if (!streak) return
   const at = (age + FIRST) * look.speed
   const tip = Math.min(far, at)
-  const end = Math.max(0, at - streak.length)
+  // In its first picture it is drawn even if it has already landed, or a short streak would never show up close.
+  const back = age === 0 ? tip : at
+  const end = Math.max(0, back - streak.length)
   if (tip <= end) return
-  const cut = Math.max(end, Math.min(tip, at - streak.length * look.headShare))
+  const cut = Math.max(end, Math.min(tip, back - streak.length * look.headShare))
   ctx.globalAlpha = streak.alpha
   if (cut > end) drawStreak(ctx, streak.tail, from, to, end / far, cut / far, streak.wide)
   if (tip > cut) drawStreak(ctx, streak.head, from, to, cut / far, tip / far, streak.wide)

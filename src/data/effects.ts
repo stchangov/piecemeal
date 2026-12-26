@@ -225,7 +225,7 @@ export const body = {
   },
 } as const
 
-/** Bullets in the air and where they land. Matches B under "Bullets" on the page. Distances are screen pixels, a man is 36 tall. */
+/** Bullets in the air and where they land. Matches B under "Bullets" on the page, except the trails of each weapon. Distances are screen pixels, a man is 36 tall. */
 export const bullets = {
   /** Pixels a second, so 300 pixels take 0.06 seconds. */
   speed: 5000,

@@ -12,10 +12,10 @@ import { testCanvas } from './testCanvas.ts'
 
 const ground = (x: number, y: number): Landing => ({ x, y, on: 'ground', order: y })
 
-/** The rects of the streaks alone. */
-function flight(to: Landing, age: number, round = 1) {
+/** The rects of the trail alone. The first round of a machine gun is a tracer. */
+function flight(to: Landing, age: number, bullet = machineGunBullet, round = 0) {
   const shots = createBullets()
-  shots.add(machineGunBullet, { x: 100, y: 100 }, to, round)
+  shots.add(bullet, { x: 100, y: 100 }, to, round)
   shots.step(age)
   const canvas = testCanvas()
   shots.draw(canvas.ctx)
@@ -34,10 +34,11 @@ function target(where: 'open' | 'wall', direction: 1 | -1) {
 }
 
 describe('a bullet in the air', () => {
-  it.each([[400, 100], [400, 170], [-200, 40], [110, 300], [100, 20]])('flies from the muzzle to where it lands and never past it: %d, %d', (x, y) => {
+  const spots = [[400, 100], [400, 170], [-200, 40], [110, 300], [100, 20], [120, 100]]
+  it.each(spots.flatMap(([x, y]) => [['machine gun', x, y, machineGunBullet], ['rifle', x, y, rifleBullet]] as const))('flies from the muzzle to where it lands and never past it: %s, %d, %d', (_, x, y, bullet) => {
     let last = 0
     for (let age = 0; age < 0.2; age += STEP) {
-      for (const rect of flight(ground(x, y), age)) {
+      for (const rect of flight(ground(x, y), age, bullet)) {
         expect(rect.x - rect.w / 2).toBeGreaterThanOrEqual(Math.min(x, 100) - 1.5)
         expect(rect.x + rect.w / 2).toBeLessThanOrEqual(Math.max(x, 100) + 1.5)
         expect(rect.y - rect.h / 2).toBeGreaterThanOrEqual(Math.min(y, 100) - 1.5)
@@ -45,23 +46,35 @@ describe('a bullet in the air', () => {
         last = age
       }
     }
-    expect(flight(ground(x, y), 0).length).toBeGreaterThan(0)
+    // Also when it lands so close that it is there in the first picture.
+    expect(flight(ground(x, y), 0, bullet).length).toBeGreaterThan(0)
     // Three hundred pixels take less than a tenth of a second.
     expect(last).toBeLessThan(0.1)
   })
 
-  it('shows every third round of a full belt as a tracer, the same ones as on the belt', () => {
-    const isTracer = (round: number) => flight(ground(600, 100), 0.02, round).some(({ color }) => color === machineGunBullet.tracer!.tail)
-    expect([0, 1, 2, 3, 4, 5, 6].map(isTracer)).toEqual([true, false, false, true, false, false, true])
+  it('draws a trail for every third round of a full belt only, the tracers, which are the same ones as on the belt', () => {
+    const colorsOf = (round: number) => [...new Set(flight(ground(600, 100), 0.02, machineGunBullet, round).map(({ color }) => color))]
+    const { head, tail } = machineGunBullet.tracer!
+    expect([0, 1, 2, 3, 4, 5, 6].map((round) => colorsOf(round).length > 0)).toEqual([true, false, false, true, false, false, true])
+    expect(colorsOf(3).sort()).toEqual([head, tail].sort())
     expect(tracerEvery).toBe(3)
     expect(machineGunner.weapon.team!.look!.belt.every).toBe(machineGunBullet.tracer!.every)
     expect(rifleBullet.tracer).toBeUndefined()
   })
 
-  it('leaves dirt where it lands, but nothing on a man', () => {
+  it('has a trail for a rifle that is much shorter and fainter than a tracer', () => {
+    const { tracer } = machineGunBullet
+    expect(rifleBullet.streak!.length).toBeLessThanOrEqual(tracer!.length / 2)
+    expect(rifleBullet.streak!.alpha).toBeLessThanOrEqual(tracer!.alpha / 2)
+    const long = flight(ground(600, 100), 0.05, rifleBullet).reduce((sum, { w }) => sum + w, 0)
+    expect(long).toBeGreaterThan(28)
+    expect(long).toBeLessThan(32)
+  })
+
+  it.each([['rifle', rifleBullet, 0], ['tracer', machineGunBullet, 0], ['round without a trail', machineGunBullet, 1]] as const)('leaves dirt where it lands, but nothing on a man: %s', (_, bullet, round) => {
     for (const [on, layers] of [['ground', 1], ['bags', 1], ['man', 0]] as const) {
       const shots = createBullets()
-      shots.add(rifleBullet, { x: 0, y: 0 }, { x: 300, y: 0, on, order: 7 }, 0)
+      shots.add(bullet, { x: 0, y: 0 }, { x: 300, y: 0, on, order: 7 }, round)
       expect(shots.layers()).toHaveLength(0)
       shots.step(0.1)
       expect(shots.layers().map(({ y }) => y)).toEqual(Array(layers).fill(7))

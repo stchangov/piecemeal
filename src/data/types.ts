@@ -256,7 +256,8 @@ export interface StreakLook {
 
 /** What a weapon's bullets look like in the air and where they land. */
 export interface BulletLook {
-  streak: StreakLook
+  /** Its trail. Without one only its tracers draw a trail, and the other rounds just show where they land. */
+  streak?: StreakLook
   /** One round in so many, starting with the first of a full magazine, is a tracer. */
   tracer?: StreakLook & { every: number }
   /** How big the dirt is that a miss kicks up. 1 is a rifle. */
