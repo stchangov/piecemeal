@@ -1,6 +1,7 @@
 import type { Figure, FigurePart, UnitDef } from '../types.ts'
+import { handGrenade } from './grenade.ts'
 import { machineGun, rifleGun, submachineGun as submachineGunParts } from './guns.ts'
-import { beltGun, handGrenade, rifle, submachineGun } from './weapons.ts'
+import { beltGun, rifle, submachineGun } from './weapons.ts'
 
 // Shapes and colors match UNITS and drawWalker() in docs/animation-reference.html, and the walk matches GAITS.
 // The jog does too, but it is slower, because these men carry heavy gear. The step is shorter by the same share, so the legs keep the page's rhythm.

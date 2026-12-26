@@ -134,6 +134,8 @@ export interface Death {
   wallFall?: WallFall
   /** Only for a man who is lying down. */
   limp?: Limp
+  /** Only for a man close to a blast. Then only this, the pieces that come off, the weapon and helmet he throws and the dust are used. */
+  blown?: 'boots' | 'draped' | 'flat'
 }
 
 /** What they share: the bullet lands on his body. */
@@ -325,6 +327,16 @@ export const proneDeath: Death = {
   weaponAt: Infinity, weapon: { back: 0, up: 0, spin: 0 }, letGoTime: 0.1,
   helmetAt: 0.05, helmet: { back: 60, up: 160, spin: 6 },
 }
+
+/** What the three deaths by a blast share. */
+const blast = { jolt: 0, lieHeight: 0, forward: 0, letGoTime: 0.1, moves: {}, fallAngle: 0, lyingNod: 0, fallAt: 0, weaponAt: 0, helmetAt: 0 } as const
+
+/** From "Grenade: the blast". The closest man is thrown out of his boots, the next one onto the bags, and anyone else flat on his back. */
+export const blastDeaths = {
+  boots: { ...blast, blown: 'boots', fallTime: 0.74, weapon: { back: -110, up: 515, spin: -8 }, helmet: { back: 60, up: 720, spin: 7.4 } },
+  draped: { ...blast, blown: 'draped', fallTime: 0.49, weapon: { back: -140, up: 470, spin: -5.7 }, helmet: { back: 95, up: 560, spin: 4.8 } },
+  flat: { ...blast, blown: 'flat', fallTime: 0.5, weapon: { back: 112, up: 396, spin: 5 }, helmet: { back: 144, up: 382, spin: 5 } },
+} as const satisfies Record<string, Death>
 
 /** Which death a small bullet gives, when it is not a headshot. */
 export const smallArmsDeaths = {

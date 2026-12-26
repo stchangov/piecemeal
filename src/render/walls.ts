@@ -27,7 +27,7 @@ interface Bag {
 }
 
 /** The rows of a wall across the lane, from the top of the screen down: the bottom edge of each, and its place in the drawing order. */
-function rowsOf({ look }: CoverDef): { bottom: number; order: number }[] {
+export function rowsOf({ look }: CoverDef): { bottom: number; order: number }[] {
   const { rows, top, near, order } = look
   return Array.from({ length: rows }, (_, index) => {
     const share = index / (rows - 1)

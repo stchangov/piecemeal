@@ -1,6 +1,6 @@
 import { lastShot, type Death, type Move, type Throw } from '../data/deaths.ts'
 import { body as bodyEffect, suppressedLook } from '../data/effects.ts'
-import type { FigurePart, PartKind } from '../data/types.ts'
+import type { FigurePart, PartKind, UnitDef } from '../data/types.ts'
 import type { Soldier } from '../game/world.ts'
 import { throwCasing, type createCasings } from './casings.ts'
 import type { createDebris } from './debris.ts'
@@ -10,6 +10,7 @@ import type { Struck } from './hits.ts'
 import { drawFigure, locate, looseStraps, type Limbs, type Place, type Pose } from './figure.ts'
 import { mixLowering, NOT_LOW } from './lowering.ts'
 import { between, ease } from './random.ts'
+import { blownPose, type BlownStart } from './blown.ts'
 import { limpLimbs } from './limp.ts'
 import { slidingLimbs, type SlideStart } from './slide.ts'
 import { unitOf } from './team/teams.ts'
@@ -38,6 +39,8 @@ export interface Fallen {
   wallFrom?: WallStart
   /** How he lay, if he was lying down. */
   limpFrom?: Limbs
+  /** How he stood, if a blast throws him. */
+  blownFrom?: BlownStart
 }
 
 type Debris = ReturnType<typeof createDebris>
@@ -135,9 +138,29 @@ const home = ({ soldier, place }: Fallen) => ({
 
 export function drawFallen(ctx: CanvasRenderingContext2D, body: Fallen): void {
   ctx.globalAlpha = Math.min(1, (LIFETIME - body.age) / bodyEffect.fade)
+  if (body.death.blown === 'boots') drawEmptyBoots(ctx, body)
   drawFigure(ctx, unitOf(body.soldier), placeNow(body), fallingPose(body), body.missing)
   drawRollingHelmet(ctx, body)
   ctx.globalAlpha = 1
+}
+
+/** Where he stood, his boots stay behind. */
+function drawEmptyBoots(ctx: CanvasRenderingContext2D, body: Fallen): void {
+  const { place: { x, groundY, direction } } = body
+  const { scale } = home(body)
+  for (const boot of partsOf(body, 'boot')) {
+    // Side by side, a little further apart than he stood.
+    const from = boot.x + boot.w / 2 > 0 ? 5 : -22
+    ctx.fillStyle = boot.color
+    ctx.fillRect(x + (direction === 1 ? from : -from - boot.w) * scale, groundY - boot.h * scale, boot.w * scale, boot.h * scale)
+  }
+}
+
+/** Drops the gun of a man who is still alive, or was until now. */
+export function dropGunOf(unit: UnitDef, place: Place, pose: Pose, thrown: { vx: number; vy: number; spin: number }, guns: DroppedGuns): void {
+  const scale = unit.height / unit.figure.height
+  const blocks = unit.figure.parts.filter(({ kind }) => kind === 'gun').map((part) => ({ ...locate(unit, place, pose, part, part.x + part.w / 2, part.y + part.h / 2), w: part.w, h: part.h, color: part.color }))
+  guns.add({ pieces: [...looseStraps(unit, place, pose), ...blocks], groundY: place.groundY, scale, ...thrown, stay: bodyEffect.stay, fade: bodyEffect.fade })
 }
 
 /** Whether he has been whipped around to face the other way. */
@@ -163,6 +186,7 @@ const turnedStruck = (struck: Struck | undefined): Struck | undefined => struck 
 
 /** Adds the fall to the pose he died in. */
 export function fallingPose(body: Fallen): Pose {
+  if (body.blownFrom) return blownPose(unitOf(body.soldier), body.blownFrom, body.age, { hideHelmet: body.lostHelmet })
   const { death, age, droppedWeapon, lostHelmet, slideFrom, wallFrom, limpFrom } = body
   // Spun around, what pushes him away from the shooter goes the other way.
   const struck = isTurned(body) ? turnedStruck(body.pose.struck) : body.pose.struck

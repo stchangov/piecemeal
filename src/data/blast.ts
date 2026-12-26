@@ -1,0 +1,98 @@
+// How a thrown grenade, its blast and the men near it look. Only for the drawing: the rules decide where it lands and who
+// is hurt. Every number comes from GRENADE in docs/animation-reference.html. Distances are screen pixels, a man is 36
+// tall, unless a comment says figure units, where he is 147. Times are seconds, angles radians, up is above 0.
+
+/** A value at each of some moments, passed through smoothly. */
+export type Keys<T> = readonly (readonly [time: number, value: T])[]
+
+/** One flat block of a grenade, in tenths of an inch from its middle. */
+export type GrenadeBlock = readonly [x: number, y: number, w: number, h: number, color: string]
+
+/** Matches "Grenade: the throw". Figure units. He keeps his weapon in his far hand. */
+export const throwLook = {
+  /** Upper arm and forearm, from hanging down, on round behind him. Before the first moment and after the last his hand is on his weapon, one full turn later. */
+  arm: [
+    [0.13, [0.85, -0.35]], [0.2, [0.85, -0.3]], [0.32, [1.4, 1.4]], [0.43, [1.85, 2.35]], [0.52, [1.95, 2.4]],
+    [0.578, [3, 2.75]], [0.62, [3.95, 3.85]], [0.71, [5, 5.35]], [0.79, [5.5, 5.75]],
+  ] as Keys<readonly [number, number]>,
+  /** How much further forward his body leans than at his jog. */
+  lean: [[0, 0], [0.2, -0.05], [0.5, -0.28], [0.62, 0.05], [0.72, 0.16], [1, 0]] as Keys<number>,
+  /** Winding up and following through move his shoulder and his weapon by this much. */
+  wind: { from: 0.25, to: 0.5, back: [0.52, 0.66], shoulder: { x: -3, y: -3 }, weapon: { x: 5, y: -3, angle: 0.18 } },
+  follow: { from: 0.54, to: 0.68, back: [0.74, 1], shoulder: { x: 9, y: -5 }, weapon: { x: -1, y: 4, angle: -0.1 }, nod: 0.05 },
+  shoulder: { x: -12, y: -88 },
+  /** He takes it off his belt at this moment. */
+  takes: 0.2,
+  belt: { x: -19, y: -54, size: 0.7 },
+  /** It sits this far past his wrist. */
+  grip: 10,
+} as const
+
+/** Matches "Grenade: up close". */
+export const flightLook = {
+  /** Figure units for a tenth of an inch: about twice life size, so it can be seen. */
+  size: 0.64,
+  arc: { least: 22, perPixel: 0.15 },
+  spin: 14,
+  /** Two hops: seconds, height and how far on. */
+  hops: [[0.22, 5, 4], [0.11, 1.5, 1.5]],
+  /** Its middle above the ground as it lies there. */
+  rest: 1.8,
+  /** Three pale blocks follow it in the air, this long after it. */
+  trail: { after: [0.1, 0.07, 0.04], color: '#fff8e4' },
+  smoke: ['#8d877c', '#fff8e4'],
+  shadow: '#a89b70',
+  /** The lever drops where he threw. Figure units and speeds a second. */
+  lever: { ahead: 190, up: 230, lasts: 1.2 },
+} as const
+
+/** Matches "Grenade: the blast": at the bags, and in the open. */
+export const blastLook = {
+  /** How long loose dirt lies there at most. Then the dark patch and the ripped bags stay a while longer before they fade. */
+  lasts: 3.7,
+  stays: 45,
+  fade: 3,
+  /** Most blasts whose marks still show. */
+  limit: 24,
+  scar: { wide: 15, colors: ['#8a7448', '#5c4326'] },
+  flash: { size: 17, time: 0.11, rim: 0.067, rimColor: '#3a2d1c', outer: ['#d85a30', '#ef9f27'], colors: ['#ef9f27', '#ffd56b', '#fff3c4'] },
+  /** Short streaks out of the flash. */
+  streaks: { count: 9, reach: 35, time: 0.1, colors: ['#2f3519', '#ffd56b'] },
+  /** Planks of dirt that shoot out low to both sides. */
+  kicks: { count: 13, reach: 36, time: 0.42, colors: ['#4a3620', '#6b4c2a', '#8a6334'] },
+  /** Lumps that fly high, and long splinters. */
+  lumps: { count: 9, size: 6.4, splinters: 5, speed: 0.95, colors: { dark: '#3f2d19', middle: ['#5c4326', '#6b4c2a'], lit: '#8a6334', splinter: ['#4a3620', '#96703f'] } },
+  dirt: { count: 10, speed: 0.92, colors: ['#7a5a34', '#a8814c'] },
+  /** Scraps of sackcloth and a spray of sand, only out of bags. */
+  cloth: { count: 4, colors: ['#eedfb4', '#bd9f60', '#d3b672', '#7d6231'] },
+  spray: { count: 12, time: 0.5, colors: ['#f3e6bf', '#dcc48a', '#8a6d3a'] },
+  /** The bags tear if it goes off this close to the middle of a wall. */
+  tearsWithin: 25,
+  /**
+   * Tears in the bags closest to it: how many rows up or down from there, how far toward the blast from the middle
+   * of the wall, how high, and whether sand runs out.
+   */
+  rips: [[-2, 6, 18.6, false], [-1, 3.6, 19.2, true], [0, 5, 18.8, false], [-1, 10, 9.5, false], [1, 5, 18.6, true]] as readonly (readonly [row: number, out: number, high: number, runs: boolean])[],
+  rip: { cloth: '#fff3cf', hole: '#33260f', edge: '#5a4420' },
+  sand: { from: 0.08, time: 1.2, pile: ['#a98c52', '#ead9a8'], stream: ['#f3e6bf', '#b89a5c'] },
+  /** The wall jolts this high for a moment. */
+  jump: { high: 1, time: 0.2 },
+  /** The picture shakes this many pixels. */
+  shake: { by: 3, dies: 11, time: 0.4 },
+} as const
+
+/** What it does to the men behind the wall. Figure units. */
+export const blownLook = {
+  /** He drops his weapon this long after it has landed at his feet. */
+  drops: 0.34,
+  /** "Out of his boots", for the closest man: how far, how high and for how long he flies, how many turns, and how many blocks he loses. */
+  boots: { far: 196, high: 131, time: 0.74, turns: 1.25, slide: 16, blocks: 9 },
+  /** Pitched forward onto the bags, where he hangs. In place he lies this many pixels behind the middle of the wall. */
+  draped: { time: 0.46, up: 34, kick: 36.8, blocks: 4, behind: 9.2, over: 13 },
+  /** Blown flat on his back. */
+  flat: { time: 0.5, back: 72.4, high: 24, blocks: 4 },
+  /** Blocks fly off him from around this spot. */
+  from: { x: 22, y: -60 },
+  /** Whoever is further off is knocked back and stands there dazed, until this long before he can shoot again. */
+  shaken: { recovers: 0.4, standing: { back: 22.4, tip: 0.2, nod: 0.2, neck: 5, sink: 11, hand: [-2.75, -3.05], grip: { x: -2, y: -70, angle: 0.5 } }, kneeling: { back: 16, hip: 4, tip: 0.2, neck: 9, nod: 0.2, gunLow: 9 } },
+} as const

@@ -1,6 +1,7 @@
+import { throwLook } from '../data/blast.ts'
 import { climbing, crouching, jogging, kneeling, shot, sling, stopping, type Lowering } from '../data/effects.ts'
 import { hitFlash, hitMotion, hitZones } from '../data/hits.ts'
-import type { ArmsLook, FigurePart, HoldLook, ReloadBlock, UnitDef } from '../data/types.ts'
+import type { ArmsLook, FigurePart, HoldLook, PartKind, ReloadBlock, UnitDef } from '../data/types.ts'
 import type { Direction } from '../game/world.ts'
 import { drawBittenLeg, drawFarArm, drawFarHand, drawNearArm, drawPieces, SHOULDER_INSET } from './arms.ts'
 import { blocksOf, hasBlocks } from './blocks.ts'
@@ -9,6 +10,8 @@ import type { Struck } from './hits.ts'
 import { NOT_LOW } from './lowering.ts'
 import { strapsOf } from './sling.ts'
 import { ease } from './random.ts'
+import { drawGrenade } from './grenadeShape.ts'
+import { throwingArm, throwMoves } from './throwing.ts'
 import { headPush, torsoBoxes } from './torso.ts'
 import { feetAt, hipsAt, mixGaits, settleFeet, type Braking, type Foot } from './walk.ts'
 
@@ -109,6 +112,8 @@ export interface Pose {
   hold: { x: number; y: number }
   /** How far through a reload he is, from 0 to 1. */
   reload?: number
+  /** Seconds since he let go of his weapon with one hand to throw a grenade. */
+  throwing?: number
   /** How far the weapon points below level to reach a neighboring lane, in radians. Above is negative. */
   laneAim: number
   /** Seconds since his last shot. */
@@ -134,6 +139,8 @@ export interface Pose {
   hideHelmet: boolean
   /** The empty clip is no longer drawn with him. */
   hideEmpty: boolean
+  /** Parts he has lost. */
+  without?: readonly PartKind[]
   /** Takes the place of his stance: only the way he holds his weapon still comes from the rest of the pose. */
   limbs?: Limbs
 }
@@ -200,7 +207,8 @@ function solve(unit: UnitDef, pose: Pose) {
   const { struck } = pose
   const hipsBack = struck ? recoilFrom(struck, pose, near, far) : 0
   const drop = struck ? sunkBy(struck, pose, calmDrop, hipsBack, near, far) : calmDrop
-  const tilt = gait.lean * moving - stopping.lean * dip
+  const thrown = pose.throwing === undefined ? undefined : throwMoves(pose.throwing)
+  const tilt = gait.lean * moving - stopping.lean * dip + (thrown?.lean ?? 0)
   const whole: Frame = { x: -pose.back, y: -pose.up, angle: -pose.tip }
   const slap = slapAt(unit.weapon, pose.reload)
   // A shot or a hit rocks the upper body back from the hips.
@@ -211,7 +219,7 @@ function solve(unit: UnitDef, pose: Pose) {
   const tip = tipAt(unit.weapon, pose.reload)
   const pushed = headPush(unit.figure, struck)
   const head = limbs ? shift(turnAround(shift(upper, -pushed, 0), 0, COLLAR_Y, limbs.nod + (struck?.nod ?? 0)), 0, pose.low.neck) : turnAround(
-    turnAround(shift(upper, -pushed, pose.low.neck), 0, COLLAR_Y, (struck?.nod ?? 0) + pose.low.nod + tip.look - kneeling.lean * pose.kneel - crouching.lean * pose.crouch - jogging.headUp * tilt), 0, NECK_Y, -pose.look,
+    turnAround(shift(upper, -pushed, pose.low.neck), 0, COLLAR_Y, (struck?.nod ?? 0) + pose.low.nod + tip.look - kneeling.lean * pose.kneel - crouching.lean * pose.crouch - jogging.headUp * tilt + (thrown?.nod ?? 0)), 0, NECK_Y, -pose.look,
   )
   // At a jog the weapon is held up across his chest and rocks with his steps.
   const { carry, hold } = unit.weapon
@@ -227,6 +235,11 @@ function solve(unit: UnitDef, pose: Pose) {
       mix(carried + pose.laneAim * pose.aim + pose.droop - 0.1 * recoil, tip.angle, tip.share) -
       kneeling.lean * pose.kneel - climbing.weaponUp * pose.climb + (crouching.weaponDown - crouching.lean) * pose.crouch - pose.low.tip + (struck?.gun ?? 0),
   }
+  if (thrown) {
+    grip.x += thrown.weapon.x
+    grip.y += thrown.weapon.y
+    grip.angle += thrown.weapon.angle
+  }
   const weapon = shift(limbs?.weapon ? { ...inside(upper, limbs.weapon), angle: limbs.weapon.angle - upper.angle } : grip, -GRIP.x, -GRIP.y)
   const rest = shift(weapon, hold.trigger.x, hold.trigger.y)
   const holding = handAt(unit.weapon, pose.reload, rest, (x, y) => shift(weapon, x, y))
@@ -239,8 +252,9 @@ function solve(unit: UnitDef, pose: Pose) {
   const farLetGo = limbs ? limbs.farLetGo ?? 1 : Math.min(1, pose.climb * FAR_FIRST)
   const front = shift(weapon, hold.front.x, hold.front.y)
   const farHand = { x: mix(front.x, FAR_HANGING.x, farLetGo), y: mix(front.y, FAR_HANGING.y, farLetGo) }
+  const throwArm = thrown && !limbs ? throwingArm(pose.throwing!, thrown.shoulder, rest, arms, unit.grenade?.throwTime ?? 1) : undefined
   const boltBack = boltAt(unit.weapon, pose.sinceShot, pose.reload)
-  return { jog, arms, shoulder: tip.shoulder, farLetGo, farHand, straight: (1 - (1 - pose.stand) * (braking ? moving : 1)) * (1 - Math.min(1, pose.low.hip / BENDS_BY)) * (1 - Math.min(1, ((struck?.sink ?? 0) + Math.abs(hipsBack) + Math.max(near.lift, far.lift) * (struck ? 1 : 0)) / BENDS_BY)), slap, recoil, near, far, drop, hipsBack, whole, upper, head, weapon, hand, planted, boltBack }
+  return { throwArm, jog, arms, shoulder: tip.shoulder, farLetGo, farHand, straight: (1 - (1 - pose.stand) * (braking ? moving : 1)) * (1 - Math.min(1, pose.low.hip / BENDS_BY)) * (1 - Math.min(1, ((struck?.sink ?? 0) + Math.abs(hipsBack) + Math.max(near.lift, far.lift) * (struck ? 1 : 0)) / BENDS_BY)), slap, recoil, near, far, drop, hipsBack, whole, upper, head, weapon, hand, planted, boltBack }
 }
 
 type Solved = ReturnType<typeof solve>
@@ -434,14 +448,17 @@ export function drawFigure(
   const kneels = pose.limbs ? pose.limbs.kneels : pose.kneel > 0
   const magazineOff = isMagazineOff(unit.weapon, pose.reload)
   for (const part of kneels ? kneelingOrder(parts) : parts) {
+    if (pose.without?.includes(part.kind)) continue
     if (part.kind === 'body') drawHolding(ctx, unit, pose, solved, 'arm')
     // The sling hangs behind the whole gun.
     if (part === guns[0] && !pose.hideWeapon) drawSling(ctx, unit, pose, solved)
     if (part.kind === 'sling' || (part.kind === 'gun' && (pose.hideWeapon || (part.magazine && magazineOff))) || (part.kind === 'helmet' && pose.hideHelmet)) continue
+    if (part.kind === 'head') drawOnBelt(ctx, unit, pose, solved)
     const { frame, w, h, bend = 0 } = framePart(part, pose, solved)
     if (part.kind === 'arm') {
       drawHolding(ctx, unit, pose, solved, 'hand')
       drawFreshRounds(ctx, unit, pose, solved)
+      if (drawThrowingArm(ctx, unit, pose, solved, part.color)) continue
     }
     ctx.save()
     ctx.translate(frame.x, frame.y)
@@ -516,6 +533,35 @@ function drawHolding(ctx: CanvasRenderingContext2D, { figure }: UnitDef, pose: P
   if (what === 'arm') drawFarArm(ctx, color, arms, farHand)
   else drawFarHand(ctx, color, arms, farHand, weapon.angle)
   ctx.restore()
+}
+
+/** The grenade he is about to take. */
+function drawOnBelt(ctx: CanvasRenderingContext2D, { grenade }: UnitDef, { throwing }: Pose, { upper }: Solved): void {
+  if (!grenade || throwing === undefined || throwing >= throwLook.takes) return
+  const { x, y, size } = throwLook.belt
+  const spot = shift(upper, x, y)
+  drawGrenade(ctx, [...grenade.look.ring, ...grenade.look.body, ...grenade.look.lever], spot.x, spot.y, spot.angle, size)
+}
+
+/** His near arm as he throws, with the grenade until he lets go of it. Returns false if he does not throw. */
+function drawThrowingArm(ctx: CanvasRenderingContext2D, { grenade }: UnitDef, { throwing = 0 }: Pose, { throwArm, upper, arms }: Solved, color: string): boolean {
+  if (!throwArm || !grenade) return false
+  ctx.save()
+  ctx.translate(upper.x, upper.y)
+  ctx.rotate(upper.angle)
+  const { ring, body, lever } = grenade.look
+  const { x, y, angle } = throwArm.grenade
+  if (throwing >= throwLook.takes && throwing < grenade.release) drawGrenade(ctx, [...ring, ...body, ...lever], x, y, angle)
+  drawPieces(ctx, color, arms.width, throwArm.points)
+  ctx.restore()
+  return true
+}
+
+/** Where a grenade leaves his hand, on the screen. */
+export function handOf(unit: UnitDef, place: Place, pose: Pose): Point {
+  const { upper, throwArm, hand } = solve(unit, pose)
+  const { x, y } = throwArm?.grenade ?? hand
+  return onScreen(unit, place, shift(upper, x, y))
 }
 
 /** How far the knee of a leg of some length sticks out forward. 0 for a straight leg. */

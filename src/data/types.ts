@@ -1,3 +1,4 @@
+import type { GrenadeBlock } from './blast.ts'
 import type { TeamLook } from './teamLook.ts'
 
 // Shapes of the data files. Sizes are screen pixels and speeds are pixels per
@@ -308,6 +309,8 @@ export interface GrenadeDef {
   /** Everybody this close is shaken, for so many seconds. */
   shakes: number
   shaken: number
+  /** Its blocks: what flies, and the lever and ring it only has in his hand. */
+  look: { body: readonly GrenadeBlock[]; lever: readonly GrenadeBlock[]; ring: readonly GrenadeBlock[] }
 }
 
 /** One flat streak of a bullet, in screen pixels: how long, how thick and how solid it is, and its two colors. */

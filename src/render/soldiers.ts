@@ -1,3 +1,4 @@
+import { blownLook } from '../data/blast.ts'
 import { bullets as bulletLook, climbing as climbLook, crouching, footwork, jogging, laneAim, stopping, type Lowering } from '../data/effects.ts'
 import type { Gait, PartKind } from '../data/types.ts'
 import { climbing, isInPlace } from '../game/line.ts'
@@ -7,13 +8,16 @@ import { nearestBlocks } from './blocks.ts'
 import { hitEntry, hitMotion, hitZones, type HitForce, type HitZone } from '../data/hits.ts'
 import { createBullets, landingAt, type Spot } from './bullets.ts'
 import { createCasings, dropMagazine, throwCasing } from './casings.ts'
-import { proneDeath, type Death } from '../data/deaths.ts'
+import { blastDeaths, proneDeath, type Death } from '../data/deaths.ts'
 import { chooseDeath } from './deaths.ts'
 import { createDebris } from './debris.ts'
 import { createDroppedGuns } from './droppedGuns.ts'
-import { drawFallen, fallingPose, isGone, stepFallen, type Fallen } from './fallen.ts'
+import { dazedPose, noticePose, type Blown } from './blown.ts'
+import { createGrenades } from './grenades.ts'
+import type { Grenade } from '../game/grenades.ts'
+import { dropGunOf, drawFallen, fallingPose, isGone, stepFallen, type Fallen } from './fallen.ts'
 import { createFeet, stepFeet, type Feet } from './feet.ts'
-import { drawFigure, locate, limbsOf, looseEmpty, muzzleOf, STANDING, type Place, type Pose } from './figure.ts'
+import { drawFigure, handOf, locate, limbsOf, looseEmpty, muzzleOf, STANDING, type Place, type Pose } from './figure.ts'
 import { createHitDebris } from './hitDebris.ts'
 import { noWounds, placeOfHit, stepWounds, struckNow, wound, type FallingLook, type Wounds } from './hits.ts'
 import type { WallMarks } from './laneMarks.ts'
@@ -73,6 +77,13 @@ interface Look {
   wounds: Wounds
   /** The round that is just reaching him: where it lands and how hard. */
   round?: Round
+  /** A blast shook him this long ago, and for how long. */
+  dazed?: { age: number; lasts: number }
+  /** Seconds since a grenade landed at his feet, and whether he has dropped his weapon. */
+  noticed?: number
+  unarmed?: boolean
+  /** Seconds since he began to throw a grenade. */
+  throwing?: number
 }
 
 /** Shows all soldiers, living and dead, and the pieces that break off them. */
@@ -86,6 +97,7 @@ export function createSoldierView() {
   const teams = createTeams({ debris, guns, casings })
   const bullets = createBullets()
   const stopSigns = createStopSigns()
+  const grenades = createGrenades()
 
   function lookOf(soldier: Soldier): Look {
     let look = looks.get(soldier.id)
@@ -104,7 +116,10 @@ export function createSoldierView() {
     for (const soldier of world.soldiers) {
       const look = lookOf(soldier)
       age(look, dt)
-      stepDucking(look.ducking, soldier.squad.suppression, soldier.inLine && soldier.squad.wall !== undefined, dt)
+      look.throwing = soldier.squad.throwing?.man === soldier ? soldier.squad.throwing.time : undefined
+      if (look.dazed && (look.dazed.age += dt) >= look.dazed.lasts) look.dazed = undefined
+      // Whoever works a gun together just keeps low.
+      stepDucking(look.ducking, isDrawnInTeam(soldier) && look.dazed ? { ...soldier.squad.suppression, level: 1 } : soldier.squad.suppression, soldier.inLine && soldier.squad.wall !== undefined, dt)
       look.jog = toward(look.jog, soldier.jogs ? 1 : 0, dt / jogging.changeTime)
       const { gaits } = soldier.unit
       const gait = mixGaits(gaits.walk, gaits.jog, look.jog)
@@ -136,6 +151,8 @@ export function createSoldierView() {
     casings.step(dt)
     bullets.step(dt)
     stopSigns.step(dt)
+    noticeGrenades(world)
+    grenades.step(world, ({ thrower }) => handOf(thrower.unit, placeOf(thrower, world), livingPose(thrower, lookOf(thrower))), dt)
     const events = takeEvents(world)
     for (const event of events) show(event, events, world)
     teams.step(world, {
@@ -184,7 +201,72 @@ export function createSoldierView() {
       // The death decides where the killing round lands. A round into a man who is already falling changes nothing.
       if (!event.fatal && soldier.health > 0) strike(soldier, look, world, takeRound(soldier, look))
     }
-    if (event.type === 'died') die(soldier, look, world, event.headshot)
+    if (event.type === 'blast') {
+      grenades.goOff(world, event.grenade)
+      for (const man of world.soldiers) {
+        const { lane, direction, def } = event.grenade
+        if (man.lane === lane && man.direction !== direction && man.shaken === def.shaken) Object.assign(lookOf(man), { dazed: { age: 0, lasts: def.shaken }, noticed: undefined, unarmed: undefined })
+      }
+    }
+    if (event.type === 'died') {
+      if (event.blast) blowAway(soldier, look, world, event.blast, events)
+      else die(soldier, look, world, event.headshot)
+    }
+  }
+
+  /** The man a grenade has landed next to drops his weapon and throws himself back. */
+  function noticeGrenades(world: World): void {
+    for (const { seenBy: man, time, flight } of world.grenades) {
+      if (!man || man.health <= 0 || isDrawnInTeam(man)) continue
+      const look = lookOf(man)
+      const place = placeOf(man, world)
+      if (!look.unarmed && time - flight >= blownLook.drops) {
+        dropGunOf(man.unit, place, livingPose(man, look), { vx: 50 * place.direction, vy: -90, spin: 0 }, guns)
+        look.unarmed = true
+      }
+      look.noticed = time - flight
+    }
+  }
+
+  /** A blast kills him: the closest man goes out of his boots, the next one onto the bags and the others on their backs. */
+  function blowAway(soldier: Soldier, look: Look, world: World, blast: Grenade, events: readonly GameEvent[]): void {
+    const away = ({ x, across }: Soldier) => Math.hypot(x - blast.to.x, across - blast.to.across)
+    const dead = events.flatMap((event) => (event.type === 'died' && event.blast === blast ? [event.soldier] : [])).sort((a, b) => away(a) - away(b))
+    const inTeam = isDrawnInTeam(soldier)
+    const nth = dead.indexOf(soldier)
+    const { boots, draped, flat } = blownLook
+    const kind: Blown = nth === 0 ? 'boots' : nth === 1 && soldier.inLine && !inTeam ? 'draped' : 'flat'
+    const unit = unitOf(soldier)
+    const { parts, height } = unit.figure
+    const place = placeOf(soldier, world)
+    const scale = unit.height / height
+    const before = shownPose(soldier, look)
+    const missing = look.wounds.missing
+    const lost = nearestBlocks(unit.figure, 'torso', missing, blownLook.from.x, blownLook.from.y, { boots, draped, flat }[kind].blocks)
+    const colorOf = (part: PartKind) => parts.find((one) => one.kind === part)?.color ?? ''
+    const fly = (w: number, h: number, color: string, x: number, y: number, ahead: number, up: number, spin: number) =>
+      debris.add({ x: place.x + x * scale * place.direction, y: place.groundY + y * scale, groundY: place.groundY, scale, w, h, color, vx: ahead * place.direction, vy: -up, spin: spin * place.direction, hot: 0.09 })
+    lost.forEach(({ id, x, y, w, h }, n) => {
+      missing.add(id)
+      const speed = kind === 'boots' ? (n % 3 ? -1 : 0.5) * (110 + Math.random() * 230) : -60 - Math.random() * 160
+      fly(w, h, n % 3 ? colorOf('body') : colorOf('vest'), x + w / 2, y + h / 2, speed, 200 + Math.random() * 250, n % 2 ? 6 : -6)
+    })
+    if (kind === 'boots') {
+      fly(11, 42, colorOf('arm'), -16, -80, -87, 515, -10)
+      fly(16, 18, colorOf('leg'), 14, -22, 55, 276, -12)
+      // The weapon he has dropped is flung up again.
+      if (look.unarmed) guns.fling(place.x, place.groundY, 40, { vx: 110 * place.direction, vy: -515, spin: 9 * place.direction })
+    }
+    looks.delete(soldier.id)
+    const forward = Math.max(0, roomToWall(world, soldier) - draped.behind) / scale
+    fallen.push({
+      look, shows: { strength: 0, tips: 0, hips: false },
+      body: {
+        soldier, death: blastDeaths[kind], place, pose: before, missing, age: 0, shots: 0,
+        droppedWeapon: inTeam || look.unarmed === true, lostHelmet: look.wounds.bare, landed: false,
+        blownFrom: { kind, from: limbsOf(unit, before), forward },
+      },
+    })
   }
 
   /** A bullet on its way, and whoever it lands close to flinches. */
@@ -225,6 +307,8 @@ export function createSoldierView() {
     )
     // He can let go of it in the very step he is killed.
     followReload(soldier, look, world)
+    // A bullet ends whatever a grenade had him doing: he falls as anyone else does.
+    Object.assign(look, { dazed: undefined, noticed: undefined, throwing: undefined })
     // Some falls start from exactly how he was, still jolted by earlier hits.
     const before = livingPose(soldier, look)
     if (death.headBlocks) for (const block of nearestBlocks(unit.figure, 'head', look.wounds.missing, hitEntry.ahead, FACE, death.headBlocks)) look.wounds.missing.add(block.id)
@@ -237,7 +321,7 @@ export function createSoldierView() {
     if (empty) debris.add({ ...empty, groundY: place.groundY, scale: soldier.unit.height / soldier.unit.figure.height })
     const dead: Fallen = {
       soldier, death, place, pose: { ...before, struck: struckNow(look.wounds, before.kneel, { ...shows, age: 0 }), low: inTeam ? { ...teams.lowOf(soldier, look.ducking), gun: 0 } : lowOf(soldier, look) }, missing: look.wounds.missing,
-      age: 0, shots: 0, droppedWeapon: inTeam, lostHelmet: look.wounds.bare, landed: false,
+      age: 0, shots: 0, droppedWeapon: inTeam || look.unarmed === true, lostHelmet: look.wounds.bare, landed: false,
     }
     if (death.slide) {
       const speed = (soldier.speed * soldier.unit.figure.height) / soldier.unit.height
@@ -306,7 +390,7 @@ export function createSoldierView() {
     })
     // Everything goes in one order, from the top of the screen to the bottom, so whatever is nearer is in front.
     const layers = [
-      ...fallen.map(({ body }) => ({ y: body.place.groundY, draw: () => drawFallen(ctx, body) })),
+      ...fallen.map(({ body }) => ({ y: body.place.groundY + (body.blownFrom?.kind === 'draped' ? blownLook.draped.over : 0), draw: () => drawFallen(ctx, body) })),
       ...men,
       ...teams.layers(world, (man) => placeOf(man, world), (man) => {
         const { wounds } = lookOf(man)
@@ -314,9 +398,20 @@ export function createSoldierView() {
       }, duckingOf),
       ...world.map.lanes.flatMap((_, lane) => wallPieces(world.map, lane).map((piece) => {
         const white = marks?.whiteOf(lane, piece.wall) ?? 0
-        return white > 0 ? { y: piece.y, draw: () => piece.draw(ctx, white) } : piece
+        const jump = grenades.jumpAt(lane, piece.wall, piece.y)
+        if (white === 0 && jump === 0) return piece
+        return {
+          y: piece.y,
+          draw: () => {
+            ctx.save()
+            ctx.translate(0, -jump)
+            piece.draw(ctx, white)
+            ctx.restore()
+          },
+        }
       })),
       ...(marks?.layers(world.map) ?? []),
+      ...grenades.layers(world),
       ...hitDebris.layers(),
       ...debris.layers(),
       ...guns.layers((x, groundY, reach) => hitDebris.lowestNear(x, debris.lowestNear(x, groundY, reach), reach)),
@@ -333,7 +428,7 @@ export function createSoldierView() {
 
   const poseOf = (soldier: Soldier): Pose => livingPose(soldier, lookOf(soldier))
 
-  return { step, draw, bodies, bodyPose: fallingPose, poseOf, casings: () => casings.all().length, teams, bullets, stopSigns, duckingOf }
+  return { step, draw, shake: grenades.shake, grenades, bodies, bodyPose: fallingPose, poseOf, casings: () => casings.all().length, teams, bullets, stopSigns, duckingOf }
 }
 
 /** The middle of his face, in figure units. */
@@ -466,7 +561,15 @@ function walkingOf(soldier: Soldier, look: Look, isInPlace: boolean): Walking {
   return { body, low: low.kneel > 0 ? jointsOf(limbsOf(soldier.unit, low)) : body, isInPlace, bob: beat * (1 - pose.stand), isStill: isStanding(look) }
 }
 
+/** How he is now, with whatever a grenade does to him. */
 function livingPose(soldier: Soldier, look: Look): Pose {
+  const pose = calmPose(soldier, look)
+  if (isDrawnInTeam(soldier)) return pose
+  if (look.noticed !== undefined) return noticePose(soldier.unit, pose, look.noticed)
+  return look.dazed ? dazedPose(soldier.unit, pose, look.dazed.age, look.dazed.lasts) : pose
+}
+
+function calmPose(soldier: Soldier, look: Look): Pose {
   const peek = peekOf(look, soldier)
   // A heavy weapon is never held up like a rifle.
   const inTeam = isDrawnInTeam(soldier)
@@ -487,7 +590,8 @@ function livingPose(soldier: Soldier, look: Look): Pose {
     hold: look.hold,
     up: look.up,
     reload: inTeam ? undefined : soldier.reload,
-    hideWeapon: inTeam,
+    hideWeapon: inTeam || look.unarmed === true,
+    throwing: look.throwing,
     laneAim: look.laneAim * laneAim.angle,
     sinceShot: look.sinceShot,
     struck: struckNow(look.wounds, ease(soldier.kneel, 0, 1)),

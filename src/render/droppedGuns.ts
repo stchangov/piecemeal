@@ -63,6 +63,12 @@ export function createDroppedGuns(limit: number = look.limit) {
     if (guns.length > limit) guns.shift()
   }
 
+  /** Throws a gun that lies there up again, away from a blast. */
+  function fling(near: number, groundY: number, reach: number, { vx, vy, spin }: Pick<GunDrop, 'vx' | 'vy' | 'spin'>): void {
+    const gun = guns.findLast((one) => one.groundY === groundY && Math.abs(one.x - near) <= reach)
+    if (gun) Object.assign(gun, { vx: vx * gun.scale, vy: vy * gun.scale, spin })
+  }
+
   function step(dt: number): void {
     for (const gun of guns) move(gun, dt)
     guns = guns.filter(({ age, stay, fade }) => age < stay + fade)
@@ -75,7 +81,7 @@ export function createDroppedGuns(limit: number = look.limit) {
       draw: (ctx: CanvasRenderingContext2D) => drawGun(ctx, gun),
     }))
 
-  return { add, step, layers, all: (): readonly Readonly<Gun>[] => guns }
+  return { add, fling, step, layers, all: (): readonly Readonly<Gun>[] => guns }
 }
 
 const turned = ({ x, y }: Point, angle: number): Point =>
