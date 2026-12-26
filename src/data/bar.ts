@@ -75,3 +75,18 @@ export const squadArea = {
   /** Beyond the middle of the first and last man. */
   margin: 9,
 } as const
+
+/**
+ * Shown for a moment above a squad whose order heavy fire has canceled: its arrow runs into a bar, with rounds coming at it from the other side.
+ * Sizes are screen pixels, times are seconds.
+ */
+export const stopSign = {
+  lasts: 1.8,
+  fade: 0.4,
+  /** The arrow is pushed back this far, in so many seconds. */
+  pushed: 5,
+  pushTime: 0.25,
+  bar: { color: '#e8641b', width: 3, height: 16, gap: 3 },
+  /** Two rounds that come in one after the other. */
+  rounds: { color: '#fff8e4', tail: '#e8641b', length: 9, height: 2, from: 22, every: 0.3, apart: 6 },
+} as const

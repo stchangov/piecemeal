@@ -18,6 +18,7 @@ import { between, ease, wholeBetween } from './random.ts'
 import { nearLeads } from './slide.ts'
 import { jointsOf } from './team/joints.ts'
 import type { Walking } from './team/scene.ts'
+import { createStopSigns } from './stopSign.ts'
 import { createTeams, isDrawnInTeam, unitOf } from './team/teams.ts'
 import { cycleLength, feetAt, mixGaits, settleFeet, type Braking } from './walk.ts'
 import { wallStartOf } from './wallFall.ts'
@@ -68,6 +69,7 @@ export function createSoldierView() {
   const guns = createDroppedGuns()
   const casings = createCasings()
   const teams = createTeams({ debris, guns, casings })
+  const stopSigns = createStopSigns()
 
   function lookOf(soldier: Soldier): Look {
     let look = looks.get(soldier.id)
@@ -112,6 +114,7 @@ export function createSoldierView() {
     debris.step(dt)
     guns.step(dt)
     casings.step(dt)
+    stopSigns.step(dt)
     for (const event of takeEvents(world)) show(event, world)
     teams.step(world, {
       placeOf: (man) => placeOf(man, world),
@@ -134,6 +137,7 @@ export function createSoldierView() {
       if (isDrawnInTeam(soldier)) teams.shoot(soldier, placeOf(soldier, world))
       else throwCasing(casings, soldier.unit, placeOf(soldier, world), livingPose(soldier, look))
     }
+    if (event.type === 'heldBack' && soldier.direction === 1) stopSigns.add(soldier.squad)
     if (event.type === 'hit') {
       // A dying man flinches the way his death says.
       if (!event.fatal && soldier.health > 0) look.flinch = 1
@@ -227,6 +231,7 @@ export function createSoldierView() {
       ...casings.layers(),
     ]
     for (const { draw } of layers.sort((a, b) => a.y - b.y)) draw(ctx)
+    stopSigns.draw(ctx, world.map)
   }
 
   /** The dead who still show, and how a living man is drawn now, for tests. */
@@ -234,7 +239,7 @@ export function createSoldierView() {
 
   const poseOf = (soldier: Soldier): Pose => livingPose(soldier, lookOf(soldier))
 
-  return { step, draw, bodies, bodyPose: fallingPose, poseOf, casings: () => casings.all().length, teams }
+  return { step, draw, bodies, bodyPose: fallingPose, poseOf, casings: () => casings.all().length, teams, stopSigns }
 }
 
 /** How far it is to the middle of the next wall ahead of a man, whoever holds it. The walls lean. */
