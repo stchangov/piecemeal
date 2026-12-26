@@ -115,9 +115,7 @@ export function createSoldierView() {
       look.laneAim = toward(look.laneAim, laneSide(soldier), dt / laneAim.time)
       look.settled = toward(look.settled, isStanding(look) ? 1 : 0, dt / soldier.unit.settleTime)
       plant(look, soldier, gait, changed || wasStanding !== isStanding(look), dt)
-      const letsGo = soldier.unit.weapon.reloadLook?.drops?.from ?? Infinity
-      if ((soldier.reload ?? 0) > letsGo && (look.reload ?? 0) <= letsGo) dropMagazine(casings, soldier.unit, placeOf(soldier, world), livingPose(soldier, look))
-      look.reload = soldier.reload
+      followReload(soldier, look, world)
     }
     for (const { body, look } of fallen) {
       age(look, dt)
@@ -136,6 +134,13 @@ export function createSoldierView() {
       laneTurnOf: (man) => lookOf(man).laneAim * laneAim.angle,
       duckingOf,
     }, dt)
+  }
+
+  /** Drops his empty magazine at the moment he lets go of it. */
+  function followReload(soldier: Soldier, look: Look, world: World): void {
+    const letsGo = soldier.unit.weapon.reloadLook?.drops?.from ?? Infinity
+    if ((soldier.reload ?? 0) > letsGo && (look.reload ?? 0) <= letsGo) dropMagazine(casings, soldier.unit, placeOf(soldier, world), livingPose(soldier, look))
+    look.reload = soldier.reload
   }
 
   const duckingOf = (man: Soldier): Ducking => lookOf(man).ducking
@@ -206,6 +211,8 @@ export function createSoldierView() {
     )
     // A slide or a fall behind a wall goes on from exactly how he was, even if he was still rocked back by an earlier hit.
     if (!death.slide && !death.wallFall) look.flinch = death.flinch
+    // He can let go of it in the very step he is killed.
+    followReload(soldier, look, world)
     breakOff(soldier, look, world, death.blocksFrom, death.blocks, death.hitHeight)
     looks.delete(soldier.id)
     const place = placeOf(soldier, world)

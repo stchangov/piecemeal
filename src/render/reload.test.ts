@@ -158,3 +158,29 @@ it('drops an empty magazine once per reload, which lands flat, and holds the new
   expect(view.casings()).toBe(0)
   expect(lowest).toBeLessThan(testMap.lanes[1].groundY + squad.men[0].across + 2)
 })
+
+it.each([0.13, 0.139, 0.2, 0.5, 0.8])('leaves one magazine and a gun without it if he dies with his reload at %d', (reload) => {
+  const { fresh, drops } = assaultTrooper.weapon.reloadLook!
+  const world = createWorld(testMap, () => 0.5)
+  const squad = garrison(world, { ...assaultTrooper, squadSize: 1 }, 1, 1)
+  const view = createSoldierView()
+  const [man] = squad.men
+  const step = () => {
+    stepWorld(world, STEP)
+    view.step(world, STEP)
+  }
+  man.reload = 0
+  while (man.reload! < reload) step()
+  man.health = 0
+  step()
+  expect(world.soldiers).toHaveLength(0)
+  const since = (man.reload! - drops!.from) * assaultTrooper.weapon.reloadTime
+  const isOff = since > 0 && since < drops!.stay + drops!.fade
+  expect(view.casings()).toBe(isOff ? 1 : 0)
+  for (let time = 0; time < 1.4; time += STEP) view.step({ ...world, events: [] }, STEP)
+  expect(view.casings()).toBe(0)
+  const canvas = testCanvas()
+  view.draw(canvas.ctx, world)
+  // Only the magazine is still on his gun, if it was in it.
+  expect(canvas.rects.filter(({ color }) => color === fresh.color)).toHaveLength(isMagazineOff(assaultTrooper.weapon, man.reload) ? 0 : 1)
+})
