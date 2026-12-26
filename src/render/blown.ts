@@ -95,15 +95,17 @@ function moved(limbs: Limbs, by: Point, angle: number, around: number): Limbs {
 
 /** The closest man so many seconds after it has landed: he sees it, lets go of his weapon and throws himself back. */
 function noticing(time: number): Stance {
-  const sees = ease(time, 0.1, 0.24)
-  const back = ease(time, 0.34, 0.8)
-  const dip = ease(time, 0.26, 0.44) * (1 - ease(time, 0.52, 0.8))
-  const straight = 1 - ease(time, 0.26, 0.36)
-  const raised = ease(time, 0.36, 0.66)
+  const { notice } = look
+  const sees = ease(time, ...notice.sees)
+  const back = ease(time, ...notice.back)
+  const dip = ease(time, ...notice.dips) * (1 - ease(time, ...notice.rises))
+  const straight = 1 - ease(time, ...notice.bends)
+  const raised = ease(time, ...notice.lifts)
+  const letGo = ease(time, ...notice.letsGo)
   return {
     hipX: -22 * back, drop: 9 * dip + 7 * back, tip: 0.1 * sees - 0.64 * back, nod: 0.55 * sees - 0.1 * back, neck: 2 * sees,
     near: leg(9, straight, 7 * back, -0.35 * back), far: leg(-8, straight),
-    arm: [0.4 - 2.6 * raised, -1.1 - 1.65 * raised], shoulder: -84 - 3 * back, on: 1 - ease(time, 0.3, 0.42), letGo: ease(time, 0.3, 0.42),
+    arm: [0.4 - 2.6 * raised, -1.1 - 1.65 * raised], shoulder: -84 - 3 * back, on: 1 - letGo, letGo,
   }
 }
 
@@ -111,7 +113,7 @@ function noticing(time: number): Stance {
 export function noticePose(unit: UnitDef, pose: Pose, time: number): Pose {
   const from = limbsOf(unit, pose)
   const stance = noticing(time)
-  const limbs = blend<Limbs>({ ...from, kneels: undefined }, { ...limbsFrom(unit, stance, from.arm), kneels: undefined }, ease(time, 0, pose.kneel > 0 ? 0.35 : 0.1))
+  const limbs = blend<Limbs>({ ...from, kneels: undefined }, { ...limbsFrom(unit, stance, from.arm), kneels: undefined }, ease(time, 0, look.notice.starts[pose.kneel > 0 ? 'kneeling' : 'standing']))
   return { ...pose, limbs, low: { ...NOT_LOW, neck: stance.neck }, hideWeapon: pose.hideWeapon || time >= look.drops }
 }
 
@@ -122,15 +124,15 @@ const dazeAt = (time: number, lasts: number, from: number, to: number): number =
 
 /** Kneeling, or on the move: he keeps low with his head down and his barrel lowered. */
 function crouchedPose(pose: Pose, time: number, lasts: number): Pose {
-  const { back, hip, tip, neck, nod, gunLow } = look.shaken.kneeling
-  const hit = ease(time, 0, 0.07) * (1 - ease(time, 0.12, 0.4))
-  const daze = dazeAt(time, lasts, 0.15, 0.45)
-  const sway = Math.sin(time * 5.6 + 1) * daze
-  const wag = Math.sin(time * 18) * Math.exp(-time * 1.2) * daze
+  const { back, hip, tip, neck, nod, gunLow, times } = look.shaken.kneeling
+  const hit = ease(time, ...times.hit) * (1 - ease(time, ...times.eases))
+  const daze = dazeAt(time, lasts, ...times.dazes)
+  const sway = Math.sin(time * times.sway + 1) * daze
+  const wag = Math.sin(time * times.wag) * Math.exp(-time * times.calms) * daze
   const { low } = pose
   return {
     ...pose,
-    back: pose.back + back * pose.kneel * ease(time, 0, 0.2) * (1 - ease(time, lasts - look.shaken.recovers, lasts)),
+    back: pose.back + back * pose.kneel * ease(time, ...times.back) * (1 - ease(time, lasts - look.shaken.recovers, lasts)),
     low: {
       hip: Math.max(low.hip, hip * daze), tip: Math.max(low.tip, tip * daze) - 0.45 * hit + 0.05 * sway,
       neck: Math.max(low.neck, neck * daze) + 4 * hit, nod: Math.max(low.nod, nod * daze) + 0.2 * hit + 0.14 * wag, gun: Math.min(low.gun, -gunLow * daze),
@@ -140,18 +142,18 @@ function crouchedPose(pose: Pose, time: number, lasts: number): Pose {
 
 /** Standing: knocked back two steps, bent over with a hand to his head. Then he steps up to his place again. */
 function reeling(time: number, lasts: number): Stance {
-  const { back, tip, nod, neck, sink, hand } = look.shaken.standing
-  const hit = ease(time, 0, 0.08) * (1 - ease(time, 0.14, 0.42))
-  const daze = dazeAt(time, lasts, 0.2, 0.5)
+  const { back, tip, nod, neck, sink, hand, times } = look.shaken.standing
+  const hit = ease(time, ...times.hit) * (1 - ease(time, ...times.eases))
+  const daze = dazeAt(time, lasts, ...times.dazes)
   const returns = lasts - look.shaken.recovers
-  const stepped = (out: readonly [number, number], home: readonly [number, number]) => ease(time, ...out) * (1 - ease(time, ...home))
-  const far = stepped([0, 0.17], [returns + 0.15, returns + 0.32])
-  const near = stepped([0.13, 0.32], [returns, returns + 0.17])
-  const sway = Math.sin(time * 5.2) * daze
-  const wag = Math.sin(time * 17) * Math.exp(-time * 1.1) * daze
+  const stepped = ([out, [from, to]]: readonly [readonly [number, number], readonly [number, number]]) => ease(time, ...out) * (1 - ease(time, returns + from, returns + to))
+  const far = stepped(times.far)
+  const near = stepped(times.near)
+  const sway = Math.sin(time * times.sway) * daze
+  const wag = Math.sin(time * times.wag) * Math.exp(-time * times.calms) * daze
   const footAt = (x: number, k: number) => leg(x - back * k, 1 - Math.max(daze, Math.sin(Math.PI * k)), 8 * Math.sin(Math.PI * k))
   return {
-    ...STANDS, hipX: -back * stepped([0, 0.3], [returns, returns + 0.32]) + 3 * sway, drop: 4 * hit + sink * daze,
+    ...STANDS, hipX: -back * stepped(times.hips) + 3 * sway, drop: 4 * hit + sink * daze,
     tip: -0.42 * hit + tip * daze + 0.05 * sway, nod: 0.25 * hit + nod * daze + 0.16 * wag, neck: neck * daze,
     near: footAt(9, near), far: footAt(-8, far), arm: hand, shoulder: -84 - 4 * daze, on: 1 - daze,
   }

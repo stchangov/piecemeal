@@ -24,6 +24,8 @@ export const throwLook = {
   /** He takes it off his belt at this moment. */
   takes: 0.2,
   belt: { x: -19, y: -54, size: 0.7 },
+  /** If he does not throw it after all, his arm goes back this many times as fast. */
+  putsBack: 2.5,
   /** It sits this far past his wrist. */
   grip: 10,
 } as const
@@ -43,7 +45,7 @@ export const flightLook = {
   smoke: ['#8d877c', '#fff8e4'],
   shadow: '#a89b70',
   /** The lever drops where he threw. Figure units and speeds a second. */
-  lever: { ahead: 190, up: 230, lasts: 1.2 },
+  lever: { ahead: 190, up: 230, gravity: 1100, lasts: 1.2 },
 } as const
 
 /** Matches "Grenade: the blast": at the bags, and in the open. */
@@ -60,12 +62,12 @@ export const blastLook = {
   streaks: { count: 9, reach: 35, time: 0.1, colors: ['#2f3519', '#ffd56b'] },
   /** Planks of dirt that shoot out low to both sides. */
   kicks: { count: 13, reach: 36, time: 0.42, colors: ['#4a3620', '#6b4c2a', '#8a6334'] },
-  /** Lumps that fly high, and long splinters. */
-  lumps: { count: 9, size: 6.4, splinters: 5, speed: 0.95, colors: { dark: '#3f2d19', middle: ['#5c4326', '#6b4c2a'], lit: '#8a6334', splinter: ['#4a3620', '#96703f'] } },
-  dirt: { count: 10, speed: 0.92, colors: ['#7a5a34', '#a8814c'] },
+  /** Lumps that fly high, and long splinters. Here and below, two numbers are the least and how much more it can be, a second. */
+  lumps: { count: 9, size: 6.4, splinters: 5, speed: 0.95, lasts: [1.5, 0.7], ahead: [16, 92], up: [140, 150], gravity: 700, colors: { dark: '#3f2d19', middle: ['#5c4326', '#6b4c2a'], lit: '#8a6334', splinter: ['#4a3620', '#96703f'] } },
+  dirt: { count: 10, speed: 0.92, lasts: [2.6, 1], ahead: [12, 78], up: [75, 120], gravity: 330, colors: ['#7a5a34', '#a8814c'] },
   /** Scraps of sackcloth and a spray of sand, only out of bags. */
-  cloth: { count: 4, colors: ['#eedfb4', '#bd9f60', '#d3b672', '#7d6231'] },
-  spray: { count: 12, time: 0.5, colors: ['#f3e6bf', '#dcc48a', '#8a6d3a'] },
+  cloth: { count: 4, out: 14, colors: ['#eedfb4', '#bd9f60', '#d3b672', '#7d6231'] },
+  spray: { count: 12, time: 0.5, lasts: [0.7, 0.6], ahead: [-14, 66], up: [60, 75], gravity: 420, colors: ['#f3e6bf', '#dcc48a', '#8a6d3a'] },
   /** The bags tear if it goes off this close to the middle of a wall. */
   tearsWithin: 25,
   /**
@@ -85,14 +87,35 @@ export const blastLook = {
 export const blownLook = {
   /** He drops his weapon this long after it has landed at his feet. */
   drops: 0.34,
+  /** How fast it leaves his hands. */
+  lets: { ahead: 50, up: 90 },
+  /** What he does until it goes off, each from one moment to another: looks down, throws himself back, dips on his knees and up again, lifts his arm. */
+  notice: { sees: [0.1, 0.24], back: [0.34, 0.8], dips: [0.26, 0.44], rises: [0.52, 0.8], bends: [0.26, 0.36], lifts: [0.36, 0.66], letsGo: [0.3, 0.42], starts: { standing: 0.1, kneeling: 0.35 } },
   /** "Out of his boots", for the closest man: how far, how high and for how long he flies, how many turns, and how many blocks he loses. */
-  boots: { far: 196, high: 131, time: 0.74, turns: 1.25, slide: 16, blocks: 9 },
+  boots: {
+    far: 196, high: 131, time: 0.74, turns: 1.25, slide: 16, blocks: 9,
+    /** What comes off him, and how his weapon is flung up again. */
+    loses: [{ part: 'arm', w: 11, h: 42, x: -16, y: -80, ahead: -87, up: 515, spin: -10 }, { part: 'leg', w: 16, h: 18, x: 14, y: -22, ahead: 55, up: 276, spin: -12 }],
+    gun: { high: 40, ahead: 110, up: 515, spin: 9 },
+  },
   /** Pitched forward onto the bags, where he hangs. In place he lies this many pixels behind the middle of the wall. */
   draped: { time: 0.46, up: 34, kick: 36.8, blocks: 4, behind: 9.2, over: 13 },
   /** Blown flat on his back. */
   flat: { time: 0.5, back: 72.4, high: 24, blocks: 4 },
-  /** Blocks fly off him from around this spot. */
+  /** Blocks fly off him from around this spot, most of them back. Out of the closest man a third goes ahead, slower by this share. Speeds are the least and how much more it can be. */
   from: { x: 22, y: -60 },
+  pieces: { boots: [110, 230], others: [60, 160], ahead: 0.5, up: [200, 250], spin: 6, hot: 0.09 },
   /** Whoever is further off is knocked back and stands there dazed, until this long before he can shoot again. */
-  shaken: { recovers: 0.4, standing: { back: 22.4, tip: 0.2, nod: 0.2, neck: 5, sink: 11, hand: [-2.75, -3.05], grip: { x: -2, y: -70, angle: 0.5 } }, kneeling: { back: 16, hip: 4, tip: 0.2, neck: 9, nod: 0.2, gunLow: 9 } },
+  shaken: {
+    recovers: 0.4,
+    /** Times: the jolt, how long until he is dazed, his steps back and home again, and how fast he sways and shakes his head. */
+    standing: {
+      times: { hit: [0, 0.08], eases: [0.14, 0.42], dazes: [0.2, 0.5], hips: [[0, 0.3], [0, 0.32]], far: [[0, 0.17], [0.15, 0.32]], near: [[0.13, 0.32], [0, 0.17]], sway: 5.2, wag: 17, calms: 1.1 },
+      back: 22.4, tip: 0.2, nod: 0.2, neck: 5, sink: 11, hand: [-2.75, -3.05], grip: { x: -2, y: -70, angle: 0.5 },
+    },
+    kneeling: {
+      times: { hit: [0, 0.07], eases: [0.12, 0.4], dazes: [0.15, 0.45], back: [0, 0.2], sway: 5.6, wag: 18, calms: 1.2 },
+      back: 16, hip: 4, tip: 0.2, neck: 9, nod: 0.2, gunLow: 9,
+    },
+  },
 } as const

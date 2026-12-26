@@ -112,6 +112,9 @@ function drawScar(ctx: Ctx, { x, y, age }: Blast): void {
 
 type Random = (n: number) => number
 
+/** Somewhere from the least up to that much more. */
+const some = ([least, more]: readonly [number, number], random: number): number => least + more * random
+
 function drawStreaks(ctx: Ctx, { x, y, age }: Blast, random: Random): void {
   const { count, reach, time, colors } = look.streaks
   const { size } = look.flash
@@ -149,12 +152,12 @@ function drawKicks(ctx: Ctx, { x, y, age }: Blast, random: Random): void {
 
 /** Small pale bits off the bags, half of them with a dark underside, or they would vanish on the ground. Most fly away from the wall. */
 function drawSpray(ctx: Ctx, { x, y, age }: Blast, side: 1 | -1, random: Random): void {
-  const { count, time, colors } = look.spray
+  const { count, time, colors, ahead, up, gravity, lasts: seconds } = look.spray
   for (let i = 0; i < count; i++) {
-    const lasts = time * (0.7 + 0.6 * random(i + 210))
+    const lasts = time * some(seconds, random(i + 210))
     if (age > lasts) continue
     const size = 1.8 + 1.5 * random(i + 230)
-    const spot = looseAt(age, x - 7 * side, y - 8 - 4 * random(i + 240), (-14 + random(i + 220) * 66) * side, -(60 + random(i + 250) * 75), y - size / 2, 0, 420)
+    const spot = looseAt(age, x - 7 * side, y - 8 - 4 * random(i + 240), some(ahead, random(i + 220)) * side, -some(up, random(i + 250)), y - size / 2, 0, gravity)
     const now = size * (1 - ease(age / lasts, 0.6, 1) * 0.7)
     if (i % 2) box(ctx, colors[2], spot.x - now / 2, spot.y - now / 2 + 0.8, now, now)
     box(ctx, colors[i % 3 ? 0 : 1], spot.x - now / 2, spot.y - now / 2, now, now * 0.75)
@@ -163,20 +166,20 @@ function drawSpray(ctx: Ctx, { x, y, age }: Blast, side: 1 | -1, random: Random)
 
 /** Lumps of dirt with a lit top and long splinters. They are the explosion: up high, turning, and down on both sides. */
 function lumpLayers({ x, y, age, groundY }: Blast, random: Random): Layer[] {
-  const { count, size, splinters, speed, colors } = look.lumps
+  const { count, size, splinters, speed, colors, ahead, up, gravity, lasts: seconds } = look.lumps
   return Array.from({ length: count + splinters }, (_, i) => i).flatMap((i) => {
-    const lasts = 1.5 + 0.7 * random(i + 160)
+    const lasts = some(seconds, random(i + 160))
     if (age >= lasts) return []
     const isLump = i < count
     const w = isLump ? size * (0.75 + 0.5 * random(i + 101)) : 8 + 4 * random(i + 101)
     const h = isLump ? w * 0.72 : 3
     const right = i % 3 !== 1
-    const side = (right ? 1 : -1) * (16 + random(i + 140) * 92) * speed
+    const side = (right ? 1 : -1) * some(ahead, random(i + 140)) * speed
     const ground = y + (random(i + 190) - 0.5) * 20
     return [{
       y: age < 0.6 && right ? groundY + BEHIND + 2 : ground,
       draw: (ctx: Ctx) => faded(ctx, (lasts - age) * 3, () => {
-        const spot = looseAt(age, x + side * 0.05, ground - 4, side, -(140 + random(i + 120) * 150) * speed, ground - h / 2, (i % 2 ? 1 : -1) * PI * (1 + (i % 3)), 700)
+        const spot = looseAt(age, x + side * 0.05, ground - 4, side, -some(up, random(i + 120)) * speed, ground - h / 2, (i % 2 ? 1 : -1) * PI * (1 + (i % 3)), gravity)
         ctx.translate(spot.x, spot.y)
         ctx.rotate(spot.angle)
         if (isLump) {
@@ -195,17 +198,17 @@ function lumpLayers({ x, y, age, groundY }: Blast, random: Random): Layer[] {
 function dirtLayers({ x, y, age, groundY, wall }: Blast, random: Random): Layer[] {
   const { dirt, cloth } = look
   return Array.from({ length: dirt.count + (wall ? cloth.count : 0) }, (_, i) => i).flatMap((i) => {
-    const lasts = 2.6 + random(i + 60)
+    const lasts = some(dirt.lasts, random(i + 60))
     if (age >= lasts) return []
     const isCloth = i >= dirt.count
     const w = (isCloth ? 2.2 : 2.8) + random(i) * (isCloth ? 2.4 : 3.6)
     const h = isCloth ? w * 0.62 : w
-    const side = (i % 2 ? 1 : -1) * (12 + random(i + 40) * 78) * dirt.speed - (isCloth ? 14 * (wall?.side ?? 1) : 0)
+    const side = (i % 2 ? 1 : -1) * some(dirt.ahead, random(i + 40)) * dirt.speed - (isCloth ? cloth.out * (wall?.side ?? 1) : 0)
     const ground = y + (random(i + 90) - 0.4) * 14
     return [{
       y: !isCloth && age < 0.45 ? groundY + BEHIND + 1 : ground,
       draw: (ctx: Ctx) => faded(ctx, (lasts - age) * 3, () => {
-        const spot = looseAt(age, x + side * 0.03, ground - 3, side, -(75 + random(i + 20) * 120) * dirt.speed, ground - h / 2, (i % 2 ? 1 : -1) * PI * (2 + (i % 3)), 330)
+        const spot = looseAt(age, x + side * 0.03, ground - 3, side, -some(dirt.up, random(i + 20)) * dirt.speed, ground - h / 2, (i % 2 ? 1 : -1) * PI * (2 + (i % 3)), dirt.gravity)
         turnedBox(ctx, isCloth ? cloth.colors[i % 4] : dirt.colors[i % 2], spot.x, spot.y, spot.angle, w, h)
       }),
     }]

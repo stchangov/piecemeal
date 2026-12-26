@@ -141,3 +141,38 @@ describe.each([1, -1] as const)('men near a blast, attacked from %i', (direction
     for (const man of alive) expect(view.poseOf(man).limbs).toBeUndefined()
   })
 })
+
+describe('a throw he gives up', () => {
+  it('takes his arm back the way it came, without a jump', () => {
+    const world = createWorld(map, seeded(3), squadRules)
+    const defenders = garrison(world, rifleman, 0, -1)
+    const squad = addSquad(world, { ...assaultTrooper, weapon: { ...assaultTrooper.weapon, marching: undefined } }, 0, 1)
+    Object.assign(squad, { entering: false, ordered: true })
+    squad.men.forEach((man, i) => (man.x = defenders.wall!.x - 160 - i * squadRules.gap))
+    const view = createSoldierView()
+    const step = () => (stepWorld(world, STEP), view.step(world, STEP))
+    for (let i = 0; i < 600 && (squad.throwing?.time ?? 0) < 0.5; i++) step()
+    const { man } = squad.throwing!
+    let last = view.poseOf(man).throwing!
+    for (const one of defenders.men) one.health = 0
+    for (let i = 0; i < 60; i++) {
+      step()
+      const now = view.poseOf(man).throwing ?? 0
+      expect(Math.abs(now - last)).toBeLessThan(0.05)
+      last = now
+    }
+    expect(view.poseOf(man).throwing).toBeUndefined()
+    expect(squad.grenades).toBe(real.count)
+  })
+})
+
+it('keeps nothing of a thrower who died before it went off', () => {
+  let looks = 0
+  const { view } = attack(1, 6, ({ view, world }) => {
+    const [grenade] = world.grenades
+    if (grenade) grenade.thrower.health = 0
+    looks = view.looks() - world.soldiers.length
+  })
+  expect(view.grenades.blasts()).toHaveLength(1)
+  expect(looks).toBe(0)
+})

@@ -1,4 +1,4 @@
-import { blownLook } from '../data/blast.ts'
+import { blownLook, throwLook } from '../data/blast.ts'
 import { bullets as bulletLook, climbing as climbLook, crouching, footwork, jogging, laneAim, stopping, type Lowering } from '../data/effects.ts'
 import type { Gait, PartKind } from '../data/types.ts'
 import { climbing, isInPlace } from '../game/line.ts'
@@ -116,7 +116,7 @@ export function createSoldierView() {
     for (const soldier of world.soldiers) {
       const look = lookOf(soldier)
       age(look, dt)
-      look.throwing = soldier.squad.throwing?.man === soldier ? soldier.squad.throwing.time : undefined
+      look.throwing = throwingNow(soldier, look, dt)
       if (look.dazed && (look.dazed.age += dt) >= look.dazed.lasts) look.dazed = undefined
       // Whoever works a gun together just keeps low.
       stepDucking(look.ducking, isDrawnInTeam(soldier) && look.dazed ? { ...soldier.squad.suppression, level: 1 } : soldier.squad.suppression, soldier.inLine && soldier.squad.wall !== undefined, dt)
@@ -184,6 +184,11 @@ export function createSoldierView() {
 
   function show(event: GameEvent, events: readonly GameEvent[], world: World): void {
     const { soldier } = event
+    // Whoever threw it can be long dead, so he gets no look.
+    if (event.type === 'blast') {
+      goOff(event.grenade, world)
+      return
+    }
     const look = lookOf(soldier)
     if (event.type === 'shot') {
       look.inBurst = look.sinceShot < bulletLook.burstGap ? look.inBurst + 1 : 0
@@ -201,16 +206,18 @@ export function createSoldierView() {
       // The death decides where the killing round lands. A round into a man who is already falling changes nothing.
       if (!event.fatal && soldier.health > 0) strike(soldier, look, world, takeRound(soldier, look))
     }
-    if (event.type === 'blast') {
-      grenades.goOff(world, event.grenade)
-      for (const man of world.soldiers) {
-        const { lane, direction, def } = event.grenade
-        if (man.lane === lane && man.direction !== direction && man.shaken === def.shaken) Object.assign(lookOf(man), { dazed: { age: 0, lasts: def.shaken }, noticed: undefined, unarmed: undefined })
-      }
-    }
     if (event.type === 'died') {
       if (event.blast) blowAway(soldier, look, world, event.blast, events)
       else die(soldier, look, world, event.headshot)
+    }
+  }
+
+  /** A blast, and whoever it shakes. */
+  function goOff(grenade: Grenade, world: World): void {
+    grenades.goOff(world, grenade)
+    const { lane, direction, def } = grenade
+    for (const man of world.soldiers) {
+      if (man.lane === lane && man.direction !== direction && man.shaken === def.shaken) Object.assign(lookOf(man), { dazed: { age: 0, lasts: def.shaken }, noticed: undefined, unarmed: undefined })
     }
   }
 
@@ -221,7 +228,7 @@ export function createSoldierView() {
       const look = lookOf(man)
       const place = placeOf(man, world)
       if (!look.unarmed && time - flight >= blownLook.drops) {
-        dropGunOf(man.unit, place, livingPose(man, look), { vx: 50 * place.direction, vy: -90, spin: 0 }, guns)
+        dropGunOf(man.unit, place, livingPose(man, look), { vx: blownLook.lets.ahead * place.direction, vy: -blownLook.lets.up, spin: 0 }, guns)
         look.unarmed = true
       }
       look.noticed = time - flight
@@ -234,7 +241,7 @@ export function createSoldierView() {
     const dead = events.flatMap((event) => (event.type === 'died' && event.blast === blast ? [event.soldier] : [])).sort((a, b) => away(a) - away(b))
     const inTeam = isDrawnInTeam(soldier)
     const nth = dead.indexOf(soldier)
-    const { boots, draped, flat } = blownLook
+    const { boots, draped, flat, pieces } = blownLook
     const kind: Blown = nth === 0 ? 'boots' : nth === 1 && soldier.inLine && !inTeam ? 'draped' : 'flat'
     const unit = unitOf(soldier)
     const { parts, height } = unit.figure
@@ -245,17 +252,17 @@ export function createSoldierView() {
     const lost = nearestBlocks(unit.figure, 'torso', missing, blownLook.from.x, blownLook.from.y, { boots, draped, flat }[kind].blocks)
     const colorOf = (part: PartKind) => parts.find((one) => one.kind === part)?.color ?? ''
     const fly = (w: number, h: number, color: string, x: number, y: number, ahead: number, up: number, spin: number) =>
-      debris.add({ x: place.x + x * scale * place.direction, y: place.groundY + y * scale, groundY: place.groundY, scale, w, h, color, vx: ahead * place.direction, vy: -up, spin: spin * place.direction, hot: 0.09 })
+      debris.add({ x: place.x + x * scale * place.direction, y: place.groundY + y * scale, groundY: place.groundY, scale, w, h, color, vx: ahead * place.direction, vy: -up, spin: spin * place.direction, hot: pieces.hot })
     lost.forEach(({ id, x, y, w, h }, n) => {
       missing.add(id)
-      const speed = kind === 'boots' ? (n % 3 ? -1 : 0.5) * (110 + Math.random() * 230) : -60 - Math.random() * 160
-      fly(w, h, n % 3 ? colorOf('body') : colorOf('vest'), x + w / 2, y + h / 2, speed, 200 + Math.random() * 250, n % 2 ? 6 : -6)
+      const [least, more] = kind === 'boots' ? pieces.boots : pieces.others
+      const speed = (kind === 'boots' && n % 3 === 0 ? pieces.ahead : -1) * (least + Math.random() * more)
+      fly(w, h, n % 3 ? colorOf('body') : colorOf('vest'), x + w / 2, y + h / 2, speed, pieces.up[0] + Math.random() * pieces.up[1], n % 2 ? pieces.spin : -pieces.spin)
     })
     if (kind === 'boots') {
-      fly(11, 42, colorOf('arm'), -16, -80, -87, 515, -10)
-      fly(16, 18, colorOf('leg'), 14, -22, 55, 276, -12)
+      for (const { part, w, h, x, y, ahead, up, spin } of boots.loses) fly(w, h, colorOf(part), x, y, ahead, up, spin)
       // The weapon he has dropped is flung up again.
-      if (look.unarmed) guns.fling(place.x, place.groundY, 40, { vx: 110 * place.direction, vy: -515, spin: 9 * place.direction })
+      if (look.unarmed) guns.fling(place.x, place.groundY, boots.gun.high, { vx: boots.gun.ahead * place.direction, vy: -boots.gun.up, spin: boots.gun.spin * place.direction })
     }
     looks.delete(soldier.id)
     const forward = Math.max(0, roomToWall(world, soldier) - draped.behind) / scale
@@ -428,7 +435,7 @@ export function createSoldierView() {
 
   const poseOf = (soldier: Soldier): Pose => livingPose(soldier, lookOf(soldier))
 
-  return { step, draw, shake: grenades.shake, grenades, bodies, bodyPose: fallingPose, poseOf, casings: () => casings.all().length, teams, bullets, stopSigns, duckingOf }
+  return { step, draw, shake: grenades.shake, grenades, bodies, bodyPose: fallingPose, poseOf, looks: () => looks.size, casings: () => casings.all().length, teams, bullets, stopSigns, duckingOf }
 }
 
 /** The middle of his face, in figure units. */
@@ -456,6 +463,15 @@ function roomToWall({ walls, map }: World, { lane, x, across, direction }: Soldi
 
 /** A different point in the walk for each man of a squad, so they never march in time. */
 const startingPhase = ({ rank }: Soldier): number => rank * 0.38 + Math.random() * 0.15
+
+/** How far he is in a throw. If he keeps the grenade after all, his arm goes back the way it came. */
+function throwingNow(man: Soldier, { throwing }: Look, dt: number): number | undefined {
+  const { squad, unit } = man
+  if (squad.throwing?.man === man) return squad.throwing.time
+  if (throwing === undefined || throwing >= unit.grenade!.release) return undefined
+  const left = throwing - dt * throwLook.putsBack
+  return left > 0 ? left : undefined
+}
 
 /** Which way his target's lane is drawn from his own. -1 above, 0 the same, 1 below. */
 const laneSide = ({ lane, target }: Soldier): number => (target ? Math.sign(target.lane - lane) : 0)

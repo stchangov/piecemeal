@@ -137,8 +137,8 @@ function drawFlying(ctx: CanvasRenderingContext2D, one: Flying, groundY: number)
 }
 
 function drawLever(ctx: CanvasRenderingContext2D, { grenade, hand, scale, age }: Flying & { age: number }, groundY: number): void {
-  const { ahead, up, lasts } = look.lever
-  const spot = looseAt(age, 0, (hand.y - groundY) / scale, ahead * grenade.direction, -up, -1.5, 2.5 * PI, 1100)
+  const { ahead, up, gravity, lasts } = look.lever
+  const spot = looseAt(age, 0, (hand.y - groundY) / scale, ahead * grenade.direction, -up, -1.5, 2.5 * PI, gravity)
   ctx.save()
   ctx.translate(hand.x, groundY)
   ctx.scale(scale, scale)
