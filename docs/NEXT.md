@@ -2,9 +2,9 @@
 
 For a new session: read this first, then docs/SPEC.md. Keep it current as pieces get finished. Last updated 2026-12-25.
 
-The user played `jog-and-deaths` on 2026-12-25 and is happy with it, so it is merged into main, together with `kneel-and-deaths`. That covers the jog, the new legs and knees, all the new deaths and the wall mark. All tests pass and the build works. Work goes on in the branch `machine-gun-and-pinning`, started from main at 4ebc1f6.
+The user played `jog-and-deaths` on 2026-12-25 and is happy with it, so it is merged into main, together with `kneel-and-deaths`. That covers the jog, the new legs and knees, all the new deaths and the wall mark. All tests pass and the build works. The user also played `machine-gun-and-pinning` (the machine gun, suppression and the sign for a stopped squad) and is happy with it, so it is merged into main too. Work goes on in the branch `assault-troops`, started from main at 4647ce3. Don't merge it before the user has played it.
 
-Not built yet: 4d (gathered attacks, needs a new design first) and the rest of step 5 (assault squad, guns among the enemy's squads, balance). The user has played suppression and its looks and decided the open questions, see "The user's decisions after playing suppression". Those are built and wait for the user to play them. Read "For later, from the user" below too.
+Not built yet: 4d (gathered attacks, needs a new design first) and the rest of step 5 (balance of the assault squad, guns among the enemy's squads). The assault squad and the new bullet hits are built, see "The assault squad and the bullet hits". Read "For later, from the user" below too.
 
 ## The user's big message, word for word
 Pasted by the user on 2026-12-24.
@@ -93,7 +93,7 @@ The order to build it in:
    * The shot event says who was shot at and whether it hit. Where a miss lands is made up by the drawing and never changes the rules.
 3. [x] The enemy's starting gun (`enemyHolds` in the map).
    * [ ] Guns among the squads the enemy sends in, and as many squads as a player with all three cards.
-4. [ ] Assault troops. Give the Thompson the rifle's trail in its data, 30 long, 1 wide, 0.35 solid, pale. That replaces the page's 40 long and 0.6 solid. Dirt at 0.75, as on the page.
+4. [x] Assault troops, on the branch `assault-troops`. Their balance is open. Gave the Thompson the rifle's trail in its data, 30 long, 1 wide, 0.35 solid, pale. That replaces the page's 40 long and 0.6 solid. Dirt at 0.75, as on the page.
 5. [ ] Balance. Also look again at the loader being as hard to hit as the prone gunner, though he does not lie down. The user keeps it for now.
    * Test sandbag setup times of 3, 4 and 5 seconds with a loader, always half a second more alone, and report how much it changes who wins.
    * Two friendly squads can still stop inside each other in long battles with guns: 3 times in 24 battles of 10 minutes, down from 7 after a fix for squads climbing past friends. It is older than suppression. Counted again with `longBattle.ts`, seeds 1 to 24: 5 before the changes of the user's decisions, 2 after (seeds 7 and 10). `longBattle.guns.test.ts` played seed 7, so it now plays 17.
@@ -233,7 +233,11 @@ From 2026-12-25, from before pinning was replaced by suppression. The user accep
 * Order to build: gun team rules, pinning, the enemy's starting gun, assault troops, balance, and later a rifleman who fills the empty spot in the team (he jogs).
 
 ### For later, from the user. Do not build yet
-* Step 5: try assault troops jogging a bit faster than riflemen, so they are the squad that charges a machine gun during its reload. Have the Game Designer agent balance assault speed, reload length and how fast suppression eases together, and test it with simulations.
+* The bigger blasts, sizes as under "Blast sizes" on the animation page, height by width in game pixels beside a man of 36: grenade 28 by 37, rocket 34 by 54, mortar 58 by 44, tank shell 64 by 70, artillery 90 by 86, bomb 125 by 130. Sandbags only fly for mortars and bigger.
+* Smoke that the mortar team can fire where the player picks.
+* Machine guns among the squads the enemy sends.
+* Sound, after the base game is done.
+* "Deploying" on the animation page is not approved yet. Leave it alone.
 * One or two more simple death animations, including more variations of the slide. Not much needed.
 * Spamming one lane got stronger with the slower jog, see the battles below. Look at the balance again, in step 5 at the latest.
 
@@ -427,6 +431,7 @@ The battle scripts are in `sims/`, run from the project folder. They are quick t
 Pictures: the scripts in `sims/browser/` use Chrome without a window, and save to a `piecemeal-sims` folder in the system's temporary folder (or to `OUT`).
 * `smooth.mjs` (frame times and pictures of a big battle), `arrow.mjs`, `bags.mjs` and `sharp.mjs` need `npm run build` and then `npx vite preview --port 4391`. Stop that server afterward.
 * `deaths.mjs` puts each new rifle death above the same one on the animation page. `cmp.mjs` also takes men on the move, see the top of the file.
+* `hits.mjs` puts bullet hits above the animation page, one row for each place a round lands, a burst, and three rounds until he falls. It also needs `bundle.mjs`.
 * `marks.mjs` shows the marked wall in several strengths. The strength is `wallMark` in `src/data/bar.ts`.
 * `slide.mjs` puts a man killed while jogging below the animation page, hit at four points in his step.
 * `wallDeaths.mjs` puts the three deaths behind a wall below the animation page, for both kneeling men and both directions.
@@ -436,7 +441,7 @@ Pictures: the scripts in `sims/browser/` use Chrome without a window, and save t
 * The user's own dev server is on http://localhost:5173. Leave it running. Vite allows only one per project, so use the preview server above for checks.
 * The user edits docs/animation-reference.html while work goes on. Don't undo that. Check `git status` before adding files in docs.
 * The sandbags' near edge is 33.5 instead of the page's 38, so they stay out of the lane below. That is on purpose.
-* The gun comparison was made before the machine gunner had his own unit. The Thompson's unit does not exist yet.
+* The gun comparison was made before the machine gunner had his own unit.
 * `landingOf` in `src/game` keeps the ground past a wall free before anyone climbs, and `claimOf` in `spacing.ts` keeps a wall squad's whole line. Making either smaller puts squads inside each other. If jog speeds change, run `inside.ts` and the long battle tests again.
 * The jog needs room to stop. `brakeRoom` in `pace.ts` is the distance, and a squad checks its landing spot with it in `spacing.ts`. A wall's `reach` is 64 because of it.
 * A gait's `reach / planted` is the step length, which keeps feet from sliding. The drawing brakes with the same distance as the rules.
