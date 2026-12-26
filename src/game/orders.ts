@@ -16,15 +16,22 @@ export function readyFor({ ordered, entering, passingTo, settled, halted, wall }
   return halted && !wall ? 'open' : undefined
 }
 
-/** A squad under too much fire takes no orders. It also takes none to go over a wall with no room to land behind it, or it would lose its cover for nothing. */
-export function canOrder(world: World, squad: Squad): boolean {
+/** Whether a squad would take an order if nobody fired at it. It takes none to go over a wall with no room to land behind it, or it would lose its cover for nothing. */
+function couldGo(world: World, squad: Squad): boolean {
   const ready = readyFor(squad)
-  if (!ready || isHeld(squad) || isFacing(squad) || squad.contesting) return false
+  if (!ready || isFacing(squad) || squad.contesting) return false
   return ready === 'open' || hasRoomOver(world, squad)
 }
 
-/** Sends a squad on, leaving its wall free. Returns false if it takes no orders now. */
+/** A squad under too much fire takes no orders. */
+export const canOrder = (world: World, squad: Squad): boolean => !isHeld(squad) && couldGo(world, squad)
+
+/** Whether heavy fire is the only reason a squad takes no order. */
+export const isKeptByFire = (world: World, squad: Squad): boolean => isHeld(squad) && couldGo(world, squad)
+
+/** Sends a squad on, leaving its wall free. Returns false if it takes no orders now, and says so if only heavy fire keeps it. */
 export function orderAdvance(world: World, squad: Squad): boolean {
+  if (isKeptByFire(world, squad)) world.events.push({ type: 'heldBack', soldier: squad.men[0] })
   if (!canOrder(world, squad)) return false
   if (squad.wall) {
     squad.wall.holder = undefined

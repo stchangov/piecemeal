@@ -6,10 +6,11 @@ import { testMap } from '../data/ww2/maps/test.ts'
 import { machineGunner, rifleman } from '../data/ww2/units.ts'
 import type { UnitDef } from '../data/types.ts'
 import { STEP } from '../game/clock.ts'
+import { orderAdvance } from '../game/orders.ts'
 import { garrison, seeded, withoutWalls } from '../game/testMap.ts'
 import { addSquad, createWorld, stepWorld, type GameEvent, type Soldier } from '../game/world.ts'
 import { locate } from './figure.ts'
-import { drawOrderSigns } from './orderSign.ts'
+import { drawOrderSigns, signStrength, squadAt, squadToSend } from './orderSign.ts'
 import { createSoldierView } from './soldiers.ts'
 import { unitOf } from './team/teams.ts'
 import { testCanvas } from './testCanvas.ts'
@@ -101,7 +102,7 @@ function battle(withView = true) {
   return { world, view: withView ? createSoldierView() : undefined }
 }
 
-it('flies every bullet to the man it was meant for, and shows the rounds that are red on the belt as tracers', () => {
+it('flies every bullet to the man it was meant for, and draws trails only for the rounds that are red on the belt', () => {
   const { world, view } = battle()
   let tracers = 0
   let closeCalls = 0
@@ -120,12 +121,16 @@ it('flies every bullet to the man it was meant for, and shows the rounds that ar
       expect(spots[0].feet - flown[0].to.y).toBeLessThan(target.unit.height)
     }
     if (Math.abs(flown[0].to.x - target.x) < 10 && target.health > 0 && view!.duckingOf(target).sinceJolt < suppressedLook.jolt.apart) closeCalls++
-    if (soldier.unit !== machineGunner) continue
+    if (soldier.unit !== machineGunner) {
+      expect(flown[0].streak).toBe(soldier.unit.weapon.bullet!.streak)
+      continue
+    }
     const canvas = testCanvas()
     view!.bullets.draw(canvas.ctx)
     const fired = machineGunner.weapon.magazine - soldier.rounds
     // The first round of a full belt is one, then every third.
     const isTracer = flown[0].streak === machineGunBullet.tracer
+    expect(flown[0].streak !== undefined).toBe(isTracer)
     expect(isTracer).toBe((fired - 1) % machineGunBullet.tracer!.every === 0)
     if (isTracer) tracers++
   }
@@ -188,4 +193,67 @@ it('shows the sign of a canceled order instead of the usual arrow, never both', 
   view.draw(without.ctx, world)
   expect(withSign.rects.some(({ color }) => color === stopSign.bar.color)).toBe(true)
   expect(without.rects.some(({ color }) => color === stopSign.bar.color)).toBe(false)
+})
+
+describe('clicking a squad that heavy fire keeps from going', () => {
+  /** Riflemen on their wall, with the fire they are under. */
+  function kept(level: number) {
+    const world = createWorld(testMap, seeded(3))
+    const squad = garrison(world, rifleman, 1, 1)
+    const view = createSoldierView()
+    const step = () => {
+      stepWorld(world, STEP)
+      view.step(world, STEP)
+    }
+    Object.assign(squad.suppression, { level, quiet: 0 })
+    step()
+    const click = () => {
+      const [man] = squad.men
+      const clicked = squadToSend(world, 1, man.x, testMap.lanes[1].groundY + man.across - 10)
+      if (clicked) orderAdvance(world, clicked)
+      step()
+      return clicked
+    }
+    return { world, squad, view, step, click }
+  }
+
+  it('shows the same sign, and the squad stays', () => {
+    const { squad, view, step, click } = kept(1)
+    expect(view.stopSigns.all()).toEqual([])
+    expect(click()).toBe(squad)
+    expect(view.stopSigns.all()).toEqual([squad])
+    expect(squad).toMatchObject({ ordered: false, settled: true })
+    expect(squad.wall).toBeDefined()
+    // Clicking again does not pile them up.
+    click()
+    expect(view.stopSigns.all()).toEqual([squad])
+    for (let i = 0; i < (stopSign.lasts + 0.1) / STEP; i++) step()
+    expect(view.stopSigns.all()).toEqual([])
+  })
+
+  it('shows none if the squad goes, or if it would not go without the fire either', () => {
+    const calm = kept(0)
+    expect(calm.click()).toBe(calm.squad)
+    expect(calm.squad.ordered).toBe(true)
+    expect(calm.view.stopSigns.all()).toEqual([])
+    const facing = kept(1)
+    const enemy = addSquad(facing.world, rifleman, 1, -1)
+    facing.squad.faced.add(enemy)
+    expect(facing.click()).toBeUndefined()
+    expect(orderAdvance(facing.world, facing.squad)).toBe(false)
+    facing.step()
+    expect(facing.view.stopSigns.all()).toEqual([])
+  })
+
+  it('shows no arrow under the mouse, and a squad that can go wins over a nearer one that cannot', () => {
+    const { world, squad } = kept(1)
+    expect(signStrength(world, squad, true)).toBe(0)
+    const [first] = squad.men
+    const free = addSquad(world, rifleman, 1, 1)
+    Object.assign(free, { entering: false, halted: true })
+    free.men.forEach((man, i) => (man.x = first.x - 6 - i * 14))
+    expect(squadAt(world, 1, first.x)).toBe(free)
+    Object.assign(free.suppression, { holds: true })
+    expect(squadAt(world, 1, first.x)).toBe(squad)
+  })
 })

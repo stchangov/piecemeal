@@ -119,7 +119,7 @@ export type GameEvent =
   /** fatal is only true for the one hit that kills him. */
   | { type: 'hit'; soldier: Soldier; fatal: boolean }
   | { type: 'died'; soldier: Soldier; headshot: boolean }
-  /** Heavy fire has canceled the order of a squad, given by its front man, and it is back at its wall. */
+  /** Heavy fire keeps a squad, given by its front man, from going: it canceled its order and the squad is back at its wall, or the squad refused a new one. */
   | { type: 'heldBack'; soldier: Soldier }
 
 export interface World {

@@ -35,7 +35,7 @@ function restart(): void {
   selected = undefined
 }
 
-/** The squad a click would send on. With a card picked, a click always deploys instead. */
+/** The squad a click is for. With a card picked, a click always deploys instead. */
 function hoveredSquad(): Squad | undefined {
   return selected ? undefined : squadToSend(battle.world, hoveredLane, mouseX, mouseY)
 }

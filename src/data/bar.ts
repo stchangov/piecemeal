@@ -77,7 +77,7 @@ export const squadArea = {
 } as const
 
 /**
- * Shown for a moment above a squad whose order heavy fire has canceled: its arrow runs into a bar, with rounds coming at it from the other side.
+ * Shown for a moment above a squad whose order heavy fire has canceled, or that refused one because of it: its arrow runs into a bar, with rounds coming at it from the other side.
  * Sizes are screen pixels, times are seconds.
  */
 export const stopSign = {

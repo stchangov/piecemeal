@@ -1,6 +1,6 @@
 import { orderSign, squadArea } from '../data/bar.ts'
 import { lineUp } from '../data/rules.ts'
-import { canOrder, readyFor } from '../game/orders.ts'
+import { canOrder, isKeptByFire, readyFor } from '../game/orders.ts'
 import type { CoverDef, MapDef } from '../data/types.ts'
 import type { Soldier, Squad, World } from '../game/world.ts'
 import { addHead } from './blockArrow.ts'
@@ -18,7 +18,10 @@ function areaOf(squad: Squad, { width }: CoverDef): { from: number; to: number }
   return { from: from - more, to: to + more }
 }
 
-/** The player's squad at a point in a lane that would take an order, if any. The nearest one wins. */
+/** Whether a click on a squad does something: it goes, or it shows that heavy fire keeps it. */
+const answers = (world: World, squad: Squad): boolean => canOrder(world, squad) || isKeptByFire(world, squad)
+
+/** The player's squad at a point in a lane that a click would be for, if any. One that can go comes first, then the nearest one. */
 export function squadAt(world: World, lane: number, x: number): Squad | undefined {
   const { squads, map } = world
   const distance = (squad: Squad) => Math.abs(middleOf(squad) - x)
@@ -27,18 +30,18 @@ export function squadAt(world: World, lane: number, x: number): Squad | undefine
     return x >= from && x <= to
   }
   return squads
-    .filter((squad) => squad.direction === 1 && squad.lane === lane && canOrder(world, squad) && isOn(squad))
-    .sort((a, b) => distance(a) - distance(b))[0]
+    .filter((squad) => squad.direction === 1 && squad.lane === lane && answers(world, squad) && isOn(squad))
+    .sort((a, b) => Number(canOrder(world, b)) - Number(canOrder(world, a)) || distance(a) - distance(b))[0]
 }
 
 /**
- * The squad a click at a point would send on, if any. Clicking a man always means his own squad, so
+ * The squad a click at a point is for, if any: one it would send on, or one that would go if heavy fire did not keep it. Clicking a man always means his own squad, so
  * if that one takes no order nobody goes. A line behind a wall reaches up into the lane above, so
  * the men come before the lane.
  */
 export function squadToSend(world: World, lane: number | undefined, x: number, y: number): Squad | undefined {
   const man = manAt(world, x, y)
-  if (man) return canOrder(world, man.squad) ? man.squad : undefined
+  if (man) return answers(world, man.squad) ? man.squad : undefined
   return lane === undefined ? undefined : squadAt(world, lane, x)
 }
 
