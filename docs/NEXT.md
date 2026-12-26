@@ -215,11 +215,11 @@ The first replaces the grenade part ("a new part 2") of the message above.
 
 #### The order now, and where it stands
 The numbers in the first message above are the old ones. This is the order that counts:
-1. [ ] Part 1: nobody is stopped by heavy fire. The user said yes. The rule is in the next section.
+1. [x] Part 1: nobody is stopped by heavy fire. The user said yes. The rule is in the next section.
    * [x] The rule, without the gun's extra in the open. Light fire now does nothing to a squad above its own limit, and otherwise counts as normal, as the Code Reviewer asked.
    * [x] "Firing on the jog" B and "Ducked jog" B: numbers in `duckedJog` (`effects.ts`) and `fromHip` and `ducked` (`guns.ts`), drawn in `figure.ts`. `sims/browser/jogLooks.mjs` draws the game next to the page, `jogBattle.mjs` takes pictures of a real attack.
    * [x] The gun's extra in the open, `exposed` in `weapons.ts`: 1.66 times as many hits, so just under 75%, and 1.4 times the damage, rising evenly from 80 to 130 away and falling from 200 to 300. The Game Designer's table came out close to the one below, so it was built without asking.
-   * [ ] The Code Reviewer's check of all this.
+   * [x] The Code Reviewer checked all this and found nothing for the user to decide. Fixed: men still on their way to their places stay ducked and don't fire once the first man is in place, a man killed on the jog no longer lies 2 pixels too low or high, and five parts of the rule have tests now. Older and rare, not fixed: a man who pauses on a wall for half a second.
 2. [x] The deploy marks, "Light lanes: 1", in `src/render/laneMarks.ts` with the numbers in `src/data/deploying.ts`. `sims/browser/deploying.mjs` and `marksPage.mjs` take pictures of the game and the page.
 3. [ ] Grenades, from the user's first addition above: a bigger blast, any man can throw, one cooldown for the squad, also at enemies in the open. The Game Designer works it out, then **wait for the user's yes**. The look, "Stronger blast", version C, is approved, see the section above. Build it **together with the rule, after the yes**.
 4. [ ] Filling gaps, from the second addition above, with mixed squads. The Game Designer works it out, then **wait for the user's yes**.
