@@ -83,7 +83,11 @@ function paceBehindFriends(world: World, squad: Squad, dt: number): { now: numbe
   const distance = 2 * jogSpeed * dt + brakeRoom(world, man, jogSpeed)
   if (nextStep(world, squad, distance) > distance) return undefined
   const friends = friendsAhead(world, squad, distance)
-  return friends && { now: speedInto(world, man, friends.room - brakeRoom(world, man, friends.speed), friends.speed, dt), then: friends.speed }
+  if (!friends) return undefined
+  const { room, speed } = friends
+  const spare = room - brakeRoom(world, man, speed)
+  // Closer than he could brake if they stopped right now, he is slower than they are until he is not.
+  return { now: spare >= 0 ? speedInto(world, man, spare, speed, dt) : speedInto(world, man, room, 0, dt), then: speed }
 }
 
 /** Slows down to a walk by the time he starts to climb a wall. */
