@@ -41,3 +41,31 @@ export const clipReload: ReloadLook = {
     w: 11, h: 8, color: '#b98a2c',
   },
 }
+
+/** The gun tips up a little, the empty magazine drops to the ground and a new one is pushed in from below. */
+export const magazineReload: ReloadLook = {
+  tip: { angle: -0.35, x: -3, y: -72, doneAt: 0.16, backFrom: 0.84, backAt: 1 },
+  look: 0.1,
+  shoulder: 8,
+  shove: { at: 0.62, within: 0.05, y: -5 },
+  hand: [
+    [0, 'hold'],
+    // On the magazine, and down with it.
+    [0.1, { on: 'weapon', x: 37, y: -60.5 }],
+    [0.14, { on: 'weapon', x: 37, y: -60.5 }],
+    [0.19, { on: 'weapon', x: 37, y: -53.5 }],
+    // To his belt for a new one.
+    [0.33, { on: 'body', x: 4, y: -54 }],
+    [0.39, { on: 'body', x: 4, y: -54 }],
+    [0.53, { on: 'weapon', x: 37, y: -49.5 }],
+    [0.62, { on: 'weapon', x: 37, y: -60.5 }],
+    [0.68, { on: 'weapon', x: 37, y: -60.5 }],
+    // A tap from below.
+    [0.73, { on: 'weapon', x: 37, y: -50.5 }],
+    [0.76, { on: 'weapon', x: 37, y: -55.5 }],
+    [0.82, { on: 'weapon', x: 37, y: -55.5 }],
+    [1, 'hold'],
+  ],
+  fresh: { from: 0.36, until: 0.62, x: 0, y: -4, w: 8, h: 29, color: '#2f2e2b', turned: true },
+  drops: { from: 0.14, x: 37, y: -64.5, w: 8, h: 29, color: '#2f2e2b', ahead: 46, spin: 5.7, stay: 0.94, fade: 0.3 },
+}

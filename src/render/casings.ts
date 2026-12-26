@@ -22,34 +22,38 @@ interface Casing {
   bounced: boolean
   still: boolean
   age: number
+  stay: number
+  fade: number
 }
 
 /** Sizes and speeds are in figure units. */
-export type NewCasing = Pick<Casing, 'groundY' | 'scale' | 'x' | 'y' | 'vx' | 'vy' | 'w' | 'h'>
+export type NewCasing = Pick<Casing, 'groundY' | 'scale' | 'x' | 'y' | 'vx' | 'vy' | 'w' | 'h'> &
+  /** Without these it is a casing: turned any way, spinning, and brass. Bounced is for something too heavy to bounce. */
+  Partial<Pick<Casing, 'angle' | 'spin' | 'color' | 'bounced' | 'stay' | 'fade'>>
 
 /** A fixed pool. When it is full the oldest casings are reused. */
 export function createCasings(limit: number = look.limit) {
   const casings: Casing[] = []
   let next = 0
-  const lifetime = look.stay + look.fade
-  const lying = () => casings.filter(({ age }) => age < lifetime)
+  const isOut = ({ age, stay, fade }: Casing) => age < stay + fade
+  const lying = () => casings.filter(isOut)
 
   function add({ scale, vx, vy, w, h, ...at }: NewCasing): void {
     const slot = (casings[next] ??= {} as Casing)
     next = (next + 1) % limit
     Object.assign(slot, {
-      ...at, scale, vx: vx * scale, vy: vy * scale, w: w * scale, h: h * scale,
+      scale, vx: vx * scale, vy: vy * scale, w: w * scale, h: h * scale,
       floor: at.groundY + between(look.scatter) * scale,
       angle: between(look.angle), spin: between(look.spin),
       color: look.colors[Math.floor(Math.random() * look.colors.length)],
-      bounced: false, still: false, age: 0,
+      bounced: false, still: false, age: 0, stay: look.stay, fade: look.fade, ...at,
     })
   }
 
   function step(dt: number): void {
     for (const casing of casings) {
       casing.age += dt
-      if (!casing.still && casing.age < lifetime) move(casing, dt)
+      if (!casing.still && isOut(casing)) move(casing, dt)
     }
   }
 
@@ -78,14 +82,27 @@ function move(casing: Casing, dt: number): void {
   casing.spin *= look.bounce.spin
 }
 
-function drawCasing(ctx: CanvasRenderingContext2D, { x, y, angle, w, h, color, age }: Casing): void {
+function drawCasing(ctx: CanvasRenderingContext2D, { x, y, angle, w, h, color, age, stay, fade }: Casing): void {
   ctx.save()
-  ctx.globalAlpha = Math.min(1, (look.stay + look.fade - age) / look.fade)
+  ctx.globalAlpha = Math.min(1, (stay + fade - age) / fade)
   ctx.translate(x, y)
   ctx.rotate(angle)
   ctx.fillStyle = color
   ctx.fillRect(-w / 2, -h / 2, w, h)
   ctx.restore()
+}
+
+/** Drops the empty magazine of a man who reloads, from where it sits on his gun until it lies flat. */
+export function dropMagazine(casings: ReturnType<typeof createCasings>, unit: UnitDef, place: Place, pose: Pose): void {
+  const drops = unit.weapon.reloadLook?.drops
+  if (!drops) return
+  const { x, y, angle } = onWeapon(unit, place, pose, drops.x, drops.y)
+  const { direction, groundY } = place
+  // It lands on its long side, so its height is what lies along the ground.
+  casings.add({
+    x, y, groundY, scale: unit.height / unit.figure.height, w: drops.h, h: drops.w, vx: drops.ahead * direction, vy: 0,
+    angle: angle - (Math.PI / 2) * direction, spin: drops.spin * direction, color: drops.color, bounced: true, stay: drops.stay, fade: drops.fade,
+  })
 }
 
 /** Throws one casing out of the gun of a man who has just fired. */

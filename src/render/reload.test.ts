@@ -1,9 +1,15 @@
 import { expect, it } from 'vitest'
-import { rifleman } from '../data/ww2/units.ts'
+import { assaultTrooper, rifleman } from '../data/ww2/units.ts'
 import { machineGun, rifleGun, submachineGun } from '../data/ww2/guns.ts'
 import { rifle } from '../data/ww2/weapons.ts'
 import { drawFigure, locate, looseEmpty, STANDING, type Pose } from './figure.ts'
-import { boltAt, handAt, slapAt, tipAt } from './reload.ts'
+import { STEP } from '../game/clock.ts'
+import { createWorld, stepWorld } from '../game/world.ts'
+import { garrison } from '../game/testMap.ts'
+import { testMap } from '../data/ww2/maps/test.ts'
+import { boltAt, handAt, isMagazineOff, slapAt, tipAt } from './reload.ts'
+import { createSoldierView } from './soldiers.ts'
+import { testCanvas } from './testCanvas.ts'
 
 const place = { x: 0, groundY: 0, direction: 1 } as const
 const barrel = rifleman.figure.parts.filter((part) => part.kind === 'gun').at(-1)!
@@ -109,7 +115,7 @@ it('turns a tilted block around the middle of its top edge', () => {
 
 it('keeps the bolt open while he is empty, until he slaps it shut', () => {
   const { travel } = rifle.action!
-  const { at } = rifle.reloadLook!.slap
+  const { at } = rifle.reloadLook!.slap!
   const bolt = (reload?: number) => boltAt(rifle, 1, reload)
   expect(bolt()).toBe(0)
   for (const reload of [0.05, 0.3, 0.6, at - 0.02]) expect(bolt(reload)).toBeCloseTo(travel)
@@ -122,4 +128,33 @@ it('keeps the bolt open while he is empty, until he slaps it shut', () => {
   const hand = handAt(rifle, at, { x: 0, y: 0 }, (x, y) => ({ x, y }))
   const handle = rifleGun.find((part) => part.bolt)!
   expect(Math.hypot(hand.x - handle.x - handle.w / 2, hand.y - handle.y - handle.h / 2)).toBeLessThan(10)
+})
+
+it('drops an empty magazine once per reload, which lands flat, and holds the new one until it is in', () => {
+  const { weapon } = assaultTrooper
+  const { fresh, drops } = weapon.reloadLook!
+  expect([0, 0.1, 0.2, 0.5, fresh.until, 0.9].map((reload) => isMagazineOff(weapon, reload))).toEqual([false, false, true, true, false, false])
+  expect(isMagazineOff(weapon, undefined)).toBe(false)
+  expect(isMagazineOff(rifle, 0.3)).toBe(false)
+  const world = createWorld(testMap)
+  const squad = garrison(world, { ...assaultTrooper, squadSize: 1 }, 1, 1)
+  const view = createSoldierView()
+  squad.men[0].reload = 0
+  let most = 0
+  let lowest = -Infinity
+  for (let time = 0; time < weapon.reloadTime + 1; time += STEP) {
+    stepWorld(world, STEP)
+    view.step(world, STEP)
+    const canvas = testCanvas()
+    view.draw(canvas.ctx, world)
+    // The magazine is always drawn once on him or on its way down, and twice while he brings the new one.
+    const drawn = canvas.rects.filter(({ color }) => color === drops!.color).length
+    if (squad.men[0].reload !== undefined) expect(drawn).toBeGreaterThan(0)
+    expect(drawn).toBeLessThan(3)
+    most = Math.max(most, view.casings())
+    for (const { y, h, color } of canvas.rects) if (color === drops!.color) lowest = Math.max(lowest, y + h / 2)
+  }
+  expect(most).toBe(1)
+  expect(view.casings()).toBe(0)
+  expect(lowest).toBeLessThan(testMap.lanes[1].groundY + squad.men[0].across + 2)
 })

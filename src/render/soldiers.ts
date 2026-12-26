@@ -7,7 +7,7 @@ import type { Wall } from '../game/walls.ts'
 import { takeEvents, type GameEvent, type Soldier, type World } from '../game/world.ts'
 import { nearestBlocks, type HitArea } from './blocks.ts'
 import { createBullets, landingAt, type Spot } from './bullets.ts'
-import { createCasings, throwCasing } from './casings.ts'
+import { createCasings, dropMagazine, throwCasing } from './casings.ts'
 import { proneDeath } from '../data/deaths.ts'
 import { chooseDeath } from './deaths.ts'
 import { createDebris } from './debris.ts'
@@ -53,6 +53,8 @@ interface Look {
   /** 0 feet moving, 1 feet settled. Changes at a steady rate. */
   settled: number
   sinceShot: number
+  /** How far his reload was in the last step. */
+  reload?: number
   /** Shots he has fired in this burst. */
   inBurst: number
   /** How low he keeps under heavy fire. */
@@ -113,6 +115,9 @@ export function createSoldierView() {
       look.laneAim = toward(look.laneAim, laneSide(soldier), dt / laneAim.time)
       look.settled = toward(look.settled, isStanding(look) ? 1 : 0, dt / soldier.unit.settleTime)
       plant(look, soldier, gait, changed || wasStanding !== isStanding(look), dt)
+      const letsGo = soldier.unit.weapon.reloadLook?.drops?.from ?? Infinity
+      if ((soldier.reload ?? 0) > letsGo && (look.reload ?? 0) <= letsGo) dropMagazine(casings, soldier.unit, placeOf(soldier, world), livingPose(soldier, look))
+      look.reload = soldier.reload
     }
     for (const { body, look } of fallen) {
       age(look, dt)

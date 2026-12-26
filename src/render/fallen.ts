@@ -5,6 +5,7 @@ import type { Soldier } from '../game/world.ts'
 import { throwCasing, type createCasings } from './casings.ts'
 import type { createDebris } from './debris.ts'
 import type { createDroppedGuns } from './droppedGuns.ts'
+import { isMagazineOff } from './reload.ts'
 import { drawFigure, locate, looseStraps, type Limbs, type Place, type Pose } from './figure.ts'
 import { mixLowering, NOT_LOW } from './lowering.ts'
 import { between, ease } from './random.ts'
@@ -98,7 +99,8 @@ function dropHelmet(body: Fallen, thrown: Throw, debris: Debris): void {
 /** A gun falls in one piece. */
 function dropGun(body: Fallen, thrown: Throw, guns: DroppedGuns): void {
   const straps = looseStraps(unitOf(body.soldier), placeNow(body), fallingPose(body))
-  const blocks = partsOf(body, 'gun').map((part) => ({ ...middleOf(body, part), w: part.w, h: part.h, color: part.color }))
+  const magazineOff = isMagazineOff(unitOf(body.soldier).weapon, body.pose.reload)
+  const blocks = partsOf(body, 'gun').filter(({ magazine }) => !(magazine && magazineOff)).map((part) => ({ ...middleOf(body, part), w: part.w, h: part.h, color: part.color }))
   guns.add({ pieces: [...straps, ...blocks], ...home(body), ...thrownFrom(body, thrown), fade: bodyEffect.fade })
 }
 

@@ -3,7 +3,7 @@ import type { ArmsLook, FigurePart, HoldLook, ReloadBlock, UnitDef } from '../da
 import type { Direction } from '../game/world.ts'
 import { drawFarArm, drawFarHand, drawNearArm, drawPieces, SHOULDER_INSET } from './arms.ts'
 import { blocksOf, hasBlocks } from './blocks.ts'
-import { boltAt, handAt, slapAt, tipAt } from './reload.ts'
+import { boltAt, handAt, isMagazineOff, slapAt, tipAt } from './reload.ts'
 import { NOT_LOW } from './lowering.ts'
 import { strapsOf } from './sling.ts'
 import { ease } from './random.ts'
@@ -206,13 +206,14 @@ function solve(unit: UnitDef, pose: Pose) {
   )
   // At a jog the weapon is held up across his chest and rocks with his steps.
   const { carry, hold } = unit.weapon
+  const { push, pushMoving = push } = hold
   const beat = 4 * Math.PI * (pose.phase - gait.planted / 2)
   const carried = (carry.angle + carry.swing * Math.sin(beat)) * jog + unit.carryAngle * (1 - pose.aim - jog)
   const low = (carry.low + carry.sag * Math.cos(beat - 1)) * jog
   // Where the weapon is held, inside the upper body.
   const grip: Frame = {
-    x: mix(GRIP.x - kick + GRIP.aimX * pose.aim, tip.x, tip.share) + slap.x + hold.push.x,
-    y: mix(GRIP.y + GRIP.aimY * pose.aim + low, tip.y, tip.share) + slap.y + hold.push.y + crouching.weaponDrop * pose.crouch - pose.low.gun,
+    x: mix(GRIP.x - kick + GRIP.aimX * pose.aim, tip.x, tip.share) + slap.x + mix(pushMoving.x, push.x, pose.aim),
+    y: mix(GRIP.y + GRIP.aimY * pose.aim + low, tip.y, tip.share) + slap.y + mix(pushMoving.y, push.y, pose.aim) + crouching.weaponDrop * pose.crouch - pose.low.gun,
     angle:
       mix(carried + pose.laneAim * pose.aim + pose.droop - 0.1 * recoil, tip.angle, tip.share) -
       kneeling.lean * pose.kneel - climbing.weaponUp * pose.climb + (crouching.weaponDown - crouching.lean) * pose.crouch - pose.low.tip,
@@ -230,7 +231,7 @@ function solve(unit: UnitDef, pose: Pose) {
   const front = shift(weapon, hold.front.x, hold.front.y)
   const farHand = { x: mix(front.x, FAR_HANGING.x, farLetGo), y: mix(front.y, FAR_HANGING.y, farLetGo) }
   const boltBack = boltAt(unit.weapon, pose.sinceShot, pose.reload)
-  return { jog, arms, farLetGo, farHand, straight: (1 - (1 - pose.stand) * (braking ? moving : 1)) * (1 - Math.min(1, pose.low.hip / BENDS_BY)), slap, recoil, near, far, drop, whole, upper, head, weapon, hand, planted, boltBack }
+  return { jog, arms, shoulder: tip.shoulder, farLetGo, farHand, straight: (1 - (1 - pose.stand) * (braking ? moving : 1)) * (1 - Math.min(1, pose.low.hip / BENDS_BY)), slap, recoil, near, far, drop, whole, upper, head, weapon, hand, planted, boltBack }
 }
 
 type Solved = ReturnType<typeof solve>
@@ -262,7 +263,7 @@ function framePart(part: FigurePart, pose: Pose, solved: Solved): { frame: Frame
       break
     case 'arm': {
       const free = Math.min(1, Math.abs(pose.flail) * FLAIL.soon)
-      const x = mix(part.x + SHOULDER_INSET + climbing.shoulder * pose.climb, FLAIL.x, free)
+      const x = mix(part.x + SHOULDER_INSET + climbing.shoulder * pose.climb + solved.shoulder, FLAIL.x, free)
       const y = part.y + part.h / 2
       if (pose.limbs) {
         const { angle, length, low = 0, bend = 0 } = pose.limbs.arm
@@ -391,11 +392,12 @@ export function drawFigure(
   ctx.translate(place.x, place.groundY)
   ctx.scale(scale * place.direction, scale)
   const kneels = pose.limbs ? pose.limbs.kneels : pose.kneel > 0
+  const magazineOff = isMagazineOff(unit.weapon, pose.reload)
   for (const part of kneels ? kneelingOrder(parts) : parts) {
     if (part.kind === 'body') drawHolding(ctx, unit, pose, solved, 'arm')
     // The sling hangs behind the whole gun.
     if (part === guns[0] && !pose.hideWeapon) drawSling(ctx, unit, pose, solved)
-    if (part.kind === 'sling' || (part.kind === 'gun' && pose.hideWeapon) || (part.kind === 'helmet' && pose.hideHelmet)) continue
+    if (part.kind === 'sling' || (part.kind === 'gun' && (pose.hideWeapon || (part.magazine && magazineOff))) || (part.kind === 'helmet' && pose.hideHelmet)) continue
     const { frame, w, h, bend = 0 } = framePart(part, pose, solved)
     if (part.kind === 'arm') {
       drawHolding(ctx, unit, pose, solved, 'hand')
@@ -574,10 +576,10 @@ export const looseStraps = (unit: UnitDef, place: Place, pose: Pose) =>
     ({ ...onScreen(unit, place, shift(frame, 0, length / 2)), w: sling.thick, h: length, color, soft: true }))
 
 /** The new rounds in his hand, until they are in the weapon. Gone if he has let go, or needs the hand to climb a wall. */
-function drawFreshRounds(ctx: CanvasRenderingContext2D, { weapon }: UnitDef, { reload, letGo, climb }: Pose, { upper, hand }: Solved): void {
+function drawFreshRounds(ctx: CanvasRenderingContext2D, { weapon }: UnitDef, { reload, letGo, climb }: Pose, { upper, weapon: held, hand }: Solved): void {
   const fresh = weapon.reloadLook?.fresh
   if (!fresh || reload === undefined || letGo > 0 || climb > 0 || reload <= fresh.from || reload >= fresh.until) return
-  drawLoose(ctx, within(upper, { x: hand.x + fresh.x, y: hand.y + fresh.y, angle: 0 }), fresh)
+  drawLoose(ctx, within(upper, shift({ ...hand, angle: fresh.turned ? held.angle : 0 }, fresh.x, fresh.y)), fresh)
 }
 
 /** A puff of dust off the weapon as he slaps it shut. */

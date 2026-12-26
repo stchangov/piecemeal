@@ -3,6 +3,7 @@ import { testMap } from '../data/ww2/maps/test.ts'
 import { createBattle, deploy, stepBattle } from '../game/battle.ts'
 import { STEP } from '../game/clock.ts'
 import { canOrder, orderAdvance } from '../game/orders.ts'
+import { assaultTrooper } from '../data/ww2/units.ts'
 import { onlyRifles, seeded } from '../game/testMap.ts'
 import type { Soldier } from '../game/world.ts'
 import { createBootCheck } from './bootCheck.ts'
@@ -13,11 +14,13 @@ afterEach(() => vi.restoreAllMocks())
 const [{ walkSpeed }] = testMap.cards
 
 it.each([
-  ['never gives orders', 1], ['gives random orders', 1], ['gives random orders', 3], ['spams one lane', 3],
+  ['never gives orders', 1], ['gives random orders', 1], ['gives random orders', 3], ['spams one lane', 3], ['also sends assault troops, gives random orders', 1],
 ] as const)('no boot slides or jumps and nobody stops dead in a real battle where the player %s, run %i', (player, seed) => {
   const random = seeded(seed * 7919)
+  const rifles = onlyRifles(testMap)
+  const withAssault = player.startsWith('also')
   vi.spyOn(Math, 'random').mockImplementation(seeded(seed))
-  const battle = createBattle(onlyRifles(testMap), random)
+  const battle = createBattle(withAssault ? { ...rifles, cards: [...rifles.cards, assaultTrooper] } : rifles, random)
   const { world } = battle
   const view = createSoldierView()
   const check = createBootCheck()
@@ -28,8 +31,8 @@ it.each([
   let brakedAgain = 0
   let bending = 0
   for (let step = 0; step < 130 / STEP; step++) {
-    deploy(battle, battle.cards[0], player === 'spams one lane' ? 1 : Math.floor(random() * 3))
-    if (player === 'gives random orders') {
+    for (const card of battle.cards) deploy(battle, card, player === 'spams one lane' ? 1 : Math.floor(random() * 3))
+    if (player.endsWith('gives random orders')) {
       const ready = world.squads.filter((squad) => squad.direction === 1 && canOrder(world, squad))
       if (ready.length > 0 && random() < STEP / 8) orderAdvance(world, ready[Math.floor(random() * ready.length)])
     }

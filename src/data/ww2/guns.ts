@@ -43,7 +43,7 @@ export const rifleHold: HoldLook = { trigger: { x: 10, y: -76 }, front: { x: 52,
 
 /** For the assault troops, a Thompson M1A1. The first block is the magazine, so the gun covers its top. */
 export const submachineGun: FigurePart[] = [
-  block(33, -79, 8, 29, '#2f2e2b'),
+  { ...block(33, -79, 8, 29, '#2f2e2b'), magazine: true },
   { kind: 'sling', x: -11, y: -78, w: 70, h: 20, color: '#86702f' },
   block(-15, -87, 11, 17, '#6b3812'),
   block(-4, -86, 11, 11, '#824517'),
@@ -66,6 +66,11 @@ export const submachineAction: GunAction = { travel: 13, time: 0.08 }
 export const submachineCasing: CasingLook = { x: 24, y: -90, w: 6.5, h: 4.5, up: 230, ahead: -45, upSpread: 80, aheadSpread: 70 }
 
 export const submachineCarry: CarryLook = { angle: -0.7, swing: 0.07, low: 15, sag: 1 }
+
+/** One hand on the grip behind the trigger, the other on the wood in front. Up, the stock sits against his shoulder. */
+export const submachineHold: HoldLook = {
+  trigger: { x: 16, y: -73 }, front: { x: 52, y: -77 }, push: { x: 10, y: 1 }, pushMoving: { x: 0, y: 0 }, still: STILL, move: MOVE,
+}
 
 /** For the machine gun team, a Browning M1919A6. The first block is the top cover. The two tilted ones are its legs. */
 export const machineGun: FigurePart[] = [
@@ -102,6 +107,9 @@ export const tracerEvery = 3
 
 /** Short and faint, so it does not look like a tracer. */
 export const rifleBullet: BulletLook = { streak: { length: 30, wide: 1, alpha: 0.35, head: pale, tail: pale }, puff: 1 }
+
+/** The same trail as a rifle's. The rounds kick up a little less dirt. */
+export const submachineBullet: BulletLook = { ...rifleBullet, puff: 0.75 }
 
 /** Only the tracers draw a trail. */
 export const machineGunBullet: BulletLook = {

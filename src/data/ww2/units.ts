@@ -1,6 +1,6 @@
 import type { Figure, FigurePart, UnitDef } from '../types.ts'
-import { machineGun, rifleGun } from './guns.ts'
-import { beltGun, rifle } from './weapons.ts'
+import { machineGun, rifleGun, submachineGun as submachineGunParts } from './guns.ts'
+import { beltGun, rifle, submachineGun } from './weapons.ts'
 
 // Shapes and colors match UNITS and drawWalker() in docs/animation-reference.html, and the walk matches GAITS.
 // The jog does too, but it is slower, because these men carry heavy gear. The step is shorter by the same share, so the legs keep the page's rhythm.
@@ -22,6 +22,7 @@ interface Uniform {
 
 const GREEN: Uniform = { torso: '#639922', sleeve: '#476e18', farSleeve: '#324d11', leg: '#3b6d11', farLeg: '#30590e', gear: '#3b6d11' }
 const GRAY: Uniform = { torso: '#6c737c', sleeve: '#4e5359', farSleeve: '#363a3e', leg: '#545a62', farLeg: '#454a50', gear: '#4a4f57' }
+const BLUE: Uniform = { torso: '#378add', sleeve: '#28639f', farSleeve: '#1c456f', leg: '#185fa5', farLeg: '#144e87', gear: '#185fa5' }
 const BROWN: Uniform = { torso: '#ba7517', sleeve: '#865411', farSleeve: '#5d3b0c', leg: '#633806', farLeg: '#512e05', gear: '#633806' }
 // Whoever helps with a heavy weapon is a little darker, so the two read apart.
 const DARK_BROWN: Uniform = { torso: '#915b12', sleeve: '#70460e', farSleeve: '#54350a', leg: '#573105', farLeg: '#472804', gear: '#573105' }
@@ -72,6 +73,22 @@ export const rifleman: UnitDef = {
   settleTime: 0.5,
   carryAngle: 0.24,
   figure: figureWith(GREEN, rifleGun),
+}
+
+/** Fast, steady under fire and deadly up close, for taking walls. */
+export const assaultTrooper: UnitDef = {
+  ...rifleman,
+  id: 'assault-trooper',
+  name: 'Assault',
+  squadSize: 4,
+  cooldown: 20,
+  nerve: 1.5,
+  weapon: submachineGun,
+  jogSpeed: 36,
+  kneels: false,
+  // The same rhythm as a rifleman's jog, with longer steps.
+  gaits: { walk: rifleman.gaits.walk, jog: { ...rifleman.gaits.jog, reach: 36.072 } },
+  figure: figureWith(BLUE, submachineGunParts),
 }
 
 /** A gunner and a loader. */

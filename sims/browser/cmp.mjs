@@ -8,8 +8,8 @@ const [a,b]=await Promise.all([open(9383,{url:'about:blank'}),open(9384,{url:new
 await a.eval(readFileSync(S+'/libout/lib.js','utf8')+';1')
 const ours=await a.eval(`(async()=>{const f=L,u=L,G=L;
 const c=document.createElement('canvas');c.width=${list.length*340};c.height=420;const x=c.getContext('2d');x.fillStyle='#c9bd94';x.fillRect(0,0,c.width,420);x.scale(2,2);
-let unit={...u.rifleman,height:147};
-if('${gun}'!=='rifle'){const g=G['${gun}Gun'];unit={...unit,weapon:{...unit.weapon,carry:G[{machine:'machineGunCarry',submachine:'submachineCarry'}['${gun}']],action:G[{machine:'machineGunAction',submachine:'submachineAction'}['${gun}']],reloadLook:undefined},figure:{...unit.figure,parts:unit.figure.parts.flatMap(p=>p.kind!=='gun'?[p]:p===unit.figure.parts.find(q=>q.kind==='gun')?g:[])}};}
+let unit={...('${gun}'==='submachine'?u.assaultTrooper:u.rifleman),height:147};
+if('${gun}'==='machine'){const g=G['${gun}Gun'];unit={...unit,weapon:{...unit.weapon,carry:G[{machine:'machineGunCarry',submachine:'submachineCarry'}['${gun}']],action:G[{machine:'machineGunAction',submachine:'submachineAction'}['${gun}']],reloadLook:undefined},figure:{...unit.figure,parts:unit.figure.parts.flatMap(p=>p.kind!=='gun'?[p]:p===unit.figure.parts.find(q=>q.kind==='gun')?g:[])}};}
 ${JSON.stringify(list)}.forEach((o,i)=>f.drawFigure(x,unit,{x:60+i*170,groundY:185,direction:1},{...f.STANDING,aim:o.aim??1,kneel:o.kneel??0,reload:o.reload,sinceShot:o.fire??Infinity,phase:o.phase??0,stand:o.stand??1,jog:o.jog??0,braking:o.go===undefined?undefined:{go:o.go,left:o.left,nearFirst:o.nearFirst}},new Set()));
 return c.toDataURL()})()`)
 const u={rifle:'Rifleman',submachine:'Assault',machine:'Machine gunner'}[gun]

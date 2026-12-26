@@ -22,6 +22,8 @@ export interface FigurePart {
   tilt?: number
   /** Slides back and forward with every shot. Only for guns. */
   bolt?: boolean
+  /** Is out of the gun for part of a reload. Only for guns. */
+  magazine?: boolean
 }
 
 /** How the bolt of a gun moves. Distances are in figure units. */
@@ -111,6 +113,8 @@ export interface HoldLook {
   front: { x: number; y: number }
   /** How much further forward and lower the weapon sits than its usual place. */
   push: { x: number; y: number }
+  /** The same while it is lowered, if that differs. */
+  pushMoving?: { x: number; y: number }
   /** His arms with the weapon up, and while it is lowered. */
   still: ArmsLook
   move: ArmsLook
@@ -138,10 +142,14 @@ export interface ReloadLook {
   tip: { angle: number; x: number; y: number; doneAt: number; backFrom: number; backAt: number }
   /** How far the head turns to follow. */
   look: number
-  /** The bolt flies back as the weapon runs empty, and stays open until he shuts it. It takes this long to open and to close. */
-  open: { from: number; to: number; shutAt: number; shutTime: number }
+  /** How far forward he brings his near shoulder. */
+  shoulder?: number
+  /** The bolt flies back as the weapon runs empty, and stays open until he shuts it. It takes this long to open and to close. Without it the bolt stays home. */
+  open?: { from: number; to: number; shutAt: number; shutTime: number }
+  /** The whole weapon moves this far down as he pushes the new rounds home, for this long before and after. */
+  shove?: { at: number; within: number; y: number }
   /** He winds up and slaps the bolt shut. The jolt is strongest at that moment and then dies out. */
-  slap: {
+  slap?: {
     at: number
     windFrom: number
     windTo: number
@@ -174,10 +182,22 @@ export interface ReloadLook {
   }
   /** Where the hand goes, in order. */
   hand: readonly (readonly [time: number, spot: HandSpot])[]
-  /** The fresh rounds in his hand. x and y are from the hand to their middle. */
-  fresh: ReloadBlock & { from: number; until: number; x: number; y: number }
-  /** What comes out empty. It starts on the weapon. Speeds are per second. */
-  empty: ReloadBlock & {
+  /** The fresh rounds in his hand. x and y are from the hand to their middle. They can be held at the angle of the weapon. */
+  fresh: ReloadBlock & { from: number; until: number; x: number; y: number; turned?: boolean }
+  /** A magazine that comes off the weapon and is dropped, given by its middle on the weapon. The part marked as magazine is gone until the fresh one is in. */
+  drops?: ReloadBlock & {
+    from: number
+    x: number
+    y: number
+    /** Speed, and how fast it turns to lie flat. */
+    ahead: number
+    spin: number
+    /** Seconds until it starts to fade, counted from when he lets go, then seconds it takes to fade. */
+    stay: number
+    fade: number
+  }
+  /** What hops out empty. It starts on the weapon. Speeds are per second. */
+  empty?: ReloadBlock & {
     from: number
     until: number
     x: number

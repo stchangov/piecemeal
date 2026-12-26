@@ -1,7 +1,7 @@
 import type { WeaponDef } from '../types.ts'
-import { machineGunAction, machineGunBullet, machineGunCarry, machineGunCasing, rifleAction, rifleBullet, rifleCarry, rifleCasing, rifleHold } from './guns.ts'
+import { machineGunAction, machineGunBullet, machineGunCarry, machineGunCasing, rifleAction, rifleBullet, rifleCarry, rifleCasing, rifleHold, submachineAction, submachineBullet, submachineCarry, submachineCasing, submachineHold } from './guns.ts'
 import { machineGunTeam } from './machineGunTeam.ts'
-import { clipReload } from './reloads.ts'
+import { clipReload, magazineReload } from './reloads.ts'
 
 export const rifle: WeaponDef = {
   id: 'rifle',
@@ -23,6 +23,30 @@ export const rifle: WeaponDef = {
   carry: rifleCarry,
   hold: rifleHold,
   recoil: 1,
+}
+
+/** Short range and light rounds, but a lot of them: about three a second in bursts of three. */
+export const submachineGun: WeaponDef = {
+  id: 'submachine-gun',
+  range: 120,
+  damageMin: 15,
+  damageMax: 21,
+  hitChance: 0.5,
+  headshotChance: 0.02,
+  interval: 0.11,
+  intervalSpread: 0,
+  burst: { min: 3, max: 3, pauseMin: 0.6, pauseMax: 0.9, startsWithin: 0.6 },
+  raiseTime: 0.5,
+  magazine: 20,
+  reloadTime: 2.3,
+  firstMagazine: 11,
+  reloadLook: magazineReload,
+  action: submachineAction,
+  casing: submachineCasing,
+  bullet: submachineBullet,
+  carry: submachineCarry,
+  hold: submachineHold,
+  recoil: 0.5,
 }
 
 /** It holds men down more than it kills, so one alone loses to a rifle squad. */

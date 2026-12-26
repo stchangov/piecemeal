@@ -1,6 +1,6 @@
 import type { MapDef } from '../../types.ts'
 import { sandbags } from '../cover.ts'
-import { enemyMachineGunner, enemyRifleman, machineGunner, rifleman } from '../units.ts'
+import { assaultTrooper, enemyMachineGunner, enemyRifleman, machineGunner, rifleman } from '../units.ts'
 
 export const testMap: MapDef = {
   id: 'test',
@@ -9,7 +9,7 @@ export const testMap: MapDef = {
   // Just outside the picture, weapons and all.
   player: { enter: -24, stop: 860 },
   enemy: { enter: 984, stop: 100 },
-  cards: [rifleman, machineGunner],
+  cards: [rifleman, assaultTrooper, machineGunner],
   waves: { unit: enemyRifleman, first: 6, interval: 10, intervalSpread: 1, orderDelay: 2 },
   // The middle lane.
   enemyHolds: [{ unit: enemyMachineGunner, lane: 1 }],
