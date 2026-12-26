@@ -53,7 +53,6 @@ export interface TeamState {
   /** Shots of the burst so far. */
   shots: number
   sinceShot: number
-  walkedBack: number
   /** How low he kept as a helper, right after he has taken over, and seconds since. */
   lowFrom?: { low: Lowering; time: number }
   /** Moves from the last picture to the new one when something unexpected happens. Time is how much of it has passed. */
@@ -70,24 +69,21 @@ const JUMP = 6
 
 export const createTeamState = (gunner: Soldier): TeamState => ({
   gunner, helped: gunner.squad.men.length > 1, share: 0, isRising: false, where: 'open', settled: 0, loadedFrom: 0, planTime: 0, isAgain: false,
-  ready: 0, hadReload: false, level: 0, shots: 0, sinceShot: Infinity, walkedBack: 0, mode: 'carry', x: 0, clock: 0,
+  ready: 0, hadReload: false, level: 0, shots: 0, sinceShot: Infinity, mode: 'carry', x: 0, clock: 0,
 })
 
 const alongOf = ({ x, direction, unit }: Soldier): number => (x * direction * unit.figure.height) / unit.height
 
-/** A shot: the weapon hops, and a burst walks it back a little. */
-export function noteShot(state: TeamState, { times: { burstGap } }: TeamLook): void {
-  if (state.sinceShot > burstGap) state.walkedBack = 0
-  else state.walkedBack += stepOf(state.shots)
+/** A shot: the weapon hops. */
+export function noteShot(state: TeamState): void {
   state.shots++
   state.sinceShot = 0
 }
 
 const some = (key: number, from: number, to: number): number => mix(from, to, fixedRandom(key * 7 + 3))
-const stepOf = (shot: number): number => some(shot + 50, 0.4, 0.8)
 
-/** The bipod is not anchored: every shot lifts its feet a little and slides them back, each a little different. */
-export function hopAt({ hop }: TeamLook, { shots, sinceShot, walkedBack }: Pick<TeamState, 'shots' | 'sinceShot' | 'walkedBack'>, where: Where): HopAt | undefined {
+/** The bipod is not anchored: every shot lifts its feet a little and they skid back and return, each a little different. The weapon stays where it is set up. */
+export function hopAt({ hop }: TeamLook, { shots, sinceShot }: Pick<TeamState, 'shots' | 'sinceShot'>, where: Where): HopAt | undefined {
   if (shots === 0 || sinceShot > 1) return undefined
   const { air: airTime } = hop
   const soft = where === 'wall' ? hop.wall : 1
@@ -96,11 +92,9 @@ export function hopAt({ hop }: TeamLook, { shots, sinceShot, walkedBack }: Pick<
   const bite = Math.sin(Math.PI * Math.max(0, Math.min(1, (sinceShot - airTime) / 0.035)))
   const slid = sinceShot < airTime ? ease(sinceShot, 0, 0.05) * (1 - 0.3 * ease(sinceShot, 0.05, airTime)) : 0.7 * (1 - ease(sinceShot, airTime, 0.11))
   const skid = some(shots + 90, 1.2, 2.2)
-  const back = walkedBack + stepOf(shots) * ease(sinceShot, 0, airTime)
   return {
     up: some(shots, 2.4, 4) * air * soft, skid: skid * slid * soft, rock: some(shots + 130, -0.025, 0.025) * air * soft, splay: (0.03 * bite - 0.015 * air) * soft,
-    back: back * (1 - ease(sinceShot, 0.16, 0.46)) * soft,
-    landed: sinceShot >= airTime ? { age: sinceShot - airTime, x: (back + 0.7 * skid) * soft } : undefined,
+    landed: sinceShot >= airTime ? { age: sinceShot - airTime, x: 0.7 * skid * soft } : undefined,
   }
 }
 

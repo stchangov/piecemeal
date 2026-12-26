@@ -32,8 +32,6 @@ export interface HopAt {
   skid: number
   rock: number
   splay: number
-  /** How far a burst has walked it back. */
-  back: number
   /** The last time its feet came down: seconds ago, and how far back. */
   landed?: { age: number; x: number }
 }
@@ -145,9 +143,13 @@ function drawParts(ctx: CanvasRenderingContext2D, { figure, missing, struck, bar
   }
 }
 
-/** His body and head, with a shot rocking them back this much. */
-function drawTorso(ctx: CanvasRenderingContext2D, look: ManLook, { hip, tip, head }: BodyStance, back = 0, kick = 0): void {
-  const from: Spot = [hip[0] - 5 * kick - back, hip[1] - 1.5 * kick]
+/** How far a shot moves his body and head. */
+type Give = TeamLook['hop']['gives']
+const STILL: Give = { back: 0, up: 0, head: 0, nod: 0 }
+
+/** His body and head, with a shot moving them this much. */
+function drawTorso(ctx: CanvasRenderingContext2D, look: ManLook, { hip, tip, head }: BodyStance, give: Give = STILL): void {
+  const from: Spot = [hip[0] - give.back, hip[1] - give.up]
   ctx.save()
   ctx.translate(...from)
   ctx.rotate(tip)
@@ -155,8 +157,8 @@ function drawTorso(ctx: CanvasRenderingContext2D, look: ManLook, { hip, tip, hea
   ctx.restore()
   const [x, y] = onBody({ hip: from, tip }, [NECK[0] - headPush(look.figure, look.struck), NECK[1] + look.neck])
   ctx.save()
-  ctx.translate(x - 3 * kick, y)
-  ctx.rotate(head - 0.13 * kick)
+  ctx.translate(x - give.head, y)
+  ctx.rotate(head - give.nod)
   drawParts(ctx, look, ['head', 'helmet'], [0, HIPS + NECK[1]])
   ctx.restore()
 }
@@ -307,7 +309,7 @@ export function drawGun(ctx: CanvasRenderingContext2D, look: TeamLook, blocks: r
   ctx.restore()
 }
 
-const NO_HOP: HopAt = { up: 0, skid: 0, rock: 0, splay: 0, back: 0 }
+const NO_HOP: HopAt = { up: 0, skid: 0, rock: 0, splay: 0 }
 
 /** A hit moves his body and head. His hands stay where they are. */
 const flinching = <T extends BodyStance>(pose: T, { struck }: ManLook, team: TeamLook): T => {
@@ -320,11 +322,12 @@ export function drawTeam(ctx: CanvasRenderingContext2D, look: TeamLook, scene: T
   const { gunner: { look: man }, helper, can, spare, empty, belt, sinceShot, hop = NO_HOP } = scene
   const pose = flinching(scene.gunner.pose, man, look)
   const { hinge, feet } = look.bipod
-  // A punch on every shot, gone before the next. The weapon jumps back and up, and his shoulders and head take it.
+  // A punch on every shot, gone before the next. The weapon jumps back and up. His weight is on it, so he hardly moves.
   const kick = sinceShot < 0.2 ? Math.exp(-sinceShot * look.hop.decay) : 0
-  const { back } = hop
+  const { gives } = look.hop
+  const give: Give = { back: gives.back * kick, up: gives.up * kick, head: gives.head * kick, nod: gives.nod * kick }
   const jump: Jump = { x: -look.hop.push * kick, y: -Math.max(look.hop.up * kick, hop.up), turn: -look.hop.turn * kick }
-  const gun: GunAt = { ...pose.gun, x: pose.gun.x - back }
+  const { gun } = pose
   const pivot = onGun(gun, hinge)
   const kicked = ([x, y]: Spot): Spot => {
     const [a, b] = turned(x - pivot[0], y - pivot[1], jump.turn)
@@ -332,7 +335,7 @@ export function drawTeam(ctx: CanvasRenderingContext2D, look: TeamLook, scene: T
   }
   const shoulderAt = (spot: Spot): Spot => {
     const [x, y] = onBody(pose, spot)
-    return [x - 5 * kick - back, y - 1.5 * kick]
+    return [x - give.back, y - give.up]
   }
   const near = shoulderAt(pose.nearShoulder)
   const far = shoulderAt(pose.farShoulder)
@@ -353,7 +356,7 @@ export function drawTeam(ctx: CanvasRenderingContext2D, look: TeamLook, scene: T
   drawLegs(ctx, man, pose)
   drawArm(ctx, sleeves.far, far, farHand)
   if (isHidden) farFist()
-  drawTorso(ctx, man, pose, back, kick)
+  drawTorso(ctx, man, pose, give)
   if (pose.under && !isHidden) farFist()
   if (can?.behind) drawCan(ctx, look, can)
   drawGun(ctx, look, man.figure.parts.filter(({ kind }) => kind === 'gun'), gun, { lid: pose.lid, pull: pose.pull + boltAt(weapon, sinceShot), sinceShot, hop, jump })
@@ -374,7 +377,7 @@ export function drawTeam(ctx: CanvasRenderingContext2D, look: TeamLook, scene: T
   drawFist(ctx, sleeves.near, nearHand, pose.gun.turn)
   if (belt) {
     const isHeld = belt.holder !== 'feed'
-    drawBelt(ctx, look, { ...belt, end: isHeld ? belt.end : kicked([belt.end[0] - back, belt.end[1]]), sway: belt.sway + 5 * kick }, weapon.magazine)
+    drawBelt(ctx, look, { ...belt, end: isHeld ? belt.end : kicked(belt.end), sway: belt.sway + 5 * kick }, weapon.magazine)
     if (belt.holder === 'gunner') drawFist(ctx, sleeves.near, nearHand, pose.gun.turn)
   }
   if (empty) drawTurnedCan(ctx, look, { x: empty.at[0], y: empty.at[1], turn: empty.turn, open: empty.open, dir: empty.dir })

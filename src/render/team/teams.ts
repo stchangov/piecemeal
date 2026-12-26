@@ -159,7 +159,7 @@ export function createTeams({ debris, guns, casings }: Pieces) {
     const state = teams.get(man.squad)
     const { casing } = man.unit.weapon
     if (!state?.drawn) return undefined
-    noteShot(state, man.unit.weapon.team!.look!)
+    noteShot(state)
     const scale = scaleOf(man.unit)
     const { gun } = state.drawn.gunner
     const onMap = (spot: Spot) => {

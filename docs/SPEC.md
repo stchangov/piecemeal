@@ -183,6 +183,7 @@ Part of step 5. Built, rules and looks. The user picked the reload times, the ti
 * Once they move, they have to set up again. The gunner first gets up, which takes 1.3 seconds, from the sandbags too. The gun is carried on the shoulder while they move. The loader carries the ammo can, or the gunner if he is alone.
 * When the belt runs out, the loader tosses the empty can, takes a new one from his back, and hands over the belt. Alone, the gunner does it all himself. A gunner alone on sandbags keeps his ammo can on the ground beside him. The empty can never lands in quite the same spot.
 * While it fires, the feet of the gun hop a little and the belt runs in, one round for each shot.
+* The gun shakes, the gunner does not. His weight is on it, so a shot moves his body only 1 unit back and 0.4 up, and his head a hair more. Nobody slides back during a burst.
 * The looks match these buttons on the animation page: Gun on the move (B), Loader belt (B), Going prone, Sandbags first load, Prone and sandbags, and Getting up. Lifting the gun onto the bags is the getting up played backward, and the belt just goes away before he gets up, until the user draws them.
 * It stops at 300 and shoots to 360, like rifles. It fires 10 to 18 rounds at a time, with 0.7 to 1.5 seconds in between. Each round hits 45 percent of the time for 13 to 17 damage, so 6 to 8 hits to kill. Rounds are 0.133 seconds apart. 1 percent of hits are headshots.
 * The gunner picks the closest enemy again before each burst. The team never steps forward to reach someone.

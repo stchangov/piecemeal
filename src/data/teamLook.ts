@@ -153,10 +153,10 @@ export interface TeamLook {
   /** Dust off the ground where he or a can comes down, and grit off each foot of the weapon as it hops. */
   dust: { pieces: number; size: Range; speed: Range; rise: Range; color: string; stay: number; fade: number }
   grit: { time: number; size: number; color: string }
-  /** How the weapon jumps with every shot. Wall is the share of the hops left on the bags. */
-  hop: { air: number; wall: number; push: number; up: number; turn: number; decay: number }
+  /** How the weapon jumps with every shot. Wall is the share of the hops left on the bags. Gives is how little the man behind it moves: his body back and up, his head further back and its turn. */
+  hop: { air: number; wall: number; push: number; up: number; turn: number; decay: number; gives: { back: number; up: number; head: number; nod: number } }
   /** Seconds: to get from one picture into another that does not follow from it, for the slide as he throws himself down, to swing the weapon to another lane, and without a shot until a burst is over. */
-  times: { blend: number; slide: number; level: number; burstGap: number }
+  times: { blend: number; slide: number; level: number }
   belt: { color: string; wide: number; tracer: string; every: number; perRound: number }
   /** A hit that does not kill moves the body of a man who works the weapon by this share of what it does to others. */
   flinch: number

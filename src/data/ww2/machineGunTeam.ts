@@ -232,8 +232,8 @@ export const machineGunTeam: TeamLook = {
   thrown: { stay: 2.5, fade: 0.7, high: { helped: 34, alone: 78 }, swing: 0.11, flies: 0.42, hops: 0.2, skids: 0.2, lid: 0.35 },
   dust: { pieces: 6, size: [5, 10], speed: [-95, 95], rise: [30, 120], color: '#a8a294', stay: 0.2, fade: 0.2 },
   grit: { time: 0.09, size: 4, color: '#b9b3a2' },
-  times: { blend: 0.25, slide: 0.13, level: 0.2, burstGap: 0.3 },
-  hop: { air: 0.075, wall: 0.45, push: 9, up: 5, turn: 0.03, decay: 22 },
+  times: { blend: 0.25, slide: 0.13, level: 0.2 },
+  hop: { air: 0.075, wall: 0.45, push: 9, up: 5, turn: 0.03, decay: 22, gives: { back: 1, up: 0.4, head: 1.2, nod: 0.07 } },
   belt: { color: '#d0a03a', wide: 6.5, tracer: '#b8432c', every: tracerEvery, perRound: 3.6 },
   flinch: 0.4,
   flash: {

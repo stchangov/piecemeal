@@ -390,6 +390,32 @@ describe('a man of a gun team who is hit but lives', () => {
   })
 })
 
+describe('a burst', () => {
+  it.each(['open', 'wall'] as const)('shakes the gun, but never moves the man behind it more than a hair: %s', (where) => {
+    const { until, run, view, squad, drawn } = fight(where, true)
+    until(() => view.teams.stateOf(squad)!.shots > 0)
+    const head = machineGunner.figure.parts.find(({ kind }) => kind === 'head')!
+    const scale = machineGunner.height / machineGunner.figure.height
+    // The flash has the same color, so his head is found by its size too.
+    const isHead = ({ color, w, h }: { color: string; w: number; h: number }) => color === head.color && Math.abs(w / scale - head.w) < 2 && Math.abs(h / scale - head.h) < 2
+    const heads: number[] = []
+    const barrels: number[] = []
+    // Long enough for a whole burst and the pause after it.
+    run(3, () => {
+      const { rects } = drawn()
+      // The helper and the enemies have heads of the same color. The nearest to where he stands is his.
+      const x = squad.men[0].x
+      const [his] = rects.filter(isHead).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))
+      heads.push((his.x - x) / scale)
+      barrels.push(rects.find(({ color }) => color === '#7c7c7c')!.x / scale)
+    })
+    const spread = (all: number[]) => Math.max(...all) - Math.min(...all)
+    expect(view.teams.stateOf(squad)!.shots).toBeGreaterThan(8)
+    expect(spread(heads)).toBeLessThan(4)
+    expect(spread(barrels)).toBeGreaterThan(5)
+  })
+})
+
 describe('the ammo belt', () => {
   const at = { mouth: [-43, -19] as Spot, end: [67, -31] as Spot, hangs: 'low' as const, seated: 1, sway: 0, alpha: 1 }
 
