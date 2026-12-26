@@ -3,7 +3,7 @@ import { squadRules } from '../data/rules.ts'
 import { testUnit } from '../data/testUnit.ts'
 import type { MapDef, UnitDef, WeaponDef } from '../data/types.ts'
 import { testMap } from '../data/ww2/maps/test.ts'
-import { machineGunner, rifleman } from '../data/ww2/units.ts'
+import { assaultTrooper, machineGunner, rifleman } from '../data/ww2/units.ts'
 import { STEP } from './clock.ts'
 import { canFire } from './crew.ts'
 import { isInPlace } from './line.ts'
@@ -386,6 +386,11 @@ describe('a gun team under heavy fire the whole time', () => {
 it('has the numbers of the spec, and only the machine gun suppresses', () => {
   expect(machineGunner.weapon.suppresses).toEqual({ rounds: 12, area: 60, tooClose: 100, sideShare: 0.7 })
   expect(rifleman.weapon.suppresses).toBeUndefined()
+  // Some rounds always miss, also at the best distance.
+  const { exposed, hitChance } = machineGunner.weapon
+  expect(exposed).toEqual({ hit: 1.66, damage: 1.4, from: 80, close: 130, near: 200, far: 300 })
+  expect(hitChance * exposed!.hit).toBeLessThan(0.75)
+  expect([rifleman, assaultTrooper].map(({ weapon }) => weapon.exposed)).toEqual([undefined, undefined])
   expect(squadRules.suppressed).toEqual({ easeAfter: 0.2, easeTime: 4, duckAt: 0.7, upAt: 0.6, aim: 0.3, hit: { covered: 0.75, open: 1 }, far: 150 })
   // It never eases between two rounds of a burst, and always in the pause after one.
   const { interval, burst } = machineGunner.weapon

@@ -184,7 +184,8 @@ Part of step 5. Built, rules and looks. The user picked the reload times, the ti
 * While it fires, the feet of the gun hop a little and the belt runs in, one round for each shot.
 * The gun shakes, the gunner does not. His weight is on it, so a shot moves his body only 1 unit back and 0.4 up, and his head a hair more. Nobody slides back during a burst.
 * The looks match these buttons on the animation page: Gun on the move (B), Loader belt (B), Going prone, Sandbags first load, Prone and sandbags, and Getting up. Lifting the gun onto the bags is the getting up played backward, and the belt just goes away before he gets up, until the user draws them.
-* It stops at 300 and shoots to 360, like rifles. It fires 10 to 18 rounds at a time, with 0.7 to 1.5 seconds in between. Each round hits 45 percent of the time for 13 to 17 damage, so 6 to 8 hits to kill. Rounds are 0.133 seconds apart. 1 percent of hits are headshots.
+* It stops at 300 and shoots to 360, like rifles. It fires 10 to 18 rounds at a time, with 0.7 to 1.5 seconds in between. Each round hits 45 percent of the time for 13 to 17 damage, so 6 to 8 hits to kill. That is for men in their places behind a wall, before their cover counts. Rounds are 0.133 seconds apart. 1 percent of hits are headshots.
+* It is worse for men in the open: between 130 and 200 pixels away 75 percent of its rounds hit, for 18 to 24 damage, so about 5 hits to kill. This rises evenly from the usual numbers at 80, and falls evenly back to them at 300. In the open is everybody who is not in his own place behind his squad's wall: also men who climb, who are still walking to their place, or who wait behind a friend's wall.
 * The gunner picks the closest enemy again before each burst. The team never steps forward to reach someone.
 * How often the team is hit, compared with men in the open. It counts for both men, and not from a squad they are face to face with:
 

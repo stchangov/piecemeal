@@ -431,9 +431,8 @@ describe('the gunner while he fires', () => {
       spots.push(his)
     })
     expect(view.teams.stateOf(squad)!.shots).toBeGreaterThan(8)
-    // Between bursts he is still, so the last picture shows where he rests.
-    const rest = spots.at(-1)!
-    const most = Math.max(...spots.map(({ x, y }) => Math.hypot(x - rest.x, y - rest.y)))
+    // Between any two pictures, as the last one can be in the middle of a burst.
+    const most = Math.max(...spots.flatMap((one) => spots.map(({ x, y }) => Math.hypot(x - one.x, y - one.y))))
     expect(most).toBeGreaterThan(0.1)
     expect(most).toBeLessThanOrEqual(0.5)
   })

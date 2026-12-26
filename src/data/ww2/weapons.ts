@@ -67,6 +67,8 @@ export const beltGun: WeaponDef = {
   intervalSpread: 0,
   burst: { min: 10, max: 18, pauseMin: 0.7, pauseMax: 1.5 },
   suppresses: { rounds: 12, area: 60, tooClose: 100, sideShare: 0.7 },
+  // Up to 75 percent of its rounds hit there, for 18 to 24 damage. Close up it is no worse than usual, so whoever gets there has a chance.
+  exposed: { hit: 1.66, damage: 1.4, from: 80, close: 130, near: 200, far: 300 },
   raiseTime: 0.5,
   magazine: 50,
   reloadTime: 8.5,
