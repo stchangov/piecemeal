@@ -119,7 +119,7 @@ The user's ideas from before that, all kept except the reload times:
 
 #### The user's decisions after playing suppression
 All built.
-1. [x] Fully suppressed men in cover are hit half as often, not a quarter (`suppressed.hit.covered` in `rules.ts`).
+1. [x] Fully suppressed men in cover are hit half as often, not a quarter (`suppressed.hit.covered` in `rules.ts`). Later three quarters, see below.
 2. [x] Zeroing in is left out.
 3. [x] Clicking a squad that heavy fire keeps from going shows the same sign as a canceled order. `isKeptByFire` in `orders.ts` says when. If it would not go without the fire either, there is no sign.
 4. [x] Rifles on their own sandbags beating a lone gun is fine.
@@ -143,6 +143,29 @@ The bottom lane before and after, 200 fights each with `sims/lane.ts` and 400 wi
 | Three against two | 100% | 100% |
 
 So the bottom lane now plays like the top one, and attacks on its walls are a little easier. Whole battles, 24 each, lost / killed: 1525 / 2870 before and 1153 / 3331 after without orders, 2375 / 2198 and 2704 / 2170 with random orders, 2537 / 2229 and 2671 / 2036 with simple orders. They differ more from one set of 8 to the next than that, so it shows no clear change. The reload rows start with a squad that is not suppressed yet, so they are not the same test as the Game Designer's below.
+
+#### The gun against men in cover
+[x] Decided by the user on 2026-12-25, because the gun felt weak: fully suppressed men in cover are hit 0.75 times as often instead of 0.5, and suppressed men hit 0.3 times as often instead of 0.5. The goal: rifles in cover usually beat a lone gun but lose 1 or 2 men, and the gun lasts at least 30 seconds.
+
+[ ] **For the user to decide:** the middle lane misses the 30 seconds. The Game Designer suggests one more change, how often a gun team on sandbags is hit from the front (`hitShare.onWall.front` in `weapons.ts`) from 0.6 to 0.45. A rifle then hits it about 10% of the time instead of 13%. The milder choice is 0.5. Neither is built.
+
+Its test, top / middle / bottom, 200 to 600 fights each. Percentages are good to 3 to 7 points, times to 2 or 3 seconds. `sims/coverfight.ts` runs it.
+
+| | Before | Now | With 0.45 too |
+|---|---|---|---|
+| Rifles in cover beat the gun | 100 / 99 / 100% | 98 / 99 / 95% | 88 / 91 / 88% |
+| Gun lasts, median | 23 / 18 / 22 s | 33 / 24 / 34 s | 41 / 34 / 42 s |
+| Gun gone before 30 s | 65 / 87 / 72% | 44 / 60 / 44% | 23 / 39 / 26% |
+| No rifleman dies | 51 / 65 / 52% | 21 / 23 / 21% | 12 / 15 / 12% |
+| 1 or 2 die | 48 / 34 / 47% | 70 / 71 / 67% | 62 / 65 / 61% |
+| 3 or more die | 2 / 2 / 1% | 10 / 7 / 13% | 27 / 21 / 28% |
+| Gun beats one squad rushing it | 93 / 93 / 92% | 98 / 98 / 98% | 98 / 96 / 99% |
+| Gun beats two squads, a flank, or a fresh squad during its reload | 0% | 0% | 0 to 1% |
+| Two guns on sandbags, median | 101 / 97 / 99 s | 96 / 94 / 98 s | 127 / 117 / 118 s |
+
+* With 0.5 the gun lasts about 37 / 32 seconds and rifles win 91 to 95%, but 47% of guns in the middle still die before 30 seconds. 0.4 is too strong.
+* Gun against gun is even (45 to 57%) and always settles. When both reload at once, nobody fires for about 8.5 seconds.
+* Whole battles, 24 each, lost / killed, before and now: 1394 / 3103 and 1596 / 3102 without orders, 2638 / 2151 and 2817 / 1799 with simple orders, 3276 / 1108 and 3336 / 874 when spamming. No stalemates. It may be a little harder for the player, maybe because of the enemy's starting gun, but that is not proven. Watch it in Balance.
 
 #### Squads jog in from off the screen
 [x] Decided by the user after playing: the front man starts at -24 or 984 (`enter` in the map), just outside the picture. `src/render/entering.test.ts` checks that nothing of a new squad shows, and that nobody shoots or is shot at before his whole squad is on the map.
@@ -377,6 +400,7 @@ The battle scripts are in `sims/`, run from the project folder. They are quick t
 | `node sims/battle.ts '{}' never 1-8` | The battles table. Modes: `never`, `random`, `logic`, `spam`. Run 1-8 and 9-16 and add them up. `mine` is men lost, `theirs` killed, `past` enemy squads past the player's first wall, `cards` cards used, `ends` battles where the end was reached, `first` the average second. |
 | `node sims/gun.ts 100 0,1,2` | One gun team against one rifle squad: fights each, lanes. |
 | `node sims/lane.ts 320,640 2 200 all` | A gun on its sandbags in one lane, with its walls where you say: rushed, flanked, rushed during a reload, against rifles or a gun on their own sandbags. |
+| `node sims/coverfight.ts '{"now":{"aim":0.3,"covered":0.75}}' 0,1,2 100 rifles` | The gun against rifles in cover: how long it lasts and how many riflemen die. The scenes are in the file. |
 | `node sims/walls.ts '{}' 0 400 0` | The walls table for one lane (0 top, 1 middle, 2 bottom). Add other walls for the bottom lane at the end, such as `315,645`. Average men lost in the wins is in brackets. |
 | `node sims/inside.ts '{}' 1-2 spam v` | Squads standing inside each other, 10 minute battles. Modes: `random`, `spam`, `flood`. |
 | `node sims/crowd.ts '{}' 1-2` | Men of one squad stuck in the same spot. |

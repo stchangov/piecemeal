@@ -101,7 +101,7 @@ Built in steps 4a, 4c and 4e. All of it is (proposed).
 |---|---|---|
 | In the open | 55 percent | 39 percent |
 | Behind cover | about 22 percent | about 29 percent |
-| Behind cover, fully suppressed | about 11 percent | about 29 percent |
+| Behind cover, fully suppressed | about 17 percent | about 29 percent |
 
 Suppressed men are only this hard to hit from more than 150 pixels away. See Suppressed.
 
@@ -205,13 +205,13 @@ Part of step 5. It replaces being pinned. The user decided how it works. The num
 * It builds up round by round, 12 rounds from 0 to 1. Every round counts, also those that miss. A round from a neighboring lane counts 0.7 times.
 * The gun suppresses every squad in the target's lane with a man within 60 pixels of the target, but not one with a man within 100 pixels of the gun.
 * It starts to ease 0.2 seconds after the last round, so in every pause between bursts, and takes 4 seconds from 1 to 0. Accuracy comes back with it, so a man shoots better in the enemy's pauses.
-* At 1 men hit half as often, and in between in proportion.
+* At 1 men hit 30 percent as often, and in between in proportion.
 * A squad in the open stops advancing at 0.7. It shoots back if it can reach somebody, and goes on by itself once it has eased to 0.35. It takes no new orders until then, but keeps the one it has.
 * Nobody stops on top of a wall, inside friends, or too fast to stop before a wall. The squad stops as soon as it is clear.
-* From the front and more than 150 pixels away, men behind cover are hit half as often at 1, and in between in proportion. In the open it gives no protection. From closer or from a neighboring lane they are hit as often as usual.
+* From the front and more than 150 pixels away, men behind cover are hit three quarters as often at 1, and in between in proportion. In the open it gives no protection. From closer or from a neighboring lane they are hit as often as usual.
 * If a squad that was sent off its wall is stopped by fire before anybody has started climbing, the order is canceled and it gets its wall and cover back, unless somebody else has taken the wall. Anyone out of place walks back into cover. It has to be sent again. A gun team has to set up again.
 * If a squad is stopped while it takes a wall for the first time and one man is already in place, the others still walk to their places. If nobody is in place yet, they all stop where they are.
-* The goal: one loaded gun on sandbags usually stops one rifle squad rushing it in the open, in every lane, but loses to two squads, to flanking, or to a rush during its reload. Two guns firing at each other both keep fighting.
+* The goal: one loaded gun on sandbags usually stops one rifle squad rushing it in the open, in every lane, but loses to two squads, to flanking, or to a rush by a fresh squad during its reload. Two guns firing at each other both keep fighting. Rifles on their own sandbags usually beat a lone gun, but lose 1 or 2 men, and the gun lasts at least 30 seconds.
 
 ## Assault squad
 Part of step 5, not built yet. The user picked the jog. The other numbers are (proposed).
