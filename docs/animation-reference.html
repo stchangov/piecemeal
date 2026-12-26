@@ -2508,6 +2508,109 @@ return Object.assign([['Deploying: chevrons and lane','One even row of chevrons 
 ['Deploying: chevrons and lane, scrolled right','A map 1600 wide. The chevrons fill the lane you are looking at, wherever you are.',wideScene]],{kit:{MARK,COLOR,LOOKS,PICK,mark,markFull,hops,goal}})})();
 {const h=document.createElement('h2');h.textContent='Deploying';const row=document.createElement('div');row.className='row';row.id='deploying';document.getElementById('units').previousElementSibling.before(h,row);add('deploying',DEPLOYING)}
 // ===== DEPLOYING (end) =====
+// ===== MARCHING FIRE (start). Assault troops fire the Thompson while they jog. Look only, not the game yet =====
+{
+const S=36/147,UP=.5,OFF=.4,U_='Assault'; // UP: seconds to bring the gun up or down, OFF: seconds to get back to full speed from standing
+// THE HOLDS. Figure units (a man is 147 tall), x forward, y down, radians. at: where the gun's own point (4,-78) sits on his body. turn: how the gun
+// points against the ground, + is muzzle down. lean: his body. head: how far his head moves forward and down, nod: how much it tips
+const HOLD={
+now:{at:[6,-90],turn:0,lean:.15,head:[0,0],nod:0},
+A:{at:[5,-101],turn:0,lean:.02,head:[7,8],nod:.1},
+B:{at:[-3,-60],turn:-.05,lean:.25,head:[0,0],nod:0},
+C:{at:[4,-90],turn:0,lean:.13,head:[2,2],nod:.04},
+low:{at:[1,-75],turn:.62,lean:.13,head:[0,0],nod:0}}; // C between two bursts
+const STAND_={at:[6,-90],turn:0,lean:0,head:[0,0],nod:0};
+// THE SHAKE while he jogs: the gun jumps, his body only takes a little of it. One entry for each shot of a burst: muzzle turn, gun up or down
+const SHAKE=[[-.035,-1.2],[.014,1],[-.026,-1]],BODY=.25;
+const mixPose=(a,b,k)=>Object.fromEntries(Object.keys(a).map(n=>[n,between(a[n],b[n],k)]));
+// C: 0 low, 1 at the shoulder. Up in .17 s just before the first shot, down again after the last one
+// so the first burst comes straight from the carry, and after the last one the gun goes straight back to it
+const raised=(v,bursts)=>!bursts.length||v<bursts[0]||v>bursts[bursts.length-1]?1:bursts.reduce((m,b)=>Math.max(m,smooth(v,b-.19,b-.02)*(1-smooth(v,b+.32,b+.66))),0);
+// everything about one man at one moment. ph: step, k: 0 the jog carry, 1 gun up, go: 1 full speed to 0 stopped (braking), off: 0 to 1 while he sets off
+// again (else null), fire: seconds since the last shot, n: which shot of the burst, r: raised()
+function solve({hold,ph,k=1,go=1,off=null,fire=9,n=0,r=1}){
+const gait=GAITS.jog,aim=off==null?smooth(1-go,0,1):1-smooth(off,0,1),dip=off==null?Math.sin(Math.PI*go):0,beat=4*Math.PI*(ph-JOG.planted/2),how=CARRY[U_];
+const K=1-(1-k)*(1-aim),H=mixPose(hold==='C'?mixPose(HOLD.low,HOLD.C,r):HOLD[hold],STAND_,K?aim/K:0);
+const wob=gait.bounce*Math.cos(4*Math.PI*(ph-gait.planted/2))*(1-aim),drop=gait.sit*(1-aim)+wob+5*dip;
+const kick=6*Math.exp(-fire*14),rec=RECOIL[U_]*Math.exp(-fire*7.5),give=lerp(1,BODY,K*(1-aim)),free=K*(1-aim),jolt=Math.exp(-fire*20)*free,[jt,jy]=SHAKE[n%3];
+const tip=lerp(JOG.lean,H.lean,K)-.13*dip,rock=-.15*rec*give;
+// up, he keeps the gun pointing the same way over the ground, and takes most of the bounce out of it
+const turn=lerp(how.port+how.swing*Math.sin(beat),H.turn-tip+.01*Math.sin(beat/2)*free,K)-.1*rec+jt*jolt;
+const x=lerp(4,H.at[0],K)-kick,y=lerp(-78+how.low+how.sag*Math.cos(beat-1),H.at[1]-.8*wob,K)+jy*jolt;
+return{ph,aim,go,off,gait,drop,K,rec,give,tip,rock,turn,x,y,fire,head:between([0,0],H.head,K),nod:H.nod*K-.6*tip}}
+// a point on the gun, in the gun's own numbers, seen from his feet
+function gunPoint(s,[u,v]){const spin=(a,b,t)=>[a*Math.cos(t)-b*Math.sin(t),a*Math.sin(t)+b*Math.cos(t)],[a,b]=spin(u-4,v+78,s.turn),[c,d]=spin(s.x+a,s.y+b+46,s.tip+s.rock);return[c-4*s.rec*s.give,d+s.drop-46]}
+// the jog's own feet. Setting off, the far foot stays where it stood and pushes, the near one lifts and swings out first. FROM: the step that fits this
+const FROM=.716,setOff=u=>JOG.speed*OFF/2*u*u;
+function feetOf(s){if(s.off==null)return runFeet(s.ph,s.gait,s.go);const w=smooth(s.off,0,.7),gone=setOff(s.off);
+return[[s.ph,9,w],[s.ph+.5,-8,smooth(s.off,0,.4)]].map(([a,stand,q])=>{const f=runFoot(a,s.gait);return{x:lerp(stand-gone,f.x,q),lift:f.lift*q,tilt:f.tilt*q}})}
+// draws him with his feet at 0,0 and facing right. The legs, blocks and arms are the ones from drawWalker(). key: tells his casings from the others'
+function drawMarch(o){const s=solve(o),{aim,drop,K,rec,fire}=s,[c,d,gun]=UNITS[U_],keep=MIX;MIX=1-K;
+const box=(k,a,b,w,h)=>{g.fillStyle=k;g.fillRect(a,b,w,h)},[near,far]=feetOf(s);
+const leg=(o,hip,k,boot)=>{const px=o.tilt>0?11:-9,ca=Math.cos(o.tilt),sa=Math.sin(o.tilt),fx=hip+o.x+px,ax=fx-px*ca+9*sa,ay=-o.lift-px*sa-9*ca,ty=-46+drop,L=Math.hypot(ax-hip,ay-ty),way=Math.atan2(ax-hip,ay-ty);
+const part=Math.max(L/2,lerp(SHANK,L/2,aim)),bend=Math.acos(Math.min(1,L/2/part));g.save();g.translate(hip,ty);g.rotate(-way);
+if(bend>.01){g.strokeStyle=k;g.lineWidth=16;g.lineJoin='bevel';g.beginPath();g.moveTo(12*Math.sin(way),-12*Math.cos(way));g.lineTo(0,0);g.lineTo(part*Math.sin(bend),L/2);g.lineTo(0,L);g.stroke()}else box(k,-8,-4,16,L+4);g.restore();
+g.save();g.translate(fx,-o.lift);g.rotate(o.tilt);box(boot,-9-px,-12,20,12);g.restore()};
+g.save();const feet=g.getTransform();leg(far,-5,tint(d,-.18),'#363636');leg(near,5,d,'#444');
+g.translate(-4*rec*s.give,drop-46);g.rotate(s.rock+s.tip);g.translate(0,46);const body=g.getTransform();
+const fh=onFG(s.x,s.y,s.turn,U_);farArm(U_,farCol(c,U_),fh);
+box(c,-24,-104,48,58);box(d,-16,-94,32,28);
+g.save();g.translate(s.head[0],s.head[1]-104);g.rotate(s.nod);g.translate(0,104);box('#ef9f27',-15,-134,30,30+2*(1-aim));box(d,-22-2*rec*s.give,-147-4*rec*s.give,44,17);g.restore();
+g.save();g.translate(s.x,s.y);g.rotate(s.turn);g.translate(-4,78);if(o.key!=null)casing(o.key,fire,feet,s,o.belt);
+drawSling(gun,0,3*Math.sin(s.ph*Math.PI*4)*(1-aim)*(1-.6*K)-2.5*rec,body);gun.forEach(q=>gunBlock(q,0,boltBack(U_,fire)));
+if(fire<.06){const m=Math.max(...gun.map(q=>q[0]+q[2]));box('#ef9f27',m,-91,14,22);box('#ffd56b',m+8,-86,16,12);box('#fff3c4',m+2,-84,12,8)}g.restore();
+farHand(U_,farCol(c,U_),fh,s.turn,0,tint(c,-.17));
+{const [u,v]=TRIG,a=u-4,b=v+78,hx=s.x+a*Math.cos(s.turn)-b*Math.sin(s.turn),hy=s.y+a*Math.sin(s.turn)+b*Math.cos(s.turn);armTo(U_,tint(c,-.17),-12,-88+4*K,hx,hy)}
+g.restore();MIX=keep}
+// the usual Thompson casing, but it knows its man by key, so it works while he moves, and it flies on with him. belt: he jogs in place, the ground moves
+function casing(key,fire,feet,s,belt){const seen=fx.mfire||(fx.mfire={}),B=BRASS.Assault,m=g.getTransform(),[x,y]=B.where;
+if(fire<.05&&!(seen[key]<=fire)){const z=Math.abs(feet.d),way=Math.sign(feet.a),on=belt?0:JOG.speed*.8*(1-s.aim);
+(fx.brass=fx.brass||[]).push({x:m.a*x+m.c*y+m.e,y:m.b*x+m.d*y+m.f,vx:way*z*(on+B.ahead+R(-.5,.5)*B.wide),vy:-z*(B.up+R(-40,40)),a:R(0,3),va:R(-16,16),floor:feet.f+z*R(-3,3),z,size:B.size,c:Math.random()<.5?'#d9a63a':'#b98a2c',t:0,belt:belt?way*z*JOG.speed:0})}
+seen[key]=fire}
+const carryBrass=()=>(fx.brass||[]).forEach(b=>{if(b.belt&&b.hit)b.x-=b.belt*(fx.dt||0)});
+
+// ---- when he fires. A burst is three rounds .11 apart, the next one starts .9 to 1.3 seconds after it
+const shotsOf=bursts=>bursts.flatMap(b=>[0,1,2].map(i=>b+i*SHOTGAP)),firing=(v,bursts)=>{const l=shotsOf(bursts),n=l.filter(a=>v>=a).length;return{fire:n?v-l[n-1]:9,n:Math.max(0,n-1)%3,r:raised(v,bursts)}};
+const burstsFrom=(a,end,seed)=>{const l=[];for(let i=0;a<end;i++){l.push(a);a+=.9+.4*rnd(seed*13+i*7)}return l};
+const text=(s,x,y,size=15,align='center',ink)=>{g.save();g.translate(780-x,y);g.scale(-1,1);g.fillStyle=ink||getComputedStyle(cv).color;g.font='600 '+size+'px system-ui,sans-serif';g.textAlign=align;g.fillText(s,0,0);g.restore()};
+const put_=(x,y,z,f)=>{g.save();g.translate(780-x,y);g.scale(-z,z);f();g.restore()},bar=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(780-x-w,y,w,h)};
+const NAME={now:'Stand-in now',A:'A: at the shoulder',B:'B: from the hip (PICK)',C:'C: low, then up'};
+const step=stepOf(JOG);
+
+// ---- 1: side by side, jogging in place over ground that moves
+function optionsScene(){p=[];const T=5.5,v=t%T,b=[-.7,.5,1.5,2.7,3.7,4.8,6],f=firing(v,b),ph=t*JOG.speed/step;
+fx.draw=()=>{carryBrass();g.fillStyle=getComputedStyle(cv).backgroundColor;g.fillRect(-60,G-1,900,6);Object.keys(NAME).forEach((hold,i)=>{const x0=i*195;text(NAME[hold],x0+97,20,14);
+[[72,222,1.16],[80,322,S]].forEach(([cx,y,z],j)=>{const w=j?96:187,l=x0+(j?48:4);bar('#a8a294',l,y,w,2);g.save();g.beginPath();g.rect(780-l-w,y,w,8);g.clip();const gap=70*z,off=(t*JOG.speed*z)%gap;for(let m=-1;m<w/gap+1;m++)bar('#a8a294',l+m*gap+gap-off,y+2,12*z,4*z);g.restore();
+put_(x0+cx,y,z,()=>drawMarch({hold,ph,...f,key:'o'+hold+j,belt:true}))})});}}
+
+// ---- 2: carry, gun up, bursts, stop, bursts, set off, one burst, carry
+const TRIP={up:1.15,b:[1.75,2.8,5,6.1,7.35],brake:3.5,go:6.65,down:7.95,T:11};
+function trip(v){const P=TRIP,sp=JOG.speed,D0=sp*P.brake,D1=D0+brakeLeft(JOG,1),k=smooth(v,P.up,P.up+UP)*(1-smooth(v,P.down,P.down+UP));
+if(v<P.go){const go=Math.max(0,Math.min(1,1-(v-P.brake)/BRAKE)),d=v<P.brake?sp*v:D1-brakeLeft(JOG,go);return{d,ph:d/step+.2,go,k}}
+const u=(v-P.go)/OFF,gone=u<1?setOff(u):setOff(1)+sp*(v-P.go-OFF);return{d:D1+gone,ph:FROM+gone/step,off:u<1?u:null,k}}
+function tripScene(){p=[];const v=t%TRIP.T,o=trip(v),f=firing(v,TRIP.b),z=.68;const say=v<TRIP.up?'normal carry':v<TRIP.up+UP?'gun comes up':v<TRIP.brake?'firing on the jog':v<TRIP.go?'stopped, the usual pose':v<TRIP.down?'jogging again':v<TRIP.down+UP?'gun goes down':'normal carry';
+fx.draw=()=>{g.fillStyle=getComputedStyle(cv).backgroundColor;g.fillRect(-60,G-1,900,6);['A','B','C'].forEach((hold,i)=>{const y=114+i*119;bar('#a8a294',0,y,780,2);put_(-60+o.d*z,y,z,()=>drawMarch({hold,...o,...f,key:'t'+hold}));
+text(hold,10,y-88,16,'left');if(!i)text(say,770,16,13,'right')})}}
+
+// ---- 3: five men at game size against a wall. Everything in game pixels, x to the right
+const ROWS_=[0,8,-7,11,-11],WX=640,T3=10.5,LEAD=135;let SQUAD=null;
+const manAt=(i,v)=>{const x=LEAD-i*19-(i%2?4:0)+JOG.speed*S*v;return{x,y:ROWS_[i],ph:x/S/step+[0,.37,.71,.18,.55][i]}};
+function squadOf(hold,q){const men=ROWS_.map((_,i)=>({up:.7+i*.13,b:burstsFrom(1.35+i*.13+.5*rnd(i*5+3),T3-.8,i+1)})),muzzle=[74,-83],rounds=[];
+men.forEach((m,i)=>shotsOf(m.b).forEach((a,n)=>{const M=manAt(i,a),s=solve({hold,ph:M.ph,...firing(a+.001,m.b)}),[mx,my]=gunPoint(s,muzzle),h=rnd(i*17+n*3),bag=h<.45,r=rnd(i*29+n*11);
+const to=bag?[WX-8,-5-11*rnd(n*5+i)+ROWS_[i]*.3]:[Math.max(WX-(16+80*r),Math.min(WX-14,M.x+48)),ROWS_[i]+6*(rnd(n+i*3)-.5)];rounds.push(BULLETS.kit.shot({look:'B',gun:'smg',n:n+i*31,at:a,from:[M.x+mx*S,M.y+my*S],to,hit:bag?'bag':'dirt',ground:bag?to[1]+50:to[1]}))}));return{men,rounds}}
+function squadScene(){p=[];SQUAD=SQUAD||Object.fromEntries(['A','B','C'].map(h=>[h,squadOf(h)]));const v=t%T3,fade=Math.min(1,v/.3,(T3-v)/.3);
+fx.draw=()=>{g.fillStyle='#c9bd94';g.fillRect(-60,-40,900,440);['A','B','C'].forEach((hold,q)=>{const y=88+q*118,{men,rounds}=SQUAD[hold];if(q)bar('#b9ab7e',0,y-81,780,1.5);text(NAME[hold],12,y-60,14,'left','#3d2f17');
+put_(0,y,1,()=>{const L=[...wallPieces(2).map(w=>({y:w.y,f:()=>{g.save();g.translate(WX,0);w.f();g.restore()}})),
+...[-13.5,13.5].map(r=>({y:r,f:()=>{g.save();g.translate(WX+WALL.front+1-r*WALL.slant,r);g.scale(S,S);drawPose({x:780,y:0,u:'Rifleman',kneel:1});g.restore()}})),
+...men.map((m,i)=>{const M=manAt(i,v);return{y:M.y,f:()=>{g.save();g.globalAlpha=fade;g.translate(M.x,M.y);g.scale(S,S);drawMarch({hold,ph:M.ph,k:smooth(v,m.up,m.up+UP),...firing(v,m.b),key:'s'+hold+i});g.restore()}}}),
+...rounds.map(s=>({y:s.ground,f:()=>BULLETS.kit.shotDraw(s,v)}))];L.sort((a,b)=>a.y-b.y).forEach(o=>o.f());BULLETS.kit.trails(rounds,v)})})}}
+window.marchTest={drawMarch,solve,trip,gunPoint,feetOf};
+const B_=[['Firing on the jog: options','All four jog at the same speed and fire bursts of three. First the stand-in the game has now. A: gun at the shoulder, body upright, head down on the stock. B: gun at the hip, stock under the arm, body leaning in. C: gun low between bursts, up to the shoulder for each one. Small ones are game size. B is approved.',optionsScene],
+['Firing on the jog: start and stop','He jogs with the normal carry, brings the gun up in half a second and fires. He stops in the usual firing pose, sets off again, and the gun goes back to the carry. A: at the shoulder. B: from the hip. C: low, then up for each burst.',tripScene],
+['Firing on the jog: a squad attacks','Game size. Five men jog at a sandbag wall and fire out of step. The rounds hit the dirt and the bags. A: at the shoulder. B: from the hip. C: low, then up for each burst.',squadScene]];
+const h=document.createElement('h2');h.textContent='Firing on the move';const row=document.createElement('div');row.className='row';row.id='marchfire';document.getElementById('units').previousElementSibling.before(h,row);add('marchfire',B_);
+}
+// ===== MARCHING FIRE (end) =====
 const sb=document.createElement('button');sb.textContent='Surprise me';let lastX=-1;sb.onclick=()=>{let i;do i=Math.floor(R(0,E.length));while(i===lastX);lastX=i;play(E[i],btns[W.length+i]);document.getElementById('desc').textContent=E[i][0]+': '+E[i][1]};document.getElementById('extras').append(sb);
 Object.keys(UNITS).forEach(n=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',n===unit);b.onclick=()=>{unit=n;[...b.parentNode.children].forEach(x=>x.setAttribute('aria-pressed',x===b));make()};document.getElementById('units').append(b)});
 document.getElementById('slow').onclick=e=>{slow=!slow;e.target.setAttribute('aria-pressed',slow)};
@@ -2570,6 +2673,120 @@ g.font='500 19px system-ui,sans-serif';g.textAlign='center';g.lineJoin='round';f
 if(flash>0){g.globalAlpha=flash*.6;g.fillStyle='#fff';g.fillRect(0,0,780,360);g.globalAlpha=1;flash-=dt*3}
 requestAnimationFrame(frame)}
 make();requestAnimationFrame(frame);
+// ===== DUCKED JOG (start). Under heavy machine gun fire a squad in the open does not stop: it hurries to the nearest wall, heads down, at the same jog. Look only, not the game yet =====
+{const DUCKED=(()=>{
+const S=36/147,JV=JOG.speed*S,STEP_=stepOf(JOG),R_='Rifleman',A_='Assault',gait=GAITS.jog;
+const box=(k,x,y,w,h)=>{g.fillStyle=k;g.fillRect(x,y,w,h)},rot=(x,y,a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)],clamp=k=>Math.max(0,Math.min(1,k));
+// HOW MUCH, fully ducked. Lengths in figure units (a man is 147 tall, x .245 is game pixels), angles in radians, + is forward and down.
+// hip: how far the hips sink, back: how far they sit back over the feet, tip: how far the body leans, head: how the head tips in the world,
+// neck: how far it sinks between the shoulders, fold: how far his far elbow is tucked in, lift: how high the heels come up. gun: its spot on the body and its tilt in the world
+const DUCK={
+A:{hip:6,back:0,tip:.27,head:.34,neck:10,lift:14},
+B:{hip:9,back:9,tip:.66,head:.4,neck:9,lift:13,gun:{Rifleman:[2,-64,.42],Assault:[0,-65,.42]}},
+C:{hip:15,back:3,tip:.24,head:.3,neck:12,lift:10,fold:.45,gun:{Rifleman:[24,-50,-1.3],Assault:[25,-50,-1.26]}}};
+const IN=.26; // seconds from the jog into it, and out again
+// a pose is a plain set of numbers, so any two of them mix evenly
+const mix=(a,b,k)=>typeof a==='number'?lerp(a,b,k):Array.isArray(a)?a.map((v,i)=>mix(v,b[i],k)):Object.fromEntries(Object.keys(a).map(n=>[n,mix(a[n],b[n],k)]));
+// today's jog, the very same numbers as drawWalker()
+const jogSet=(u,ph)=>{const how=CARRY[u],beat=4*Math.PI*(ph-JOG.planted/2),was=MIX;MIX=1;const [px,py]=gunPush(u,1);MIX=was;
+return{hip:gait.sit+gait.bounce*Math.cos(4*Math.PI*(ph-gait.planted/2)),back:0,tip:JOG.lean,head:-.6*JOG.lean,neck:0,lift:gait.lift,gun:[4+px,-78+how.low+how.sag*Math.cos(beat-1)+py,how.port+how.swing*Math.sin(beat)],fold:0,sway:3*Math.sin(ph*Math.PI*4),move:1}};
+const duckSet=(u,look,ph)=>{const J=jogSet(u,ph),D=DUCK[look];if(!D)return J;const beat=4*Math.PI*(ph-JOG.planted/2),G_=D.gun&&D.gun[u];
+return{hip:J.hip*.8+D.hip,back:-D.back,tip:D.tip,head:D.head-D.tip,neck:D.neck,lift:D.lift,gun:G_?[G_[0],G_[1]+Math.cos(beat-1),G_[2]-D.tip+.04*Math.sin(beat)]:J.gun,fold:D.fold||0,sway:J.sway,move:1}};
+// standing with the gun level and still ducked, the same as drawPose() with this sup
+const LOW={hip:10,tip:.13,neck:9,nod:.13,gun:0},BAGLOW={Rifleman:{hip:6,tip:.09,neck:10,nod:.13,gun:6},Assault:{hip:20,tip:.13,neck:9,nod:.13,gun:0}};
+const lowSet=u=>{const was=MIX;MIX=0;const [px,py]=gunPush(u);MIX=was;return{hip:LOW.hip,back:0,tip:LOW.tip,head:LOW.nod,neck:LOW.neck,lift:0,gun:[-4+px,-91+py,-LOW.tip],fold:0,sway:0,move:0}};
+// THE TURN. In the middle of it he is low and square, gun upright close to his chest. That looks the same from both sides, so he can face the other way there and nothing jumps
+const TURN={hip:13,back:0,tip:0,head:.02,neck:10,lift:0,gun:[5,-50,-1.57],fold:.85,sway:0,move:1};
+// draws him. x runs forward, y down, 0 is the ground. feet: near and far, as runFoot() gives them. climb and hold as in drawWalker()
+// farArm() with an elbow that can stay in against the body. fold: 0 as usual, 1 tucked right in
+const farIn=(u,col,H,rel,fold)=>{if(!fold)return farArm(u,col,H,rel);const hx=lerp(H[0],HANG[0],rel),hy=lerp(H[1],HANG[1],rel),[sx,sy]=look(u).fsh,[ex,ey]=farElbow(hx,hy,u),k=1-fold;
+g.strokeStyle=col;g.lineWidth=look(u).farW;g.lineJoin='bevel';g.lineCap='butt';g.beginPath();g.moveTo(sx,sy);g.lineTo(lerp((sx+hx)/2,ex,k),lerp((sy+hy)/2,ey,k));g.lineTo(hx,hy);g.stroke()};
+function fig(u,P,feet,climb=0,hold=null){const was=MIX;MIX=P.move;const [c,d,gun]=UNITS[u],[near,far]=feet.map(f=>({...f}));let hip=P.hip,tip=P.tip,ga=P.gun[2];
+if(climb){const tuck=(o,x,l,a)=>{o.x=lerp(o.x,x,climb);o.lift=lerp(o.lift,l,climb);o.tilt=lerp(o.tilt,a,climb)};tuck(near,17,20,-.1);tuck(far,-20,8,.5);hip=lerp(hip,20,climb);tip=lerp(tip,.45,climb)}
+const leg=(o,at,k,boot)=>{const h=at+P.back,px=o.tilt>0?11:-9,ca=Math.cos(o.tilt),sa=Math.sin(o.tilt),fx=at+o.x+px,ax=fx-px*ca+9*sa,ay=-o.lift-px*sa-9*ca,ty=-46+hip,L=Math.hypot(ax-h,ay-ty),way=Math.atan2(ax-h,ay-ty),part=Math.max(L/2,SHANK),bend=Math.acos(Math.min(1,L/2/part));
+g.save();g.translate(h,ty);g.rotate(-way);g.strokeStyle=k;g.lineWidth=16;g.lineJoin='bevel';g.lineCap='butt';g.beginPath();g.moveTo(12*Math.sin(way),-12*Math.cos(way));g.lineTo(0,0);g.lineTo(part*Math.sin(bend),L/2);g.lineTo(0,L);g.stroke();g.restore();
+g.save();g.translate(fx,-o.lift);g.rotate(o.tilt);box(boot,-9-px,-12,20,12);g.restore()};
+g.save();leg(far,-5,tint(d,-.18),'#363636');leg(near,5,d,'#444');
+g.translate(P.back,hip-46);g.rotate(tip);g.translate(0,46);const body=g.getTransform();
+const [gx,gy]=P.gun,on=([x,y])=>{const q=rot(x-4,y+78,ga);return[gx+q[0],gy+q[1]]},fh=on(fgOf(u)),fr=Math.min(1,climb*2);
+farIn(u,farCol(c,u),fh,fr,P.fold);box(c,-24,-104,48,58);box(d,-16,-94,32,28);
+g.save();g.translate(0,-104);g.rotate(P.head);g.translate(0,104+P.neck);box('#ef9f27',-15,-134,30,32);box(d,-22,-147,44,17);g.restore();
+g.save();g.translate(gx,gy);g.rotate(ga);g.translate(-4,78);drawSling(gun,0,P.sway,body);gun.forEach(q=>gunBlock(q));g.restore();farHand(u,farCol(c,u),fh,ga,fr,tint(c,-.17));
+let [hx,hy]=on(trigOf(u)),len;const sx=-12+8*climb,sy=-88;
+if(climb&&hold){const q=rot(hold[0]-P.back,hold[1]-hip+46,-tip),k=Math.min(1,climb*1.6);hx=lerp(hx,q[0],k);hy=lerp(hy,q[1]-46,k)}
+len=Math.min(ARM,Math.hypot(hx-sx,hy-sy)+9);armTo(u,tint(c,-.17),sx,sy,hx,hy,len);g.restore();MIX=was}
+const feetAt=(ph,P,go=1)=>runFeet(ph,{...gait,lift:P.lift||gait.lift},go);
+const spot=(x,y,dir,f)=>{g.save();g.translate(x,y);g.scale(dir*S,S);f();g.restore()},posed=o=>{g.save();g.scale(-1,1);drawPose({x:780,y:0,...o});g.restore()};
+const man=(x,y,z,f)=>{g.save();g.translate(780-x,y);g.scale(-z,z);f();g.restore()};
+const say=(s,x,y,size=14,align='left')=>{g.save();g.translate(780-x,y);g.scale(-1,1);g.fillStyle='#3d2f17';g.font='600 '+size+'px system-ui,sans-serif';g.textAlign=align;g.fillText(s,0,0);g.restore()};
+const sand=()=>box('#c9bd94',-60,-40,900,440),clip=(x,y,w,h,f)=>{g.save();g.beginPath();g.rect(780-x-w,y,w,h);g.clip();f();g.restore()};
+const paint=things=>things.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
+const NAMES={A:'A: head tucked',B:'B: leaning far forward',C:'C: low, gun upright'};
+// ---- 1: the looks. They jog on the spot and the ground runs back under them
+function optionsScene(){p=[];const ph=t*JOG.speed/STEP_;fx.draw=()=>{sand();
+[[R_,184],[A_,346]].forEach(([u,y],r)=>[null,'A','B','C'].forEach((look,i)=>{const x=i*195,P=duckSet(u,look,ph+i*.13);
+clip(x,0,195,360,()=>{const z=.95;box('#b9ab7e',780-x-195,y,195,1.5);for(let n=-1;n<5;n++)[[92,z,60,3],[27,S,14,1.5]].forEach(([cx,s,gap,h],k)=>{if(k)return;const X=cx+((n*gap-(t*JOG.speed*s)%gap));box('#a4966a',780-x-X-10,y+4,10,h)});
+if(!r)say(look?NAMES[look]:"Today's jog",x+12,20,14);
+[[86,z],[24,S]].forEach(([cx,s])=>man(x+cx,y,s,()=>fig(u,P,feetAt(ph+i*.13,P))))})}));
+[1,2,3].forEach(i=>box('#b9ab7e',780-i*195,0,1.5,360))}}
+// ---- the squad. Two assault troopers and three riflemen, only to show both. row: where he stands at the wall
+const SQUAD=WALL.rows.map((row,i)=>({i,row,u:i===0||i===4?A_:R_,kneel:i===1||i===2}));
+const LATE=[0,.13,.05,.2,.1]; // nobody ducks on the same frame
+const FLIP=BRAKE+.03,PUSH=.3; // the turn: he brakes, faces the other way, and is back at jogging speed PUSH seconds later
+const PH0=.5-(9+gait.shift)/gait.reach,START=PH0*gait.planted; // the step in which his front foot stands just where it stood in the turn
+const pushed=w=>w<PUSH?JOG.speed*w*w/2/PUSH:JOG.speed*(w-PUSH/2); // figure units covered w seconds after he set off
+// the first steps: his front foot stays put, the back one comes up from where it stood
+const setOff=(ph,P,w)=>{const f=feetAt(ph,P),k=smooth(w,0,.2),s=1-(1-clamp(w/.08))**2;return[f[0],{x:lerp(-8,f[1].x,k),lift:f[1].lift*Math.max(k,.35*s),tilt:f[1].tilt*Math.max(k,.35*s)}]};
+const RELAX=1.8;
+// at the wall: into the crouch or down on a knee, and up over the bags a little once it goes quiet. w: seconds since he stopped, q: seconds since the last round
+const inCover=(m,w,q,shots,v)=>{const k=smooth(w,0,.4),calm=1-smooth(q,.4,.4+RELAX),end=Object.fromEntries(Object.keys(LOW).map(n=>[n,BAGLOW[m.u][n]*calm]));posed({u:m.u,kneel:m.kneel?k:0,sup:mix(LOW,end,k),fire:since(v,shots)})};
+const wall=(x,seed)=>wallPieces(seed).map(w=>({y:w.y,f:()=>{g.save();g.translate(x,0);w.f();g.restore()}}));
+const shots=(m,from)=>Array.from({length:4},(_,n)=>from+n*(1.3+.1*m.i)).flatMap(a=>m.u===A_?[0,1,2].map(j=>a+j*SHOTGAP):[a]);
+// the enemy's rounds, with the page's own trails and dirt. xs: where the squad is at a time
+const burst=(a,b,at,gunX)=>Array.from({length:Math.floor((b-a)/.133)+1},(_,n)=>{const v=a+n*.133,[x,y,hit='dirt']=at(v,n);return BULLETS.kit.shot({look:'B',gun:'mg',n,at:v,from:[gunX,-26],to:[x,y],hit,ground:hit==='bag'?50:y})});
+const pieces=(l,v)=>l.map(s=>({y:s.ground,f:()=>BULLETS.kit.shotDraw(s,v)}));
+const flinch=(l,v,x,y)=>l.reduce((m,s)=>v>s.land&&Math.hypot(s.to[0]-x(s.land),(s.to[1]-y)*1.5)<17?Math.max(m,Math.min(1,(v-s.land)/.05)*Math.exp(-Math.max(0,v-s.land-.05)*9)):m,0);
+const withJ=(P,j)=>({...P,neck:P.neck+3*j,tip:P.tip+.03*j});
+// ---- 2: on to the wall in front of them
+const RUSH={wall:425,from:140,fire:1.5,last:8,T:11};
+const rushMen=SQUAD.map(m=>{const x0=RUSH.from-[0,17,33,51,68][m.i],slot=RUSH.wall-(m.kneel?WALL.front:WALL.back)-m.row*WALL.slant,T=(slot-x0)/JV+BRAKE/2;return{...m,x0,slot,T,duck:RUSH.fire+.06+LATE[m.i],X:v=>slot-(v>=T?0:v>T-BRAKE?brakeLeft(JOG,(T-v)/BRAKE):brakeLeft(JOG,1)+JOG.speed*(T-BRAKE-v))*S}});
+const lane=(m,v)=>m.row*lerp(.45,1,smooth(v,m.T-2.2,m.T-.3));
+let RL=null;
+function rusher(m,v,look){const x=m.X(v),y=lane(m,v);return{y,f:()=>spot(x,y,1,()=>{if(v>=m.T)return inCover(m,v-m.T,v-RUSH.last,shots(m,m.T+.7),v);
+const left=(m.slot-x)/S,ph=20+m.i*.37-left/STEP_,go=v<m.T-BRAKE?1:(m.T-v)/BRAKE,k=smooth(v,m.duck,m.duck+IN);
+const P=mix(mix(jogSet(m.u,ph),duckSet(m.u,look,ph),k),lowSet(m.u),smooth(1-go,0,1));fig(m.u,withJ(P,flinch(RL,v,m.X,y)*k),feetAt(ph,P,go))})}}
+function split(draw,follow,note){sand();['A','B','C'].forEach((look,r)=>{const top=r*120,y=top+80;
+clip(0,top,500,120,()=>{man(0,y,1,()=>draw(look));say(NAMES[look],10,top+17,14)});
+clip(500,top,280,120,()=>{const z=1.55;g.save();g.translate(780-500,top+97);g.scale(-1,1);g.scale(z,z);g.translate(-follow,0);draw(look);g.restore()});
+if(!r){say('Game size',496,17,12,'right');say('Closer',772,17,12,'right')}
+box('#8f8258',280,top,1.5,120);if(r)box('#8f8258',0,top,780,1.5)})}
+function rushScene(){p=[];const v=t%RUSH.T,mid=(rushMen[0].X(v)+rushMen[4].X(v))/2;
+RL=RL||burst(RUSH.fire,RUSH.last,(v,n)=>{const m=rushMen[(n*2+(n>>2))%5],d=[-9,11,-14,7,14,-7][n%6],late=v>6.7?n%4!==1:v>5&&n%3===0;return late?[RUSH.wall+6+n%3,-6-(n%4)*3,'bag']:[Math.min(m.X(v)+d,RUSH.wall-24),lane(m,v)+[4,-4,3,-3,5][n%5]]},900);
+fx.draw=()=>split(look=>{paint([...wall(RUSH.wall,2),...rushMen.map(m=>rusher(m,v,look)),...pieces(RL,v)]);BULLETS.kit.trails(RL,v)},Math.min(mid-90,RUSH.wall-150))}
+// ---- 3: back over their own wall
+const BACK={wall:110,from:236,fire:1.3,last:6.9,T:10,reach:9.5}; // reach: how close to the bags the climb starts and ends
+const backMen=SQUAD.map(m=>{const x0=BACK.from-[0,16,32,48,62][m.i],duck=BACK.fire+.06+LATE[m.i],slot=BACK.wall-(m.kneel?17.5:WALL.back+1)-m.row*WALL.slant,far=x0+JV*duck+brakeLeft(JOG,1)*S,t0=duck+FLIP;
+// back at the wall he brakes again, turns to the front the same way, and T is when he stands
+const L=(far-slot)/S,tB=t0+PUSH/2+(L-brakeLeft(JOG,1))/JOG.speed,T=tB+BRAKE;
+const X=v=>v<duck?x0+JV*v:v<t0?far-brakeLeft(JOG,clamp(1-(v-duck)/BRAKE))*S:v<tB?far-pushed(v-t0)*S:slot+brakeLeft(JOG,clamp(1-(v-tB)/BRAKE))*S;return{...m,x0,duck,slot,far,t0,tB,T,L,X}});
+const laneB=(m,v)=>m.row*lerp(.45,1,smooth(v,m.t0,m.tB-.6));
+let BL=null;
+function faller(m,v,look){const x=m.X(v),y=laneB(m,v),face=v<m.t0||v>=m.T?1:-1,edge=Math.abs(x-BACK.wall+y*WALL.slant),up=v>m.t0+.5?clamp(1.5-1.5*edge/BACK.reach):0,climb=up*up*(3-2*up),hop=(WALL.tall-1.5)*climb;
+return{y,f:()=>spot(x,y-hop,face,()=>{const j=flinch(BL,v,m.X,y),u=m.u;
+if(v>=m.T){const w=v-m.T;if(w<.24){return fig(u,mix(TURN,lowSet(u),smooth(w,0,.24)),STAND)}return inCover(m,w-.24,v-BACK.last,shots(m,m.T+.9),v)}
+if(v<m.t0){const ph=20+m.i*.37+(x-m.far)/S/STEP_,go=clamp(1-(v-m.duck)/BRAKE),P=mix(jogSet(u,ph),TURN,smooth(v,m.duck,m.t0-.03));return fig(u,P,feetAt(ph,{lift:gait.lift},go))}
+const w=v-m.t0,ph=START+(m.far-x)/S/STEP_,D=duckSet(u,look,ph);
+if(v<m.tB){const P=mix(TURN,D,smooth(w,.03,.03+IN));const ahead=(x-BACK.wall+y*WALL.slant);return fig(u,withJ(P,j),w<.25?setOff(ph,D,w):feetAt(ph,D),climb,[(ahead)/S,(hop-WALL.tall-2)/S])}
+const go=clamp(1-(v-m.tB)/BRAKE),P=mix(D,TURN,smooth(1-go,0,.95));fig(u,P,feetAt(ph,D,go),climb,[(x-BACK.wall+y*WALL.slant)/S,(hop-WALL.tall-2)/S])})}}
+const STAND=[{x:9,lift:0,tilt:0},{x:-8,lift:0,tilt:0}];
+function backScene(){p=[];const v=t%BACK.T,mid=(backMen[1].X(v)+backMen[4].X(v))/2;
+BL=BL||burst(BACK.fire,BACK.last,(v,n)=>{const m=backMen[(n*2+(n>>2))%5],d=[-10,12,-15,8,15,-8][n%6];return m.X(v)<BACK.wall+8?[BACK.wall+7+n%3,-5-(n%4)*3,'bag']:[Math.max(BACK.wall+16,m.X(v)+d),laneB(m,v)+[4,-4,3,-3,5][n%5]]},620);
+fx.draw=()=>split(look=>{paint([...wall(BACK.wall,3),...backMen.map(m=>faller(m,v,look)),...pieces(BL,v)]);BULLETS.kit.trails(BL,v)},Math.max(mid-90,BACK.wall-62))}
+return[['Ducked jog: options',"Same jog, same speed, heads down. A: head tucked between the shoulders, a small lean. B: whole body leaning far forward, gun held low. C: low on bent knees, gun upright in front of the face. The small ones are game size. B is approved.",optionsScene],
+['Ducked jog: rushing to a wall','The machine gun opens up and nobody stops. They duck in about a quarter of a second and hurry on to the bags. Rows are A, B and C, and B is approved. The squad is mixed only to show both classes.',rushScene],
+['Ducked jog: falling back','NOT USED: nobody falls back. Now their own wall is closer. They brake, pull the gun in to the chest, step round and hurry back over the bags. Rows are A, B and C. The squad is mixed only to show both classes.',backScene]]})();
+E.push(...DUCKED);add('extras',DUCKED)}
+// ===== DUCKED JOG (end) =====
 </script>
 </body>
 </html>
