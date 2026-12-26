@@ -268,6 +268,21 @@ describe('clicking a squad that heavy fire keeps from going', () => {
     expect(view.stopSigns.all()).toEqual([])
   })
 
+  it('answers just short of the wall it is about to take too', () => {
+    const world = createWorld({ ...testMap, enemyHolds: [] }, seeded(3))
+    const squad = addSquad(world, rifleman, 1, 1)
+    while (!squad.wall) stepWorld(world, STEP)
+    for (let i = 0; i < 1 / STEP; i++) {
+      Object.assign(squad.suppression, { level: 1, quiet: 0 })
+      stepWorld(world, STEP)
+    }
+    expect(squad).toMatchObject({ settled: false, halted: true, ordered: false })
+    const [man] = squad.men
+    expect(squadToSend(world, 1, man.x, testMap.lanes[1].groundY + man.across - 10)).toBe(squad)
+    expect(orderAdvance(world, squad)).toBe(false)
+    expect(world.events.at(-1)).toEqual({ type: 'heldBack', soldier: man })
+  })
+
   it('shows none if the squad goes, or if it would not go without the fire either', () => {
     const calm = kept(0)
     expect(calm.click()).toBe(calm.squad)
