@@ -117,6 +117,35 @@ The user's ideas from before that, all kept except the reload times:
 * The loader hands the belt to the gunner. Alone, the gunner loads it himself, which is slower.
 * Reloads of about 7.5 seconds with a loader and 10.5 alone, so there is a real chance to charge.
 
+#### The assault squad and the bullet hits
+On the branch `assault-troops`. Pushed, not merged: the user has to play it first.
+* The assault squad is built with the user's numbers (`assaultTrooper` in `units.ts`, `submachineGun` in `weapons.ts`). A squad's `nerve` says how much harder it is to suppress.
+* Looks that the animation page does not show with an assault trooper, so the rifleman's are used: walking up to a wall, lining up at it and climbing it, and braking from a jog. There is no death for a man who stands behind a wall, so he dies like a rifleman who stands there.
+* The bullet hits are built from "Hits" on the page: numbers in `src/data/hits.ts`, how the body answers in `src/render/hits.ts`, what flies out in `hitDebris.ts`, the body block by block in `torso.ts`. A frame with up to 64 men took 4.6 ms instead of 4.4.
+* The Code Reviewer checked both. All its findings with a clear fix are fixed. Left as they are, for the user to say otherwise:
+  * [ ] Assault troops behind slower friends who are on the move fall into their pace and never overtake.
+  * [ ] A gun team shows 0.4 of the jolt also while it walks.
+  * [ ] The "Rolling helmet" death of a man who already lost his helmet is just a fall.
+  * About one squad in a battle of 5 minutes still stops dead behind friends when it changes from a walk to a jog. That is older: `stops.ts` with `CARDS=0,1` and seeds 2 to 4 found 16 such men before the pace was changed and 7 after.
+* Grenades wait for the user's yes, also because the user may still add shrapnel to the blast. Then match "Grenade: the throw", design C, and "Grenade: the blast", option A (ripped bags), or "In the open" away from walls. The bags tear, but the wall and its cover stay as they are. "Out of his boots" is for the closest man.
+
+The Game Designer's first round, with the numbers as they are, 300 fights each unless it says less:
+
+| Took the wall or won | Assault | Rifles | 2 rifle squads |
+|---|---|---|---|
+| A gun's wall, sent fresh as its reload starts | 99% | 81% | 100% |
+| The same, but under fire on their own wall until the first reload | 43% | 58% | 100% |
+| Straight into a loaded gun | 3% | 3% | 99% or more |
+| In the open against a rifle squad | 0% | 51% | 100% |
+| Rifles on their wall, no help | 0% | 0% | 5% |
+| Rifles on their wall, rifles helping from the next lane | 89% | 82% | 97% |
+| Rifles on their wall, a machine gun helping | 45% | 31% | not run |
+
+* Spamming only assault squads kills 0.05 men for each one lost, against 0.26 to 3.4 with only rifles. A second rifle squad on the same 20 second card does far better than the assault squad.
+* On a wall they are helpless: riflemen stop at 300 and shoot all of them, 180 of 180 fights.
+* A squad of 5, or health 130, helps against a reloading gun (67% and 63%) but not in the open or against rifles on a wall alone.
+* Second round, still running: marching fire, grenades, harder to hit or faster while jogging. The user decides before anything is built.
+
 #### The user's decisions after playing suppression
 All built.
 1. [x] Fully suppressed men in cover are hit half as often, not a quarter (`suppressed.hit.covered` in `rules.ts`). Later three quarters, see below.
