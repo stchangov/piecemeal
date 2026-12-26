@@ -548,7 +548,7 @@ describe('a gun team under heavy fire the whole time', () => {
 it('has the numbers of the spec, and only the machine gun suppresses', () => {
   expect(machineGunner.weapon.suppresses).toEqual({ rounds: 12, area: 60, tooClose: 100, sideShare: 0.7 })
   expect(rifleman.weapon.suppresses).toBeUndefined()
-  expect(squadRules.suppressed).toEqual({ easeAfter: 0.2, easeTime: 4, stopAt: 0.7, goAt: 0.35, aim: 0.5, hit: { covered: 0.5, open: 1 }, far: 150 })
+  expect(squadRules.suppressed).toEqual({ easeAfter: 0.2, easeTime: 4, stopAt: 0.7, goAt: 0.35, aim: 0.3, hit: { covered: 0.75, open: 1 }, far: 150 })
   // It never eases between two rounds of a burst, and always in the pause after one.
   const { interval, burst } = machineGunner.weapon
   expect(squadRules.suppressed.easeAfter).toBeGreaterThan(interval)
