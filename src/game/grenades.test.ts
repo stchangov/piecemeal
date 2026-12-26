@@ -54,6 +54,17 @@ describe.each([1, -1] as const)('throwing, moving %i', (direction) => {
     expect((man.x - from) * direction).toBeCloseTo(assaultTrooper.jogSpeed * real.throwTime, 0)
   })
 
+  it('is thrown under heavy fire too', () => {
+    const { world, squad } = attack(direction)
+    let blown = false
+    for (let i = 0; i < 8 / STEP && !blown; i++) {
+      Object.assign(squad.suppression, { level: 1, quiet: 0 })
+      stepWorld(world, STEP)
+      blown = hasBlown(takeEvents(world))
+    }
+    expect(blown).toBe(true)
+  })
+
   it('is seen by the man it lands next to, who stops firing and dies of it', () => {
     const { world } = attack(direction)
     until(world, () => world.grenades.some(({ time, flight }) => time >= flight))

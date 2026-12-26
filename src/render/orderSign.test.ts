@@ -37,6 +37,16 @@ it('finds the nearest squad under the mouse, in its own lane only', () => {
   expect(squadAt(world, 1, 150)).toBeUndefined()
 })
 
+it('finds a squad under heavy fire like any other, and shows its arrow', () => {
+  const { world, first } = twoSquads()
+  Object.assign(first.suppression, { level: 1, quiet: 0 })
+  runFor(world, STEP)
+  expect(first.suppression.ducks).toBe(true)
+  expect(squadAt(world, 0, 150)).toBe(first)
+  expect(squadToSend(world, 0, 150, -1000)).toBe(first)
+  expect(signStrength(world, first, true)).toBe(orderSign.bright)
+})
+
 it('ignores squads on the move', () => {
   const { world, second } = twoSquads()
   runFor(world, 1)

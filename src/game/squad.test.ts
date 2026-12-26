@@ -460,9 +460,12 @@ describe('stepping forward', () => {
     return { world, squad, far }
   }
 
-  it('moves the whole squad up until every man has someone in reach', () => {
+  it.each([0, 1])('moves the whole squad up until every man has someone in reach, under so much fire: %i', (level) => {
     const { world, squad, far } = leftOut()
-    run(world, 2, () => putAt(far, 212))
+    run(world, 2, () => {
+      putAt(far, 212)
+      Object.assign(squad.suppression, { level, quiet: 0 })
+    })
     expect(squad.men.every((man) => man.target === far.men[0])).toBe(true)
     // The last man is 20 behind the front and reaches 60.
     expect(front(squad)).toBeGreaterThan(171)

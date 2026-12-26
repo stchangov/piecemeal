@@ -76,11 +76,12 @@ describe('full lanes, when new squads wait behind their friends', () => {
 })
 
 describe('enemy orders', () => {
-  it('come after a short wait', () => {
+  it.each([0, 1])('come after a short wait, under so much fire: %i', (level) => {
     const battle = createBattle({ ...fakeMap, lanes: fakeMap.lanes.map((lane) => ({ ...lane, walls: [40, 80] })) }, () => 0.99)
     const squad = addSquad(battle.world, testUnit, 0, -1)
     let settledFor = 0
     for (let i = 0; i < 10 / STEP && !squad.ordered; i++) {
+      Object.assign(squad.suppression, { level, quiet: 0 })
       stepBattle(battle, STEP)
       if (squad.settled) settledFor += STEP
     }
