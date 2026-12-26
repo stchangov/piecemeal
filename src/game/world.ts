@@ -4,7 +4,7 @@ import { chooseShift, climbing, closeUp, kneelsInLine, nextClimb, resetClimb, ro
 import { brake, brakeRoom, canBrake, chooseGait, isStopping, isTooSudden, leadSpeed, speedOf } from './pace.ts'
 import { finishPassing, lookAhead, mayAdvance, nextStep, onMap } from './spacing.ts'
 import { canFire, createCrew, handOver, isGunner, kneelsAtWeapon, liesDown, reloadTimeOf, stepCrew, type Crew } from './crew.ts'
-import { stepGrenades, type Grenade, type Throwing } from './grenades.ts'
+import { seesGrenade, stepGrenades, type Grenade, type Throwing } from './grenades.ts'
 import { fireOnTheMove, marchTarget } from './marching.ts'
 import { aimUnderFire, createSuppression, isHeld, press, stepSuppression, type Suppression } from './suppression.ts'
 import { chooseTargets, isAhead, isThreat, reachOf } from './targets.ts'
@@ -258,6 +258,7 @@ export function stepWorld(world: World, dt: number): void {
       man.cooldown = Math.max(0, man.cooldown - dt)
       man.shaken = Math.max(0, man.shaken - dt)
       if (man.reload !== undefined && man.shaken === 0) keepReloading(man, dt)
+      if (seesGrenade(world, man)) return
       chooseShift(world, man, !advancing[index])
       const climb = climbing(world, man)
       const lining = isLining(man, advancing[index])

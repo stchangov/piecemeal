@@ -5,6 +5,7 @@ import { testMap } from '../data/ww2/maps/test.ts'
 import { assaultTrooper, machineGunner, rifleman } from '../data/ww2/units.ts'
 import { STEP } from './clock.ts'
 import { groupToHit, type Grenade } from './grenades.ts'
+import { orderAdvance } from './orders.ts'
 import { garrison, seeded } from './testMap.ts'
 import { addSquad, createWorld, stepWorld, takeEvents, type Direction, type GameEvent, type Squad, type World } from './world.ts'
 
@@ -164,12 +165,61 @@ describe('where he aims', () => {
   })
 })
 
-it('stops a shaken man from reloading until he has recovered', () => {
-  const { world, defenders } = attack(1, thrower(), { holder: harmless(machineGunner) })
-  until(world, hasBlown)
-  const [man] = defenders.men
-  if (!man) return
-  Object.assign(man, { reload: 0.5, health: 1e6 })
+it('keeps the man who sees it where he is until it goes off, whatever his squad does', () => {
+  for (const happens of ['a loss', 'an order'] as const) {
+    const { world, squad, defenders } = attack(1)
+    until(world, () => world.grenades.some(({ seenBy }) => seenBy))
+    // The defenders only take an order while there is room over the wall.
+    for (const attacker of squad.men) attacker.x -= 200
+    const man = world.grenades[0].seenBy!
+    const at = [man.x, man.across]
+    if (happens === 'a loss') for (const mate of defenders.men.filter((one) => one !== man).slice(0, 2)) mate.health = 0
+    else expect(orderAdvance(world, defenders)).toBe(true)
+    const events = until(world, (all) => {
+      if (!hasBlown(all)) expect([man.x, man.across]).toEqual(at)
+      return hasBlown(all)
+    })
+    expect(deadIn(events).find(({ soldier }) => soldier === man)?.blast).toBeDefined()
+  }
+})
+
+it('is kept if nobody is left on the wall by the time he lets go of it', () => {
+  const { world, squad, defenders } = attack(1)
+  until(world, () => squad.throwing !== undefined)
+  for (const man of defenders.men) man.health = 0
   until(world, () => false, 1)
-  expect(man.reload).toBe(0.5)
+  expect(squad.throwing).toBeUndefined()
+  expect(world.grenades).toHaveLength(0)
+  expect(squad.grenades).toBe(real.count)
+})
+
+describe('against a gun team', () => {
+  const gunTeam = (unit: UnitDef) => {
+    const seen = attack(1, thrower(), { holder: unit })
+    return { ...seen, gunner: seen.defenders.crew!.gunner, helper: seen.defenders.men[1] }
+  }
+
+  it('shakes the helper, who takes over from a gunner it kills', () => {
+    const { world, defenders, gunner, helper } = gunTeam(harmless(machineGunner))
+    Object.assign(helper, { health: 1e6 })
+    Object.assign(gunner, { health: 1 })
+    const dead = deadIn(until(world, hasBlown)).map(({ soldier }) => soldier.id)
+    expect(dead).toEqual([gunner.id])
+    expect(defenders.crew!.gunner.id).toBe(helper.id)
+    expect(helper.shaken).toBe(real.shaken)
+  })
+
+  it.each(['reload', 'first loading'] as const)('stops the %s until the gunner has recovered', (what) => {
+    const { world, defenders, gunner } = gunTeam({ ...harmless(machineGunner), health: 1e6 })
+    until(world, hasBlown)
+    expect(gunner.shaken).toBe(real.shaken)
+    const crew = defenders.crew!
+    if (what === 'reload') Object.assign(gunner, { reload: 0.5 })
+    else Object.assign(crew, { loaded: 0.5 })
+    const done = () => (what === 'reload' ? gunner.reload : crew.loaded)
+    until(world, () => false, real.shaken - 0.1)
+    expect(done()).toBe(0.5)
+    until(world, () => false, 0.5)
+    expect(done()).toBeGreaterThan(0.5)
+  })
 })

@@ -37,7 +37,7 @@ export interface Grenade {
   time: number
   flight: number
   bang: number
-  /** The man it landed next to. He sees it and does nothing else any more. */
+  /** The man it landed next to. He sees it, stays there and does nothing else any more. */
   seenBy?: Soldier
 }
 
@@ -48,11 +48,14 @@ const beyond = ({ map }: World, wall: Wall, { x, across }: Spot, direction: Dire
 /** The nearest wall ahead of a squad, if the enemy is in place on it and it is close enough to throw. */
 function wallToThrowAt(world: World, squad: Squad, within: number): Wall | undefined {
   const front = frontOf(squad)
-  return world.walls.filter(({ lane, x, holder }) => {
-    const away = x * squad.direction - front
-    return lane === squad.lane && holder !== undefined && holder.direction !== squad.direction && holder.settled && away > 0 && away <= within
+  return world.walls.filter((wall) => {
+    const away = wall.x * squad.direction - front
+    return wall.lane === squad.lane && isHeldAgainst(squad, wall) && away > 0 && away <= within
   }).sort((a, b) => (a.x - b.x) * squad.direction)[0]
 }
+
+/** Whether the enemy of a squad is in place on a wall. */
+const isHeldAgainst = ({ direction }: Squad, { holder }: Wall): boolean => holder !== undefined && holder.direction !== direction && holder.settled
 
 const between = (world: World, least: number, most: number): number => least + world.random() * (most - least)
 
@@ -103,7 +106,8 @@ function stepThrow(world: World, squad: Squad, dt: number): void {
   const { throwing } = squad
   if (throwing) {
     throwing.time += dt
-    if (!squad.men.includes(throwing.man)) squad.throwing = undefined
+    // With nobody left to throw it at he keeps it.
+    if (!squad.men.includes(throwing.man) || (!throwing.released && !isHeldAgainst(squad, throwing.wall))) squad.throwing = undefined
     else if (!throwing.released && throwing.time >= def.release) release(world, squad, throwing, def)
     else if (throwing.time >= def.throwTime) squad.throwing = undefined
     return
@@ -141,13 +145,17 @@ const inReach = (world: World, grenade: Grenade): { man: Soldier; away: number }
 
 const damageAt = ({ damage, full, reach }: GrenadeDef, away: number): number => damage * Math.min(1, Math.max(0, (reach - away) / (reach - full)))
 
-/** The closest man sees it land, if it is going to kill him. */
+/** Whether a man has a grenade at his feet. He stays where he is until it goes off. */
+export const seesGrenade = ({ grenades }: World, man: Soldier): boolean => grenades.some(({ seenBy }) => seenBy === man)
+
+/** The closest man sees it land, if it is going to kill him. Nobody stops on top of a wall for it. */
 function alarm(world: World, grenade: Grenade): void {
-  const [closest] = inReach(world, grenade).sort((a, b) => a.away - b.away)
+  const [closest] = inReach(world, grenade).filter(({ man }) => !climbing(world, man)).sort((a, b) => a.away - b.away)
   if (!closest || damageAt(grenade.def, closest.away) < closest.man.health) return
   grenade.seenBy = closest.man
   cutBurst(closest.man, world.random)
   closest.man.shaken = Math.max(closest.man.shaken, grenade.def.fuse)
+  Object.assign(closest.man, { speed: 0, stepping: false, stopping: false, shift: undefined })
 }
 
 /** Hurts and shakes the enemies close to it, but no friends. Returns the men it kills. */

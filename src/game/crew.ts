@@ -51,7 +51,7 @@ export function unload({ crew }: Squad): void {
   crew.gunner.reload = undefined
 }
 
-/** Gets the weapon ready while the gunner is down or at a wall. Once he is back on his feet, it has to be loaded again. */
+/** Gets the weapon ready while the gunner is down or at a wall. Once he is back on his feet, it has to be loaded again. A blast that shakes him makes him wait. */
 export function stepCrew(squad: Squad, dt: number): void {
   const { crew } = squad
   if (!crew) return
@@ -63,7 +63,7 @@ export function stepCrew(squad: Squad, dt: number): void {
     unload(squad)
     return
   }
-  if (crew.loaded === 1 || crew.takeOver > 0 || !(onWall || gunner.prone === 1)) return
+  if (crew.loaded === 1 || crew.takeOver > 0 || gunner.shaken > 0 || !(onWall || gunner.prone === 1)) return
   crew.loaded = Math.min(1, crew.loaded + dt / timeFor(squad, onWall ? team!.loadOnWall : team!.loadInOpen))
   if (crew.loaded === 1) gunner.rounds = magazine
 }
