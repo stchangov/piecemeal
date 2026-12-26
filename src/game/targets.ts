@@ -10,7 +10,7 @@ function isNear(man: Soldier, other: Soldier, reach: number): boolean {
 }
 
 /** Whether a man can shoot an enemy now. */
-const canReach = (man: Soldier, other: Soldier, reach: number): boolean =>
+export const canReach = (man: Soldier, other: Soldier, reach: number): boolean =>
   !other.squad.entering && isNear(man, other, reach)
 
 /** How far a squad's men shoot, with some extra once it has stopped. A waiting squad may hold its fire until an enemy is close. */

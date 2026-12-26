@@ -53,16 +53,17 @@ export function stepSuppression(world: World, dt: number): void {
 
 /** Counts rounds against every squad close to their targets, whether they hit or not. */
 export function press(world: World, shots: readonly Shot[]): void {
-  for (const { shooter, target } of shots) {
-    const { suppresses } = shooter.unit.weapon
+  for (const { shooter, target, marching } of shots) {
+    const { weapon } = shooter.unit
+    const suppresses = marching ? weapon.marching!.suppresses : weapon.suppresses
     if (!suppresses) continue
     for (const { lane, direction, entering, men, suppression } of world.squads) {
       if (entering || lane !== target.lane || direction !== target.direction) continue
       if (!men.some(({ x }) => Math.abs(x - target.x) <= suppresses.area)) continue
       if (men.some(({ x }) => Math.abs(x - shooter.x) < suppresses.tooClose)) continue
       suppression.quiet = 0
-      const rounds = suppresses.rounds * (men[0].unit.nerve ?? 1)
-      suppression.level = Math.min(1, suppression.level + (lane === shooter.lane ? 1 : suppresses.sideShare) / rounds)
+      const more = suppression.level + (lane === shooter.lane ? 1 : suppresses.sideShare) / suppresses.rounds
+      suppression.level = Math.max(suppression.level, Math.min(suppresses.most ?? 1, more))
     }
   }
 }

@@ -265,6 +265,49 @@ export interface SuppressDef {
   tooClose: number
   /** How much a round from a neighboring lane counts, compared with one down the same lane. */
   sideShare: number
+  /** It never suppresses a squad further than this. 1 unless set. */
+  most?: number
+}
+
+/** Firing on the move, at the nearest enemy ahead in his own lane. */
+export interface MarchingDef {
+  range: number
+  /** How often it hits, compared with standing. */
+  accuracy: number
+  burst: BurstDef
+  suppresses?: SuppressDef
+}
+
+/** Grenades a squad throws on its way to a wall the enemy holds. Times are seconds, distances pixels. They hurt no friends. */
+export interface GrenadeDef {
+  /** How many one squad has. */
+  count: number
+  /** It throws once its front man is this close to the wall. */
+  within: number
+  /** From letting go of his weapon to both hands back on it, and when it leaves his hand. He keeps moving meanwhile. */
+  throwTime: number
+  release: number
+  /** How long it flies: at least this, and more for every pixel. Then it lies there for the fuse. */
+  flight: { least: number; perPixel: number }
+  fuse: number
+  aim: {
+    /** The parts of a wall he picks from, across the lane: wherever most men are. */
+    spots: readonly number[]
+    /** How far off it lands at most, along and across the lane. */
+    scatter: { along: number; across: number }
+    /** It comes down at least this far behind the middle of the wall, and no further across than its ends. */
+    closest: number
+    edge: number
+    /** How often it falls short, and how far in front of the wall it then lands. The wall protects the men behind it. */
+    short: { chance: number; before: readonly [least: number, most: number] }
+  }
+  /** All the damage up to full away from it, then less and less until reach. */
+  damage: number
+  full: number
+  reach: number
+  /** Everybody this close is shaken, for so many seconds. */
+  shakes: number
+  shaken: number
 }
 
 /** One flat streak of a bullet, in screen pixels: how long, how thick and how solid it is, and its two colors. */
@@ -307,6 +350,8 @@ export interface WeaponDef {
   burst?: BurstDef
   /** Set for a weapon that suppresses. */
   suppresses?: SuppressDef
+  /** Set for a weapon that can be fired on the move. */
+  marching?: MarchingDef
   /** Set for a weapon that takes a team. */
   team?: TeamWeapon
   /** Seconds to bring the weapon up level, or to lower it again. */
@@ -338,9 +383,8 @@ export interface UnitDef {
   cooldown: number
   height: number
   health: number
-  /** How many times as many rounds it takes to suppress his squad, compared with others. 1 unless set. */
-  nerve?: number
   weapon: WeaponDef
+  grenade?: GrenadeDef
   /** For short moves and climbing. */
   walkSpeed: number
   /** For open ground: coming in, and when sent on. */

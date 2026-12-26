@@ -1,6 +1,6 @@
 import type { Figure, FigurePart, UnitDef } from '../types.ts'
 import { machineGun, rifleGun, submachineGun as submachineGunParts } from './guns.ts'
-import { beltGun, rifle, submachineGun } from './weapons.ts'
+import { beltGun, handGrenade, rifle, submachineGun } from './weapons.ts'
 
 // Shapes and colors match UNITS and drawWalker() in docs/animation-reference.html, and the walk matches GAITS.
 // The jog does too, but it is slower, because these men carry heavy gear. The step is shorter by the same share, so the legs keep the page's rhythm.
@@ -75,15 +75,14 @@ export const rifleman: UnitDef = {
   figure: figureWith(GREEN, rifleGun),
 }
 
-/** Fast, steady under fire and deadly up close, for taking walls. */
+/** Fast and deadly up close, for taking walls: they fire on the move and throw a grenade. */
 export const assaultTrooper: UnitDef = {
   ...rifleman,
   id: 'assault-trooper',
   name: 'Assault',
-  squadSize: 4,
   cooldown: 20,
-  nerve: 1.5,
   weapon: submachineGun,
+  grenade: handGrenade,
   jogSpeed: 36,
   kneels: false,
   // The same rhythm as a rifleman's jog, with longer steps.

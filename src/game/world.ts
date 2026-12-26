@@ -4,6 +4,8 @@ import { chooseShift, climbing, closeUp, kneelsInLine, nextClimb, resetClimb, ro
 import { brake, brakeRoom, canBrake, chooseGait, isStopping, isTooSudden, leadSpeed, speedOf } from './pace.ts'
 import { finishPassing, lookAhead, mayAdvance, nextStep, onMap } from './spacing.ts'
 import { canFire, createCrew, handOver, isGunner, kneelsAtWeapon, liesDown, reloadTimeOf, stepCrew, type Crew } from './crew.ts'
+import { stepGrenades, type Grenade, type Throwing } from './grenades.ts'
+import { fireOnTheMove, marchTarget } from './marching.ts'
 import { aimUnderFire, createSuppression, isHeld, press, stepSuppression, type Suppression } from './suppression.ts'
 import { chooseTargets, isAhead, isThreat, reachOf } from './targets.ts'
 import { claimWalls, coverShare, createWalls, freeWalls, frontOf, goalOf, isRushing, meetFaceToFace, settle, type Wall } from './walls.ts'
@@ -70,6 +72,8 @@ export interface Soldier {
   reload?: number
   /** Seconds until he can fire again. */
   cooldown: number
+  /** Seconds he is still shaken by a blast. He does not fire or go on reloading until then. */
+  shaken: number
   target?: Soldier
   /** Stepping forward with his weapon up, so he holds his fire. */
   stepping: boolean
@@ -110,6 +114,9 @@ export interface Squad {
   faced: Set<Squad>
   /** Where the front man is heading on his way past a friendly squad, measured in his direction. */
   passingTo?: number
+  /** How many it can still throw, and the man who is throwing one now. */
+  grenades: number
+  throwing?: Throwing
 }
 
 /** Things that happened in the rules, for the drawing to show. */
@@ -118,7 +125,9 @@ export type GameEvent =
   | { type: 'shot'; soldier: Soldier; target: Soldier; hit: boolean }
   /** fatal is only true for the one hit that kills him. */
   | { type: 'hit'; soldier: Soldier; fatal: boolean }
-  | { type: 'died'; soldier: Soldier; headshot: boolean }
+  | { type: 'died'; soldier: Soldier; headshot: boolean; blast?: Grenade }
+  /** A grenade the soldier threw has gone off. Comes before the deaths it causes. */
+  | { type: 'blast'; soldier: Soldier; grenade: Grenade }
   /** A squad, given by its front man, was told to go while heavy fire keeps it. */
   | { type: 'heldBack'; soldier: Soldier }
 
@@ -129,6 +138,8 @@ export interface World {
   squads: Squad[]
   /** Living soldiers only. */
   soldiers: Soldier[]
+  /** In the air or on the ground. */
+  grenades: Grenade[]
   /** Everything since takeEvents was last called, oldest first. */
   events: GameEvent[]
   nextId: number
@@ -141,7 +152,7 @@ export function createWorld(
   random: () => number = Math.random,
   rules: SquadRules = squadRules,
 ): World {
-  return { map, rules, walls: createWalls(map), squads: [], soldiers: [], events: [], nextId: 1, random }
+  return { map, rules, walls: createWalls(map), squads: [], soldiers: [], grenades: [], events: [], nextId: 1, random }
 }
 
 /**
@@ -158,7 +169,7 @@ export function addSquad(world: World, unit: UnitDef, lane: number, direction: D
   }
   const squad: Squad = {
     lane, direction, men: [], suppression: createSuppression(),
-    halted: false, entering: true, settled: false, ordered: false, reached: -Infinity, stoodFor: 0, edged: 0, faced: new Set(),
+    halted: false, entering: true, settled: false, ordered: false, reached: -Infinity, stoodFor: 0, edged: 0, faced: new Set(), grenades: unit.grenade?.count ?? 0,
   }
   for (let rank = 0; rank < unit.squadSize; rank++) {
     const id = world.nextId++
@@ -186,6 +197,7 @@ export function addSquad(world: World, unit: UnitDef, lane: number, direction: D
       rounds: firstRounds(unit.weapon, world.random),
       burst: 0,
       cooldown: 0,
+      shaken: 0,
       stepping: false,
       idle: false,
     })
@@ -211,6 +223,8 @@ export function takeEvents(world: World): GameEvent[] {
 export interface Shot {
   shooter: Soldier
   target: Soldier
+  /** Fired on the move. */
+  marching?: boolean
 }
 
 /**
@@ -242,7 +256,8 @@ export function stepWorld(world: World, dt: number): void {
   world.squads.forEach((squad, index) => {
     squad.men.forEach((man, place) => {
       man.cooldown = Math.max(0, man.cooldown - dt)
-      if (man.reload !== undefined) keepReloading(man, dt)
+      man.shaken = Math.max(0, man.shaken - dt)
+      if (man.reload !== undefined && man.shaken === 0) keepReloading(man, dt)
       chooseShift(world, man, !advancing[index])
       const climb = climbing(world, man)
       const lining = isLining(man, advancing[index])
@@ -253,8 +268,11 @@ export function stepWorld(world: World, dt: number): void {
       if (climb) room = Math.max(climb.left, room)
       if (Math.abs(room) < TINY) room = 0
       // On top of a wall, or still on the way to his place behind one, he walks on whatever the others do.
-      if (!squad.halted || climb || (lining && !man.inLine)) advance(world, man, room, lining, speeds[index], dt)
-      else {
+      if (!squad.halted || climb || (lining && !man.inLine)) {
+        const target = marchTarget(world, man)
+        advance(world, man, room, lining, speeds[index], dt, target !== undefined)
+        if (target && man.state !== 'lowering' && fireOnTheMove(world, man, dt)) shots.push({ shooter: man, target, marching: true })
+      } else {
         const down = lining ? kneelsInLine(world, man) : place < world.rules.kneelers && !advancing[index]
         if (fight(man, room, down, world, dt) && man.target) shots.push({ shooter: man, target: man.target })
       }
@@ -266,10 +284,11 @@ export function stepWorld(world: World, dt: number): void {
     if (!front.stepping) squad.edged = 0
     else if (front.kneel === 0) squad.edged += front.unit.walkSpeed * dt
   })
+  const blown = stepGrenades(world, dt)
   const headshots = new Set<Soldier>()
   for (const shot of shots) if (land(world, shot) === 'headshot') headshots.add(shot.target)
   press(world, shots)
-  removeDead(world, headshots)
+  removeDead(world, headshots, blown)
 }
 
 /**
@@ -409,7 +428,7 @@ function fight(soldier: Soldier, room: number, down: boolean, world: World, dt: 
   drop(soldier, liesDown(world, soldier) && !soldier.stepping, dt)
   if (!coasting && soldier.stepping && soldier.kneel === 0 && soldier.prone === 0) walk(world, soldier, room, false, soldier.unit.walkSpeed, dt)
   if (soldier.stepping || !soldier.target || soldier.raised < 1 || soldier.cooldown > 0) return false
-  if (soldier.reload !== undefined || !canFire(soldier)) return false
+  if (soldier.reload !== undefined || soldier.shaken > 0 || soldier.squad.throwing?.man === soldier || !canFire(soldier)) return false
   soldier.cooldown = weapon.interval + (world.random() * 2 - 1) * weapon.intervalSpread
   soldier.rounds--
   if (weapon.burst) countBurst(soldier, weapon.burst, world.random)
@@ -421,14 +440,14 @@ function fight(soldier: Soldier, room: number, down: boolean, world: World, dt: 
 }
 
 /** Counts a shot of a burst, starting a new one if he was between bursts. After the last he pauses. */
-function countBurst(soldier: Soldier, { min, max, pauseMin, pauseMax }: BurstDef, random: () => number): void {
+export function countBurst(soldier: Soldier, { min, max, pauseMin, pauseMax }: BurstDef, random: () => number): void {
   if (soldier.burst === 0) soldier.burst = min + Math.floor(random() * (max - min + 1))
   soldier.burst--
   if (soldier.burst === 0) soldier.cooldown = pauseMin + random() * (pauseMax - pauseMin)
 }
 
 /** Ends a burst early, with the same pause as after a whole one. */
-function cutBurst(soldier: Soldier, random: () => number): void {
+export function cutBurst(soldier: Soldier, random: () => number): void {
   const { burst } = soldier.unit.weapon
   if (!burst || soldier.burst === 0) return
   soldier.burst = 1
@@ -452,12 +471,12 @@ function coast(world: World, soldier: Soldier, lining: boolean, dt: number): boo
   return true
 }
 
-/** Lowers the weapon if it is up and gets to his feet, then goes on as far as there is room. Lead is how fast the front man goes. */
-function advance(world: World, soldier: Soldier, room: number, lining: boolean, lead: number, dt: number): void {
+/** Lowers the weapon if it is up and gets to his feet, then goes on as far as there is room. Lead is how fast the front man goes. Marches is for a man who fires as he goes: once he is on his way his weapon stays up. */
+function advance(world: World, soldier: Soldier, room: number, lining: boolean, lead: number, dt: number, marches = false): void {
   soldier.stepping = false
   if (soldier.state === 'fighting') soldier.state = 'lowering'
-  cutBurst(soldier, world.random)
-  soldier.raised = Math.max(0, soldier.raised - dt / soldier.unit.weapon.raiseTime)
+  if (!marches) cutBurst(soldier, world.random)
+  if (!marches || soldier.state === 'lowering') soldier.raised = Math.max(0, soldier.raised - dt / soldier.unit.weapon.raiseTime)
   const staysDown = kneelsAtWeapon(soldier) && room === 0 && !soldier.shift
   bend(soldier, staysDown, world.rules, dt)
   drop(soldier, false, dt)
@@ -498,11 +517,11 @@ function walk(world: World, soldier: Soldier, room: number, lining: boolean, lea
 }
 
 /** Works out one shot. Says so if it killed with a headshot. */
-function land(world: World, { shooter, target }: Shot): 'headshot' | undefined {
+function land(world: World, { shooter, target, marching }: Shot): 'headshot' | undefined {
   const { weapon } = shooter.unit
   const accuracy = shooter.lane === target.lane ? 1 : world.rules.neighborAccuracy
   const steady = shooter.kneel === 1 && !isGunner(shooter) ? world.rules.kneelAccuracy : 1
-  const hit = world.random() < weapon.hitChance * steady * aimUnderFire(world, shooter) * accuracy * coverShare(world, shooter, target)
+  const hit = world.random() < weapon.hitChance * (marching ? weapon.marching!.accuracy : 1) * steady * aimUnderFire(world, shooter) * accuracy * coverShare(world, shooter, target)
   world.events.push({ type: 'shot', soldier: shooter, target, hit })
   if (!hit) return
   const wasAlive = target.health > 0
@@ -513,10 +532,10 @@ function land(world: World, { shooter, target }: Shot): 'headshot' | undefined {
   return headshot ? 'headshot' : undefined
 }
 
-function removeDead(world: World, headshots: ReadonlySet<Soldier>): void {
+function removeDead(world: World, headshots: ReadonlySet<Soldier>, blown: ReadonlyMap<Soldier, Grenade>): void {
   const dead = world.soldiers.filter((soldier) => soldier.health <= 0)
   if (dead.length === 0) return
-  for (const soldier of dead) world.events.push({ type: 'died', soldier, headshot: headshots.has(soldier) })
+  for (const soldier of dead) world.events.push({ type: 'died', soldier, headshot: headshots.has(soldier), blast: blown.get(soldier) })
   const alive = (soldier: Soldier) => soldier.health > 0
   world.soldiers = world.soldiers.filter(alive)
   for (const squad of world.squads) {

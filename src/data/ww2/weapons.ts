@@ -1,4 +1,4 @@
-import type { WeaponDef } from '../types.ts'
+import type { GrenadeDef, WeaponDef } from '../types.ts'
 import { machineGunAction, machineGunBullet, machineGunCarry, machineGunCasing, rifleAction, rifleBullet, rifleCarry, rifleCasing, rifleHold, submachineAction, submachineBullet, submachineCarry, submachineCasing, submachineHold } from './guns.ts'
 import { machineGunTeam } from './machineGunTeam.ts'
 import { clipReload, magazineReload } from './reloads.ts'
@@ -36,6 +36,11 @@ export const submachineGun: WeaponDef = {
   interval: 0.11,
   intervalSpread: 0,
   burst: { min: 3, max: 3, pauseMin: 0.6, pauseMax: 0.9, startsWithin: 0.6 },
+  marching: {
+    range: 360, accuracy: 0.3, burst: { min: 3, max: 3, pauseMin: 0.9, pauseMax: 1.3 },
+    // Less than what stops a squad.
+    suppresses: { rounds: 24, area: 60, tooClose: 0, sideShare: 0, most: 0.6 },
+  },
   raiseTime: 0.5,
   magazine: 20,
   reloadTime: 2.3,
@@ -47,6 +52,22 @@ export const submachineGun: WeaponDef = {
   carry: submachineCarry,
   hold: submachineHold,
   recoil: 0.5,
+}
+
+/** A Mk 2. The throw, the flight and the fuse match GRENADE in docs/animation-reference.html. */
+export const handGrenade: GrenadeDef = {
+  count: 1,
+  within: 150,
+  throwTime: 1,
+  release: 0.62,
+  flight: { least: 0.55, perPixel: 0.004 },
+  fuse: 0.8,
+  aim: { spots: [-20, 0, 20], scatter: { along: 8, across: 10 }, closest: 12, edge: 27, short: { chance: 0.12, before: [18, 28] } },
+  damage: 110,
+  full: 8,
+  reach: 30,
+  shakes: 60,
+  shaken: 2.2,
 }
 
 /** It holds men down more than it kills, so one alone loses to a rifle squad. */

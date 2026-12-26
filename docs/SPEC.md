@@ -21,7 +21,7 @@ Suppress them, then finish them up close or from a neighboring lane.
 * Every unit jogs across open ground, assault troops too: when it comes in and when it is sent on. Nobody runs.
   * Each unit has its own jog speed number in its data. Assault troops jog at 36, everyone else at 30.
   * The jog is 30 pixels per second and the walk 24.5. The animation page jogs at about 41.6, which was too fast for men with heavy gear. The game keeps the rhythm of its legs and makes the step shorter.
-  * They brake to a stop in 0.4 seconds, over about 6 pixels, or 7 for assault troops, and start early enough to stop on the right spot: at the wall, at the end of the lane, or at their weapon's range from an enemy (300 pixels, 120 for assault troops). Nobody shoots before he stands.
+  * They brake to a stop in 0.4 seconds, over about 6 pixels, or 7 for assault troops, and start early enough to stop on the right spot: at the wall, at the end of the lane, or at their weapon's range from an enemy (300 pixels, 120 for assault troops). Nobody shoots before he stands, except assault troops, see Assault squad.
   * Nobody stops dead from a full jog. A squad that comes in close to an enemy brakes so that it stands as soon as its last man is on the map. If something gets in the way too late, men still brake as fast as they can, even if that takes them a little past their place, and step back.
   * A faster squad behind friends who are still on the move falls into their pace. It only passes them once they have stopped. (proposed)
   * A jogging squad that will pass a friend takes its free spot while it can still brake, so nobody can take it at the last moment. (proposed)
@@ -30,7 +30,7 @@ Suppress them, then finish them up close or from a neighboring lane.
   * Climbing over a wall is still done at walking speed. The whole squad walks while any of its men is going over a wall, so the row stays together, and then they jog on. The front man holds back a little, at 85 percent, until the others have closed up. (proposed)
   * Ignore the scene called Running on the animation page, and the run in Speeds side by side.
 * Enemies walk left by default. Later, map data can mark some as defenders who hold a position.
-* One card deploys a squad. Stronger units come in smaller numbers (proposed, but the assault squad's is decided): rifleman 5, assault 4, sniper 1, mortar 1, tank 1. The machine gun and the bazooka are two man teams. Sizes live in unit data.
+* One card deploys a squad. Stronger units come in smaller numbers (proposed, but the assault squad's is decided): rifleman 5, assault 5, sniper 1, mortar 1, tank 1. The machine gun and the bazooka are two man teams. Sizes live in unit data.
 * Each side has morale. A side loses when its morale reaches zero. See Winning and losing.
 * The camera is distant and there is no zoom. Soldiers are 36 pixels tall. (proposed)
 * The game never pauses or slows down for an effect.
@@ -216,11 +216,15 @@ Part of step 5. It replaces being pinned. The user decided how it works. The use
 
 ## Assault squad
 The user has picked all these numbers, unless it says (proposed).
-* 4 men with the Thompson, in blue. They jog at 36, so they are the squad that charges a gun during its reload. They stop at 120, and it takes 1.5 times as many rounds to suppress them. The card takes 20 seconds.
+* 5 men with the Thompson, in blue. They jog at 36, so they are the squad that charges a gun during its reload. They stop at 120, and heavy fire suppresses them like anyone else. The card takes 20 seconds.
 * About 3 shots a second, in bursts of 3 that are 0.11 seconds apart inside, as on the animation page. 50 percent to hit, 15 to 21 damage, 20 rounds.
 * 2 percent of their hits are headshots, against 5 with a rifle. Each man starts with 11 to 20 rounds, and waits up to 0.6 seconds before his first burst, so they don't fire all together. (proposed)
 * They never kneel. Behind a wall they all stand in one line, as far back as the riflemen who stand there, and bend their knees under heavy fire.
-* Not built yet: grenades. The look is approved, "Grenade" on the animation page, but they wait for the user's yes to the rules.
+* Marching fire: on the move they fire short bursts of 3 at the nearest enemy ahead in their own lane within 360, every 0.9 to 1.3 seconds, without slowing down. That includes waiting for their turn to climb off a wall, but not climbing, coming onto the map or throwing. These rounds hit 30 percent as often. They spoil the enemy's aim (24 rounds suppress a squad as far as they can), but only up to 0.6, so they alone never stop anybody. After a halt the gun goes down before they set off, as for everybody. There is no look of its own for it yet: the jog with the gun held level, the normal flash and trail.
+* One grenade per squad. Once the front man is within 150 of a wall the enemy is in place on, one man who isn't reloading throws it, on the jog. It leaves his hand after 0.62 seconds, flies 0.55 seconds and 0.004 more for every pixel, and lies there for 0.8 seconds.
+  * He aims where most of the men behind the wall are: at the top, in the middle or at the bottom. It lands up to 8 pixels along and 10 across from there. About one in eight falls short, 18 to 28 pixels in front of the wall, and then the wall protects everyone behind it.
+  * 110 damage within 8 pixels, less and less down to 0 at 30. Every enemy within 60 is shaken: for 2.2 seconds he can't shoot, and a reload stands still. It hurts no friends. The wall and its cover stay as they are.
+* The goal, with what 180 to 900 test fights gave: alone against rifles on their wall 40 to 50 percent (43), with a gun or rifles helping from the next lane nearly always (100 and 98), straight into a loaded gun usually not (33), in the open against a rifle squad about even (50).
 
 ## Deploying
 * Lanes are invisible during play, so the ground looks like one open battlefield. When the player has picked a ready card, marks lie on the ground of the lane under the mouse, and only there: a faint band over the lane and one row of pale blue white chevrons. A light runs along them from left to right. They match "Deploying: chevrons and lane" on the animation page, the look called Soft, and come and go in 0.2 seconds. The whole lane area is clickable.
