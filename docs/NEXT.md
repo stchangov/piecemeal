@@ -1,10 +1,10 @@
 # Where things stand
 
-For a new session: read this first, then docs/SPEC.md. Keep it current as pieces get finished. Last updated 2026-12-25.
+For a new session: read this first, then docs/SPEC.md. Keep it current as pieces get finished. Last updated 2026-12-26.
 
 The user played `jog-and-deaths` on 2026-12-25 and is happy with it, so it is merged into main, together with `kneel-and-deaths`. That covers the jog, the new legs and knees, all the new deaths and the wall mark. All tests pass and the build works. The user also played `machine-gun-and-pinning` (the machine gun, suppression and the sign for a stopped squad) and is happy with it, so it is merged into main too. Work goes on in the branch `assault-troops`, started from main at 4647ce3. Don't merge it before the user has played it.
 
-Not built yet: 4d (gathered attacks, needs a new design first) and the rest of step 5 (balance of the assault squad, guns among the enemy's squads). The assault squad and the new bullet hits are built, see "The assault squad and the bullet hits". Read "For later, from the user" below too.
+Not built yet: 4d (gathered attacks, needs a new design first) and the rest of step 5 (balance of the assault squad, guns among the enemy's squads). The assault squad with marching fire and its grenade, and the new bullet hits, are built, see "The assault squad and the bullet hits". Read "For later, from the user" below too.
 
 ## The user's big message, word for word
 Pasted by the user on 2026-12-24.
@@ -119,7 +119,7 @@ The user's ideas from before that, all kept except the reload times:
 
 #### The assault squad and the bullet hits
 On the branch `assault-troops`. Pushed, not merged: the user has to play it first.
-* The assault squad is built with the user's numbers (`assaultTrooper` in `units.ts`, `submachineGun` in `weapons.ts`). A squad's `nerve` says how much harder it is to suppress.
+* The assault squad is built with the user's numbers (`assaultTrooper` in `units.ts`, `submachineGun` in `weapons.ts`).
 * Looks that the animation page does not show with an assault trooper, so the rifleman's are used: walking up to a wall, lining up at it and climbing it, and braking from a jog. There is no death for a man who stands behind a wall, so he dies like a rifleman who stands there.
 * The bullet hits are built from "Hits" on the page: numbers in `src/data/hits.ts`, how the body answers in `src/render/hits.ts`, what flies out in `hitDebris.ts`, the body block by block in `torso.ts`. A frame with up to 64 men took 4.6 ms instead of 4.4.
 * The Code Reviewer checked both. All its findings with a clear fix are fixed. Left as they are, for the user to say otherwise:
@@ -127,7 +127,24 @@ On the branch `assault-troops`. Pushed, not merged: the user has to play it firs
   * [ ] A gun team shows 0.4 of the jolt also while it walks.
   * [ ] The "Rolling helmet" death of a man who already lost his helmet is just a fall.
   * About one squad in a battle of 5 minutes still stops dead behind friends when it changes from a walk to a jog. That is older: `stops.ts` with `CARDS=0,1` and seeds 2 to 4 found 16 such men before the pace was changed and 7 after.
-* Grenades wait for the user's yes, also because the user may still add shrapnel to the blast. Then match "Grenade: the throw", design C, and "Grenade: the blast", option A (ripped bags), or "In the open" away from walls. The bags tear, but the wall and its cover stay as they are. "Out of his boots" is for the closest man.
+* The user said yes to the whole package on 2026-12-26: five men, marching fire, one grenade per squad, normal suppression, no shrapnel. All of it is built:
+  * Rules: `src/game/grenades.ts` and `src/game/marching.ts`. Numbers: `src/data/ww2/grenade.ts` and `marching` of `submachineGun`.
+  * Looks: numbers in `src/data/blast.ts`. The throw is `throwing.ts`, the grenade in the air `grenades.ts`, the blast and torn bags `blasts.ts`, the men near it `blown.ts`, all in `src/render/`.
+  * Pictures: `node sims/browser/bundle.mjs`, then `grenade.mjs` (moment by moment), `grenadePage.mjs` (the page's own scenes) and `assault.mjs` (a real battle), with `OUT` set to a folder outside the project.
+  * [ ] There is no look yet for firing while jogging: it is the jog with the gun level.
+* Results with the final rules, taking the wall:
+
+| Assault squad | Took it |
+|---|---|
+| Alone against rifles, sent off its own wall (900 fights) | 42% (top 31, middle 64, bottom 31) |
+| Alone against rifles, straight from the edge of the map (600) | 33% (33, 30, 35) |
+| With a gun or rifles helping next door | 100% and 98% |
+| A gun's reload, after waiting under fire | 97% |
+| Straight into a loaded gun | 33% |
+| In the open against a rifle squad | 50% |
+| Without the grenade, alone against rifles | 6% |
+
+* Battles with all three cards: no squads inside each other in 18 battles of 10 minutes (12 random, 6 spamming one lane). Spamming the middle lane with all three cards still wins by far: about 18 men lost and 150 killed in 5 minutes.
 
 The Game Designer's first round, with the numbers as they are, 300 fights each unless it says less:
 
@@ -145,7 +162,7 @@ The Game Designer's first round, with the numbers as they are, 300 fights each u
 * On a wall they are helpless: riflemen stop at 300 and shoot all of them, 180 of 180 fights.
 * A squad of 5, or health 130, helps against a reloading gun (67% and 63%) but not in the open or against rifles on a wall alone.
 
-The second round, 450 fights each, compared ways to help them. **Nothing of it is built: it waits for the user's answer.**
+The second round, 450 fights each, compared ways to help them. The user picked P, without the extra nerve, see above. The table is from before it was built.
 * The 45% and 31% above were wrong: the riflemen could shoot at the gun while it was still being set up. With the gun loaded first, today's squad takes the wall 88, 86, 74 and 38% of the time when it is sent 1, 3, 5 and 10 seconds after the gun starts. That fits the 70 to 88% the user saw.
 * They die because they climb off their wall one by one, about 3.5 seconds without cover, before they start to jog. So jogging faster, being harder to hit or stopping closer hardly helps: still about 0% alone.
 
@@ -167,8 +184,7 @@ The second round, 450 fights each, compared ways to help them. **Nothing of it i
   * Without the bursts 8% alone, without the grenade 6%, without the fifth man 10%.
 * S: 4 men, nerve 1, two grenades, the same bursts with 18 rounds to suppress.
 * To watch with P: the bursts spoil aim almost as much as the machine gun does (0.56 against 0.57 on average), and never giving orders still does as well as good orders.
-* Not tested: battles with all three cards, squads standing inside each other, and the long battle tests.
-* The prototype is kept in `sims/assault/`. Never apply it to the project: copy the project to an empty folder (written against 04aa9f9), run `patch -p0 < sims/assault/prototype.patch` there, and then for example `OPT=P node sims/assault/assault.ts A R:off,R:off:ngun,G:edge:go 1 30`. The options are in `options.ts`.
+* To try other numbers: `OPT=noGrenade node sims/assault/assault.ts A R:off 0,1,2 100`. The options are in `sims/assault/options.ts`, the scenes at the top of `assault.ts`.
 
 #### The user's decisions after playing suppression
 All built.

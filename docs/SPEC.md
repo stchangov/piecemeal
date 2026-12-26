@@ -224,7 +224,10 @@ The user has picked all these numbers, unless it says (proposed).
 * One grenade per squad. Once the front man is within 150 of a wall the enemy is in place on, one man who isn't reloading throws it, on the jog. It leaves his hand after 0.62 seconds, flies 0.55 seconds and 0.004 more for every pixel, and lies there for 0.8 seconds.
   * He aims where most of the men behind the wall are: at the top, in the middle or at the bottom. It lands up to 8 pixels along and 10 across from there. About one in eight falls short, 18 to 28 pixels in front of the wall, and then the wall protects everyone behind it.
   * 110 damage within 8 pixels, less and less down to 0 at 30. Every enemy within 60 is shaken: for 2.2 seconds he can't shoot, and a reload stands still. It hurts no friends. The wall and its cover stay as they are.
-* The goal, with what 180 to 900 test fights gave: alone against rifles on their wall 40 to 50 percent (43), with a gun or rifles helping from the next lane nearly always (100 and 98), straight into a loaded gun usually not (33), in the open against a rifle squad about even (50).
+  * The enemy it lands next to sees it, if it is going to kill him: he stops firing, drops his weapon and throws himself back.
+  * The look is "Grenade: the throw" on the animation page, the grenade of design C, and "Grenade: the blast". Within 25 pixels of the middle of a wall the bags closest to it are ripped and sand runs out, in front of the wall as well as behind it. Further away it is "In the open": only dirt. No shrapnel. The marks and rips fade after 45 seconds, and are only a look.
+  * The closest dead man flies out of his boots. The next one, if he stood at the wall, hangs over the bags. Any others are thrown on their backs. A shaken man who stands is knocked back, holds his head and lets his barrel sink; one who kneels or moves, and a gun team, keeps low.
+* The goal, with what 180 to 900 test fights gave: alone against rifles on their wall 40 to 50 percent (42 when sent off their own wall, 33 when they come straight from the edge of the map), with a gun or rifles helping from the next lane nearly always (100 and 98), straight into a loaded gun usually not (33), in the open against a rifle squad about even (50).
 
 ## Deploying
 * Lanes are invisible during play, so the ground looks like one open battlefield. When the player has picked a ready card, marks lie on the ground of the lane under the mouse, and only there: a faint band over the lane and one row of pale blue white chevrons. A light runs along them from left to right. They match "Deploying: chevrons and lane" on the animation page, the look called Soft, and come and go in 0.2 seconds. The whole lane area is clickable.
@@ -460,7 +463,6 @@ Ideas I like. Not decided, so do not build them:
 * Combat engineers: a small, cheap squad that barely fights and can clear a pile or stack it into cover.
 * Ready stance: a waiting squad leans forward when the enemy ahead is suppressed, so the player can spot the moment.
 * Covering volley: when a squad is sent past, riflemen on the wall fire fast for about 3 seconds, then must reload.
-* Assault grenade: assault troops throw one when they get close to a wall, driving the men out of it.
 
 Flamethrower: bunker and trench levels only. Very short range, slow, one or two targets, needs about a second of flame to ignite, ignores cover.
 
