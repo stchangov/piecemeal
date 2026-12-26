@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { testUnit as unit } from '../data/testUnit.ts'
 import type { MapDef, UnitDef } from '../data/types.ts'
 import { createClock, STEP } from './clock.ts'
+import { TINY } from './line.ts'
 import { fakeMap as map, fakeRules } from './testMap.ts'
 import { addSquad, createWorld as newWorld, stepWorld, takeEvents, type Direction, type Soldier, type World } from './world.ts'
 
@@ -74,7 +75,7 @@ describe('fighting', () => {
     run(world, 3)
     expect(green.state).toBe('fighting')
     expect(gray.state).toBe('fighting')
-    expect(gray.x - green.x).toBeLessThanOrEqual(40)
+    expect(gray.x - green.x).toBeLessThanOrEqual(40 + TINY)
     expect(gray.x - green.x).toBeGreaterThan(38)
   })
 

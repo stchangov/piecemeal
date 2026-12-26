@@ -1,3 +1,4 @@
+import { TINY } from './line.ts'
 import { onMap } from './spacing.ts'
 import { isWaiting } from './walls.ts'
 import type { Soldier, Squad, World } from './world.ts'
@@ -5,7 +6,7 @@ import type { Soldier, Squad, World } from './world.ts'
 /** Whether an enemy is ahead, in this lane or a neighboring one, and close enough to shoot. */
 function isNear(man: Soldier, other: Soldier, reach: number): boolean {
   if (other.direction === man.direction || Math.abs(other.lane - man.lane) > 1) return false
-  return isAhead(man, other) && Math.abs(other.x - man.x) <= reach
+  return isAhead(man, other) && Math.abs(other.x - man.x) <= reach + TINY
 }
 
 /** Whether a man can shoot an enemy now. */

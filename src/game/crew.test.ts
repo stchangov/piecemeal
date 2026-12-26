@@ -541,3 +541,16 @@ it('sets up the real machine gun in the times of the spec', () => {
   expect(real!.holdFireNear).toBe(80)
   expect(burst).toEqual({ min: 10, max: 18, pauseMin: 0.7, pauseMax: 1.5 })
 })
+
+it('reaches a gun exactly at the end of its range, also one that walked to its wall', () => {
+  const world = createWorld(testMap, seeded(7919))
+  garrison(world, machineGunner, 0, 1)
+  const walked = addSquad(world, machineGunner, 0, -1)
+  let shots = 0
+  for (let i = 0; i < 60 / STEP && shots === 0; i++) {
+    stepWorld(world, STEP)
+    shots += takeEvents(world).filter(({ type }) => type === 'shot').length
+  }
+  expect(walked.wall).toBeDefined()
+  expect(shots).toBeGreaterThan(0)
+})
