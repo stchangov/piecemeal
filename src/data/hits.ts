@@ -99,8 +99,8 @@ export const hitMotion = {
   jolt: { first: 0.7, hold: 0.033, full: 0.075, end: 0.48 },
   /** One of many: up at once, then gone. */
   quick: { first: 0.5, full: 0.033, end: 0.26 },
-  /** The struck row of blocks is held back until the first moment and home again at the second. */
-  row: { hold: 0.06, home: 0.24, spread: 0.8, most: 30 },
+  /** The struck row of blocks is held back until the first moment and home again at the second. His head goes along with this share of the top row. */
+  row: { hold: 0.06, home: 0.24, spread: 0.8, most: 30, head: 0.5 },
   /** The half step back after a strong round. The front foot goes later than the back one. */
   step: { back: 15, lift: 7, starts: 0.02, out: 0.12, home: 0.5, done: 0.72, frontAfter: 0.13, far: 20, near: 12 },
   /** Every round of a burst leaves him leaning a little further back, up to so many rounds. */
@@ -111,7 +111,8 @@ export const hitMotion = {
   kneeling: { gun: 0.5, sink: 0.3 },
   /** The jolt gives way to the fall. */
   falls: { from: 0.05, to: 0.3, left: 0.2 },
-  most: { tip: [-0.55, 0.5] as Range, nod: [-0.6, 0.45] as Range, back: 24 },
+  /** However many rounds hit him at once. */
+  most: { tip: [-0.55, 0.5] as Range, nod: [-0.6, 0.45] as Range, back: 24, sink: 22, foot: 30 },
   /** The knocked back foot tips onto its toe. */
   bootTurn: 0.027,
   /** His helmet turns this quickly, and jerks this much further. */

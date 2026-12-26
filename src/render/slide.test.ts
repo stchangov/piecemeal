@@ -5,16 +5,19 @@ import { rifleman } from '../data/ww2/units.ts'
 import { STEP } from '../game/clock.ts'
 import { withoutWalls } from '../game/testMap.ts'
 import { addSquad, createWorld, stepWorld } from '../game/world.ts'
-import { locate } from './figure.ts'
+import { limbsOf, locate } from './figure.ts'
 import { slidBy } from './slide.ts'
-import { unhurt } from './bootCheck.ts'
+import { withoutKillJolt } from './calmKill.ts'
 import { createSoldierView } from './soldiers.ts'
+
+withoutKillJolt()
 
 const [harmless] = [{ ...rifleman, weapon: { ...rifleman.weapon, hitChance: 0 } }]
 const { parts } = rifleman.figure
 const boots = parts.filter(({ kind }) => kind === 'boot')
 const head = parts.find(({ kind }) => kind === 'head')!
 const slide = slideDeath.slide!
+const SCALE = rifleman.height / rifleman.figure.height
 
 // Where a man starts in his step is random. The same on every run, and the moments below cover the whole step.
 beforeEach(() => vi.spyOn(Math, 'random').mockReturnValue(0.5))
@@ -31,15 +34,22 @@ function killedOnTheRun(direction: 1 | -1, steps: number, hitBefore = 0) {
     view.step(world, STEP)
   }
   const place = { x: man.x, groundY: testMap.lanes[1].groundY + man.across, direction }
-  const middles = (pose: Parameters<typeof locate>[2]) => parts.filter(({ kind }) => kind !== 'sling' && kind !== 'arm')
-    .map((part) => locate(rifleman, place, unhurt(pose), part, part.x + part.w / 2, part.y + part.h / 2))
+  /** The middle of every part, and for his legs the hip, knee and ankle they are drawn through. */
+  const middles = (pose: Parameters<typeof locate>[2]) => {
+    const limbs = limbsOf(rifleman, pose)
+    const onMap = ({ x, y }: { x: number; y: number }) => ({ x: place.x + x * SCALE * direction, y: place.groundY + y * SCALE })
+    return [
+      ...parts.filter(({ kind }) => !['sling', 'arm', 'leg'].includes(kind)).map((part) => locate(rifleman, place, pose, part, part.x + part.w / 2, part.y + part.h / 2)),
+      ...[limbs.near, limbs.far].flatMap(({ hip, knee, ankle }) => [{ x: limbs.x + hip, y: limbs.hips }, knee, ankle].map(onMap)),
+    ]
+  }
   const alive = middles(view.poseOf(man))
   world.events.push({ type: 'hit', soldier: man, fatal: true }, { type: 'died', soldier: man, headshot: false })
   world.soldiers = world.soldiers.filter((one) => one !== man)
   view.step(world, 0)
   const [body] = view.bodies()
   const spots = () => middles(view.bodyPose(body))
-  const boot = (index: number) => [0, boots[index].w].map((along) => locate(rifleman, place, unhurt(view.bodyPose(body)), boots[index], boots[index].x + along, boots[index].y + boots[index].h))
+  const boot = (index: number) => [0, boots[index].w].map((along) => locate(rifleman, place, view.bodyPose(body), boots[index], boots[index].x + along, boots[index].y + boots[index].h))
   return { man, view, body, alive, spots, boot, place, step: () => view.step(world, STEP) }
 }
 

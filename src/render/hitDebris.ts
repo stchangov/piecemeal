@@ -7,6 +7,8 @@ import { blend, fixedRandom } from './random.ts'
 
 export interface NewHit {
   force: HitForce
+  /** It hit his helmet, so the biggest piece is of that. */
+  onHead: boolean
   /** Where the man stands on the map, and which way he faces. */
   x: number
   groundY: number
@@ -119,7 +121,7 @@ export function flightAt(age: number, { x: x0, y: y0, vx: vx0, vy: vy0, w, h, sp
   return { x: x + vx * 0.1 * (1 - Math.exp(-(age - start) / 0.1)), y: lying, turn }
 }
 
-function drawPieces(ctx: CanvasRenderingContext2D, { force, at, age, key, colors }: Shown, lies: boolean): void {
+function drawPieces(ctx: CanvasRenderingContext2D, { force, onHead, at, age, key, colors }: Shown, lies: boolean): void {
   const random = (n: number) => fixedRandom(key * 17 + n * 3.7)
   hitForces[force].pieces.forEach(({ w, h, color, back, up }, i) => {
     const flight: Flight = {
@@ -136,7 +138,7 @@ function drawPieces(ctx: CanvasRenderingContext2D, { force, at, age, key, colors
     ctx.globalAlpha *= solid
     ctx.translate(x, y)
     ctx.rotate(turn)
-    ctx.fillStyle = age < look.glows ? hitEntry.inner : colors[color]
+    ctx.fillStyle = age < look.glows ? hitEntry.inner : colors[onHead && i === 0 ? 'gear' : color]
     ctx.fillRect(-w / 2, -h / 2, w, h)
     ctx.restore()
   })

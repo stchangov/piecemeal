@@ -69,9 +69,11 @@ export function slidingLimbs(slide: Slide, weaponAt: number, start: SlideStart, 
   }
   const tip = mix(from.tip, to.tip, share)
   // An earlier hit can have his head thrown back at the start.
-  const thrown = (limbs.nod - nodAt(limbs.tip)) * (index === 1 ? 1 - share : 0)
+  const early = index === 1 ? 1 - share : 0
+  const thrown = (limbs.nod - nodAt(limbs.tip)) * early
   return {
-    x: along(time),
+    // It can also have pushed his hips back.
+    x: along(time) + limbs.x * early,
     hips: mix(from.hips, to.hips, share),
     tip,
     nod: nodAt(tip) + thrown,

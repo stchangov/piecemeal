@@ -5,9 +5,11 @@ import { STEP } from '../game/clock.ts'
 import { garrison } from '../game/testMap.ts'
 import { createWorld, type Soldier } from '../game/world.ts'
 import { drawFigure, locate, type Pose } from './figure.ts'
-import { unhurt } from './bootCheck.ts'
+import { withoutKillJolt } from './calmKill.ts'
 import { createSoldierView } from './soldiers.ts'
 import { testCanvas } from './testCanvas.ts'
+
+withoutKillJolt()
 
 const [rifleman] = testMap.cards
 const { parts } = rifleman.figure
@@ -28,12 +30,12 @@ function killed(direction: 1 | -1, wanted?: Death, change: Partial<Soldier> = {}
     view.step(world, STEP)
     const spot = { x: man.x, groundY: testMap.lanes[0].groundY + man.across, direction }
     const middles = (pose: Pose) => parts.filter(({ kind }) => kind !== 'sling' && kind !== 'leg')
-      .map((part) => locate(rifleman, spot, unhurt(pose), part, part.kind === 'arm' ? part.x + 5 : part.x + part.w / 2, part.y + part.h / 2))
+      .map((part) => locate(rifleman, spot, pose, part, part.kind === 'arm' ? part.x + 5 : part.x + part.w / 2, part.y + part.h / 2))
     const alive = middles(view.poseOf(man))
     /** Everything drawn of him in a pose: the blocks, and the points of both legs. */
     const drawnIn = (pose: Pose) => {
       const { ctx, rects, lines } = testCanvas()
-      drawFigure(ctx, rifleman, spot, unhurt(pose), new Set())
+      drawFigure(ctx, rifleman, spot, pose, new Set())
       return { rects, legs: lines.filter(({ width }) => width === legWidth).map(({ points }) => points) }
     }
     const legsAlive = drawnIn(view.poseOf(man)).legs

@@ -1,15 +1,15 @@
 import { climbing, crouching, jogging, kneeling, shot, sling, stopping, type Lowering } from '../data/effects.ts'
-import { bittenLeg, hitFlash, hitMotion, hitZones } from '../data/hits.ts'
+import { hitFlash, hitMotion, hitZones } from '../data/hits.ts'
 import type { ArmsLook, FigurePart, HoldLook, ReloadBlock, UnitDef } from '../data/types.ts'
 import type { Direction } from '../game/world.ts'
-import { drawFarArm, drawFarHand, drawNearArm, drawPieces, SHOULDER_INSET } from './arms.ts'
+import { drawBittenLeg, drawFarArm, drawFarHand, drawNearArm, drawPieces, SHOULDER_INSET } from './arms.ts'
 import { blocksOf, hasBlocks } from './blocks.ts'
 import { boltAt, handAt, isMagazineOff, slapAt, tipAt } from './reload.ts'
 import type { Struck } from './hits.ts'
 import { NOT_LOW } from './lowering.ts'
 import { strapsOf } from './sling.ts'
 import { ease } from './random.ts'
-import { torsoBoxes } from './torso.ts'
+import { headPush, torsoBoxes } from './torso.ts'
 import { feetAt, hipsAt, mixGaits, settleFeet, type Braking, type Foot } from './walk.ts'
 
 // Measurements in figure units, from drawWalker() in docs/animation-reference.html.
@@ -209,8 +209,9 @@ function solve(unit: UnitDef, pose: Pose) {
     shift(whole, -4 * recoil - hipsBack, drop), 0, -LEG_LENGTH, -shot.rockAngle * recoil - pose.lean + kneeling.lean * pose.kneel + climbing.lean * pose.climb + crouching.lean * pose.crouch + slap.lean + tilt + pose.low.tip + (struck?.tip ?? 0),
   )
   const tip = tipAt(unit.weapon, pose.reload)
-  const head = limbs ? shift(turnAround(upper, 0, COLLAR_Y, limbs.nod + (struck?.nod ?? 0)), 0, pose.low.neck) : turnAround(
-    turnAround(shift(upper, 0, pose.low.neck), 0, COLLAR_Y, (struck?.nod ?? 0) + pose.low.nod + tip.look - kneeling.lean * pose.kneel - crouching.lean * pose.crouch - jogging.headUp * tilt), 0, NECK_Y, -pose.look,
+  const pushed = headPush(unit.figure, struck)
+  const head = limbs ? shift(turnAround(shift(upper, -pushed, 0), 0, COLLAR_Y, limbs.nod + (struck?.nod ?? 0)), 0, pose.low.neck) : turnAround(
+    turnAround(shift(upper, -pushed, pose.low.neck), 0, COLLAR_Y, (struck?.nod ?? 0) + pose.low.nod + tip.look - kneeling.lean * pose.kneel - crouching.lean * pose.crouch - jogging.headUp * tilt), 0, NECK_Y, -pose.look,
   )
   // At a jog the weapon is held up across his chest and rocks with his steps.
   const { carry, hold } = unit.weapon
@@ -239,7 +240,7 @@ function solve(unit: UnitDef, pose: Pose) {
   const front = shift(weapon, hold.front.x, hold.front.y)
   const farHand = { x: mix(front.x, FAR_HANGING.x, farLetGo), y: mix(front.y, FAR_HANGING.y, farLetGo) }
   const boltBack = boltAt(unit.weapon, pose.sinceShot, pose.reload)
-  return { jog, arms, shoulder: tip.shoulder, farLetGo, farHand, straight: (1 - (1 - pose.stand) * (braking ? moving : 1)) * (1 - Math.min(1, pose.low.hip / BENDS_BY)) * (1 - Math.min(1, ((struck?.sink ?? 0) + hipsBack + Math.max(near.lift, far.lift) * (struck ? 1 : 0)) / BENDS_BY)), slap, recoil, near, far, drop, hipsBack, whole, upper, head, weapon, hand, planted, boltBack }
+  return { jog, arms, shoulder: tip.shoulder, farLetGo, farHand, straight: (1 - (1 - pose.stand) * (braking ? moving : 1)) * (1 - Math.min(1, pose.low.hip / BENDS_BY)) * (1 - Math.min(1, ((struck?.sink ?? 0) + Math.abs(hipsBack) + Math.max(near.lift, far.lift) * (struck ? 1 : 0)) / BENDS_BY)), slap, recoil, near, far, drop, hipsBack, whole, upper, head, weapon, hand, planted, boltBack }
 }
 
 type Solved = ReturnType<typeof solve>
@@ -252,18 +253,19 @@ function recoilFrom(struck: Struck, { stand, climb, kneel }: Pose, near: Foot, f
   const hop = (share: number) => step.lift * Math.sin(Math.PI * share)
   const [stepNear, stepFar] = [struck.stepNear * steady, struck.stepFar * steady]
   const foot = struck.foot * planted
-  near.x -= step.near * stepNear + foot
+  const { way } = struck
+  near.x -= way * (step.near * stepNear + foot)
   near.lift += hop(stepNear) + foot * 0.35
-  near.tilt += foot * bootTurn
-  far.x -= step.far * stepFar
+  near.tilt += way * foot * bootTurn
+  far.x -= way * step.far * stepFar
   far.lift += hop(stepFar)
-  return struck.back * mix(planted, 1, kneel) + (step.back * (stepNear + stepFar)) / 2
+  return way * (struck.back * mix(planted, 1, kneel) + (step.back * (stepNear + stepFar)) / 2)
 }
 
 /** How far down his hips are once a hit has pushed him: low enough for both legs to reach the ground at their own length. */
 function sunkBy(struck: Struck, { kneel, climb }: Pose, calm: number, hipsBack: number, near: Foot, far: Foot): number {
   const drop = calm + struck.sink * (1 - climb)
-  const moved = Math.min(1, (hipsBack + struck.foot) / BENDS_BY) * (1 - kneel) * (1 - climb)
+  const moved = Math.min(1, (Math.abs(hipsBack) + struck.foot) / BENDS_BY) * (1 - kneel) * (1 - climb)
   if (moved <= 0) return drop
   const needed = [near, far].map((foot) => {
     const ankle = ankleOf(foot, 0)
@@ -529,14 +531,6 @@ function drawLimb(ctx: CanvasRenderingContext2D, part: FigurePart, { top, knee, 
   const start = { x: top.x + ((top.x - knee.x) / thigh) * overlap, y: top.y + ((top.y - knee.y) / thigh) * overlap }
   if (isBitten) drawBittenLeg(ctx, part.color, part.w, start, top, knee, ankle)
   else drawPieces(ctx, part.color, part.w, [start, top, knee, ankle])
-}
-
-/** A leg that has lost part of its thigh. */
-function drawBittenLeg(ctx: CanvasRenderingContext2D, color: string, wide: number, start: Point, hip: Point, knee: Point, ankle: Point): void {
-  const cut = { x: mix(hip.x, knee.x, bittenLeg.from), y: mix(hip.y, knee.y, bittenLeg.from) }
-  drawPieces(ctx, color, wide, [start, hip, cut])
-  drawPieces(ctx, color, bittenLeg.wide, [{ x: hip.x + bittenLeg.forward, y: hip.y }, { x: knee.x + bittenLeg.forward, y: knee.y }])
-  drawPieces(ctx, color, wide, [knee, ankle])
 }
 
 /** Where every part of him is in a pose, point by point, so a fall can go on from there. */

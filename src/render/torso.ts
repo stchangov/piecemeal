@@ -41,6 +41,15 @@ function shovedBy(y: number, high: number, low: number, tall: number, { shoves }
   return Math.min(hitMotion.row.most, by)
 }
 
+/** How far his head goes along with the top row of his body. */
+export function headPush(figure: Figure, struck: Struck | undefined): number {
+  if (!struck || struck.shoves.length === 0) return 0
+  const [{ h }] = bodyBlocks(figure)
+  const rows = bodyBlocks(figure).map(middle)
+  const top = Math.min(...rows)
+  return hitMotion.row.head * struck.way * shovedBy(top, top, Math.max(...rows), h, struck)
+}
+
 /** Everything of his upper body that is left, back to front. */
 export function torsoBoxes(figure: Figure, missing: ReadonlySet<number>, struck: Struck | undefined): Box[] {
   const blocks = bodyBlocks(figure)
@@ -49,7 +58,7 @@ export function torsoBoxes(figure: Figure, missing: ReadonlySet<number>, struck:
   const [high, low] = [Math.min(...rows), Math.max(...rows)]
   return blocks.filter(({ id }) => !missing.has(id)).flatMap((block) => {
     const { x, y, w, h, part } = block
-    const back = struck ? shovedBy(middle(block), high, low, h, struck) : 0
+    const back = struck ? struck.way * shovedBy(middle(block), high, low, h, struck) : 0
     const isHot = struck?.hot !== undefined && Math.abs(middle(block) - struck.hot) < hitFlash.reach
     const box = { x: x - back, y, w: w + SEAM, h: h + SEAM, color: isHot ? hitFlash.cloth : part.color }
     return [box, ...worn.flatMap((vest) => wornOver(vest, block, back, isHot))]

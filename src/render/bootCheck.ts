@@ -22,7 +22,7 @@ export interface BootMove {
 const DOWN = 0.02
 
 /** What a round does to him moves his boots on purpose, so it does not count here. */
-export const unhurt = (pose: Pose): Pose => ({ ...pose, struck: undefined })
+const unhurt = (pose: Pose): Pose => ({ ...pose, struck: undefined })
 
 /** For tests: follows where the boots of living men really are drawn, step by step. */
 export function createBootCheck() {

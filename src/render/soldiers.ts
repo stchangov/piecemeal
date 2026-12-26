@@ -9,7 +9,7 @@ import { nearestBlocks } from './blocks.ts'
 import { hitEntry, hitMotion, hitZones, type HitForce, type HitZone } from '../data/hits.ts'
 import { createBullets, landingAt, type Spot } from './bullets.ts'
 import { createCasings, dropMagazine, throwCasing } from './casings.ts'
-import { proneDeath } from '../data/deaths.ts'
+import { proneDeath, type Death } from '../data/deaths.ts'
 import { chooseDeath } from './deaths.ts'
 import { createDebris } from './debris.ts'
 import { createDroppedGuns } from './droppedGuns.ts'
@@ -17,7 +17,7 @@ import { drawFallen, fallingPose, isGone, stepFallen, type Fallen } from './fall
 import { createFeet, stepFeet, type Feet } from './feet.ts'
 import { drawFigure, locate, limbsOf, looseEmpty, muzzleOf, STANDING, type Place, type Pose } from './figure.ts'
 import { createHitDebris } from './hitDebris.ts'
-import { noWounds, placeOfHit, stepWounds, struckNow, wound, type Wounds } from './hits.ts'
+import { noWounds, placeOfHit, stepWounds, struckNow, wound, type FallingLook, type Wounds } from './hits.ts'
 import { createDucking, jolt, manLowering, mixLowering, NOT_LOW, stepDucking, type Ducking } from './lowering.ts'
 import { ease } from './random.ts'
 import { nearLeads } from './slide.ts'
@@ -79,7 +79,7 @@ interface Look {
 /** Shows all soldiers, living and dead, and the pieces that break off them. */
 export function createSoldierView() {
   const looks = new Map<number, Look>()
-  let fallen: { body: Fallen; look: Look }[] = []
+  let fallen: { body: Fallen; look: Look; shows: Omit<FallingLook, 'age'> }[] = []
   const debris = createDebris()
   const hitDebris = createHitDebris()
   const guns = createDroppedGuns()
@@ -125,10 +125,10 @@ export function createSoldierView() {
       plant(look, soldier, gait, changed || wasStanding !== isStanding(look), dt)
       followReload(soldier, look, world)
     }
-    for (const { body, look } of fallen) {
+    for (const { body, look, shows } of fallen) {
       age(look, dt)
       const pose = livingPose(body.soldier, look)
-      stepFallen(body, { ...pose, struck: struckNow(look.wounds, pose.kneel, { age: body.age + dt, strength: body.death.jolt }) }, { debris, guns, casings }, dt)
+      stepFallen(body, { ...pose, struck: struckNow(look.wounds, pose.kneel, { ...shows, age: body.age + dt }) }, { debris, guns, casings }, dt)
     }
     fallen = fallen.filter(({ body }) => !isGone(body))
     debris.step(dt)
@@ -137,7 +137,8 @@ export function createSoldierView() {
     casings.step(dt)
     bullets.step(dt)
     stopSigns.step(dt)
-    for (const event of takeEvents(world)) show(event, world)
+    const events = takeEvents(world)
+    for (const event of events) show(event, events, world)
     teams.step(world, {
       placeOf: (man) => placeOf(man, world),
       walkingOf: (man) => walkingOf(man, lookOf(man), isInPlace(world, man)),
@@ -160,21 +161,23 @@ export function createSoldierView() {
     const pose = livingPose(soldier, look)
     if (!isDrawnInTeam(soldier)) return pose
     const body = teams.bodyOf(soldier, look.ducking)
-    return { ...pose, limbs: body?.limbs, low: teams.lowOf(soldier, look.ducking) }
+    // They show less of a hit, and their hips and feet stay.
+    const struck = struckNow(look.wounds, pose.kneel, { age: 0, strength: 1, tips: flinchOf(soldier), hips: false })
+    return { ...pose, struck, limbs: body?.limbs, low: teams.lowOf(soldier, look.ducking) }
   }
 
-  function show(event: GameEvent, world: World): void {
+  function show(event: GameEvent, events: readonly GameEvent[], world: World): void {
     const { soldier } = event
     const look = lookOf(soldier)
     if (event.type === 'shot') {
       look.inBurst = look.sinceShot < bulletLook.burstGap ? look.inBurst + 1 : 0
       look.sinceShot = 0
       const place = placeOf(soldier, world)
-      if (isDrawnInTeam(soldier)) fly(event, look, teams.shoot(soldier, place), world)
+      if (isDrawnInTeam(soldier)) fly(event, events, look, teams.shoot(soldier, place), world)
       else {
         const pose = livingPose(soldier, look)
         throwCasing(casings, soldier.unit, place, pose)
-        fly(event, look, muzzleOf(soldier.unit, place, pose), world)
+        fly(event, events, look, muzzleOf(soldier.unit, place, pose), world)
       }
     }
     if (event.type === 'heldBack' && soldier.direction === 1) stopSigns.add(soldier.squad)
@@ -186,12 +189,15 @@ export function createSoldierView() {
   }
 
   /** A bullet on its way, and whoever it lands close to flinches. */
-  function fly({ soldier, target, hit }: Extract<GameEvent, { type: 'shot' }>, { inBurst }: Look, from: Spot | undefined, world: World): void {
+  function fly(shot: Extract<GameEvent, { type: 'shot' }>, events: readonly GameEvent[], { inBurst }: Look, from: Spot | undefined, world: World): void {
+    const { soldier, target, hit } = shot
     const { bullet, magazine } = soldier.unit.weapon
     if (!bullet || !from) return
     const struck = lookOf(target)
-    struck.round = hit ? { zone: placeOfHit(postureOf(target, struck)), force: bullet.force } : undefined
-    const to = landingAt(world, soldier, target, hit, inBurst, struck.round && heightOf(target, struck, struck.round.zone))
+    const round = hit ? roundFor(shot, events, struck, bullet.force) : undefined
+    // The round that kills him counts, whoever else hits him in the same moment.
+    if (struck.round?.force !== 'kill') struck.round = round
+    const to = landingAt(world, soldier, target, hit, inBurst, round && heightOf(target, struck, round.zone))
     // This round is already gone from his magazine.
     bullets.add(bullet, from, to, magazine - soldier.rounds - 1)
     for (const man of world.soldiers) {
@@ -220,27 +226,27 @@ export function createSoldierView() {
     )
     // He can let go of it in the very step he is killed.
     followReload(soldier, look, world)
-    // The falls that start from how he was add what the rounds do to him on top, so they start without it.
-    const calm = livingPose(soldier, look)
-    delete calm.struck
+    // Some falls start from exactly how he was, still jolted by earlier hits.
+    const before = livingPose(soldier, look)
     if (death.headBlocks) for (const block of nearestBlocks(unit.figure, 'head', look.wounds.missing, hitEntry.ahead, FACE, death.headBlocks)) look.wounds.missing.add(block.id)
     const { zone } = takeRound(soldier, look)
-    strike(soldier, look, world, { zone: death.headBlocks ? 'head' : zone === 'head' ? 'chest' : zone, force: 'kill' })
+    strike(soldier, look, world, { zone: death.headBlocks ? 'head' : deadly(zone), force: 'kill' })
     looks.delete(soldier.id)
+    const shows = fallingLook(soldier, death, inTeam)
     const place = placeOf(soldier, world)
     const empty = looseEmpty(unit, place, livingPose(soldier, look))
     if (empty) debris.add({ ...empty, groundY: place.groundY, scale: soldier.unit.height / soldier.unit.figure.height })
     const dead: Fallen = {
-      soldier, death, place, pose: { ...livingPose(soldier, look), low: inTeam ? { ...teams.lowOf(soldier, look.ducking), gun: 0 } : lowOf(soldier, look) }, missing: look.wounds.missing,
+      soldier, death, place, pose: { ...before, struck: struckNow(look.wounds, before.kneel, { ...shows, age: 0 }), low: inTeam ? { ...teams.lowOf(soldier, look.ducking), gun: 0 } : lowOf(soldier, look) }, missing: look.wounds.missing,
       age: 0, shots: 0, droppedWeapon: inTeam, lostHelmet: look.wounds.bare, landed: false,
     }
     if (death.slide) {
       const speed = (soldier.speed * soldier.unit.figure.height) / soldier.unit.height
-      dead.slideFrom = { limbs: limbsOf(unit, { ...calm, low: dead.pose.low }), speed, nearLeads: nearLeads(look.phase) }
+      dead.slideFrom = { limbs: limbsOf(unit, { ...before, low: dead.pose.low }), speed, nearLeads: nearLeads(look.phase) }
     }
-    if (death.wallFall) dead.wallFrom = wallStartOf(unit, { ...calm, low: dead.pose.low, limbs: body?.limbs })
+    if (death.wallFall) dead.wallFrom = wallStartOf(unit, { ...before, low: dead.pose.low, limbs: body?.limbs })
     if (death.limp) dead.limpFrom = body?.limbs
-    fallen.push({ body: dead, look })
+    fallen.push({ body: dead, look, shows })
   }
 
   /** A round goes into him: he answers it, and pieces of him fly out of his back. */
@@ -257,12 +263,23 @@ export function createSoldierView() {
     const spot = locate(unit, place, pose, body, 0, hitZones[zone].y)
     const hat = locate(unit, place, pose, helmet, helmet.x + helmet.w / 2, helmet.y + helmet.h / 2)
     hitDebris.add({
-      force, ...place, scale, at: { x: ((spot.x - place.x) * place.direction) / scale, y: (spot.y - place.groundY) / scale },
+      force, onHead: zone === 'head', ...place, scale, at: { x: ((spot.x - place.x) * place.direction) / scale, y: (spot.y - place.groundY) / scale },
       colors: { cloth: body.color, gear: colorOf('vest') ?? helmet.color, skin: colorOf('head') ?? body.color },
     })
-    if (!wound(look.wounds, unit.figure, zone, force)) return
+    if (!wound(look.wounds, unit.figure, zone, force, soldier.inLine)) return
     const { back, up, spin } = hitMotion.helmet
     debris.add({ ...hat, groundY: place.groundY, scale, vx: -back * place.direction, vy: -up, spin: -spin * place.direction, w: helmet.w, h: helmet.h, color: helmet.color })
+  }
+
+  /** Where a round that hits lands, and how hard. What happens to him in this step is already known. */
+  function roundFor(shot: Extract<GameEvent, { type: 'shot' }>, events: readonly GameEvent[], look: Look, force: HitForce): Round {
+    const { target } = shot
+    const zone = placeOfHit(postureOf(target, look))
+    const next = events[events.indexOf(shot) + 1]
+    if (next?.type !== 'hit' || !next.fatal) return { zone, force }
+    const died = events.find((event) => event.type === 'died' && event.soldier === target)
+    const onHead = isLying(target) || (died?.type === 'died' && died.headshot)
+    return { zone: onHead ? 'head' : deadly(zone), force: 'kill' }
   }
 
   const postureOf = (man: Soldier, look: Look) => (isLying(man) ? 'lying' : man.kneel > 0 || man.inLine || look.climb > 0 ? 'low' : 'standing')
@@ -319,6 +336,18 @@ export function createSoldierView() {
 
 /** The middle of his face, in figure units. */
 const FACE = -124
+
+/** A round that kills lands on the head only if the way he dies says so. */
+const deadly = (zone: HitZone): HitZone => (zone === 'head' ? 'chest' : zone)
+
+/** How much of a hit a man of a gun team shows, compared with others. */
+const flinchOf = ({ unit }: Soldier): number => unit.weapon.team?.look?.flinch ?? 1
+
+/** How a man shows his hits as he falls. Falls that start from exactly how he was have the earlier ones in them already. */
+function fallingLook(soldier: Soldier, death: Death, inTeam: boolean): Omit<FallingLook, 'age'> {
+  const isIn = !inTeam && (death.slide !== undefined || death.wallFall !== undefined)
+  return { strength: death.jolt, tips: inTeam ? flinchOf(soldier) : isIn ? 0 : 1, hips: !inTeam && !isIn }
+}
 
 const isLying = ({ prone }: Soldier): boolean => prone > 0.5
 

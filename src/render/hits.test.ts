@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { hitDebris, hitForces, hitZones, type HitZone } from '../data/hits.ts'
 import { testMap } from '../data/ww2/maps/test.ts'
-import { assaultTrooper, machineGunner, rifleman } from '../data/ww2/units.ts'
+import { assaultTrooper, enemyRifleman, machineGunner, rifleman } from '../data/ww2/units.ts'
 import { addSquad, createWorld } from '../game/world.ts'
 import { locate, STANDING } from './figure.ts'
 import { createHitDebris, flightAt } from './hitDebris.ts'
@@ -67,6 +67,12 @@ describe('what a round does to a man', () => {
     expect(wounds.bare).toBe(true)
   })
 
+  it('takes no half step at a wall', () => {
+    const wounds = noWounds()
+    wound(wounds, figure, 'chest', 'single', true)
+    expect(after(wounds, 0.3)!.stepFar).toBe(0)
+  })
+
   it('never lands on the legs of a man who kneels, stands at a wall or lies down', () => {
     for (const how of ['low', 'lying'] as const) for (let i = 0; i < 20; i++) expect(placeOfHit(how, () => i / 20)).not.toBe('leg')
   })
@@ -81,7 +87,7 @@ describe('what flies out of him', () => {
 
   it('goes away after a few seconds, and there are never more hits than the limit', () => {
     const debris = createHitDebris(5)
-    const hit = { force: 'kill', x: 0, groundY: 0, direction: 1, scale: 1, at: { x: 0, y: -80 }, colors: { cloth: '#112233', gear: '#445566', skin: '#778899' } } as const
+    const hit = { force: 'kill', onHead: false, x: 0, groundY: 0, direction: 1, scale: 1, at: { x: 0, y: -80 }, colors: { cloth: '#112233', gear: '#445566', skin: '#778899' } } as const
     for (let i = 0; i < 9; i++) debris.add(hit)
     expect(debris.count()).toBe(5)
     debris.step(hitDebris.stay + hitDebris.fade)
@@ -127,6 +133,43 @@ describe('in the game', () => {
     world.events.push({ type: 'hit', soldier: man, fatal: false })
     for (let i = 0; i < 20; i++) view.step(world, STEP)
     expect(pieces()).toBeGreaterThan(0)
+  })
+
+  it.each([[true, 'head'], [false, 'body']] as const)('ends the trail of the round that kills him where it hits him, headshot %s', (headshot, where) => {
+    const world = createWorld(testMap, () => 0.5)
+    const [man] = addSquad(world, rifleman, 0, 1).men
+    const [foe] = addSquad(world, enemyRifleman, 0, -1).men
+    for (const by of [0, 0.4, 0.99]) {
+      vi.spyOn(Math, 'random').mockReturnValue(by)
+      const view = createSoldierView()
+      view.step(world, STEP)
+      world.events.push({ type: 'shot', soldier: foe, target: man, hit: true }, { type: 'hit', soldier: man, fatal: true }, { type: 'died', soldier: man, headshot })
+      view.step(world, STEP)
+      const high = testMap.lanes[0].groundY + man.across - view.bullets.all()[0].to.y
+      expect(high > 27).toBe(where === 'head')
+      const { struck } = view.bodyPose(view.bodies()[0])
+      expect(struck!.hot === hitZones.head.y).toBe(where === 'head')
+    }
+    vi.restoreAllMocks()
+  })
+
+  it('shows the hit leg of a man who works the machine gun', () => {
+    const world = createWorld(testMap, () => 0.5)
+    const [man] = addSquad(world, machineGunner, 0, 1).men
+    const view = createSoldierView()
+    view.step(world, STEP)
+    const lines = () => {
+      const { ctx, lines: drawn } = testCanvas()
+      view.draw(ctx, world)
+      return drawn.length
+    }
+    const whole = lines()
+    vi.spyOn(Math, 'random').mockReturnValue(0.55)
+    world.events.push({ type: 'hit', soldier: man, fatal: false })
+    view.step(world, STEP)
+    vi.restoreAllMocks()
+    // The leg is drawn in three pieces instead of one.
+    expect(lines()).toBe(whole + 2)
   })
 
   it('keeps his boots on the ground while a round pushes his hips back', () => {

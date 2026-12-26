@@ -3,11 +3,11 @@ import { hitFlash, hitZones } from '../../data/hits.ts'
 import type { BodyStance, ColorBox, HelperStance, LegSpots, Spot, TeamLook } from '../../data/teamLook.ts'
 import type { Figure, FigurePart, WeaponDef } from '../../data/types.ts'
 import type { Direction } from '../../game/world.ts'
-import { drawPieces, elbowOf } from '../arms.ts'
+import { drawBittenLeg, drawPieces, elbowOf } from '../arms.ts'
 import { blocksOf, hasBlocks } from '../blocks.ts'
 import type { Struck } from '../hits.ts'
 import { boltAt } from '../reload.ts'
-import { torsoBoxes } from '../torso.ts'
+import { headPush, torsoBoxes } from '../torso.ts'
 import { drawBelt, type BeltAt } from './belt.ts'
 import { ARM, BONE, NECK, onBody, onGun, reachFor, turned, type GunAt, type GunnerPose } from './joints.ts'
 import { FAR_SHOULDER, lidTurn, NEAR_SHOULDER, type CanAt } from './load.ts'
@@ -81,14 +81,16 @@ const drawBox = (ctx: CanvasRenderingContext2D, { x, y, w, h, color }: ColorBox)
   ctx.fillRect(x, y, w, h)
 }
 
-function drawLeg(ctx: CanvasRenderingContext2D, hip: Spot, { knee: k, ankle: a, boot }: LegSpots, color: string, leather: string): void {
+function drawLeg(ctx: CanvasRenderingContext2D, hip: Spot, { knee: k, ankle: a, boot }: LegSpots, color: string, leather: string, isBitten = false): void {
   // No bone is ever longer than it should be, whatever the pose asks for.
   const knee = isNearBone(hip, k)
   const wanted: Spot = [knee[0] + a[0] - k[0], knee[1] + a[1] - k[1]]
   const ankle = isNearBone(knee, wanted)
   const long = Math.hypot(hip[0] - knee[0], hip[1] - knee[1]) || 1
   const start: Spot = [hip[0] + ((hip[0] - knee[0]) / long) * OVERLAP, hip[1] + ((hip[1] - knee[1]) / long) * OVERLAP]
-  drawPieces(ctx, color, LEG_WIDE, [start, hip, knee, ankle].map(([x, y]) => ({ x, y })))
+  const [from, top, bend, end] = [start, hip, knee, ankle].map(([x, y]) => ({ x, y }))
+  if (isBitten) drawBittenLeg(ctx, color, LEG_WIDE, from, top, bend, end)
+  else drawPieces(ctx, color, LEG_WIDE, [from, top, bend, end])
   ctx.save()
   ctx.translate(boot[0] + ankle[0] - a[0], boot[1] + ankle[1] - a[1])
   ctx.rotate(boot[2])
@@ -151,7 +153,7 @@ function drawTorso(ctx: CanvasRenderingContext2D, look: ManLook, { hip, tip, hea
   ctx.rotate(tip)
   drawParts(ctx, look, ['body', 'vest'], [0, HIPS])
   ctx.restore()
-  const [x, y] = onBody({ hip: from, tip }, [NECK[0], NECK[1] + look.neck])
+  const [x, y] = onBody({ hip: from, tip }, [NECK[0] - headPush(look.figure, look.struck), NECK[1] + look.neck])
   ctx.save()
   ctx.translate(x - 3 * kick, y)
   ctx.rotate(head - 0.13 * kick)
@@ -159,10 +161,10 @@ function drawTorso(ctx: CanvasRenderingContext2D, look: ManLook, { hip, tip, hea
   ctx.restore()
 }
 
-function drawLegs(ctx: CanvasRenderingContext2D, { figure }: ManLook, { hip, near, far }: BodyStance): void {
+function drawLegs(ctx: CanvasRenderingContext2D, { figure, struck }: ManLook, { hip, near, far }: BodyStance): void {
   const colorOf = (kind: 'leg' | 'boot', isNear: boolean) => partOf(figure, kind, isNear).color
   drawLeg(ctx, hip, far, colorOf('leg', false), colorOf('boot', false))
-  drawLeg(ctx, hip, near, colorOf('leg', true), colorOf('boot', true))
+  drawLeg(ctx, hip, near, colorOf('leg', true), colorOf('boot', true), struck?.bitten)
 }
 
 const sleevesOf = ({ figure }: ManLook) => ({

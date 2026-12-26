@@ -159,9 +159,7 @@ function movedBy({ death: { moves, sways = [] }, age }: Fallen, move: Move): num
     sum + by * Math.sin(speed * age) * ease(age, start, full) * (1 - ease(age, fade, end)), eased)
 }
 
-const turnedStruck = (struck: Struck | undefined): Struck | undefined => struck && {
-  ...struck, tip: -struck.tip, back: -struck.back, shoves: struck.shoves.map(({ y, by }) => ({ y, by: -by })),
-}
+const turnedStruck = (struck: Struck | undefined): Struck | undefined => struck && { ...struck, tip: -struck.tip, way: -1 }
 
 /** Adds the fall to the pose he died in. */
 export function fallingPose(body: Fallen): Pose {

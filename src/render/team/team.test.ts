@@ -365,7 +365,7 @@ describe('a man of a gun team who is hit but lives', () => {
     }
     const [[his, other], [hisHit, otherHit]] = [headsOf(calm), headsOf(hit)]
     expect(Math.hypot(his.x - hisHit.x, his.y - hisHit.y)).toBeGreaterThan(1)
-    expect(Math.hypot(his.x - hisHit.x, his.y - hisHit.y)).toBeLessThan(4)
+    expect(Math.hypot(his.x - hisHit.x, his.y - hisHit.y)).toBeLessThan(5)
     expect(his.x).toBeGreaterThan(hisHit.x)
     expect(otherHit).toEqual(other)
     const barrelOf = (rects: typeof calm) => rects.find(({ color }) => color === '#7c7c7c')

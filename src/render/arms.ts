@@ -1,3 +1,4 @@
+import { bittenLeg } from '../data/hits.ts'
 import type { ArmsLook } from '../data/types.ts'
 
 // Arms of two halves with a bent elbow. Matches armTo(), farArm() and farHand() in docs/animation-reference.html.
@@ -36,6 +37,14 @@ export function drawPieces(ctx: CanvasRenderingContext2D, color: string, width: 
   ctx.beginPath()
   points.forEach(({ x, y }, index) => (index === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)))
   ctx.stroke()
+}
+
+/** A leg that has lost part of its thigh. */
+export function drawBittenLeg(ctx: CanvasRenderingContext2D, color: string, wide: number, start: Point, hip: Point, knee: Point, ankle: Point): void {
+  const { from, wide: left, forward } = bittenLeg
+  drawPieces(ctx, color, wide, [start, hip, { x: hip.x + (knee.x - hip.x) * from, y: hip.y + (knee.y - hip.y) * from }])
+  drawPieces(ctx, color, left, [{ x: hip.x + forward, y: hip.y }, { x: knee.x + forward, y: knee.y }])
+  drawPieces(ctx, color, wide, [knee, ankle])
 }
 
 /** His near arm, laid out level from a shoulder at 0. Reach is how far away the spot is that he holds. */
