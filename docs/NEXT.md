@@ -4,7 +4,7 @@ For a new session: read this first, then docs/SPEC.md. Keep it current as pieces
 
 The user played `jog-and-deaths` on 2026-12-25 and is happy with it, so it is merged into main, together with `kneel-and-deaths`. That covers the jog, the new legs and knees, all the new deaths and the wall mark. All 353 tests pass and the build works. Work goes on in the branch `machine-gun-and-pinning`, started from main at 4ebc1f6.
 
-Not built yet: 4d (gathered attacks, needs a new design first) and the rest of step 5 (assault squad, the pinned look, balance), which is being built now. Read "For later, from the user" below too.
+Not built yet: 4d (gathered attacks, needs a new design first) and the rest of step 5 (assault squad, guns among the enemy's squads, balance). Suppression and its looks are built and wait for the user to play them. Read "For later, from the user" below too.
 
 ## The user's big message, word for word
 Pasted by the user on 2026-12-24.
@@ -75,8 +75,8 @@ The user went with the Game Designer's picks on all nine questions on 2026-12-25
 1. Reload 8.5 seconds with a loader, 11.5 alone.
 2. The enemy starts with one machine gun on its middle wall.
 3. The gun presses every squad close to its target.
-4. A whole squad is pinned together.
-5. Pinned men far away in front are hit a quarter as often.
+4. A whole squad is suppressed together.
+5. Suppressed men in cover, far away in front, are hit a quarter as often.
 6. Assault troops jog at 36.
 7. Guns climb past friends like everyone.
 8. The lane limit stays off.
@@ -88,25 +88,24 @@ The user later changed two of its times: setting up on sandbags takes 4 seconds 
 
 The order to build it in:
 1. [x] The gun team. Rules in `src/game/crew.ts`, numbers in `beltGun` in `src/data/ww2/weapons.ts`, the units are `machineGunner` and `enemyMachineGunner` in `units.ts`. The looks are in `src/render/team/`: `scene.ts` works out what a team looks like from the rules, `moves.ts` and `load.ts` have the poses, `draw.ts` draws them. Every pose and time is in `src/data/ww2/machineGunTeam.ts`. The player has a card for it.
-2. [x] The rules for pinning, without looks. In `src/game/pin.ts`. What a gun does is `pins` in `weapons.ts`, what a pin does is in `src/data/rules.ts`. `isPinned(squad)` says who is pinned.
+2. [x] Suppression, which replaced pinning on the user's decision: nobody freezes, men under heavy machine gun fire do everything at normal speed but less accurately. The rules are in `src/game/suppression.ts`, what a gun does is `suppresses` in `weapons.ts`, what it does to men is `suppressed` in `src/data/rules.ts`. `isHeld(squad)` says who may not advance. The numbers are starting points until the user has picked from the Game Designer's test.
+   * [x] The looks, as on the user's page: how low men keep is in `src/render/lowering.ts` (`suppressedLook` in `effects.ts`), bullet trails and what misses hit in `src/render/bullets.ts` (`bullets` in `effects.ts`, each weapon's `bullet` in `guns.ts`), and the sign for a canceled order in `src/render/stopSign.ts` (`stopSign` in `bar.ts`). The sign is our own design, the page has none.
+   * The shot event says who was shot at and whether it hit. Where a miss lands is made up by the drawing and never changes the rules.
 3. [x] The enemy's starting gun (`enemyHolds` in the map).
    * [ ] Guns among the squads the enemy sends in, and as many squads as a player with all three cards.
-   * [ ] The pinned look. Until then pinned men just stand still, and a pinned gun team freezes.
-4. [ ] Assault troops.
+4. [ ] Assault troops. Their bullets on the page: streak 40 long, 1 wide, 0.6 solid, pale, and dirt at 0.75.
 5. [ ] Balance. Also look again at the loader being as hard to hit as the prone gunner, though he does not lie down. The user keeps it for now.
    * Test sandbag setup times of 3, 4 and 5 seconds with a loader, always half a second more alone, and report how much it changes who wins.
-   * A squad can still be pinned with men on both sides of a wall, about 14 of 1,160 pins. It had usually already stopped to fight that way. Don't just block the pin there, or some squads avoid being pinned. If it needs fixing, fix how they stop.
-   * Two friendly squads can still stop inside each other in long battles with guns, 2 times in 24 battles of 10 minutes on the real map. In all of them, one squad had been sent off a wall and stopped near it while another took that wall or had just climbed over. It is older than the pinning rules.
+   * Two friendly squads can still stop inside each other in long battles with guns: 3 times in 24 battles of 10 minutes, down from 7 after a fix for squads climbing past friends. It is older than suppression.
 6. [ ] Later: a rifleman fills the empty spot in the team.
 
 For the looks:
-* The page has changed since it was committed: with a loader, the gunner's left hand now stays behind his body when he carries the gun and gets up. The game already does that. The change to the page itself is not committed.
-* Not on the page yet, so kept simple: lifting the gun onto the bags, clearing the belt before getting up, a gunner dying while he lies down, and the loader taking over.
-* If a pin lands just after an order to leave a wall, the order is canceled and nothing shows why. Give the player some sign of it with the pinned look.
+* The gunner dying while he lies down and the loader taking over the gun are our own simple versions. They are fine for now. The user may design them later on their page.
+* Not on the page either, so kept simple: lifting the gun onto the bags, and clearing the belt before getting up.
+* `src/render/team/longTeamBattle.ts` plays random battles in which team men are killed, suppressed and sent on at random moments, and checks every picture for jumps and every shot for a man who is not down yet. Run it after any change to how the team moves or looks.
+* For the user to decide some day: if a team is ordered off its wall right after its gunner dies, the gun moves about 20 pixels through the air to the loader in a quarter of a second. Should the loader fetch it first?
 
-Without pinning, 100 fights per lane of one gun team against one rifle squad (`sims/gun.ts`): the gun lost all of them when both met in the open, and hardly ever got to fire. Set up on sandbags it won 0 to 2 percent and killed about 1 to 2 men. That is as planned, since it is meant to hold men down.
-
-The same with pinning, 60 fights per lane: the gun still wins none, but the fights take much longer. It fires about 90 to 130 rounds instead of 40 to 60 before it is lost. In the bottom lane it fires about 250, and nearly half of those fights were not over after 3 minutes. Watch at balance that fights with one gun do not drag on.
+Before suppression, 100 fights per lane of one gun team against one rifle squad (`sims/gun.ts` runs the same fights): the gun lost all of them when both met in the open, and hardly ever got to fire. Set up on sandbags it won 0 to 2 percent and killed about 1 to 2 men. That is as planned, since it is meant to hold men down.
 
 Don't merge into main before the user has played it.
 
@@ -118,7 +117,7 @@ The user's ideas from before that, all kept except the reload times:
 * Reloads of about 7.5 seconds with a loader and 10.5 alone, so there is a real chance to charge.
 
 #### What the Game Designer suggests for step 5
-From 2026-12-25. The user accepted it, see above. It tested a rough version in a copy outside the project, with 24 to 60 tries per number, so a result can be off by 15 to 20 points.
+From 2026-12-25, from before pinning was replaced by suppression. The user accepted it, see above. It tested a rough version in a copy outside the project, with 24 to 60 tries per number, so a result can be off by 15 to 20 points.
 * Machine gun: stops at 300, shoots to 360. Bursts of 4 to 8, 50 rounds a belt (about 15 seconds). 45% to hit per round, 13 to 17 damage. Ready in 2 seconds on sandbags (the user later made it 4) and 4.7 in the open (0.7 to drop, 4 to load), about 6.5 alone.
 * Reload 8.5 seconds with a loader and 11.5 alone, instead of the user's 7.5 and 10.5. At 7.5 with the order 1 second late, assault troops got the gun in 40 / 100 / 22 of 100 tries (top, middle, bottom lane). At 8.5 it was 100 / 100 / 97. At 5.5, the spec's number then, only the middle lane works.
 * Pinning: about 7 rounds or 2 seconds, longer from a neighboring lane. It lasts 3 seconds after the last round. Only machine guns pin, and not within 100 pixels of the gun. The gun presses every squad with a man within 60 pixels of its target. A whole squad is pinned together. Pinned men shoot 1/8 as often. From the front and beyond 150 pixels they are hit 1/4 as often.
@@ -131,8 +130,7 @@ From 2026-12-25. The user accepted it, see above. It tested a rough version in a
 * Order to build: gun team rules, pinning, the enemy's starting gun, assault troops, balance, and later a rifleman who fills the empty spot in the team (he jogs).
 
 ### For later, from the user. Do not build yet
-* Step 5: pinned men shake as on the animation page ("Knees: pinned"). The spec has it.
-* Step 5: try assault troops jogging a bit faster than riflemen, so they are the squad that charges a machine gun during its reload. Once pinning works, have the Game Designer agent balance assault speed, reload length and pin recovery together, and test it with simulations.
+* Step 5: try assault troops jogging a bit faster than riflemen, so they are the squad that charges a machine gun during its reload. Have the Game Designer agent balance assault speed, reload length and how fast suppression eases together, and test it with simulations.
 * One or two more simple death animations, including more variations of the slide. Not much needed.
 * Spamming one lane got stronger with the slower jog, see the battles below. Look at the balance again, in step 5 at the latest.
 
@@ -156,7 +154,7 @@ Measured at jog 30: the gliding fix (in `coast()` in `src/game/world.ts`) does n
 Checked on 2026-12-25. Nothing here is built. The knees and the deaths behind a wall were on this list and are done. Things for later steps (other weapons, the bazooka, tanks) are left out.
 * Tiny: the arm is about 2 units longer when he aims, and shorter during recoil. The new clip goes into the rifle tilted. The slide leaves small skid marks.
 * On purpose: the jog on the page is 41.6, in the game 30. The near edge of the sandbags.
-* For step 5: the page's new pinned pose is a deep squat that shakes. The user wants the shaking, see above.
+* The older "Knees: pinned" look on the page is not used. The user said to ignore it.
 
 ### The Code Reviewer's findings on this list
 It checked 9834ebe up to the wall mark. Nothing serious. The user said to fix all three.
