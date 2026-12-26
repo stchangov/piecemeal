@@ -88,8 +88,8 @@ Built in steps 4a, 4c and 4e. All of it is (proposed).
 * With the waiting rule, only one squad can wait in a lane, behind its side's first wall. The lane is full when two of its side's squads are at or short of that wall, standing or still on their way. This limit is also what stops a huge reserve.
 * When a lane is full, its arrow turns gray, stops pulsing and has a bar across the tip. Clicking the lane does nothing and the card stays picked and unspent.
 * The lane arrow stops at the first wall if the squad will take it, and goes past it if the squad will climb over. The free wall it is heading for is marked: its sandbags turn whitish themselves, with no box or glow, and the men in front keep their colors. Friends already on their way count as getting there first. The squad decides again when it arrives, so this can change.
-* Giving the order: the player clicks the squad itself. Its click area is its whole patch of lane, at least 44 wide and the full lane height. On a wall it includes the wall. Clicking on a man always means his squad, even where his head reaches into the lane above. If two overlap, the nearest squad wins.
-* An arrow above the squad is only a sign. It is small and dim above squads holding or waiting at a wall, and brightens under the mouse. Squads fighting in the open show it only under the mouse. Moving squads show nothing and ignore clicks.
+* Giving the order: the player clicks the squad itself. Its click area is its whole patch of lane, at least 44 wide and the full lane height. On a wall it includes the wall. Clicking on a man always means his squad, even where his head reaches into the lane above. If two overlap, one that can go comes before one that heavy fire keeps, and then the nearest wins.
+* An arrow above the squad is only a sign. It is small and dim above squads holding or waiting at a wall, and brightens under the mouse. Squads fighting in the open show it only under the mouse. Moving squads show nothing and ignore clicks. A squad that heavy fire keeps from going shows no arrow either, but answers a click, see Look and feel.
 * While a card is picked, a click on a lane always deploys. Otherwise a click on a squad is an order.
 * The enemy uses the same order and the same rules. It advances when the next wall is empty and no friend is on the way there. With the waiting rule, when a second squad is waiting, it sends that one past while the squad on the wall keeps firing. If a lane is full, a new enemy squad picks another lane, or waits off the map if all are full, never more than one.
 * A free wall goes to whoever reaches it first. On an exact tie, neither enters until one side is dead.
@@ -199,7 +199,7 @@ Part of step 5. Built, rules and looks. The user picked the reload times, the ti
 * Later: whichever man dies, a nearby rifleman jogs over and takes the empty spot, the same way as in the bazooka team. See When a bazooka team member dies.
 
 ## Suppressed
-Part of step 5. It replaces being pinned. The user decided how it works. The numbers are starting points until the user has picked from the Game Designer's test. (proposed)
+Part of step 5. It replaces being pinned. The user decided how it works. The user has played it and is happy with it.
 * Nobody freezes. Men under heavy machine gun fire keep loading, reloading, taking over the gun and firing, all at normal speed, but less accurately. This goes for every class, in the open and behind cover.
 * It is a smooth amount from 0 to 1, for a squad as a whole. Only machine guns suppress, never rifles.
 * It builds up round by round, 12 rounds from 0 to 1. Every round counts, also those that miss. A round from a neighboring lane counts 0.7 times.
