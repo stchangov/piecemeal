@@ -1,4 +1,4 @@
-import { laneArrow } from '../data/bar.ts'
+import { deploying } from '../data/deploying.ts'
 import type { BagRow, CoverDef, MapDef } from '../data/types.ts'
 import { fixedRandom, shade, whiten } from './random.ts'
 
@@ -97,7 +97,7 @@ export function pile(cover: CoverDef, x: number, groundY: number, seed: number):
 /** All straight blocks: a dark strip under it, the cloth, and the pale top set in from the sides. The dark strips hardly whiten, so the bags can still be counted. */
 function drawBag(ctx: CanvasRenderingContext2D, { thick, deep, colors }: BagRow, { x, y, z, wide, tilt, ear, dim }: Bag, inset: number, white = 0): void {
   const box: Box = (color, left, top, w, h) => {
-    ctx.fillStyle = whiten(shade(color, -dim), white * (color === colors.under ? laneArrow.wallMark.seams : 1))
+    ctx.fillStyle = whiten(shade(color, -dim), white * (color === colors.under ? deploying.wallMark.seams : 1))
     ctx.fillRect(left, top, w, h)
   }
   const up = deep * 0.62

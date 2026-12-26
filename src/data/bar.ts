@@ -17,39 +17,13 @@ export const bar = {
   },
 } as const
 
-/** The arrow that shows where a picked squad would go. Sizes are screen pixels. */
-export const laneArrow = {
-  color: '#d6ecff',
-  /** How solid the arrowhead is. The tiles behind it are fainter. */
-  opacity: 0.45,
-  glow: 3,
-  /** How far in from the edge of the map the arrow starts. */
-  start: 60,
-  /** Flat tiles leading up to the head, as many as fit. The first has the faintest share of the head's strength. */
-  trail: { tiles: 3, length: 20, height: 6, gap: 8, faintest: 0.45 },
-  /** Upright blocks side by side, getting shorter toward the tip. */
-  head: { block: 5, heights: [22, 16, 10, 4] },
-  /** Its tip stops this far before the middle of the wall the squad will take, or this far past the one it will climb over. */
-  tip: { before: 24, past: 66 },
-  /** Above the line soldiers stand on. */
-  raise: 4,
-  /** A slow, slight dimming. Depth is the share of brightness it loses. */
-  pulse: { seconds: 2, depth: 0.08 },
-  /** Seconds to fade out. It appears at once. */
-  fade: 0.3,
-  /** When the lane is full. The bar stands across the tip. */
-  full: { color: '#8d9194', bar: { width: 5, height: 26, gap: 4 } },
-  /** The bags of the wall the squad would head for go this much of the way to white, and the dark seams between them this share of that. */
-  wallMark: { white: 0.25, seams: 0.25 },
-} as const
-
 /** Where the mouse counts as over a lane. Sizes are screen pixels. */
 export const laneArea = {
   /** Lanes are centered this far above the line soldiers stand on, to cover the soldiers too. */
   rise: 14,
   /** The top lane reaches this far above the horizon, for the heads of its soldiers. */
   aboveHorizon: 14,
-  /** The mouse must go this far past the border before the next lane takes over, so the arrow never flickers. */
+  /** The mouse must go this far past the border before the next lane takes over, so the marks never flicker. */
   give: 5,
 } as const
 

@@ -1,9 +1,7 @@
-import { laneArrow } from '../data/bar.ts'
 import { bullets as bulletLook, climbing as climbLook, crouching, footwork, jogging, laneAim, stopping, type Lowering } from '../data/effects.ts'
 import type { Gait, PartKind } from '../data/types.ts'
 import { climbing, isInPlace } from '../game/line.ts'
 import { brakeRoom } from '../game/pace.ts'
-import type { Wall } from '../game/walls.ts'
 import { takeEvents, type GameEvent, type Soldier, type World } from '../game/world.ts'
 import { nearestBlocks } from './blocks.ts'
 import { hitEntry, hitMotion, hitZones, type HitForce, type HitZone } from '../data/hits.ts'
@@ -18,6 +16,7 @@ import { createFeet, stepFeet, type Feet } from './feet.ts'
 import { drawFigure, locate, limbsOf, looseEmpty, muzzleOf, STANDING, type Place, type Pose } from './figure.ts'
 import { createHitDebris } from './hitDebris.ts'
 import { noWounds, placeOfHit, stepWounds, struckNow, wound, type FallingLook, type Wounds } from './hits.ts'
+import type { WallMarks } from './laneMarks.ts'
 import { createDucking, jolt, manLowering, mixLowering, NOT_LOW, stepDucking, type Ducking } from './lowering.ts'
 import { ease } from './random.ts'
 import { nearLeads } from './slide.ts'
@@ -298,8 +297,8 @@ export function createSoldierView() {
     return -locate(unit, { x: 0, groundY: 0, direction: 1 }, shownPose(man, look), body, 0, hitZones[zone].y).y
   }
 
-  /** Marked is a wall to show whitish. */
-  function draw(ctx: CanvasRenderingContext2D, world: World, marked?: Pick<Wall, 'lane' | 'x'>): void {
+  /** Marks says how whitish each wall is, from 0 to 1, and what lies on top of the walls. */
+  function draw(ctx: CanvasRenderingContext2D, world: World, marks?: WallMarks): void {
     const men = world.soldiers.filter((soldier) => !isDrawnInTeam(soldier)).map((soldier) => {
       const place = placeOf(soldier, world)
       const look = lookOf(soldier)
@@ -313,8 +312,11 @@ export function createSoldierView() {
         const { wounds } = lookOf(man)
         return { figure: unitOf(man).figure, missing: wounds.missing, struck: struckNow(wounds, man.kneel), bare: wounds.bare }
       }, duckingOf),
-      ...world.map.lanes.flatMap((_, lane) => wallPieces(world.map, lane).map((piece) =>
-        marked?.lane === lane && marked.x === piece.wall ? { y: piece.y, draw: () => piece.draw(ctx, laneArrow.wallMark.white) } : piece)),
+      ...world.map.lanes.flatMap((_, lane) => wallPieces(world.map, lane).map((piece) => {
+        const white = marks?.whiteOf(lane, piece.wall) ?? 0
+        return white > 0 ? { y: piece.y, draw: () => piece.draw(ctx, white) } : piece
+      })),
+      ...(marks?.layers(world.map) ?? []),
       ...hitDebris.layers(),
       ...debris.layers(),
       ...guns.layers((x, groundY, reach) => hitDebris.lowestNear(x, debris.lowestNear(x, groundY, reach), reach)),

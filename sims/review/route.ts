@@ -20,7 +20,7 @@ for(let seed=from;seed<=to;seed++){const r=L.rng(seed*31),b=L.createBattle(L.tes
     const going=w.squads.some(o=>o!==s&&o.lane===s.lane&&o.direction===-1&&!o.wall&&wallsAhead(w,o).includes(nx)&&(o.ordered||L.frontOf(o)>L.frontOf(s)))
     if(nx&&!nx.holder&&!nx.rivals&&!going){T.shouldAdvanceHalfSec=(T.shouldAdvanceHalfSec??0)+1;if(!L.squadsToSend(w,-1).includes(s)){T.butNot=(T.butNot??0)+1;const c=(blockedOpen.get(s)??0)+1;blockedOpen.set(s,c);if(c===20){T.blocked10s=(T.blocked10s??0)+1;ex.blocked10s??=`seed${seed} t${(i/60).toFixed(0)} lane${s.lane}`}}}}
   for(const t of [...track]){const {s}=t;if(!s.men.length){track.splice(track.indexOf(t),1);T.died=(T.died??0)+1;continue}
-   if(s.wall){track.splice(track.indexOf(t),1);const ok=s.wall===t.route.to;const k=(t.route.to?(t.route.over?'over->far':'near'):(t.route.over?'over,noTo':'none'))+(ok?' OK':` got ${s.wall===L.firstWall(w,t.lane,1)?'near':'far'}`);T[k]=(T[k]??0)+1;if(!ok)ex[k]??=`seed${seed} t${(t.t/60).toFixed(0)} lane${t.lane} snap ${t.snap}`}
+   if(s.wall){track.splice(track.indexOf(t),1);const ok=s.wall===t.route.to;const k=(t.route.to?(t.route.over.length?'over->far':'near'):(t.route.over.length?'over,noTo':'none'))+(ok?' OK':` got ${s.wall===L.firstWall(w,t.lane,1)?'near':'far'}`);T[k]=(T[k]??0)+1;if(!ok)ex[k]??=`seed${seed} t${(t.t/60).toFixed(0)} lane${t.lane} snap ${t.snap}`}
    else if(L.frontOf(s)>850){track.splice(track.indexOf(t),1);const k=(t.route.to?'to':'noTo')+' got end';T[k]=(T[k]??0)+1}}
  }}
 console.log(climbs,limits,T,ex)}

@@ -71,15 +71,15 @@ export function isWaiting(world: World, squad: Squad): boolean {
 
 /** Where a squad sent in now would go, as things stand. It decides again when it gets there. */
 export interface Route {
-  /** The first friends' wall it would climb over, if any. */
-  over?: Wall
+  /** The friends' walls it would climb over, nearest first. */
+  over: Wall[]
   /** The wall it would end up at, if none of the enemy is in the way. */
   to?: Wall
 }
 
 export function routeOf(world: World, lane: number, direction: Direction): Route {
   const walls = world.walls.filter((wall) => wall.lane === lane).sort((a, b) => (a.x - b.x) * direction)
-  if (!world.rules.climbsPastFriends) return walls[0]?.holder?.direction === -direction ? {} : { to: walls[0] }
+  if (!world.rules.climbsPastFriends) return { over: [], to: walls[0]?.holder?.direction === -direction ? undefined : walls[0] }
   const isFriends = (wall: Wall) => wall.holder?.direction === direction || taken.has(wall)
   const isFree = (wall: Wall) => !wall.holder && !wall.rivals && !taken.has(wall)
   // Friends who are already on their way get there first.
@@ -92,7 +92,21 @@ export function routeOf(world: World, lane: number, direction: Direction): Route
     if (next && isFree(next)) taken.add(next)
   }
   const next = walls.find((wall) => !isFriends(wall))
-  return { over: walls[0] !== next ? walls[0] : undefined, to: next && isFree(next) ? next : undefined }
+  return { over: next ? walls.slice(0, walls.indexOf(next)) : walls, to: next && isFree(next) ? next : undefined }
+}
+
+/**
+ * Whether a squad sent in now can count on stopping at the wall its route ends at. Nothing stops it short of
+ * its first wall but an enemy in the open there, who may fight it for the wall. Once it has climbed over
+ * friends, any enemy who can shoot that far from this lane or the next is likely to stop it on the way.
+ */
+export function willStop(world: World, { over, to }: Route, direction: Direction): boolean {
+  if (!to) return false
+  return !world.squads.some((squad) => {
+    if (squad.direction === direction || Math.abs(squad.lane - to.lane) > 1) return false
+    const isInWay = over.length > 0 || (squad.lane === to.lane && !(squad.wall && squad.settled))
+    return isInWay && squad.men.some((man) => Math.abs(man.x - to.x) <= man.unit.weapon.range)
+  })
 }
 
 /** Whether a squad goes on without stopping to shoot: under orders, on its way to a wall it can have, or about to climb past friends. */

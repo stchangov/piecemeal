@@ -7,7 +7,7 @@ import { formLine, landingOf } from './line.ts'
 import { canOrder, isLaneFull, orderAdvance, squadsToSend } from './orders.ts'
 import { lookAhead } from './spacing.ts'
 import { garrison, onlyRifles } from './testMap.ts'
-import { routeOf } from './walls.ts'
+import { routeOf, willStop } from './walls.ts'
 import { addSquad, createWorld, stepWorld, type Direction, type Squad, type World } from './world.ts'
 
 const [rifleman] = testMap.cards
@@ -129,7 +129,7 @@ describe.each([1, -1] as const)('climbing past friends, moving %i', (direction) 
 describe('where a new squad would go', () => {
   const route = (world: World) => {
     const { over, to } = routeOf(world, 0, 1)
-    return [over?.x, to?.x]
+    return [over[0]?.x, to?.x]
   }
 
   it('is the first wall, or past it to the next free one', () => {
@@ -305,3 +305,44 @@ it('never puts squads inside each other, even when many are sent into one lane',
     })
   }
 }, 60_000)
+
+describe('whether a new squad can count on stopping at a free wall', () => {
+  const stops = (world: World) => willStop(world, routeOf(world, 0, 1), 1)
+  const { range } = rifleman.weapon
+  /** An enemy squad in the open, its front man so far past a spot. */
+  const enemyAt = (world: World, lane: number, x: number) => {
+    const squad = addSquad(world, rifleman, lane, -1)
+    squad.men.forEach((man, i) => (man.x = x + i * world.rules.gap))
+  }
+
+  it('does with nobody near, and with an enemy on the wall ahead', () => {
+    const world = newWorld()
+    expect(stops(world)).toBe(true)
+    garrison(world, rifleman, 0, -1)
+    expect(stops(world)).toBe(true)
+  })
+
+  it('does not with an enemy in the open in range of it in its own lane', () => {
+    for (const [lane, away, expected] of [[0, range - 1, false], [0, range + 1, true], [1, range - 1, true]] as const) {
+      const world = newWorld()
+      enemyAt(world, lane, near + away)
+      expect(stops(world)).toBe(expected)
+    }
+  })
+
+  it('does not past friends with any enemy in range, in the next lane too', () => {
+    for (const [lane, away, expected] of [[0, range - 1, false], [1, range - 1, false], [2, range - 1, true], [0, range + 1, true]] as const) {
+      const world = newWorld()
+      garrison(world, rifleman, 0, 1)
+      enemyAt(world, lane, far + away)
+      expect(stops(world)).toBe(expected)
+    }
+  })
+
+  it('does not when there is no free wall', () => {
+    const world = newWorld()
+    garrison(world, rifleman, 0, 1)
+    garrison(world, rifleman, 0, -1)
+    expect(stops(world)).toBe(false)
+  })
+})

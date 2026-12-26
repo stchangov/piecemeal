@@ -63,7 +63,7 @@ it('marks a wall by making its own bags whitish, and leaves everything else as i
   const view = createSoldierView()
   const drawn = (marked?: { lane: number; x: number }) => {
     const { ctx, rects } = testCanvas()
-    view.draw(ctx, world, marked)
+    view.draw(ctx, world, marked && { whiteOf: (lane, wall) => (lane === marked.lane && wall === marked.x ? 0.2 : 0), layers: () => [] })
     return rects
   }
   const x = testMap.lanes[0].walls[0]

@@ -226,7 +226,6 @@ Its test, top / middle / bottom, 200 to 600 fights each. Percentages are good to
 * The enemy still sends a squad about every 10 seconds, the first at 6 seconds, so all of them arrive 2.1 seconds later, like the player's.
 * Whole battles, 24 each, lost / killed, before and after, with the old suppression numbers: 1153 / 3331 and 1394 / 3103 without orders, 2704 / 2170 and 2831 / 1912 with random orders, 2671 / 2036 and 2624 / 2157 with simple orders. No clear change.
 * Fixed on the way, older: a man closing up after a wall stopped dead for one step when he reached his distance behind the man in front (`roomAhead` in `world.ts`, `speedOf` in `pace.ts`). `sims/stops.ts random 1-3` found 4 sudden stops before and none after.
-* The arrow in the lane still starts 60 pixels in from the edge.
 
 #### The Code Reviewer's findings on the user's decisions after playing suppression
 From 2026-12-25, on 47c4681 to b483767. Nothing broken. All of them are fixed.
@@ -285,12 +284,14 @@ From 2026-12-25, from before pinning was replaced by suppression. The user accep
 * Not solved: all cards in one lane still wins 67%, and 96% without the enemy's starting gun. Rifle spam with as many squads as the enemy won 83% of 12. Good orders were not clearly better than none.
 * Order to build: gun team rules, pinning, the enemy's starting gun, assault troops, balance, and later a rifleman who fills the empty spot in the team (he jogs).
 
+* "Deploying" on the animation page is approved and built, the look called Soft: `laneMarks.ts`, numbers in `src/data/deploying.ts`, and `willStop` in `walls.ts` for when the last chevron shows.
+* `node sims/deploying/stops.ts 1-12` shows how often a new squad really takes the wall it is sent to. First wall: about 97 percent with nobody in its own lane in range, 75 with an enemy on the wall ahead, 50 with one in the open. Past friends with any enemy near: almost never.
+
 ### For later, from the user. Do not build yet
 * The bigger blasts, sizes as under "Blast sizes" on the animation page, height by width in game pixels beside a man of 36: grenade 28 by 37, rocket 34 by 54, mortar 58 by 44, tank shell 64 by 70, artillery 90 by 86, bomb 125 by 130. Sandbags only fly for mortars and bigger.
 * Smoke that the mortar team can fire where the player picks.
 * Machine guns among the squads the enemy sends.
 * Sound, after the base game is done.
-* "Deploying" on the animation page is not approved yet. Leave it alone.
 * One or two more simple death animations, including more variations of the slide. Not much needed.
 * Spamming one lane got stronger with the slower jog, see the battles below. Look at the balance again, in step 5 at the latest.
 
@@ -473,7 +474,7 @@ The battle scripts are in `sims/`, run from the project folder. They are quick t
 | `node sims/casings.ts` | How many casings are out at once. |
 | `node sims/duel.ts '{"name":"test","minutes":5,"a":{"in":"card","orders":"never"},"b":{"in":"wave","orders":"logic"}}' 1-4` | The Game Designer's battles, with a trial version of morale and winning. `orders`: `never`, `random`, `logic`, `smart`. `"in":"gather"` on b is the gathered attack. Its passing and filling counts stay 0 here, because they needed the designer's trial rules. |
 | `node sims/review/climbJumps.ts` | Finding 1. |
-| `node sims/review/route.ts 0 1-6 quiet` | One rule set and some seeds, without orders from the player. Without `quiet` there are random orders, without anything it runs all, which is slow. Finding 2, and where new squads end up compared with the lane arrow. Random orders change where squads go, so many differences are normal then. |
+| `node sims/review/route.ts 0 1-6 quiet` | One rule set and some seeds, without orders from the player. Without `quiet` there are random orders, without anything it runs all, which is slow. Finding 2, and where new squads end up compared with the marks on the lane. Random orders change where squads go, so many differences are normal then. |
 | `node sims/review/checks.ts 1 600 0` | Stuck, overlapping and too close squads (battles, seconds, setup 0 to 7). Without the setup it runs all eight one after another, which is slow. |
 | `node sims/review/fair.ts 0 1-16` | Whether one direction has an advantage: rule set and seeds. Use about 100 seeds, in parts. |
 | `node sims/stops.ts random 1-2 3` | Men who stop dead from a jog, and boots that slide or jump. Modes `never`, `random`, `spam`. The last number shows that many examples of each. |
@@ -482,7 +483,7 @@ The battle scripts are in `sims/`, run from the project folder. They are quick t
 | `node sims/review/view.ts` | Time per rules step and per drawing with up to 640 men. |
 
 Pictures: the scripts in `sims/browser/` use Chrome without a window, and save to a `piecemeal-sims` folder in the system's temporary folder (or to `OUT`).
-* `smooth.mjs` (frame times and pictures of a big battle), `arrow.mjs`, `bags.mjs` and `sharp.mjs` need `npm run build` and then `npx vite preview --port 4391`. Stop that server afterward.
+* `smooth.mjs` (frame times and pictures of a big battle), `deploying.mjs`, `bags.mjs` and `sharp.mjs` need `npm run build` and then `npx vite preview --port 4391`. Stop that server afterward.
 * `deaths.mjs` puts each new rifle death above the same one on the animation page. `cmp.mjs` also takes men on the move, see the top of the file.
 * `hits.mjs` puts bullet hits above the animation page, one row for each place a round lands, a burst, and three rounds until he falls. It also needs `bundle.mjs`.
 * `marks.mjs` shows the marked wall in several strengths. The strength is `wallMark` in `src/data/bar.ts`.
