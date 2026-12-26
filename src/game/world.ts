@@ -114,10 +114,13 @@ export interface Squad {
 
 /** Things that happened in the rules, for the drawing to show. */
 export type GameEvent =
-  | { type: 'shot'; soldier: Soldier }
+  /** Who was shot at, and whether it hit him. */
+  | { type: 'shot'; soldier: Soldier; target: Soldier; hit: boolean }
   /** fatal is only true for the one hit that kills him. */
   | { type: 'hit'; soldier: Soldier; fatal: boolean }
   | { type: 'died'; soldier: Soldier; headshot: boolean }
+  /** Heavy fire has canceled the order of a squad, given by its front man, and it is back at its wall. */
+  | { type: 'heldBack'; soldier: Soldier }
 
 export interface World {
   map: MapDef
@@ -495,10 +498,11 @@ function walk(world: World, soldier: Soldier, room: number, lining: boolean, lea
 /** Works out one shot. Says so if it killed with a headshot. */
 function land(world: World, { shooter, target }: Shot): 'headshot' | undefined {
   const { weapon } = shooter.unit
-  world.events.push({ type: 'shot', soldier: shooter })
   const accuracy = shooter.lane === target.lane ? 1 : world.rules.neighborAccuracy
   const steady = shooter.kneel === 1 && !isGunner(shooter) ? world.rules.kneelAccuracy : 1
-  if (world.random() >= weapon.hitChance * steady * aimUnderFire(world, shooter) * accuracy * coverShare(world, shooter, target)) return
+  const hit = world.random() < weapon.hitChance * steady * aimUnderFire(world, shooter) * accuracy * coverShare(world, shooter, target)
+  world.events.push({ type: 'shot', soldier: shooter, target, hit })
+  if (!hit) return
   const wasAlive = target.health > 0
   const headshot = wasAlive && world.random() < weapon.headshotChance
   const damage = weapon.damageMin + world.random() * (weapon.damageMax - weapon.damageMin)

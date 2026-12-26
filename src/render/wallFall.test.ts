@@ -23,7 +23,7 @@ function killed(direction: 1 | -1, wanted?: Death, change: Partial<Soldier> = {}
     const view = createSoldierView()
     const man = squad.men[place]
     Object.assign(man, { state: 'fighting', raised: 1, kneel: 1, ...change })
-    if (justShot) world.events.push({ type: 'shot', soldier: man }, { type: 'hit', soldier: man, fatal: false })
+    if (justShot) world.events.push({ type: 'shot', soldier: man, target: man, hit: false }, { type: 'hit', soldier: man, fatal: false })
     view.step(world, STEP)
     const spot = { x: man.x, groundY: testMap.lanes[0].groundY + man.across, direction }
     const middles = (pose: Pose) => parts.filter(({ kind }) => kind !== 'sling' && kind !== 'leg')

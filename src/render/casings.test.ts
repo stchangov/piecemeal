@@ -43,7 +43,7 @@ it('throws out one casing for every shot', () => {
   const view = createSoldierView()
   view.step(world, STEP)
   expect(view.casings()).toBe(0)
-  for (const soldier of squad.men.slice(0, 3)) world.events.push({ type: 'shot', soldier })
+  for (const soldier of squad.men.slice(0, 3)) world.events.push({ type: 'shot', soldier, target: soldier, hit: false })
   view.step(world, STEP)
   expect(view.casings()).toBe(3)
 })

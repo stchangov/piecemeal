@@ -35,7 +35,7 @@ function twoMen(direction: Direction = 1) {
 it.each([1, -1] as const)('throws casings forward out of the gun, facing %i', (direction) => {
   const { world, men, draw, wait } = twoMen(direction)
   const spot = () => draw().find(({ color }) => (casing.colors as readonly string[]).includes(color))!.x
-  world.events.push({ type: 'shot', soldier: men[0] })
+  world.events.push({ type: 'shot', soldier: men[0], target: men[0], hit: false })
   wait(STEP)
   const start = spot()
   expect((start - men[0].x) * direction).toBeGreaterThan(1.5)
