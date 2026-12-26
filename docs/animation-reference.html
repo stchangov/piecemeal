@@ -1446,7 +1446,7 @@ E.push(['Suppressed: rifleman and assault, open','Normal beside suppressed. They
 ['Suppressed at a glance','Every class at game size: normal, A and B, in color and as plain shapes.',glance]);
 }
 // ===== SUPPRESSED (end) =====
-return{optionA,draw,carry,carryDraw,urgent,follow,loader,fighting,load,hurried,READY,AGAIN,STRETCH,COUNT,N,PRONE,BAGS,buttons:[
+return{kit:{rot,mix,onGun,shoulder,curve,muzzle,besideHim,working,can,bags,dust,burst,since,swing,feeding,small:b=>{SMALL=b},PRONE,BAGS,LLOW,LKNEEL,LAID,READY,BAGREADY,START,WALLX},optionA,draw,carry,carryDraw,urgent,follow,loader,fighting,load,hurried,READY,AGAIN,STRETCH,COUNT,N,PRONE,BAGS,buttons:[
 ['Ammo box and belt','The .30 caliber M1 can up close: what the last mockup had, the new one closed, and open with the belt coming out. Small ones are game size.',boxScene],
 ['Loader belt: A or B','Two ways to work it with a loader, prone on top and at the sandbags below. A: he carries the can up under the feed and drops back, the belt is short with level cartridges. B: the can stays by him and the belt drapes to the gun. Small ones are game size.',optionScene],
 ['Gun on the move','Four ways for him to jog with it: what he does now, A (a hand on the stock and one on the carrying handle, the drill for running it into position), B (on his shoulder, with an ammo can when he is alone) and C (at the hip on a belt sling). Large and game size.',carryScene],
@@ -2821,6 +2821,7 @@ const STAND=[{x:9,lift:0,tilt:0},{x:-8,lift:0,tilt:0}];
 function backScene(){p=[];const v=t%BACK.T,mid=(backMen[1].X(v)+backMen[4].X(v))/2;
 BL=BL||burst(BACK.fire,BACK.last,(v,n)=>{const m=backMen[(n*2+(n>>2))%5],d=[-10,12,-15,8,15,-8][n%6];return m.X(v)<BACK.wall+8?[BACK.wall+7+n%3,-5-(n%4)*3,'bag']:[Math.max(BACK.wall+16,m.X(v)+d),laneB(m,v)+[4,-4,3,-3,5][n%5]]},620);
 fx.draw=()=>split(look=>{paint([...wall(BACK.wall,3),...backMen.map(m=>faller(m,v,look)),...pieces(BL,v)]);BULLETS.kit.trails(BL,v)},Math.max(mid-90,BACK.wall-62))}
+MGP.duck={fig,jogSet,duckSet,feetAt,mix,spot,burst,pieces,flinch,withJ,paint,say,sand,clip};
 return[['Ducked jog: options',"Same jog, same speed, heads down. A: head tucked between the shoulders, a small lean. B: whole body leaning far forward, gun held low. C: low on bent knees, gun upright in front of the face. The small ones are game size. B is approved.",optionsScene],
 ['Ducked jog: rushing to a wall','The machine gun opens up and nobody stops. They duck in about a quarter of a second and hurry on to the bags. Rows are A, B and C, and B is approved. The squad is mixed only to show both classes.',rushScene],
 ['Ducked jog: falling back','NOT USED: nobody falls back. Now their own wall is closer. They brake, pull the gun in to the chest, step round and hurry back over the bags. Rows are A, B and C. The squad is mixed only to show both classes.',backScene]]})();
@@ -2935,6 +2936,184 @@ return[['Stronger blast: options','The same throw four times, at game size, with
 ['Stronger blast: in a battle','Game size, blast C. First a normal throw at the middle lane: two men fall and three are shaken. Then a well placed throw at the lane below: four fall, and the squad rushes in.',battleScene]]})();
 {const h=document.createElement('h2');h.textContent='Stronger grenade';const row=document.createElement('div');row.className='row';row.id='stronger';document.getElementById('units').previousElementSibling.before(h,row);add('stronger',STRONGER)}
 // ===== STRONGER BLAST (end) =====
+// ===== GUN TEAM DUCKED (start). The gunner and the loader under heavy fire in the open: the same ducked jog as look B of the riflemen, same speed. Look only, not the game yet =====
+{const GUNDUCK=(()=>{
+const {rot,mix,onGun,shoulder,curve,muzzle,besideHim,working,can,bags,dust,burst:volley,since:sinceShot,swing,feeding,small,PRONE,BAGS,LLOW,LKNEEL,LAID,READY,BAGREADY,START,WALLX}=MGP.kit,K=MGP.duck,{say,sand,clip,paint}=K;
+const S=36/147,V=JOG.speed,STEP_=stepOf(JOG),gait=GAITS.jog,TAU=2*Math.PI,clamp=k=>Math.max(0,Math.min(1,k)),box=(k,x,y,w,h)=>{g.fillStyle=k;g.fillRect(x,y,w,h)};
+// HOW MUCH. Figure units (a man is 147 tall, x .245 is game pixels) and radians, + is forward and down. hip, back, tip, head, neck and lift are look B of
+// the riflemen. The gun: H is where his right hand holds it (from the middle of the jog), dir the way the muzzle points, nh and fh the spots of both hands on the gun
+const BODY={hip:9,back:9,tip:.66,head:.4,neck:9,lift:13};
+const LOOK={
+A:{tip:.62,head:.36,H:[39,-65],dir:Math.PI+.4,nh:[-6,-70],left:1}, // approved
+A0:{tip:.62,head:.36,H:[41,-72],dir:Math.PI+.1,nh:[-6,-70],left:1}, // the first try of A, only for the row Before
+B:{H:[7,-47],dir:TAU-.45,nh:[6,-66],fh:[57,-75],left:0},
+C:{H:[-2,-38],dir:TAU+.03,nh:[6,-66],fh:[57,-97],left:0}};
+const LOADER={tip:.66,nh:[22,-38],fh:[28,-42]}; // the can hangs 28 below his hand, so it clears the ground by 10
+const IN=.26; // seconds to duck
+const GAP=114,WIDE=142; // from the gunner to the loader: today, and ducked, so the barrel stays clear of his face
+// a boot as [middle x, middle y, turn], an ankle and a knee that bends forward
+const boot=(b)=>{const q=rot(b[3]+10,b[4]+6,b[2]);return[b[0]+q[0],b[1]+q[1],b[2],-10,-6]};
+const knee=(h,a)=>{const dx=a[0]-h[0],dy=a[1]-h[1],L=Math.hypot(dx,dy),part=Math.max(L/2,SHANK),way=Math.atan2(dx,dy),q=rot(part*Math.sin(Math.acos(Math.min(1,L/2/part))),L/2,-way);return[h[0]+q[0],h[1]+q[1]]};
+const legFrom=(h,b,off=[-1,-3])=>{const q=rot(...off,b[2]),a=[b[0]+q[0],b[1]+q[1]];return{k:knee(h,a),a,b:[b[0],b[1],b[2],-10,-6]}};
+// both legs of the jog, for any hip and any lift of the heels
+const legs=(ph,hip,lift)=>{const [near,far]=[[ph,5],[ph+.5,-5]].map(([p,at])=>{const o=runFoot(p,{...gait,lift}),px=o.tilt>0?11:-9,q=rot(1-px,-6,o.tilt);return legFrom(hip,[at+o.x+px+q[0],-o.lift+q[1],o.tilt])});return{near,far}};
+// ONE POSE, for the gunner and the loader. free: 1 when the left hand holds nothing and hangs at his far side. left: 1 gun over the shoulder, 0 gun in front
+const base={ns:[-12,-43],fs:[8,-42],neck:[0,-58]};
+const legOf=l=>({k:l.k,a:l.a,b:boot(l.b)});
+const gunOf=P=>{const m=muzzle(P.gun),f=P.gun[3]<0;return{H:onGun(P.gun,P.nh),dir:m[2]<Math.PI/2?m[2]+TAU:m[2],nh:P.nh,left:f?1:0}};
+const today=ph=>{const P=MGP.carry('B',ph);return{...base,hip:P.hip,tip:P.tip,head:P.head,near:legOf(P.near),far:legOf(P.far),...gunOf(P),fh:[57,-85],free:1}};
+const ducked=(look,ph)=>{const D={...BODY,...LOOK[look]},J=today(ph),beat=Math.cos(4*Math.PI*(ph-JOG.planted/2)-1),hip=[-D.back,-46+(J.hip[1]+46)*.8+D.hip];
+return{...base,hip,tip:D.tip,head:D.head,neck:[0,-58+D.neck],...legs(ph,hip,D.lift),H:[D.H[0],D.H[1]+beat],dir:D.dir,nh:D.nh,fh:D.fh||J.fh,free:D.fh?0:1,left:D.left}};
+// A0: the muzzle comes down behind him only as the loader drops back, so it never points into his face
+const tipUp=(P,a)=>a?{...P,dir:P.dir+a}:P;
+// k: the body, kg: the gun. The left hand takes hold only once the gun has come round
+const between=(A,B,k,kg=k)=>{if(!k&&!kg)return A;const P=mix(A,B,k);if(A.H){P.H=mix(A.H,B.H,kg);P.dir=mix(A.dir,B.dir,kg);P.nh=mix(A.nh,B.nh,kg);P.left=mix(A.left,B.left,kg);P.free=mix(A.free,B.free,smooth(kg,.45,1))}return P};
+// into the numbers draw() wants. Half way over, the gun rolls to its other side, as in the approved going prone
+function gunAt(P){const side=-Math.cos(Math.PI*smooth(1-P.left,.15,.8)),a=P.dir-TAU,q=rot(P.nh[0]-4,(P.nh[1]+78)*side,a),at=[P.H[0]-q[0],P.H[1]-q[1]];return P.left>=1?[...at,P.dir-Math.PI,-1]:P.left<=0?[...at,a,1]:[...at,a,1,side,P.left]}
+function gunner(P,o={}){let Q={lid:0,pull:0,ne:1,fe:1,...P,gun:gunAt(P)};
+if(P.free>0)Q={...Q,fhw:mix(onGun(Q.gun,P.fh),besideHim(Q),P.free),tuck:true};MGP.draw(Q,o)}
+const loadToday=ph=>{const P=MGP.carry('B',ph);return{...base,hip:P.hip,tip:.18,head:.04,near:legOf(P.near),far:legOf(P.far),nh:[18,-46],fh:[2,-50]}};
+const loadDucked=ph=>{const D=ducked('B',ph),beat=Math.cos(4*Math.PI*(ph-JOG.planted/2)-1);return{...base,hip:D.hip,tip:LOADER.tip,head:D.head,neck:D.neck,near:D.near,far:D.far,nh:[LOADER.nh[0],LOADER.nh[1]+beat],fh:[LOADER.fh[0],LOADER.fh[1]+beat]}};
+const inHand=P=>[P.nh[0],Math.min(0,P.nh[1]+28)];
+const jolt=(P,j)=>j?{...P,neck:[0,P.neck[1]+3*j],tip:P.tip+.03*j}:P;
+const at=(x,f)=>{g.save();g.translate(x,0);f();g.restore()};
+// ---- on to the bags. The last long step: the front foot comes down where he will kneel, the back one stays put and rolls up onto its toe
+const STOP=.4,SLIDE=V*STOP/2,PHSTOP=.749,LOADAT=-91; // LOADAT: the loader's place, seen from the gunner's
+const gone=s=>s<=0?V*s:s<STOP?V*s-V*s*s/2/STOP:SLIDE; // how far he has come, s seconds after he starts to stop
+const shiftBy=(P,d)=>{const q=v=>[v[0]+d,v[1]],l=o=>({k:q(o.k),a:q(o.a),b:[o.b[0]+d,...o.b.slice(1)]});return{...P,hip:q(P.hip),near:l(P.near),far:l(P.far),nh:q(P.nh),fh:q(P.fh)}};
+const BAGEND={...base,hip:BAGS.hip,tip:BAGS.tip,head:BAGS.head,near:BAGS.near,far:BAGS.far,...gunOf(BAGS),fh:BAGS.fh,free:0},LOADEND={...base,...shiftBy(LKNEEL,-LOADAT)};
+function arrive(s,from,end){const k=smooth(s,0,.42),rest=SLIDE-gone(s),ph=PHSTOP+gone(s)/STEP_,D=from(ph),P=between(D,end,k,smooth(s,.02,.42));
+if(s>=.42)return end;const hip=mix(D.hip,[end.hip[0]+rest,end.hip[1]],k);P.hip=hip;
+const w=smooth(s,0,.25),n=end.near.b,near=[lerp(D.near.b[0],n[0]+rest,w),lerp(D.near.b[1],n[1],w),lerp(D.near.b[2],n[2],w)],tilt=lerp(D.far.b[2],end.far.b[2],smooth(s,0,.36)),q=rot(-10,-6,tilt),toe=end.far.b[0]-6+rest;
+const off=(l,w)=>{const d=rot(l.a[0]-l.b[0],l.a[1]-l.b[1],-l.b[2]);return mix([-1,-3],d,w)},kk=smooth(s,.12,.42);
+const A=legFrom(hip,near,off(end.near,w)),B=legFrom(hip,[toe+q[0],q[1],tilt],off(end.far,w)),shift=v=>[v[0]+rest,v[1]];
+P.near={...A,k:mix(A.k,shift(end.near.k),kk)};P.far={...B,k:mix(B.k,shift(end.far.k),kk)};
+if(P.H)P.H=[P.H[0]+rest*smooth(s,.02,.42),P.H[1]];else{P.nh=[P.nh[0]+rest*k,P.nh[1]];P.fh=[P.fh[0]+rest*k,P.fh[1]]}return P}
+// ---- going prone. The approved keys, only the first ones start lower
+const KEY=(hip,tip,head,nk,na,nb,fk,fa,fb,gun,nh,fh,ns,fs,left)=>({hip,tip,head,neck:[0,-58],near:{k:nk,a:na,b:nb},far:{k:fk,a:fa,b:fb},H:onGun([gun[0],gun[1],gun[2],1,left===undefined?1:-Math.cos(Math.PI*smooth(1-left,.15,.8))],nh),dir:gun[2],nh,fh,ns,fs,left:left||0,free:0}),flat=(x,y,a)=>[x,y,a,-10,-6];
+const PRONEEND={...base,hip:PRONE.hip,tip:PRONE.tip,head:PRONE.head,near:PRONE.near,far:PRONE.far,...gunOf(PRONE),fh:PRONE.fh,free:0,ns:PRONE.ns,fs:PRONE.fs};
+const PH0=.08,DOWN=START;
+const proneKeys=look=>{const first=ducked(look,PH0);return[[0,first],
+[.13,{...KEY([1,-31],.68,.12,[14,-22],[-4,-10],flat(-1,-7,0),[-9,-16],[-28,-18],flat(-33,-19,1.2),[22,-76,4.5],[0,-74],first.fh,[-12,-43],[8,-42],.58),neck:[0,-52]}],
+[.27,{...KEY([0,-25],.92,.05,[16,-13],[-2,-11],flat(-6,-9,.6),[-18,-13],[-37,-19],flat(-42,-20,1.4),[26,-66,6.05],[0,-74],[26,-84],[-10,-42],[6,-43],.07),neck:[0,-55]}],
+[.42,KEY([-16,-20],1.36,.2,[-35,-14],[-54,-20],flat(-60,-21,1.5),[-34,-27],[-48,-41],flat(-52,-45,2),[42,-30,6.38],[4,-68],[26,-90],[0,-36],[-4,-45])],
+[.56,{...PRONEEND,hip:[PRONE.hip[0]+2,-18],tip:1.45,head:.24,H:onGun([PRONE.gun[0],-31,-.03,1],PRONE.nh),dir:6.25}],
+[DOWN,PRONEEND]]};
+const KEYS={};const goProne=(look,u)=>{const P=curve(KEYS[look]||(KEYS[look]=proneKeys(look)),u);P.left=clamp(P.left);P.free=clamp(P.free);P.free=1-smooth(u,.16,.4);return P};
+// ---- THE SWING, from the shoulder round to the front. One slow start, one fast middle, one soft landing. It begins in his last step and overlaps the braking,
+// kneeling or lying down, so the first shot comes no later. from, lasts: seconds, counted from when he starts to stop or to drop
+const SWING={bags:{from:-.1,lasts:.7},open:{from:-.18,lasts:.68}};
+// the way of his right hand, from his right shoulder, and of the muzzle, half way through. S1: over the shoulder, past his head. S2: the stock goes down to
+// the belt first, both hands have it, it stands close in front of him and tips forward from there. left: when the other hand comes to the gun,
+// grip: when the right hand slides from the stock to the grip
+const WAY={S1:{keys:[[.5,[21,-2],4.85]],left:[.34,.72],grip:[.25,.9]},S2:{keys:[[.36,[13,40],4.25],[.64,[14,36],5.3]],left:[.14,.42],grip:[.05,.4]}};
+const reach=(P,x0)=>{const s=shoulder(P,...P.fs);let x=x0;const Q=gunAt(P);while(x>-6&&Math.hypot(...[0,1].map(i=>onGun(Q,[x,handleY(x)])[i]-s[i]))>50)x-=1;return[x,handleY(x)]};
+const handleY=x=>lerp(-81,-97,smooth(x,20,46)); // along the top of the gun up to the carrying handle
+// P: the body as it is now, D: the gun on the shoulder, E: where it ends, q: 0 to 1
+function swung(P,D,E,q,which){const way=WAY[which];if(q<=0)return{...P,H:D.H,dir:D.dir,nh:D.nh,fh:D.fh,left:1,free:1};
+// his body gives a little: back under the weight as it comes over, forward with it as it goes down
+P={...P};const give=-.07*Math.sin(Math.PI*smooth(q,.05,.62))+.06*Math.sin(Math.PI*smooth(q,.5,1));P.tip+=give;P.head+=give*.4;P.hip=[P.hip[0],P.hip[1]+1.5*Math.sin(Math.PI*smooth(q,.7,1))];
+const sh=shoulder(P,...P.ns),K=curve([[0,{H:D.H,dir:D.dir}],...way.keys.map(([t,h,dir])=>[t,{H:[sh[0]+h[0],sh[1]+h[1]],dir}]),[1,{H:E.H,dir:E.dir}]],q);
+P.H=K.H;P.dir=K.dir;P.nh=mix(D.nh,E.nh,smooth(q,...way.grip));P.left=1-smooth(q,.12,.88);P.free=0;const at=reach(P,54);P.fh=mix(at,E.fh,smooth(q,.9,1.2));P.free=1-smooth(q,...way.left);return P}
+// the loader jogs on a moment longer, which closes the gap, then drops as he does in the approved one
+const LSTART=(WIDE-110)/V,LPH=.65,LAGL=LSTART+.68,NEARER=110;
+const loaderProne=w=>curve([[0,shiftBy(loadDucked(LPH),-NEARER)],[.22,{...base,hip:[-104,-33],tip:.62,head:.1,neck:[0,-53],near:{k:[-86,-30],a:[-88,-10],b:flat(-85,-6,0)},far:{k:[-112,-18],a:[-130,-14],b:flat(-135,-14,1.3)},nh:[-72,-36],fh:[-80,-40]}],[.46,{...base,...LLOW,hip:[-93,-25],tip:.66}],[.68,{...base,...LLOW}]],w);
+const ease13=u=>V*.13*(1-Math.exp(-u/.13));
+// ---- the two men through a whole run. mode 'bags' or 'open', T: when the gunner starts to stop or to drop, x: his place then (figure units).
+// The loader keeps his own place and his own steps, so his feet never slide when the gap grows
+const LLAG=(WIDE+LOADAT)/V;
+function team({mode,look='A',way='S2',T,duck,j=()=>0}){const old=look==='A0',W=SWING[mode];const slot=SLIDE,lateL=.12;
+const gX=v=>{const s=v-T;return mode==='bags'?gone(s):s<0?V*s:ease13(s)};
+const widen=v=>GAP+(WIDE-GAP)*smooth(v,duck,duck+.95),tl=mode==='bags'?T+LLAG:T+LSTART;
+const lX=v=>v<tl?V*(v-T)-widen(v):mode==='bags'?LOADAT+gone(v-tl):ease13(v-tl); // in the open his poses are counted from the gunner's place
+const end=mode==='bags'?tl+.42:T+LAGL;
+const draw=(v,mid)=>{const s=v-T,x=gX(v),xl=lX(v),kd=smooth(v,duck,duck+IN),kg=kd,kl=smooth(v,duck+lateL,duck+lateL+IN),up=old?.3*(1-smooth(v,duck+.3,duck+.95)):0,jg=j(v,0)*kd,jl=j(v,1)*kl;
+const bagsAt=mid?()=>{g.save();g.translate(slot-x,0);bags(WALLX);g.restore()}:null;
+if(v>=end){at(mode==='bags'?slot:x,()=>{if(mode==='bags'){const u=v-end,fire=sinceShot(u,volley(BAGREADY.team));working('kneel',true,u<BAGREADY.team?'bags':'setup',u<BAGREADY.team?u:9,fire,LKNEEL,0,false,swing(u,feeding(u,volley(BAGREADY.team))))}
+else{const laid=START+(s-START)*(LAID.team-START)/(READY.team-START),fire=sinceShot(s,volley(READY.team));working('low',true,'setup',laid,fire,LLOW,0,false,swing(s,feeding(s,volley(READY.team))));dust(s-.46,PRONE.hip[0]+50,9)}});return}
+// the loader
+let L,c,lx=xl;if(v<tl){const ph=mode==='bags'?PHSTOP+(xl+WIDE)/STEP_-(tl-T)*V/STEP_:LPH+(xl+NEARER)/STEP_;L=jolt(between(loadToday(ph),loadDucked(ph),kl),jl);c=inHand(L)}
+else if(mode==='bags'){const w=v-tl;L=arrive(w,loadDucked,LOADEND);const d=smooth(w,.06,.36),h=inHand(L);c=[mix(h[0],-52-LOADAT+SLIDE-gone(w),d),mix(h[1],0,d)]}
+else{const w=v-tl;L=loaderProne(w);const d=smooth(w,.02,.44),h=inHand(L);c=[mix(h[0],-43,d),mix(h[1],0,d)]}
+at(lx,()=>MGP.loader(L));
+// the gunner
+at(x,()=>{const q=(s-W.from)/W.lasts,ph=(mode==='bags'?PHSTOP:PH0)+x/STEP_,D=tipUp(ducked(look,ph),up),o={mid:bagsAt};
+if(old){if(s<=0)gunner(jolt(between(today(ph),D,kd,kg),jg),o);else if(mode==='bags')gunner(arrive(s,p=>ducked(look,p),BAGEND),o);else if(s<DOWN)gunner(goProne(look,s));else MGP.draw(PRONE,{});return}
+if(q<=0)return gunner(jolt(between(today(ph),D,kd,kg),jg),o);
+const E=mode==='bags'?BAGEND:PRONEEND,left=mode==='bags'?slot-x:V*.13-x,body=mode==='bags'?(s<=0?D:arrive(s,p=>ducked(look,p),BAGEND)):s<=0?D:s<DOWN?goProne(look,s):PRONEEND;
+gunner(swung(jolt(body,jg*(s<0)),D,{...E,H:[E.H[0]+left,E.H[1]]},q,way),o)});
+if(mode==='open')at(x,()=>{dust(s-(old?.34:W.from+W.lasts-.03),PRONE.gun[0]+95,7);dust(s-.46,PRONE.hip[0]+50,9)});
+at(lx,()=>can(c[0],c[1]))};
+return{draw,gX,lX,end,slot}}
+// ---- 1: the looks, on the spot, the ground runs back under them
+const NAMES={A:'A: gun on the shoulder (approved)',B:'B: gun across the body',C:'C: gun low at the hip'};
+const pair=(look,ph)=>{const lp=ph+.37,far=look?WIDE:GAP,L=look?loadDucked(lp):loadToday(lp);at(-far,()=>MGP.loader(L));gunner(look?ducked(look,ph):today(ph));at(-far,()=>can(...inHand(L)))};
+const view=(x,y,z,f)=>{small(z<.4);g.save();g.translate(780-x,y);g.scale(-z,z);f();g.restore()};
+function optionsScene(){p=[];const ph=t*V/STEP_;fx.draw=()=>{sand();[null,'A','B','C'].forEach((look,i)=>{const x=(i%2)*390,y=i<2?156:336,z=.86;
+clip(x,y-156,390,180,()=>{box('#b9ab7e',780-x-390,y,390,1.5);for(let n=-1;n<9;n++){const X=x+((n*54-(t*V*z)%54)+54)%432;if(X<x+282)box('#a4966a',780-X-10,y+4,10,3)}
+say(look?NAMES[look]:"Today's jog",x+12,y-138,14);say('game size',x+338,y-44,11,'center');
+[[x+180,z],[x+345,S]].forEach(([cx,s])=>view(cx,y,s,()=>pair(look,ph+i*.13)))})});box('#8f8258',389,0,1.5,360);box('#8f8258',0,180,780,1.5)}}
+// ---- 2 and 3. Everything in game pixels: game size on top, large below. wide: how much of the ground the large one shows
+const strip=(x,y,w,h,z,floor,from,draw)=>clip(x,y,w,h,()=>{small(z<1.5);g.save();g.translate(780-x,floor);g.scale(-1,1);g.scale(z,z);g.translate(-from,0);draw();g.restore()});
+function large(draw,follow){sand();strip(0,0,780,88,1,66,0,draw);strip(0,88,780,272,4.3,325,follow,draw);say('Game size',12,18,13);say('Closer',12,108,13);box('#8f8258',0,88,780,1.5)}
+const inPx=(x0,f)=>{g.save();g.translate(x0,0);g.scale(S,S);f();g.restore()};
+// the enemy's rounds: round about the two men while they are in the open
+const RUN=(mode,o)=>{const T=o.T,x0=o.x0,near=[0,1].map(i=>v=>x0+(i?tm.lX(v)-(mode==='open'&&v>=T+LSTART?-LOADAT:0):tm.gX(v))*S);let list=[];
+const j=(v,i)=>K.flinch(list,v,near[i],0),tm=team({mode,T,duck:o.fire+.06,j});
+if(o.last>o.fire)list=K.burst(o.fire,o.last,(v,n)=>{const d=[-9,12,-15,8,15,-7][n%6],x=near[(n>>1)%2](v)+d,yy=[4,-4,6,-3,5,3][n%6];return o.stop?[Math.min(x,o.stop),yy]:[x,yy]},o.gunX);
+return{near,draw:v=>{paint([{y:0,f:()=>inPx(x0,()=>tm.draw(v,mode==='bags'))},...K.pieces(list,v)]);BULLETS.kit.trails(list,v)}}};
+const RUSH={T:6,x0:430,fire:1.6,last:6.1,all:13,gunX:1100};let R2=null;
+function rushScene(){p=[];const v=t%RUSH.all;R2=R2||RUN('bags',{...RUSH,stop:RUSH.x0+8});fx.draw=()=>large(()=>R2.draw(v),Math.min(R2.near[0](v)-103,RUSH.x0-90))}
+const OPEN={T:4.1,x0:380,fire:1.4,last:5.2,all:11,gunX:1100};let R3=null;
+function openScene(){p=[];const v=t%OPEN.all;R3=R3||RUN('open',OPEN);fx.draw=()=>large(()=>R3.draw(v),Math.min(R3.near[0](v)-103,OPEN.x0-90))}
+// ---- the swing by itself. Left: at the bags. Right: going prone. T: when he starts to stop or to drop
+const SWT=1.5,SWALL=4.2,ROWS=[['Before','A0'],['S1: over the shoulder','A','S1'],['S2: down in front (APPROVED)','A','S2']];let SW=null;
+function swingScene(){p=[];const v=t%SWALL;SW=SW||['bags','open'].map(mode=>ROWS.map(([,look,way])=>team({mode,look,way,T:SWT,duck:-9})));
+fx.draw=()=>{sand();SW.forEach((L,c)=>L.forEach((tm,r)=>{const x=c*390,y=r*120,d=()=>inPx(0,()=>tm.draw(v,!c));strip(x,y,120,120,1,y+92,c?-62:-80,d);strip(x+120,y,270,120,2.15,y+106,c?-58:-66,d);
+box('#8f8258',780-x-120,y,1,120);say(ROWS[r][0],x+10,y+17,13);if(!r)say(c?'Going prone':'At the bags',x+380,17,12,'right')}));
+box('#8f8258',389,0,2,360);[120,240].forEach(y=>box('#8f8258',0,y,780,1.5))}}
+// ---- the NORMAL setting up, upright jog, nobody shooting: what it is now beside swing S2. s: seconds since he starts to stop or to drop.
+// The legs, the body, the loader and the loading are the same in both rows, only the gun and the two arms on it differ
+const NLAG=(GAP+LOADAT)/V,SETAT=.74; // at the bags: NLAG is how much later the loader stops, SETAT when the loading starts, both men in place
+// upright, his left elbow would show in front of his chest, so that shoulder stays back while the gun stands close to him
+const elbowIn=(P,q)=>({...P,fs:[P.fs[0]-11*smooth(q,.12,.3)*(1-smooth(q,.6,.85)),P.fs[1]]});
+function normalBags(s,s2){const slot=SLIDE,mid=x=>()=>{g.save();g.translate(slot-x,0);bags(WALLX);g.restore()};
+if(s>=SETAT){const u=s-SETAT,shots=volley(BAGREADY.team),busy=u<BAGREADY.team;return at(slot,()=>working('kneel',true,busy?'bags':'setup',busy?u:9,sinceShot(u,shots),LKNEEL,0,false,swing(u,feeding(u,shots))))}
+const w=s-NLAG,xl=w<0?V*s-GAP:LOADAT+gone(w),L=w<0?loadToday(PHSTOP+V*w/STEP_):arrive(w,loadToday,LOADEND),d=smooth(w,.06,.36),h=inHand(L),c=[mix(h[0],-52-LOADAT+SLIDE-gone(Math.max(0,w)),d),mix(h[1],0,d)];
+at(xl,()=>MGP.loader(L));
+const x=gone(s),D=today(PHSTOP+x/STEP_),W=SWING.bags,body=s<=0?D:arrive(s,today,BAGEND);
+at(x,()=>gunner(s2?swung(elbowIn(body,(s-W.from)/W.lasts),D,{...BAGEND,H:[BAGEND.H[0]+slot-x,BAGEND.H[1]]},(s-W.from)/W.lasts,'S2'):body,{mid:mid(x)}));at(xl,()=>can(...c))}
+function normalProne(s,s2){const W=SWING.open;if(!s2||s<W.from)return MGP.hurried(s,PH0,true); // now: the approved scene itself
+at(ease(s),()=>{const shots=volley(READY.team),fire=sinceShot(s,shots),two=s>=.82,M=MGP.follow(s,PH0),d=smooth(s,.14,.6),h=inHand(M),c=[mix(h[0],-43,d),mix(h[1],0,d)];
+if(!two)MGP.loader(M);
+if(s>=START)working('low',two,'setup',START+(s-START)*(LAID.team-START)/(READY.team-START),fire,LLOW,0,!two,swing(s,feeding(s,shots)));
+else{const D=today(PH0+Math.min(0,s)*V/STEP_),B=s<=0?D:{...base,...MGP.urgent(s,PH0)};gunner(swung(elbowIn(B,(s-W.from)/W.lasts),D,{...PRONEEND,H:[PRONEEND.H[0]+V*.13-ease(s),PRONEEND.H[1]]},(s-W.from)/W.lasts,'S2'))}
+if(!two)can(...c);dust(s-(W.from+W.lasts-.03),PRONE.gun[0]+95,7);dust(s-.46,PRONE.hip[0]+50,9)});
+function ease(u){return u<0?V*u:ease13(u)}}
+// first at full speed up to the first burst, then the swing once more at a third of the speed
+const NORM={T:1.5,run:8.6,back:.4,on:.9,slow:3},NALL=NORM.run+(NORM.back+NORM.on)*NORM.slow;
+function normalScene(){p=[];const v=t%NALL,slow=v>=NORM.run,s=slow?(v-NORM.run)/NORM.slow-NORM.back:v-NORM.T;if(slow)fx.brass=[];
+fx.draw=()=>{sand();[normalBags,normalProne].forEach((f,c)=>[false,true].forEach((s2,r)=>{const x=c*390,y=r*180,d=()=>inPx(0,()=>f(s,s2));strip(x,y,112,180,1,y+154,c?-58:-62,d);strip(x+112,y,278,180,2.95,y+160,c?-40:-46,d);
+box('#8f8258',780-x-112,y,1,180);say(s2?'S2 (APPROVED)':'Now',x+10,y+22,16);if(!r)say(c?'Going prone':'At the sandbags',x+380,20,13,'right');if(slow)say('slow',x+10,y+42,13)}));
+box('#8f8258',389,0,2,360);box('#8f8258',0,180,780,1.5)}}
+// ---- 4: beside a rifle squad in its approved look B. 
+const WITH={all:9,fire:1.5,last:9,x0:150},MATES=WALL.rows.map((row,i)=>({i,row,u:'Rifleman',dx:-[0,17,33,51,68][i]*1.15}));let L4=null;
+function squadScene(){p=[];const v=t%WITH.all,X=v=>WITH.x0+V*S*v,ty=58,tm=L4?L4.tm:null;
+if(!L4){let list=[];const tx=[v=>X(v),v=>X(v)-WIDE*S];const M=team({mode:'open',T:99,duck:WITH.fire+.06,j:(v,i)=>K.flinch(list,v,tx[i],ty)});
+list=K.burst(WITH.fire,WITH.last,(v,n)=>{const d=[-9,12,-15,9,14,-8][n%6];if(n%7>4)return[tx[n%2](v)+d,ty+[4,-3,5][n%3]];const m=MATES[(n*2+(n>>2))%5];return[X(v)+m.dx+d,m.row*.72+[4,-4,3,-3,5][n%5]]},1000);L4={tm:M,list}}
+const duckAt=i=>WITH.fire+.06+[0,.13,.05,.2,.1][i];
+const all=()=>{paint([...MATES.map(m=>{const x=X(v)+m.dx,y=m.row*.72;return{y,f:()=>K.spot(x,y,1,()=>{const ph=20+m.i*.37+V*v/STEP_,k=smooth(v,duckAt(m.i),duckAt(m.i)+.26),P=K.mix(K.jogSet(m.u,ph),K.duckSet(m.u,'B',ph),k);K.fig(m.u,K.withJ(P,K.flinch(L4.list,v,v=>X(v)+m.dx,y)*k),K.feetAt(ph,P,1))})}}),
+{y:ty,f:()=>{g.save();g.translate(0,ty);inPx(X(v)+V*S*(99-v),()=>L4.tm.draw(v));g.restore()}},...K.pieces(L4.list,v)]);BULLETS.kit.trails(L4.list,v)};
+fx.draw=()=>{sand();clip(0,0,780,140,()=>{small(true);g.save();g.translate(780,58);g.scale(-1,1);all();g.restore();say('Game size',12,18,13)});
+clip(0,140,780,220,()=>{const z=1.62;small(false);g.save();g.translate(780,240);g.scale(-1,1);g.scale(z,z);g.translate(-(X(v)-280),0);all();g.restore();say('Closer',12,158,13)});box('#8f8258',0,140,780,1.5)}}
+return[['Setting up normally: now or S2','Nobody shoots at them. Left: at the sandbags. Right: going prone. Now: how he brings the gun round today. S2: the stock goes down to his belt first, then the gun tips forward from there. First at full speed up to the first burst, then the swing once more in slow motion. The first shot comes at the same time in both. S2 is approved.',normalScene],
+['Gun team ducked: smoother swing','How the gun comes from his shoulder to the front. Left: at the bags. Right: going prone. Before: the first try. S1: over the shoulder, past his head, in one long swing. S2: the stock goes down to his belt first, then the gun tips forward from there. S2 is approved, also for setting up when nobody shoots at them. The first shot comes at the same time in all of them.',swingScene],
+['Gun team ducked: options',"The gunner and his loader under fire, same jog, same speed. A, approved: he leans far forward and the gun stays on his shoulder at the angle of today's jog, his head beside it. B: gun taken down and held across the body with both hands. C: gun held low at the hip, pointing ahead. The loader is the same in all three.",optionsScene],
+['Gun team ducked: rushing to a wall','They jog, the machine gun opens up, they duck in about a quarter of a second, first the gunner and then the loader, and hurry on to the bags. In his last step the gunner starts to bring the gun round, and it comes to rest on the bags as he kneels. This is look A with swing S2.',rushScene],
+['Gun team ducked: going prone','The same in the open: from the ducked jog down behind the gun in one movement, then they load as before. This is look A with swing S2.',openScene],
+['Gun team ducked: with a rifle squad','The gun team in look A beside five riflemen in their approved ducked jog. Same lean, same speed. Top: game size. Bottom: closer.',squadScene]]})();
+E.push(...GUNDUCK);add('extras',GUNDUCK)}
+// ===== GUN TEAM DUCKED (end) =====
 </script>
 </body>
 </html>
