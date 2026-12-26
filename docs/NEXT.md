@@ -116,6 +116,16 @@ The user's ideas from before that, all kept except the reload times:
 * The loader hands the belt to the gunner. Alone, the gunner loads it himself, which is slower.
 * Reloads of about 7.5 seconds with a loader and 10.5 alone, so there is a real chance to charge.
 
+#### The Code Reviewer's findings on suppression and its looks
+It found nothing wrong in the rules. All of these are fixed, with tests in `src/render/underFire.test.ts` and a stricter random team battle:
+1. [x] A man of a gun team who was killed while keeping low snapped upright in one picture.
+2. [x] The loader jumped up to 3 pixels when he took over the gun under fire.
+3. [x] The arrow for orders could show on top of the sign for a canceled order.
+4. [x] Older: the loader's upper body snapped when his loading was cut short.
+5. [ ] Left alone: a trail into a neighboring lane at a man almost level with the shooter can run a little backward. 61 of 7,529 shots.
+
+Any round that lands close makes a man flinch, also from a rifle.
+
 #### The Game Designer's test of suppression and zeroing in
 From 2026-12-25, 100 to 200 fights per lane unless noted, top / middle / bottom. Around 90% they are good to about 4 points, in the middle to about 10. **Waiting for the user to pick. Nothing below is built, except the fix at the end.**
 * It recommends keeping every starting number but one: fully suppressed men behind cover should be hit 0.5 times as often instead of 0.25.
