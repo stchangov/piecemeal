@@ -116,6 +116,21 @@ The user's ideas from before that, all kept except the reload times:
 * The loader hands the belt to the gunner. Alone, the gunner loads it himself, which is slower.
 * Reloads of about 7.5 seconds with a loader and 10.5 alone, so there is a real chance to charge.
 
+#### The Game Designer's test of suppression and zeroing in
+From 2026-12-25, 100 to 200 fights per lane unless noted, top / middle / bottom. Around 90% they are good to about 4 points, in the middle to about 10. **Waiting for the user to pick. Nothing below is built, except the fix at the end.**
+* It recommends keeping every starting number but one: fully suppressed men behind cover should be hit 0.5 times as often instead of 0.25.
+* One loaded gun on sandbags against one squad rushing it: the gun wins 92 / 96 / 93%, with both numbers. Against two squads 0 to 1%, flanked 0%.
+* Is the locking down real? Only stopping: 86 / 85 / 84. Only worse aim: 17 / 19 / 16. Neither: 16 / 19 / 15. So the stopping does nearly all of it.
+* Rushing during the reload depends on where the squad is when it starts. From 330 pixels the gun wins 8 / 8 / 1%, from 300 it is 7 / 62 / 6, from 250 it is 43 / 44 / 32. Usually the squad is still stopped and loses part of the reload.
+* Two guns on sandbags, top and middle lane: both keep firing, the longest silence is a normal pause of 1.5 seconds. It takes about 140 seconds to settle with 0.25, and about 97 with 0.5. In the open about 22.
+* Rifles who stay behind their own sandbags beat the gun 100 / 100 / 74% with 0.25, and 100 / 100 / 44% with 0.5, where 56% in the bottom lane were still undecided after 3 minutes. Without any suppression they win too, so it is the gun's own strength.
+* Leaving a wall works during a reload (82 to 100% got off), and practically never in the pauses between bursts. As the first bursts land, 68% of orders are refused and nearly all the others canceled. So refusals are far more common than cancellations, and nothing shows them yet.
+* Shooting better in the pauses hardly shows: 8% hits during bursts, 10% in the pauses. Aim 0.3 with 3 seconds to ease makes it a bit stronger and keeps the gun at 91 / 95 / 97%.
+* Whole battles, 44 each: no proven difference between 0.25 and 0.5. Spamming one lane stays the worst way to play.
+* Zeroing in: it says no. With 0.15 more per burst, up to 1.45, the gun wins 99 / 97 / 98% of rushes and 16 / 17 / 4% during the reload. A fixed 50% hit chance instead of 45% does nearly the same (95 / 96 / 97). A belt is only 3 to 4 bursts, so it is hard to see. If the user wants it anyway: 0.15 per burst up to 1.45.
+* In the bottom lane, two guns on their own sandbags are 370 pixels apart and never reach each other. The user decides if they should.
+* Fixed: in the top lane they are exactly 360 apart, the longest reach, and a rounding error could keep a gun that walked there from ever firing.
+
 #### What the Game Designer suggests for step 5
 From 2026-12-25, from before pinning was replaced by suppression. The user accepted it, see above. It tested a rough version in a copy outside the project, with 24 to 60 tries per number, so a result can be off by 15 to 20 points.
 * Machine gun: stops at 300, shoots to 360. Bursts of 4 to 8, 50 rounds a belt (about 15 seconds). 45% to hit per round, 13 to 17 damage. Ready in 2 seconds on sandbags (the user later made it 4) and 4.7 in the open (0.7 to drop, 4 to load), about 6.5 alone.
