@@ -2429,6 +2429,12 @@ else if(!head){const g_=lit(E.tip+8,len,v,press,E.fall);see((E.a+wave*g_)*K,()=>
 else{const g_=lit(E.tip+10,len,v,press,.6);see((H.a+wave*.8*g_)*K,()=>H.tall.forEach((h,i)=>box(k,tip-(H.tall.length-i)*H.w,y+2-(h+g_*2)/2,H.w+(i===3?g_:0),h+g_*2)))}}
 // over a wall that friends hold, one chevron of the row lies on top of the bags
 const hops=(y,go,a,v,press=null)=>go.held.map(x=>({y:y+.5,f:()=>{const g_=lit(go.x-x,lenOf(go),v,press);see(a*(.55+.3*g_),()=>chev(x-7,y-WALL.tall+1,1,g_))}}));
+// CHEVRON ON THE BAGS: how that one can stand out better, because pale on pale bags is hard to see. col and a: its color and strength, z: its size,
+// dark: how far the bags of that wall turn darker under it, so the pale one stands out
+const HOPS={now:{col:COLOR,a:.55,wave:.3,z:1,dark:0},A:{col:'#f4fbff',a:.95,wave:.05,z:1.45,dark:0},B:{col:'#2f6f9f',a:.85,wave:.15,z:1.35,dark:0},C:{col:'#e6f4ff',a:.95,wave:.05,z:1.35,dark:.3}};
+const hopMark=(x,y,look,l)=>{const H=HOPS[look],C=MARK.row,e=MARK.wave.grow*l,h=C.h*H.z+e*.4,left=x-7.5*H.z;see(H.a+H.wave*l,()=>C.rows.forEach((o,i)=>box(H.col,left+o*H.z-e/2,y-WALL.tall+1+(i-2.5)*h,C.w*H.z+e,h)))};
+const toward=(k,to,a)=>'#'+[1,3,5].map(i=>Math.round(lerp(parseInt(k.slice(i,i+2),16),parseInt(to.slice(i,i+2),16),a)).toString(16).padStart(2,'0')).join('');
+const darkWall=(x,y,seed,d)=>wallPieces(seed).map(w=>({y:y+w.y,f:()=>{const was=CLOTH.map(c=>[...c]);CLOTH.forEach(c=>c.forEach((k,i)=>c[i]=toward(k,'#4a3718',d)));g.save();g.translate(x,y);w.f();g.restore();CLOTH.forEach((c,i)=>c.splice(0,3,...was[i]))}}));
 // a full lane: grey, no way in. A bar and a cross close the entrance, no light, and nothing points anywhere
 function markFull(y,L,R_){const k=MARK.grey;see(MARK.full.lane,()=>strip(k,y,L,R_));see(MARK.full.sign,()=>{box(k,L+22,y-MARK.up,5,MARK.up+MARK.down);[0,1,2,3,4].forEach(i=>{box(k,L+42+i*5,y-10+i*5,7,5);if(i!==2)box(k,L+62-i*5,y-10+i*5,7,5)})})}
 // ---- walls and men
@@ -2463,17 +2469,43 @@ function showScene(){p=[];const y=Y[1],go=goal([[320,'free']]);fx.draw=()=>{SHOW
 g.translate(780-X0,Y0+92-y);g.scale(-1,1);mark(k,y,go,0,390,t);
 paint([...wall(320,y,3,1),...wall(246,Y[2],5),...holders(246,Y[2],1,t,5,'Rifleman',true),man('Rifleman',150,y+14)]);g.restore();
 say(name,X0+10,Y0+22,14,'#3d2f17')});box('#8f8258',389,0,2,360);box('#8f8258',0,179,780,2)}}
+// ---- the chevron on the bags: four looks at the same moment, at game size
+const HOPSHOW=[['now','Now'],['A','A: bigger, almost white'],['B','B: blue'],['C','C: white, darker bags (PICK)']];
+function hopScene(zoom){return()=>{p=[];const y=Y[1],go=goal([[210,'friends'],[640,'enemy']]);fx.draw=()=>{HOPSHOW.forEach(([k,name],i)=>{const X0=i%2*390,Y0=Math.floor(i/2)*180;g.save();g.beginPath();g.rect(780-X0-390,Y0,390,180);g.clip();box('#c9bd94',-60,-40,900,440);
+g.translate(780-X0,Y0+100);g.scale(-1,1);if(zoom>1){g.translate(285,0);g.scale(zoom,zoom);g.translate(-215,6)}g.translate(0,-y);mark(PICK,y,go,0,390,t);const l=lit(0,lenOf(go),t);
+paint([...(HOPS[k].dark?darkWall(210,y,3,HOPS[k].dark):wall(210,y,3)),...holders(210,y,1,t,5,'Rifleman'),{y:y+.5,f:()=>hopMark(210,y,k,l)}]);g.restore();
+say(name,X0+10,Y0+22,14,'#3d2f17')});box('#8f8258',389,0,2,360);box('#8f8258',0,179,780,2)}}}
+// ---- LIGHT LANES: dotted borders and very light chevrons, and nothing on the cover itself: no white bags, no mark on top
+// dot: a border dash, long and thick, one every so many px. a: its strength. chev: strength of the chevrons, wave: how much brighter the light makes them.
+// top: the chevrons lie over the bags and men, straight on, instead of under them. small: the border dashes are little arrows and there is no row in the middle
+const LIGHT={L1:{name:'1: dotted borders (APPROVED)',dot:[8,2,16],a:.55,chev:.26,wave:.2},L2:{name:'2: the same, over the cover',dot:[8,2,16],a:.55,chev:.26,wave:.2,top:.6},L3:{name:'3: borders of small arrows',small:true,dot:[0,0,24],a:.4,wave:.4},L4:{name:'4: ground highlight, no dots',band:.13,chev:.26,wave:.2},L5:{name:'5: both, highlight very faint',band:.07,dot:[8,2,16],a:.45,chev:.26,wave:.2}};
+const mini=(x,y,l)=>[0,2,4,2,0].forEach((o,i)=>box(COLOR,x+o-l/2,y+(i-2.5)*2,4+l,2));
+// The marks run along the whole lane, so the direction shows wherever you have scrolled. PAST: how strong they are past the wall where the squad stops,
+// next to 1 before it. Over a wall friends hold they go on and get weaker over 100 px, as nobody can say where they will stop. The light runs all along too
+const PAST=.6,share=(x,go)=>go.push?lerp(1,PAST,smooth(x,go.x+20,go.x+120)):x<go.x-WALL.front?1:PAST;
+const litAt=(x,v)=>{const W=MARK.wave,s=v-W.wait-x/W.speed,m=((s%W.every)+W.every)%W.every;return m<W.fall?1-smooth(m,0,W.fall):m>W.every-W.rise?smooth(m,W.every-W.rise,W.every):0};
+function lightBorders(look,y,go,L,R_,v){const O=LIGHT[look];if(O.band){see(O.band*PAST,()=>strip(COLOR,y,L,R_));if(!go.push&&go.x>L)see(O.band*(1-PAST),()=>strip(COLOR,y,L,go.x-WALL.front,WALL.slant))}if(!O.dot)return;const D=O.dot[2];[-MARK.up,MARK.down].forEach(dy=>{for(let x=(O.small?8:4)+Math.max(0,Math.floor((L-20)/D))*D;x<R_;x+=D){const k=share(x+dy*WALL.slant,go);
+if(O.small)see((O.a+O.wave*litAt(x,v))*k,()=>mini(x,y+dy,litAt(x,v)));else see(O.a*k,()=>box(COLOR,x,y+dy-1,O.dot[0],O.dot[1]))}})}
+function lightRow(look,y,go,L,R_,v,over){const O=LIGHT[look];if(O.small||!!O.top!==over)return;const C=MARK.row,E=C.every;
+for(let x=C.first+Math.max(0,Math.floor((L-32)/E))*E;x<R_;x+=E){const onWall=over&&go.held.some(w=>Math.abs(x+7-w)<24),l=litAt(x,v);see((onWall?O.top+.3*l:O.chev+O.wave*l)*share(x,go),()=>chev(x,y+2,1,l))}}
+const markLight=(look,y,go,L,R_,v)=>{lightBorders(look,y,go,L,R_,v);lightRow(look,y,go,L,R_,v,false)};
+const LSHOW=[['now','Now'],['L1',LIGHT.L1.name],['L2',LIGHT.L2.name],['L3',LIGHT.L3.name]];
+const LSHOW2=[['now','Now'],['L1',LIGHT.L1.name],['L4',LIGHT.L4.name],['L5',LIGHT.L5.name]];
+function lightScene(free,show=LSHOW){return()=>{p=[];const y=Y[1],go=goal(free?[[290,'free']]:[[240,'friends'],[640,'enemy']]),wx=free?290:240;fx.draw=()=>{show.forEach(([k,name],i)=>{const X0=i%2*390,Y0=Math.floor(i/2)*180;g.save();g.beginPath();g.rect(780-X0-390,Y0,390,180);g.clip();box('#c9bd94',-60,-40,900,440);
+g.translate(780-X0,Y0+100-y);g.scale(-1,1);if(k==='now')mark(PICK,y,go,0,390,t);else markLight(k,y,go,0,390,t);
+paint([...wall(wx,y,3,k==='now'&&free?1:0),...(free?[]:holders(wx,y,1,t,5,'Rifleman')),man('Rifleman',110,y+14),...(k==='now'?hops(y,go,1,t):[])]);if(k!=='now')lightRow(k,y,go,0,390,t,true);g.restore();
+say(name,X0+10,Y0+22,14,'#3d2f17')});box('#8f8258',389,0,2,360);box('#8f8258',0,179,780,2)}}}
 // ---- 2: from lane to lane, then the click
 const WAY=[[0,560,190],[1.3,560,190],[2,520,300],[6.6,520,300],[7.3,505,372],[11.9,505,372],[12.6,535,440],[15,535,440],[15.8,470,302],[18.6,470,302],[19.6,470,302],[20.4,560,190]],CLICK=18,PLACED=18.3,ON=[1.7,7,12.3];
-function moveScene(){p=[];const T=29.5,v=t%T,go=[goal([[320,'free'],[640,'enemy']]),goal([[380,'friends'],[580,'enemy']]),null],press=v>=CLICK?v-CLICK:null;
+function moveScene(light=null){p=[];const T=29.5,v=t%T,go=[goal([[320,'free'],[640,'enemy']]),goal([[380,'friends'],[580,'enemy']]),light?goal([[315,'friends'],[645,'enemy']]):null],press=v>=CLICK?v-CLICK:null;
 const live=press==null,a=[0,1,2].map(i=>live?shown(WAY,v,i):i===0?1-smooth(press,.4,MARK.gone):0),[mx,my]=along(WAY,v),now=live?over(my):-1,since0=v>15?v-15.5:v-ON[0];
-const words=!live?(press<1.4?'Click: one quick light to the wall, then it all fades':'The squad jogs in and takes that wall'):now===0?'Free wall: the light runs to the last chevron, which marks the stop':now===1?'Friends hold this wall: over it and on, fainter and fainter, the light runs out':now===2?'Full: grey, no light, the entrance is barred':'Card picked, mouse not on a lane: nothing shows';
+const words=light?LIGHT[light].name:!live?(press<1.4?'Click: one quick light to the wall, then it all fades':'The squad jogs in and takes that wall'):now===0?'Free wall: the light runs to the last chevron, which marks the stop':now===1?'Friends hold this wall: over it and on, fainter and fainter, the light runs out':now===2?'Full: grey, no light, the entrance is barred':'Card picked, mouse not on a lane: nothing shows';
 fx.draw=()=>{ground();say(words,16,30,15);
-field(0,()=>{see(a[0],()=>mark(PICK,Y[0],go[0],0,780,since0,press));see(a[1],()=>mark(PICK,Y[1],go[1],0,780,v-ON[1]));see(a[2],()=>markFull(Y[2],0,780));
-paint([...wall(320,Y[0],1,a[0]),...wall(640,Y[0],2),...wall(380,Y[1],3),...wall(580,Y[1],4),...wall(315,Y[2],5),...wall(645,Y[2],6),...hops(Y[1],go[1],a[1],v-ON[1]),
+field(0,()=>{if(light){see(a[0],()=>markLight(light,Y[0],go[0],0,780,since0));see(a[1],()=>markLight(light,Y[1],go[1],0,780,v-ON[1]))}else{see(a[0],()=>mark(PICK,Y[0],go[0],0,780,since0,press));see(a[1],()=>mark(PICK,Y[1],go[1],0,780,v-ON[1]))}see(a[2],()=>light?markLight(light,Y[2],go[2],0,780,v-ON[2]):markFull(Y[2],0,780));
+paint([...wall(320,Y[0],1,light?0:a[0]),...wall(640,Y[0],2),...wall(380,Y[1],3),...wall(580,Y[1],4),...wall(315,Y[2],5),...wall(645,Y[2],6),...(light?[]:hops(Y[1],go[1],a[1],v-ON[1])),
 ...holders(640,Y[0],-1,t+.7,4),...holders(380,Y[1],1,t),...holders(580,Y[1],-1,t+.4,4),...holders(315,Y[2],1,t+1.1),...ROWS.slice(0,4).map((r,i)=>man('Assault',190-i*19-r*.16,Y[2]+r)),...holders(645,Y[2],-1,t+.2,4),
-...(v>=PLACED?ROWS.map((r,i)=>comer('Rifleman',slotAt(320,i),Y[0]+r,PLACED+7.6+i*.36,v,i,kneels(i))):[])]);
-mouse(mx,my,press!=null&&press<.14);if(now===2&&a[2]>.5)tag(mx,my,'Lane full')})}}
+...(v>=PLACED?ROWS.map((r,i)=>comer('Rifleman',slotAt(320,i),Y[0]+r,PLACED+7.6+i*.36,v,i,kneels(i))):[])]);if(light){see(a[0],()=>lightRow(light,Y[0],go[0],0,780,since0,true));see(a[1],()=>lightRow(light,Y[1],go[1],0,780,v-ON[1],true));see(a[2],()=>lightRow(light,Y[2],go[2],0,780,v-ON[2],true))}
+mouse(mx,my,press!=null&&press<.14);if(!light&&now===2&&a[2]>.5)tag(mx,my,'Lane full')})}}
 // ---- 3: a busy fight. The middle wall is free, friends hold the other two
 const WAY3=[[0,500,190],[1.6,500,190],[2.2,505,372],[7.2,505,372],[7.8,480,300],[11.4,480,300],[12,500,190]],ON3=[7.5,1.9,99];
 let ROUNDS=null;
@@ -2493,19 +2525,26 @@ paint([...wall(320,Y[0],1),...wall(640,Y[0],2),...wall(380,Y[1],3,a[1]),...wall(
 // ---- 4: a map 1600 wide. The view slides right while the mouse is over a lane
 const WIDE=[[320,640,960,1280],[380,700,1200,1500],[315,645,970,1290]],LMAX=760,WAY4=[[0,430,190],[.8,430,190],[1.5,470,370],[10,470,370],[10.7,440,300],[14.4,440,300],[15.1,470,440],[18,470,440],[18.7,430,190]],ON4=[10.4,1.2];
 const HOLD=[['free','','enemy','enemy'],['friends','friends','free',''],['friends','friends','friends','enemy']];
-function wideScene(){p=[];const T=19.6,v=t%T,L=LMAX*smooth(v,3.4,6.2)*(1-smooth(v,T-.9,T)),[mx,my]=along(WAY4,v),now=over(my),a=[0,1,2].map(i=>shown(WAY4,v,i)),go=[goal([[320,'free']]),goal([[380,'friends'],[700,'friends'],[1200,'free']]),null];
-const words=now===1?(L<440?'The chevrons fill the lane as far as you can see':'Scrolled: the light comes in from the left and ends at the wall'):now===0?'They stop back to the left, out of view: two chevrons at the edge point there':now===2?'Full: the bar and cross stay at the screen edge':'A wider map, 1600 across';
+function wideScene(light=null){p=[];const T=19.6,v=t%T,L=LMAX*smooth(v,3.4,6.2)*(1-smooth(v,T-.9,T)),[mx,my]=along(WAY4,v),now=over(my),a=[0,1,2].map(i=>shown(WAY4,v,i)),go=[goal([[320,'free']]),goal([[380,'friends'],[700,'friends'],[1200,'free']]),light?goal([[315,'friends'],[645,'friends'],[970,'friends'],[1290,'enemy']]):null];
+const words=light?LIGHT[light].name+(L>300?'. Scrolled right':''):now===1?(L<440?'The chevrons fill the lane as far as you can see':'Scrolled: the light comes in from the left and ends at the wall'):now===0?'They stop back to the left, out of view: two chevrons at the edge point there':now===2?'Full: the bar and cross stay at the screen edge':'A wider map, 1600 across';
 fx.draw=()=>{ground();say(words,16,30,14);
 // only to explain: the whole map from above, with the part you are looking at
 const mapX=16,mapY=44,k=.2;box('#c9bd94',780-mapX-320,mapY,320,45);WIDE.forEach((l,i)=>l.forEach(x=>box('#8f7345',780-mapX-x*k-2,mapY+2+i*15,3,11)));a.forEach((q,i)=>{if(go[i])see(q,()=>box('#2f6f9f',780-mapX-go[i].x*k+3,mapY+4+i*15,4,7))});
 [[0,0,156,2],[0,43,156,2],[0,0,2,45],[154,0,2,45]].forEach(([x,y,w,h])=>box('#2f3a3f',780-mapX-L*k-x-w,mapY+y,w,h));say('whole map, only here to explain',mapX+330,mapY+27,11);
-field(L,()=>{[0,1].forEach(i=>see(a[i],()=>mark(PICK,Y[i],go[i],L,L+780,v-ON4[i])));see(a[2],()=>markFull(Y[2],L,L+780));
-paint([...WIDE.flatMap((l,i)=>l.flatMap((x,j)=>x<L-40||x>L+820?[]:[...wall(x,Y[i],i*4+j+1,go[i]&&go[i].x===x?a[i]:0),...(HOLD[i][j]==='friends'?holders(x,Y[i],1,t+i+j,j===1?3:5,'Rifleman',true):HOLD[i][j]==='enemy'?holders(x,Y[i],-1,t+i*.7+j,4,'Rifleman',true):[])])),...hops(Y[1],go[1],a[1],v-ON4[1])]);
-mouse(L+mx,my,false);if(now===2&&a[2]>.5)tag(L+mx,my,'Lane full')})}}
+field(L,()=>{[0,1].forEach(i=>see(a[i],()=>light?markLight(light,Y[i],go[i],L,L+780,v):mark(PICK,Y[i],go[i],L,L+780,v-ON4[i])));see(a[2],()=>light?markLight(light,Y[2],go[2],L,L+780,v):markFull(Y[2],L,L+780));
+paint([...WIDE.flatMap((l,i)=>l.flatMap((x,j)=>x<L-40||x>L+820?[]:[...wall(x,Y[i],i*4+j+1,!light&&go[i]&&go[i].x===x?a[i]:0),...(HOLD[i][j]==='friends'?holders(x,Y[i],1,t+i+j,j===1?3:5,'Rifleman',true):HOLD[i][j]==='enemy'?holders(x,Y[i],-1,t+i*.7+j,4,'Rifleman',true):[])])),...(light?[]:hops(Y[1],go[1],a[1],v-ON4[1]))]);if(light)[0,1,2].forEach(i=>see(a[i],()=>lightRow(light,Y[i],go[i],L,L+780,v,true)));
+mouse(L+mx,my,false);if(!light&&now===2&&a[2]>.5)tag(L+mx,my,'Lane full')})}}
 return Object.assign([['Deploying: chevrons and lane','One even row of chevrons in the blue white, a faint lane, and a light that runs from left to right and ends in the last chevron, right in front of the wall. Before is the last version with the arrow head. Soft is my pick: its last chevron is a little bigger and brighter, so you see where they stop.',showScene],
-['Deploying: chevrons and lane, live','The mouse goes from lane to lane: a free wall, a wall friends hold, a full lane. Then a click sends the squad.',moveScene],
+['Light lanes: friends hold the wall','Dotted borders, very light chevrons, and nothing on the cover itself. The squad will climb over this wall, so the marks go on past it and get fainter. 1: they pass under the bags. 2: they pass over the bags and men. 3: no row in the middle, the borders are small arrows. Game size.',lightScene(false)],
+['Light lanes: free wall','The squad will stop here, so past the wall the marks are fainter. Game size.',lightScene(true)],
+['Light lanes: highlight or dots','The same very light chevrons with three kinds of ground. 1, approved: only dotted borders. 4: the ground of the lane is a bit lighter, no dots. 5: both, very faint. Game size.',lightScene(false,LSHOW2)],
+...['L1','L2','L3','L4','L5'].map((k,i)=>['Light lanes: '+(i+1)+', live','The mouse goes from lane to lane: a free wall, then two walls friends hold. You can always send more squads.',()=>moveScene(k)]),
+...['L1','L2','L3','L4','L5'].map((k,i)=>['Light lanes: '+(i+1)+', scrolled right','A map 1600 wide. The marks run along the whole lane, so you see the direction wherever you are. Past the wall where the squad stops they are fainter.',()=>wideScene(k)]),
+['Deploying: chevron on the bags','Friends hold this wall, so the squad will climb over it. How the chevron on top of the bags can stand out better. Game size.',hopScene(1)],
+['Deploying: chevron on the bags, closer','The same four, twice as big.',hopScene(2)],
+['Deploying: chevrons and lane, live','The mouse goes from lane to lane: a free wall, a wall friends hold, a full lane. Then a click sends the squad.',()=>moveScene()],
 ['Deploying: chevrons and lane, in a fight','The same over a busy fight. It comes and goes so you can compare.',fightScene],
-['Deploying: chevrons and lane, scrolled right','A map 1600 wide. The chevrons fill the lane you are looking at, wherever you are.',wideScene]],{kit:{MARK,COLOR,LOOKS,PICK,mark,markFull,hops,goal}})})();
+['Deploying: chevrons and lane, scrolled right','A map 1600 wide. The chevrons fill the lane you are looking at, wherever you are.',()=>wideScene()]],{kit:{MARK,COLOR,LOOKS,PICK,mark,markFull,hops,goal}})})();
 {const h=document.createElement('h2');h.textContent='Deploying';const row=document.createElement('div');row.className='row';row.id='deploying';document.getElementById('units').previousElementSibling.before(h,row);add('deploying',DEPLOYING)}
 // ===== DEPLOYING (end) =====
 // ===== MARCHING FIRE (start). Assault troops fire the Thompson while they jog. Look only, not the game yet =====
