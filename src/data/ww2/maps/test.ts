@@ -16,7 +16,7 @@ export const testMap: MapDef = {
   lanes: [
     { groundY: 290, walls: [320, 640] },
     { groundY: 360, walls: [380, 580] },
-    { groundY: 430, walls: [315, 645] },
+    { groundY: 430, walls: [320, 640] },
   ],
   horizonY: 250,
   bottomY: 470,

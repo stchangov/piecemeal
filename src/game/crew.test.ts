@@ -542,15 +542,18 @@ it('sets up the real machine gun in the times of the spec', () => {
   expect(burst).toEqual({ min: 10, max: 18, pauseMin: 0.7, pauseMax: 1.5 })
 })
 
-it('reaches a gun exactly at the end of its range, also one that walked to its wall', () => {
+it.each([0, 1, 2])('reaches a gun on the sandbags across from it, also one that walked to its wall: lane %d', (lane) => {
   const world = createWorld(testMap, seeded(7919))
-  garrison(world, machineGunner, 0, 1)
-  const walked = addSquad(world, machineGunner, 0, -1)
-  let shots = 0
-  for (let i = 0; i < 60 / STEP && shots === 0; i++) {
+  // Nobody dies, so it is always the gunners themselves who reach each other.
+  const unit = { ...machineGunner, health: 1e9, weapon: { ...machineGunner.weapon, headshotChance: 0 } }
+  const waits = garrison(world, unit, lane, 1)
+  const walked = addSquad(world, unit, lane, -1)
+  const fired = new Set<Squad>()
+  for (let i = 0; i < 60 / STEP && fired.size < 2; i++) {
     stepWorld(world, STEP)
-    shots += takeEvents(world).filter(({ type }) => type === 'shot').length
+    // On the way in it can be closer than from its place.
+    for (const event of takeEvents(world)) if (event.type === 'shot' && walked.settled) fired.add(event.soldier.squad)
   }
   expect(walked.wall).toBeDefined()
-  expect(shots).toBeGreaterThan(0)
+  expect([waits, walked].map((squad) => fired.has(squad))).toEqual([true, true])
 })
