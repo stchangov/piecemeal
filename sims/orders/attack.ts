@@ -16,7 +16,7 @@ cases.forEach(([mine, go, foe, when], k) => {
   const cells = lanes.map((lane) => {
     let lost = 0, killed = 0, took = 0
     for (let s = 1; s <= n; s++) {
-      const w = createWorld({ ...testMap, enemyHolds: [] }, seeded(s * 7919 + k), { ...squadRules, waitsFor: 'attack' } as any)
+      const w = createWorld({ ...testMap, enemyHolds: [] }, seeded(s * 7919 + k), { ...squadRules, attackNeedsOrder: true } as any)
       const wall = garrison(w, U[mine], lane, 1); garrison(w, E[foe[0]], lane, -1)
       const mineGo = [...go].map((c) => addSquad(w, U[c], lane, 1)); [...foe.slice(1)].forEach((c) => addSquad(w, E[c], lane, -1))
       let t = 0, start = 0, m0 = 0, f0 = 0, next = 0, last = 0

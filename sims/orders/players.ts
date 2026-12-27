@@ -130,7 +130,7 @@ function goodOrder(world: World): Squad | undefined {
       let s = 0
       const gunWaits = mine.some((o) => o.crew && !o.wall && frontOf(o) < near.x && frontOf(o) > near.x - 120)
       const waits = (o: Squad) => !o.crew && !o.ordered && (o.wall ? o.wall === near && gunWaits : o.settled && frontOf(o) < near.x)
-      if (waits(q) && far.holder?.direction !== 1 && world.rules.waitsFor === 'attack') {
+      if (waits(q) && far.holder?.direction !== 1 && world.rules.attackNeedsOrder) {
         const all = mine.filter(waits), gone = mine.some((o) => o.ordered && frontOf(o) < x + 230)
         // They follow each other one second apart, front one first.
         const o = chances(world, l, near.x, all)

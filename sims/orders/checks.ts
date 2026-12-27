@@ -1,6 +1,11 @@
-// node sims/orders/checks.ts <option> <seeds>: the long battle check of the tests (10 minutes, random orders: nobody stuck, crossed or inside another) with a trial option.
+// node sims/orders/checks.ts <seeds from-to> [option]: the long battle check of the tests on the real map (10 minutes, random orders: nobody stuck, crossed or inside another). An option from options.ts plays with other rules.
 import { testMap } from '../../src/data/ww2/maps/test.ts'
 import { playLongBattle } from '../../src/game/longBattle.ts'
 import { setUp } from './options.ts'
-const [,, option, seeds] = process.argv, [a, b] = seeds.split('-').map(Number)
-for (let s = a; s <= b; s++) { const { map, rules } = setUp(option, testMap); try { playLongBattle(map, s, rules); console.log(option, s, 'ok') } catch (e: any) { console.log(option, s, e.message) } }
+const [,, seeds, option = 'now'] = process.argv, [a, b] = seeds.split('-').map(Number)
+for (let s = a; s <= (b || a); s++) {
+  const { map, rules } = setUp(option, testMap), start = Date.now()
+  let says = 'ok'
+  try { playLongBattle(map, s, rules) } catch (e: any) { says = e.message }
+  console.log(s, says, `(${((Date.now() - start) / 1000).toFixed(0)} s)`)
+}

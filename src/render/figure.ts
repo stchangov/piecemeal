@@ -209,7 +209,8 @@ function solve(unit: UnitDef, pose: Pose) {
   const jog = Math.min(pose.jog * moving, 1 - level)
   const dip = braking ? Math.sin(Math.PI * braking.go) * (1 - pose.stand) : 0
   const calmDrop = hipsAt(pose.phase, gait) * mix(1, duckedJog.bounce, rush) * moving * (1 - pose.climb) + stopping.sink * dip + mix(pose.sink, kneeling.drop, pose.kneel) + climbing.drop * pose.climb + crouching.drop * pose.crouch + pose.low.hip
-  const spread = pose.spread + crouching.spread * pose.crouch
+  // Feet that are followed from step to step already stand apart.
+  const spread = pose.spread + (pose.feet ? 0 : crouching.spread * pose.crouch)
   near.x += spread
   far.x -= spread
   near.lift *= mix(1, duckedJog.lift, rush)

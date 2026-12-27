@@ -46,6 +46,8 @@ interface Look {
   /** How long he has been waiting behind a friend's wall, in seconds, and how low he has crouched. */
   waiting: number
   crouch: number
+  /** Whether his feet go apart for it. */
+  wide: boolean
   /** How high up on a wall he is, from 0 to 1, and where his hand goes. */
   climb: number
   /** How far that lifts him off the ground, in figure units. */
@@ -114,7 +116,7 @@ export function createSoldierView() {
     let look = looks.get(soldier.id)
     if (!look) {
       look = {
-        lastX: soldier.x, lastAcross: soldier.across, waiting: 0, crouch: 0, climb: 0, up: 0, hold: { x: 0, y: 0 }, phase: startingPhase(soldier), jog: soldier.jogs ? 1 : 0, settled: 0, still: 0, ahead: 1,
+        lastX: soldier.x, lastAcross: soldier.across, waiting: 0, crouch: 0, wide: false, climb: 0, up: 0, hold: { x: 0, y: 0 }, phase: startingPhase(soldier), jog: soldier.jogs ? 1 : 0, settled: 0, still: 0, ahead: 1,
         sinceShot: Infinity, inBurst: 0, ducking: createDucking(), duckedFor: 0, rush: 0, staysLow: 0, back: 0, laneAim: 0, wounds: noWounds(),
       }
       looks.set(soldier.id, look)
@@ -517,8 +519,9 @@ const toward = (value: number, goal: number, step: number): number =>
 function crouch(look: Look, { squad, state, rank }: Soldier, dt: number): void {
   const waits = squad.settled && !squad.wall && !squad.halted && state === 'standing'
   look.waiting = waits ? look.waiting + dt : 0
+  look.wide = waits && look.waiting > rank * crouching.apart
   if (!waits) look.crouch = toward(look.crouch, 0, dt / crouching.upTime)
-  else if (look.waiting > rank * crouching.apart) look.crouch = toward(look.crouch, 1, dt / crouching.downTime)
+  else if (look.wide) look.crouch = toward(look.crouch, 1, dt / crouching.downTime)
 }
 
 /** Whether his feet should be side by side. While he brakes, the stop puts them there. */
@@ -559,6 +562,7 @@ function plant(look: Look, soldier: Soldier, gait: Gait, changed: boolean, dt: n
   const x = soldier.x - look.back * direction
   const still = isStanding(look)
   const wanted = settleFeet(feetAt(look.phase, gait, look.braking, look.ahead), still ? 1 : 0)
+  if (look.wide) Object.assign(wanted, { near: { ...wanted.near, x: wanted.near.x + crouching.spread }, far: { ...wanted.far, x: wanted.far.x - crouching.spread } })
   const along = (x * direction * unit.figure.height) / unit.height
   if (look.feet) stepFeet(look.feet, { along, ...wanted, changed, still, lifted: look.up > footwork.lifted }, dt)
   else look.feet = createFeet(along, wanted.near, wanted.far)
