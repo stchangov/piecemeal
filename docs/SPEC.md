@@ -79,12 +79,19 @@ Built in steps 4a, 4c and 4e. All of it is (proposed).
 * Squads never stand inside each other, however many are in a lane. A squad that passes friends first needs a free spot on the far side, past the wall if they hold one. If there is no room in the lane at all, a squad waits off the map.
 * Lane limit: a lane is full when a side has two squads in it that are not under an order. A squad sent forward does not count until it holds a wall. It is its own on/off setting, `limitsLanes`, and it is off. Spamming squads should fail because they get killed in the open, not because a rule blocks the card.
 * The waiting rule, only when `climbsPastFriends` is off. The lines about waiting squads in this section belong to it too. When a friend already has the wall, a new squad waits behind it. The player can order it past while the front squad stays. If the wall frees up, the waiting squad takes it by itself: it fires about 2 seconds after the squad in front has died, or about 3.5 seconds after that squad is sent on, because its men have to climb out first. A squad that was ordered forward never waits behind another friend's wall.
-* Filling gaps (proposed, not built yet; the user has since changed it so that any class can fill in, see docs/NEXT.md): when a squad on a wall has lost men, a friendly squad climbing past it fills the empty places. This is for both sides. The Game Designer found:
-  * The front men go first, but at least 3 men always go on, so a full squad gives 2 at most. Without that, one or two leftover men went on alone and died.
-  * The rest go over as a smaller squad and act like any other. They don't wait or turn back.
-  * Only the same unit type fills in. A man on his way to his place is not in cover and can't shoot.
-  * It had no clear effect on who wins, so it can come after the climbing rule has been played.
-  * Still open: how long a replacement takes.
+* Filling gaps: when a squad on a wall has lost men, a friendly squad that comes past leaves men in the empty places. This is for both sides, and it can be turned off with `fillsGaps` in the rules data. The user said yes to it.
+  * It happens when the front man of the passing squad is 64 from the wall and has not started to climb. New squads do it, squads the player sent forward, and squads that are held up there.
+  * At least 3 men always go on, so a full squad leaves 2 at most, one of 4 leaves 1, and one of 3 nobody. The others climb over and go on as a smaller squad, with their order if they had one.
+  * The front men stay, unless one is already too close to stop at his place without turning back. They take the free places closest to the middle. The men on the wall stay where they are and keep firing.
+  * They jog straight to their places, which takes about 2 seconds and at most 3. Until then they are in the open: no cover, they don't aim, and they duck under heavy fire. Assault men may fire from the hip. Whoever was firing lowers his gun on the way.
+  * The wall takes no order until they are in place, and shows no arrow.
+  * A squad never gets more men than it came in with. That number stays with it.
+  * Any class can fill in, so a squad can be mixed. Gun teams neither give men nor get any, and it doesn't happen while either squad is face to face with an enemy.
+* Mixed squads: every man keeps his own weapon, range, wounds and look.
+  * On a wall, assault men fire their weak bursts at enemies too far away for them while the riflemen fire as usual.
+  * Sent on, the squad jogs as fast as its slowest man, and only assault men fire on the way. If it is held up, it stops once any man can reach somebody.
+  * It throws grenades as long as an assault man lives, and only he throws. If nobody on the wall had grenades, the wait of his old squad comes with him.
+  * Later: a rifleman or an assault man takes over as loader for a gun that lost its loader.
 * A waiting squad gets no protection from the wall in front of it.
 * With the waiting rule, only one squad can wait in a lane, behind its side's first wall. The lane is full when two of its side's squads are at or short of that wall, standing or still on their way. This limit is also what stops a huge reserve.
 * When a lane is full, clicking it does nothing and the card stays picked and unspent. With the rules as they are no lane is ever full, so it has no look.

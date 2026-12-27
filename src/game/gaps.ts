@@ -1,0 +1,58 @@
+import { slotFor } from './line.ts'
+import { brakeRoom } from './pace.ts'
+import { frontOf } from './walls.ts'
+import { isFacing, type Soldier, type Squad, type World } from './world.ts'
+
+// Filling gaps: when a squad comes past friends on a wall who have lost men, its front men stay there and the rest goes on.
+// So a squad on a wall can be a mixed one. Everybody keeps his own weapon and speed.
+
+export const isMixed = ({ men }: Squad): boolean => men.some(({ unit }) => unit !== men[0].unit)
+
+/** Sends men into the empty places of every squad on a wall, from friends who are about to climb past it. */
+export function fillGaps(world: World): void {
+  if (!world.rules.fillsGaps) return
+  for (const { holder } of world.walls) {
+    if (!holder || !holder.settled || holder.crew || isFacing(holder) || holder.men.length >= holder.size) continue
+    const coming = world.squads.filter((squad) => isComingPast(world, squad, holder)).sort((a, b) => frontOf(b) - frontOf(a))
+    for (const squad of coming) join(world, squad, holder)
+  }
+}
+
+/** Whether a squad is close behind friends on a wall and has not started to climb over it. */
+function isComingPast({ map }: World, squad: Squad, { lane, direction, wall }: Squad): boolean {
+  if (squad.lane !== lane || squad.direction !== direction || squad.wall || squad.leaving === wall) return false
+  if (squad.entering || squad.crew || squad.contesting || isFacing(squad)) return false
+  const past = frontOf(squad) - wall!.x * direction
+  return past >= -map.cover.reach && past < map.cover.climb.from
+}
+
+/** Moves men over to a squad on a wall, the front ones first, each to the free place closest to the middle. Whoever is too close to stop there without turning back goes on. */
+function join(world: World, squad: Squad, holder: Squad): void {
+  const count = Math.min(holder.size - holder.men.length, squad.men.length - world.rules.goOn)
+  for (let left = count; left > 0; left--) {
+    const place = freePlace(holder)
+    const man = squad.men.find((one) => canStopAt(world, one, holder, place))
+    if (!man) return
+    squad.men.splice(squad.men.indexOf(man), 1)
+    bringGrenades(man, squad, holder)
+    Object.assign(man, { squad: holder, place, filling: true, fallingIn: false, setOff: 0, climbsFrom: undefined, shift: undefined, target: undefined })
+    holder.men.push(man)
+  }
+}
+
+function freePlace({ men }: Squad): number {
+  let place = 0
+  while (men.some((man) => man.place === place)) place++
+  return place
+}
+
+const canStopAt = (world: World, man: Soldier, { wall }: Squad, place: number): boolean =>
+  slotFor(world, wall!, { ...man, place }) - man.x * man.direction >= brakeRoom(world, man)
+
+/** Goes on with the throw he has started, unless somebody there is throwing too. The first man with grenades also brings how long his squad still has to wait for the next one. */
+function bringGrenades(man: Soldier, from: Squad, to: Squad): void {
+  if (man.unit.grenade && !to.men.some(({ unit }) => unit.grenade)) to.untilGrenade = from.untilGrenade
+  if (from.throwing?.man !== man) return
+  to.throwing ??= from.throwing
+  from.throwing = undefined
+}

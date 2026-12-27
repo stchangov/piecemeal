@@ -35,6 +35,10 @@ const hasClimbed = ({ walls, map }: World, man: Soldier): boolean =>
 /** Whether a squad has stopped, to fight or in place on or behind a wall. */
 const isStanding = (squad: Squad): boolean => squad.halted || squad.settled
 
+/** What a squad is doing and where its men are, for the message when something is wrong. */
+const describe = ({ wall, settled, halted, ordered, crew, leaving, passingTo, direction, men }: Squad): string =>
+  `[${[direction === 1 ? 'right' : 'left', wall && `wall ${wall.x}`, settled && 'settled', halted && 'halted', ordered && 'ordered', crew && 'gun', leaving && `leaving ${leaving.x}`, passingTo !== undefined && `passing to ${passingTo.toFixed(0)}`].filter(Boolean).join(', ')}: ${men.map(({ x, inLine, filling }) => x.toFixed(0) + (inLine ? '|' : '') + (filling ? 'f' : '')).join(' ')}]`
+
 /** Plays ten minutes at random and checks that no squad is ever stuck, crossed or inside another. For tests. */
 export function playLongBattle(map: MapDef, seed: number, rules: Partial<SquadRules> = {}): void {
   const random = seeded(seed)
@@ -75,7 +79,7 @@ export function playLongBattle(map: MapDef, seed: number, rules: Partial<SquadRu
           check(apart >= squadRules.closestEntering - 0.01, 'enemies too close')
         } else if (isStanding(squad) && isStanding(other)) {
           const closest = Math.min(...squad.men.flatMap((a) => other.men.map((b) => Math.abs(a.x - b.x))))
-          check(closest > squadRules.gap - 1, 'squads inside each other')
+          if (closest <= squadRules.gap - 1) throw new Error(`squads inside each other after ${(step * STEP).toFixed(1)} s in lane ${squad.lane}: ${describe(squad)} and ${describe(other)}`)
         }
       }
       const last = stuck.get(squad)

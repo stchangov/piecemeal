@@ -15,10 +15,12 @@ export function readyFor({ ordered, entering, passingTo, settled, halted, wall }
   return halted && !wall ? 'open' : undefined
 }
 
-/** Whether a squad takes an order, standing as it does now, however much fire it is under. It takes none to go over a wall with no room to land behind it, or it would lose its cover for nothing. */
+/** Whether a squad takes an order, standing as it does now, however much fire it is under. It takes none to go over a wall with no room to land behind it, or it would lose its cover for nothing, and none while men from another squad are on their way into its gaps. */
 export function canOrder(world: World, squad: Squad): boolean {
   const ready = readyFor(squad)
   if (!ready || isFacing(squad) || squad.contesting) return false
+  // Whoever comes to fill its gaps first gets to his place.
+  if (squad.men.some((man) => man.filling)) return false
   return ready === 'open' || hasRoomOver(world, squad)
 }
 

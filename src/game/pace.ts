@@ -5,9 +5,14 @@ import type { Soldier, Squad, World } from './world.ts'
 
 // How fast men move: they walk short stretches and jog across open ground, and brake so that they stop on the right spot.
 
+/** How fast a man jogs: with his squad as fast as its slowest man, and at his own speed once it is on a wall and he goes to his place there. */
+export function jogOf({ unit, squad }: Soldier): number {
+  return squad.settled ? unit.jogSpeed : squad.men.reduce((least, man) => Math.min(least, man.unit.jogSpeed), unit.jogSpeed)
+}
+
 /** Speed a jogging man loses in a second of braking. He gets up to speed just as fast. */
-function brakesOf(world: World, { unit }: Soldier): number {
-  return world.rules.brakeTime > 0 ? unit.jogSpeed / world.rules.brakeTime : Infinity
+function brakesOf(world: World, man: Soldier): number {
+  return world.rules.brakeTime > 0 ? jogOf(man) / world.rules.brakeTime : Infinity
 }
 
 /** How far a man still moves if he starts to brake now. A walking man stops at once. */
@@ -35,7 +40,8 @@ export function chooseGait(world: World, squad: Squad): void {
     const isBraking = man.setOff > 0 && man.jogs && man.speed > 0
     if ((isCrossing && !isBraking) || man.inLine) man.jogs = false
     else if (man.jogs && man.speed > 0) return
-    else if (squad.halted) man.jogs = false
+    // He sets off for his place in the line even if the squad there is fighting.
+    else if (squad.halted && !man.filling) man.jogs = false
     else if (squad.wall && squad.settled) man.jogs = slotFor(world, squad.wall, man) - man.x * man.direction >= jogFrom
     else if (place > 0) man.jogs = squad.men[place - 1].jogs
     else man.jogs = goalOf(world, squad) - man.x * man.direction >= jogFrom
@@ -45,7 +51,8 @@ export function chooseGait(world: World, squad: Squad): void {
 /** How fast the front man takes his next step, if he may. isFightAhead says whether he has an enemy in reach, or will by the time he has stopped. */
 export function leadSpeed(world: World, squad: Squad, isFightAhead: boolean, dt: number): number {
   const [man] = squad.men
-  const { walkSpeed, jogSpeed } = man.unit
+  const { walkSpeed } = man.unit
+  const jogSpeed = jogOf(man)
   // Men still on their way to their places behind a wall go on, even if the squad has started to fight.
   if (!man.jogs || (squad.halted && !squad.wall)) return walkSpeed
   const at = man.x * man.direction
@@ -78,7 +85,7 @@ export function leadSpeed(world: World, squad: Squad, isFightAhead: boolean, dt:
  */
 function paceBehindFriends(world: World, squad: Squad, dt: number): { now: number; then: number } | undefined {
   const [man] = squad.men
-  const { jogSpeed } = man.unit
+  const jogSpeed = jogOf(man)
   // One step more than he needs, as they may already have moved on in this step.
   const distance = 2 * jogSpeed * dt + brakeRoom(world, man, jogSpeed)
   if (nextStep(world, squad, distance) > distance) return undefined
@@ -99,7 +106,8 @@ function climbSpeed(world: World, man: Soldier, dt: number): number {
 /** How fast a man moves toward his next stop, which is some room away. Lining says whether that is his place behind a wall. Lead is how fast the front man goes. */
 export function speedOf(world: World, man: Soldier, room: number, lining: boolean, lead: number, dt: number): number {
   const { rules } = world
-  const { walkSpeed, jogSpeed } = man.unit
+  const { walkSpeed } = man.unit
+  const jogSpeed = jogOf(man)
   const { men, settled, crew } = man.squad
   const walk = walkSpeed * man.pace * (man.fallingIn ? rules.fallInSpeed : 1)
   const brakes = brakesOf(world, man)

@@ -197,7 +197,8 @@ export function chooseShift(world: World, man: Soldier, stopped: boolean): void 
       const left = slotFor(world, wall, man) - man.x * man.direction
       // Braking takes him half as far as he would jog in that time.
       const secondsLeft = man.jogs ? left / jogSpeed + rules.brakeTime / 2 : left / walkSpeed
-      if (secondsLeft > rules.spreadTime) return
+      // One who fills a gap goes straight there.
+      if (secondsLeft > rules.spreadTime && !man.filling) return
       over = man.jogs ? Math.max(secondsLeft, Math.abs(to - man.across) / jogSpeed) : rules.spreadTime
     }
   } else {

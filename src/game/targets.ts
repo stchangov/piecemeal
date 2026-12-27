@@ -13,10 +13,10 @@ function isNear(man: Soldier, other: Soldier, reach: number): boolean {
 export const canReach = (man: Soldier, other: Soldier, reach: number): boolean =>
   !other.squad.entering && isNear(man, other, reach)
 
-/** How far a squad's men shoot, with some extra once it has stopped. A waiting squad may hold its fire until an enemy is close. */
-export function reachOf(world: World, squad: Squad, extra: number): number {
+/** How far a man shoots, with some extra once his squad has stopped. A waiting squad may hold its fire until an enemy is close. */
+export function reachOf(world: World, { squad, unit }: Soldier, extra: number): number {
   const { waitingHoldsFire, waitingRange } = world.rules
-  const reach = squad.men[0].unit.weapon.range + extra
+  const reach = unit.weapon.range + extra
   return waitingHoldsFire && isWaiting(world, squad) ? Math.min(waitingRange, reach) : reach
 }
 
@@ -42,13 +42,15 @@ export function chooseTargets(world: World, squad: Squad): void {
     man.target = target
     aimedAt.set(target, (aimedAt.get(target) ?? 0) + 1)
   }
-  const reach = reachOf(world, squad, world.rules.extraReach)
+  const { extraReach } = world.rules
   if (squad.crew) {
-    aimTeam(world, squad.crew.gunner, squad.men, reach)
+    const { gunner } = squad.crew
+    aimTeam(world, gunner, squad.men, reachOf(world, gunner, extraReach))
     return
   }
   const choosing: { man: Soldier; choices: Soldier[] }[] = []
   for (const man of squad.men) {
+    const reach = reachOf(world, man, extraReach)
     const choices = world.soldiers.filter((other) => canReach(man, other, reach))
     if (man.target && choices.includes(man.target)) aim(man, man.target)
     else choosing.push({ man, choices })

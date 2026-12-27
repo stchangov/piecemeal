@@ -50,6 +50,9 @@ export interface SquadRules {
    * it wait behind the wall for an order instead.
    */
   climbsPastFriends: boolean
+  /** Whether men of a squad that comes past friends on a wall stay there if that squad has lost men, and how many at least go on. */
+  fillsGaps: boolean
+  goOn: number
   /** Whether a lane is full once a side has squadsPerLane squads in it that are not under an order. Only counts with climbsPastFriends. */
   limitsLanes: boolean
   squadsPerLane: number
@@ -102,6 +105,8 @@ export const squadRules: SquadRules = {
   holdBack: 0.85,
   fallInSpeed: 0.6,
   climbsPastFriends: true,
+  fillsGaps: true,
+  goOn: 3,
   limitsLanes: false,
   squadsPerLane: 2,
   waitingHoldsFire: true,

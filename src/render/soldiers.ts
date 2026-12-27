@@ -3,7 +3,7 @@ import { bullets as bulletLook, climbing as climbLook, crouching, duckedJog, foo
 import type { Gait, PartKind } from '../data/types.ts'
 import { isGunner, kneelsAtWeapon, liesDown } from '../game/crew.ts'
 import { climbing, isInPlace, slotFor } from '../game/line.ts'
-import { brakeRoom } from '../game/pace.ts'
+import { brakeRoom, jogOf } from '../game/pace.ts'
 import { isDucked } from '../game/suppression.ts'
 import type { Wall } from '../game/walls.ts'
 import { takeEvents, type GameEvent, type Soldier, type World } from '../game/world.ts'
@@ -529,7 +529,7 @@ function stop(look: Look, soldier: Soldier, world: World, forward: number, dt: n
   const wasStopping = braking.stops
   braking.stops = stops || (wasStopping && speed === 0)
   braking.left = stops ? brakeRoom(world, soldier) * scale : Math.max(0, braking.left - forward * scale)
-  const goal = braking.stops ? Math.min(1, speed / unit.jogSpeed) : 1
+  const goal = braking.stops ? Math.min(1, speed / jogOf(soldier)) : 1
   braking.go = toward(braking.go, goal, (dt / world.rules.brakeTime) * stopping.catchUp)
   if (braking.go === 0) {
     look.settled = 1

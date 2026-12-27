@@ -5,6 +5,7 @@ import { brake, brakeRoom, canBrake, chooseGait, isStopping, isTooSudden, leadSp
 import { finishPassing, lookAhead, mayAdvance, nextStep, onMap } from './spacing.ts'
 import { canFire, createCrew, handOver, isGunner, kneelsAtWeapon, liesDown, reloadTimeOf, stepCrew, type Crew } from './crew.ts'
 import { seesGrenade, stepGrenades, type Grenade, type Throwing } from './grenades.ts'
+import { fillGaps, isMixed } from './gaps.ts'
 import { fireOnTheMove, marchTarget } from './marching.ts'
 import { aimUnderFire, createSuppression, press, stepSuppression, type Suppression } from './suppression.ts'
 import { chooseTargets, isAhead, isThreat, reachOf } from './targets.ts'
@@ -40,6 +41,8 @@ export interface Soldier {
   place?: number
   /** Whether he has got there. From then on he is in cover. */
   inLine: boolean
+  /** On his way to an empty place in the line of another squad than he came with. */
+  filling: boolean
   /** How far past the middle of the wall he was when his squad left it. Below 0 is behind it. */
   climbsFrom?: number
   /** Seconds until it is his turn to climb over the wall. */
@@ -85,6 +88,8 @@ export interface Squad {
   direction: Direction
   /** Living men, front to back when they walk in a row. */
   men: Soldier[]
+  /** How many it had when it came in. It never gets more than that. */
+  size: number
   /** Stopped to fight. */
   halted: boolean
   suppression: Suppression
@@ -164,7 +169,7 @@ export function addSquad(world: World, unit: UnitDef, lane: number, direction: D
     if ((behind - front) * direction < 0) front = behind
   }
   const squad: Squad = {
-    lane, direction, men: [], suppression: createSuppression(),
+    lane, direction, men: [], size: unit.squadSize, suppression: createSuppression(),
     halted: false, entering: true, settled: false, ordered: false, reached: -Infinity, stoodFor: 0, edged: 0, faced: new Set(), untilGrenade: 0,
   }
   for (let rank = 0; rank < unit.squadSize; rank++) {
@@ -179,6 +184,7 @@ export function addSquad(world: World, unit: UnitDef, lane: number, direction: D
       x: front - direction * rules.gap * rank,
       across: rowOf({ rank, id, unit }),
       inLine: false,
+      filling: false,
       setOff: 0,
       speed: unit.jogSpeed,
       jogs: true,
@@ -236,6 +242,7 @@ export function stepWorld(world: World, dt: number): void {
     finishPassing(world, squad)
     settle(world, squad)
   }
+  fillGaps(world)
   const halts = world.squads.map((squad) => shouldHalt(world, squad, dt))
   world.squads.forEach((squad, index) => {
     squad.halted = halts[index]
@@ -265,7 +272,9 @@ export function stepWorld(world: World, dt: number): void {
       if (climb) room = Math.max(climb.left, room)
       if (Math.abs(room) < TINY) room = 0
       // On top of a wall, or still on the way to his place behind one, he walks on whatever the others do.
-      if (!squad.halted || climb || (lining && !man.inLine)) {
+      // In a mixed squad one with nobody in reach can still fire the way he does on the move.
+      const firesFar = squad.halted && !man.target && isMixed(squad) && marchTarget(world, man) !== undefined
+      if (!squad.halted || climb || (lining && !man.inLine) || firesFar) {
         const target = marchTarget(world, man)
         advance(world, man, room, lining, speeds[index], dt, target !== undefined)
         if (target && man.state !== 'lowering' && fireOnTheMove(world, man, dt)) shots.push({ shooter: man, target, marching: true })
@@ -273,7 +282,7 @@ export function stepWorld(world: World, dt: number): void {
         const down = lining ? kneelsInLine(world, man) : place < world.rules.kneelers && !advancing[index]
         if (fight(man, room, down, world, dt) && man.target) shots.push({ shooter: man, target: man.target })
       }
-      if (lining && !man.shift && Math.abs(slotFor(world, squad.wall!, man) - man.x * man.direction) < TINY) man.inLine = true
+      if (lining && !man.shift && Math.abs(slotFor(world, squad.wall!, man) - man.x * man.direction) < TINY) Object.assign(man, { inLine: true, filling: false })
     })
     const [front] = squad.men
     squad.stoodFor = front.state === 'standing' ? squad.stoodFor + dt : 0
@@ -296,10 +305,12 @@ export function stepWorld(world: World, dt: number): void {
  */
 function shouldHalt(world: World, squad: Squad, dt: number): boolean {
   const { rules, soldiers } = world
-  const far = reachOf(world, squad, rules.extraReach)
   // Only the gunner of a team counts, or it would stay for an enemy nobody can shoot.
   const shooters = squad.crew ? [squad.crew.gunner] : squad.men
-  const anyReach = () => shooters.some((man) => soldiers.some((other) => isThreat(world, man, other, far)))
+  const anyReach = () => shooters.some((man) => {
+    const far = reachOf(world, man, rules.extraReach)
+    return soldiers.some((other) => isThreat(world, man, other, far))
+  })
   const rushing = isRushing(world, squad)
   if (squad.halted) {
     if (!anyReach()) return false
@@ -319,10 +330,10 @@ function shouldHalt(world: World, squad: Squad, dt: number): boolean {
   return seesEnemy(world, squad)
 }
 
-/** Whether the front man has an enemy in weapon range, or will by the time he has stopped. */
+/** Whether the front man has an enemy as close as any of them can shoot, or will by the time he has stopped. */
 function seesEnemy(world: World, squad: Squad): boolean {
   const [front] = squad.men
-  const reach = reachOf(world, squad, 0) + brakeRoom(world, front)
+  const reach = Math.max(...squad.men.map((man) => reachOf(world, man, 0))) + brakeRoom(world, front)
   return world.soldiers.some((other) => isThreat(world, front, other, reach))
 }
 
@@ -477,7 +488,8 @@ function advance(world: World, soldier: Soldier, room: number, lining: boolean, 
   bend(soldier, staysDown, world.rules, dt)
   drop(soldier, false, dt)
   const isLow = !staysDown && (soldier.kneel > 0 || soldier.prone > 0)
-  if (soldier.state === 'lowering' && (coast(world, soldier, lining, dt) || soldier.raised > 0 || isLow)) return
+  // One who fills a gap and is on his feet goes at once, and lowers it on the way.
+  if (soldier.state === 'lowering' && !(soldier.filling && !isLow) && (coast(world, soldier, lining, dt) || soldier.raised > 0 || isLow)) return
   // Off a wall with no enemy near, his weapon was not up. He still has to get to his feet with it.
   if (isLow && isGunner(soldier)) return
 

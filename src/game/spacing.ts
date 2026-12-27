@@ -19,10 +19,12 @@ function spanOf(squad: Squad): Span {
 
 /**
  * The stretch a squad stands in, and also the free spot it is heading for if it is passing someone or
- * taking a wall. In place on a wall it keeps the whole line, as men step back when they close up.
+ * taking a wall. In place on a wall it keeps the whole line, as men step back when they close up. Whoever
+ * is on the move into a gap there does not count, as he only comes from the squad behind.
  */
 function claimOf(squad: Squad): Span {
-  const { rear, front } = spanOf(squad)
+  const { front } = spanOf(squad)
+  const rear = squad.men.reduce((last, man) => (man.filling && man.state === 'walking' ? last : Math.min(last, man.x * squad.direction)), Infinity)
   const line = squad.wall ? lineSpan(squad.wall, squad.direction) : { rear, front }
   return { rear: squad.settled ? Math.min(rear, line.rear) : rear, front: Math.max(front, line.front, squad.passingTo ?? front) }
 }
