@@ -6,7 +6,7 @@ import { climbing, isInPlace, slotFor } from '../game/line.ts'
 import { brakeRoom, jogOf } from '../game/pace.ts'
 import { isDucked } from '../game/suppression.ts'
 import type { Wall } from '../game/walls.ts'
-import { takeEvents, type GameEvent, type Soldier, type World } from '../game/world.ts'
+import { takeEvents, type GameEvent, type Soldier, type Squad, type World } from '../game/world.ts'
 import { nearestBlocks } from './blocks.ts'
 import { hitEntry, hitMotion, hitZones, type HitForce, type HitZone } from '../data/hits.ts'
 import { createBullets, landingAt, type Spot } from './bullets.ts'
@@ -101,6 +101,7 @@ interface Look {
 export function createSoldierView() {
   const looks = new Map<number, Look>()
   let fallen: { body: Fallen; look: Look; shows: Omit<FallingLook, 'age'> }[] = []
+  let jogsOff: Squad[] = []
   const debris = createDebris()
   const hitDebris = createHitDebris()
   const guns = createDroppedGuns()
@@ -129,7 +130,7 @@ export function createSoldierView() {
 
   /** Call once after every rules step. */
   function step(world: World, dt: number): void {
-    for (const soldier of world.soldiers) {
+    for (const soldier of everyone(world)) {
       const look = lookOf(soldier)
       age(look, dt)
       look.throwing = throwingNow(soldier, look, dt)
@@ -164,6 +165,9 @@ export function createSoldierView() {
       stepFallen(body, { ...pose, struck: struckNow(look.wounds, pose.kneel, { ...shows, age: body.age + dt }) }, { debris, guns, casings }, dt)
     }
     fallen = fallen.filter(({ body }) => !isGone(body))
+    // Whoever has jogged off the picture is forgotten.
+    for (const squad of jogsOff) if (!world.through.includes(squad)) for (const { id } of squad.men) looks.delete(id)
+    jogsOff = [...world.through]
     debris.step(dt)
     hitDebris.step(dt)
     guns.step(dt)
@@ -202,6 +206,7 @@ export function createSoldierView() {
 
   function show(event: GameEvent, events: readonly GameEvent[], world: World): void {
     const { soldier } = event
+    if (event.type === 'left') return
     // Whoever threw it can be long dead, so he gets no look.
     if (event.type === 'blast') {
       goOff(event.grenade, world)
@@ -418,7 +423,7 @@ export function createSoldierView() {
   }
 
   function draw(ctx: CanvasRenderingContext2D, world: World): void {
-    const men = world.soldiers.filter((soldier) => !isDrawnInTeam(soldier)).map((soldier) => {
+    const men = everyone(world).filter((soldier) => !isDrawnInTeam(soldier)).map((soldier) => {
       const place = placeOf(soldier, world)
       const look = lookOf(soldier)
       return { y: place.groundY, draw: () => drawFigure(ctx, soldier.unit, place, livingPose(soldier, look), look.wounds.missing) }
@@ -462,6 +467,9 @@ export function createSoldierView() {
 
   return { step, draw, shake: grenades.shake, grenades, bodies, bodyPose: fallingPose, poseOf, looks: () => looks.size, droppedGuns: () => guns.all().length, casings: () => casings.all().length, teams, bullets, duckingOf }
 }
+
+/** All living men who show: those in the battle, and those who have broken through and jog off the map. */
+const everyone = ({ soldiers, through }: World): Soldier[] => [...soldiers, ...through.flatMap(({ men }) => men)]
 
 /** The middle of his face, in figure units. */
 const FACE = -124

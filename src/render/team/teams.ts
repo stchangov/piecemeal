@@ -105,7 +105,9 @@ export function createTeams({ debris, guns, casings }: Pieces) {
       leaveWeapon(state, placeOf(state.gunner))
       teams.delete(squad)
     }
-    for (const squad of world.squads) {
+    const squads = [...world.squads, ...world.through]
+    for (const squad of teams.keys()) if (!squads.includes(squad)) teams.delete(squad)
+    for (const squad of squads) {
       const look = squad.crew && teamLookOf(squad.crew.gunner.unit)
       if (!look) continue
       let state = teams.get(squad)
@@ -230,7 +232,7 @@ export function createTeams({ debris, guns, casings }: Pieces) {
 
   /** One layer for each team, and for everything left behind. */
   function layers(world: World, placeOf: Hooks['placeOf'], lookOf: (man: Soldier) => Omit<ManLook, 'neck'>, duckingOf: Hooks['duckingOf']) {
-    const men = world.squads.flatMap((squad) => {
+    const men = [...world.squads, ...world.through].flatMap((squad) => {
       const state = teams.get(squad)
       const poses = posesOf(squad, duckingOf)
       if (!state?.drawn || !poses) return []

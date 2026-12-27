@@ -190,6 +190,7 @@ describe('a gun team that loses a man', () => {
     until(() => now().shots > 0)
     const { map } = world
     world.map = { ...map, player: { ...map.player, stop: squad.men[1].x } }
+    world.rules = { ...world.rules, breaksThrough: false }
     kill(squad.men[0])
     world.squads = [squad]
     world.soldiers = [...squad.men]

@@ -4,6 +4,7 @@ import { chooseShift, climbing, closeUp, kneelsInLine, nextClimb, resetClimb, ro
 import { brake, brakeRoom, canBrake, chooseGait, isStopping, isTooSudden, leadSpeed, speedOf } from './pace.ts'
 import { finishPassing, lookAhead, mayAdvance, nextStep, onMap } from './spacing.ts'
 import { canFire, createCrew, handOver, isGunner, kneelsAtWeapon, liesDown, reloadTimeOf, stepCrew, type Crew } from './crew.ts'
+import { breakThrough, stepThrough } from './breakthrough.ts'
 import { seesGrenade, stepGrenades, type Grenade, type Throwing } from './grenades.ts'
 import { fillGaps, isMixed } from './gaps.ts'
 import { fireOnTheMove, marchTarget } from './marching.ts'
@@ -131,6 +132,8 @@ export type GameEvent =
   | { type: 'died'; soldier: Soldier; headshot: boolean; blast?: Grenade }
   /** A grenade the soldier threw has gone off. Comes before the deaths it causes. */
   | { type: 'blast'; soldier: Soldier; grenade: Grenade }
+  /** A squad got to the far end of its lane and is out of the battle. The soldier is its front man. */
+  | { type: 'left'; squad: Squad; soldier: Soldier }
 
 export interface World {
   map: MapDef
@@ -139,6 +142,8 @@ export interface World {
   squads: Squad[]
   /** Living soldiers only. */
   soldiers: Soldier[]
+  /** Squads that have broken through and only jog off the map. None of their men are among the soldiers. */
+  through: Squad[]
   /** In the air or on the ground. */
   grenades: Grenade[]
   /** Everything since takeEvents was last called, oldest first. */
@@ -153,7 +158,7 @@ export function createWorld(
   random: () => number = Math.random,
   rules: SquadRules = squadRules,
 ): World {
-  return { map, rules, walls: createWalls(map), squads: [], soldiers: [], grenades: [], events: [], nextId: 1, random }
+  return { map, rules, walls: createWalls(map), squads: [], soldiers: [], through: [], grenades: [], events: [], nextId: 1, random }
 }
 
 /**
@@ -297,6 +302,8 @@ export function stepWorld(world: World, dt: number): void {
   for (const shot of shots) if (land(world, shot) === 'headshot') headshots.add(shot.target)
   press(world, shots)
   removeDead(world, headshots, blown)
+  stepThrough(world, dt)
+  breakThrough(world)
 }
 
 /**

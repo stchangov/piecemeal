@@ -12,7 +12,8 @@ const harmless = { ...rifleman, weapon: { ...rifleman.weapon, hitChance: 0 } }
 const still = { ...harmless, walkSpeed: 0, jogSpeed: 0 }
 const { walkSpeed, jogSpeed } = rifleman
 const [near, far] = testMap.lanes[0].walls
-const newWorld = (map = testMap) => createWorld(map, () => 0.5)
+// Squads stay on the map at the end of the lane here, so they have to stop there.
+const newWorld = (map = testMap) => createWorld(map, () => 0.5, { ...squadRules, breaksThrough: false })
 
 function run(world: World, seconds: number, each: () => void = () => {}): void {
   for (let i = 0; i < Math.round(seconds / STEP); i++) {

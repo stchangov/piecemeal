@@ -1,6 +1,6 @@
 import { climbing, landingOf, lineSpan, nextClimb, slotFor, TINY } from './line.ts'
 import { brakeRoom } from './pace.ts'
-import { frontOf, goalOf, wallsAhead } from './walls.ts'
+import { frontOf, goalOf, laneEnd, wallsAhead } from './walls.ts'
 import type { Soldier, Squad, World } from './world.ts'
 
 /** Whether a soldier has walked in from off screen. */
@@ -49,9 +49,7 @@ export const crowdsEnemy = (world: World, squad: Squad): boolean =>
  */
 export function isRoomFor(world: World, squad: Squad, distance: number): boolean {
   const { rear, front } = spanOf(squad)
-  const { player, enemy } = world.map
-  const end = (squad.direction === 1 ? player.stop : enemy.stop) * squad.direction
-  if (front + distance > Math.min(end, furthest(world, squad, world.rules.closestEntering))) return false
+  if (front + distance > Math.min(goalOf(world, { ...squad, wall: undefined, ordered: true, leaving: squad.wall }), furthest(world, squad, world.rules.closestEntering))) return false
   const next = { rear: rear + distance, front: front + distance }
   return !friendsOf(world, squad).some((other) => spanOf(other).front > front && overlaps(world, next, other.settled ? claimOf(world, other) : spanOf(other)))
 }
@@ -157,7 +155,7 @@ export function lookAhead(world: World, squad: Squad, distance: number): 'clear'
   // Anyone who is walking past goes first.
   if (!inTheWay.every(isStaying)) return inTheWay.some(isStaying) ? 'blocked' : 'wait'
   const landing = nextFreeFront(world, squad, friends, step)
-  if (landing > Math.min(goal, furthest(world, squad, world.rules.closest))) return 'blocked'
+  if (landing > Math.min(goal, laneEnd(world, squad.direction), furthest(world, squad, world.rules.closest))) return 'blocked'
   return { passTo: landing }
 }
 

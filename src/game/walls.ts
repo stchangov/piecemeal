@@ -58,11 +58,16 @@ export function goalOf(world: World, squad: Squad): number {
     if (!wall.holder) return lineSpan(wall, squad.direction).rear
     if (!world.rules.climbsPastFriends && isNew(squad) && heldByFriend(wall, squad)) return waitingSpot(world, wall, squad.direction)
   }
-  const { player, enemy } = world.map
-  return (squad.direction === 1 ? player.stop : enemy.stop) * squad.direction
+  return laneEnd(world, squad.direction) + (world.rules.breaksThrough ? NO_BRAKING : 0)
 }
 
-/** Whether a squad is waiting behind a friend's wall, or on its way there. Nobody does if new squads climb past their friends. */
+/** Where a side's lanes end. */
+export const laneEnd = ({ map }: World, direction: Direction): number => (direction === 1 ? map.player.stop : map.enemy.stop) * direction
+
+/** A squad that breaks through heads for a spot this far past the end of the lane, so it doesn't brake for the end. */
+const NO_BRAKING = 40
+
+/** Whether a squad is waiting behind friends, or on its way there with no wall left to climb before that. */
 export function isWaiting(world: World, squad: Squad): boolean {
   if (world.rules.climbsPastFriends || !isNew(squad)) return false
   const [next] = wallsAhead(world, squad)
