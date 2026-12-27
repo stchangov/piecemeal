@@ -11,9 +11,6 @@ interface Held {
   turn: number
 }
 
-/** The swing goes on this long after the weapon has landed, until his far hand is in its place too. */
-export const SWING_ENDS = 1.2
-
 const heldOf = (gun: GunAt, hand: Spot): Held => ({ hand: onGun(gun, hand), turn: allRound(gun)[2] })
 
 const hump = (share: number, [from, to]: readonly [number, number]): number => Math.sin(Math.PI * ease(share, from, to))
@@ -29,7 +26,7 @@ function reachOn({ swing: { top } }: TeamLook, pose: GunnerPose): Spot {
   return topAt(top, x)
 }
 
-const settles = (look: TeamLook, pose: GunnerPose, to: Spot, share: number): Spot => mixSpot(reachOn(look, pose), to, ease(share, 0.9, SWING_ENDS))
+const settles = (look: TeamLook, pose: GunnerPose, to: Spot, share: number): Spot => mixSpot(reachOn(look, pose), to, ease(share, ...look.swing.settles))
 
 /** Where his far hand is on a weapon that has just landed: it comes back along the top to its place. */
 export const handSettles = (look: TeamLook, pose: GunnerPose, share: number): Spot => settles(look, pose, pose.farHand, share)

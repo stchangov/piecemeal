@@ -131,9 +131,9 @@ export interface TeamLook {
     turn: number
     canHand: Spot
     otherHand: Spot
-    /** How long after the gunner the helper ducks. He drops back until he is this far behind him, at so many units in a second, so the barrel stays clear of his face. */
+    /** How long after the gunner the helper ducks. He drops back until he is this far behind him, at so many units in a second, so the barrel stays clear of his face. From this close to a wall it is only near if they stop there, and nothing if they climb over. */
     late: number
-    dropsBack: { to: number; speed: number }
+    dropsBack: { to: number; speed: number; near: number; closes: number }
     /** The first moments of throwing himself down from there, instead of the usual ones, and the helper's first. */
     dropping: readonly StanceKey<GunnerStance>[]
     helperDropping: readonly StanceKey<HelperStance>[]
@@ -149,6 +149,10 @@ export interface TeamLook {
     open: { helped: SwingTime; alone: SwingTime }
     /** The way of his near hand, from that shoulder, and of the muzzle, counted from behind him, up and over. */
     way: readonly { at: number; hand: Spot; turn: number }[]
+    /** The swing goes on after the weapon has landed, until this share of it: from the first one on his far hand goes back to its place. */
+    settles: readonly [from: number, to: number]
+    /** Lying down in the open, dust comes up at this share of the swing, and as his chest is this far down. */
+    dust: { swung: number; down: number }
     /** When his far hand comes to the weapon, when his near hand slides from the stock to the grip, and when the weapon turns over. */
     farHand: readonly [number, number]
     grip: readonly [number, number]
@@ -163,9 +167,9 @@ export interface TeamLook {
   /**
    * A gunner who is alone sets his can down first, to have both hands free. Like the swing it starts so many seconds before he goes
    * down. If he stops all at once, it is over when he is this far down. There his hand lets go, and stoops is how low he bends for it.
-   * In the open the can goes on from there to its place in front, over this share of the swing.
+   * In the open the can goes on from there to its place in front, over the share of the swing that it skids, and is on the ground after the share that it falls.
    */
-  putsDown: { before: number; lasts: number; by: number; lets: { open: Spot; wall: Spot }; stoops: Lowering; skids: number }
+  putsDown: { before: number; lasts: number; by: number; lets: { open: Spot; wall: Spot }; stoops: Lowering; falls: number; skids: number }
   /** Lying down in the open. The turns of the weapon go from behind him, up and over. */
   dropping: readonly StanceKey<GunnerStance>[]
   helperDropping: readonly StanceKey<HelperStance>[]

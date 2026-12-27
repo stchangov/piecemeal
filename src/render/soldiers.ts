@@ -5,6 +5,7 @@ import { isGunner, kneelsAtWeapon, liesDown } from '../game/crew.ts'
 import { climbing, isInPlace, slotFor } from '../game/line.ts'
 import { brakeRoom } from '../game/pace.ts'
 import { isDucked } from '../game/suppression.ts'
+import type { Wall } from '../game/walls.ts'
 import { takeEvents, type GameEvent, type Soldier, type World } from '../game/world.ts'
 import { nearestBlocks } from './blocks.ts'
 import { hitEntry, hitMotion, hitZones, type HitForce, type HitZone } from '../data/hits.ts'
@@ -131,7 +132,7 @@ export function createSoldierView() {
       if (look.dazed && (look.dazed.age += dt) >= look.dazed.lasts) look.dazed = undefined
       // Whoever works a gun together just keeps low.
       stepDucking(look.ducking, isDrawnInTeam(soldier) && look.dazed ? { ...soldier.squad.suppression, level: 1 } : soldier.squad.suppression, soldier.inLine && soldier.squad.wall !== undefined, dt)
-      if (isDrawnInTeam(soldier)) rushInTeam(look, soldier, teams.phaseOf(soldier), dt)
+      if (isDrawnInTeam(soldier)) rushInTeam(look, soldier, world, teams.phaseOf(soldier), dt)
       else rush(look, soldier, dt)
       const x = soldier.x - look.back * soldier.direction
       look.jog = toward(look.jog, soldier.jogs ? 1 : 0, dt / jogging.changeTime)
@@ -345,9 +346,9 @@ export function createSoldierView() {
     if (death.headBlocks) for (const block of nearestBlocks(unit.figure, 'head', look.wounds.missing, hitEntry.ahead, FACE, death.headBlocks)) look.wounds.missing.add(block.id)
     const { zone } = takeRound(soldier, look)
     strike(soldier, look, world, { zone: death.headBlocks ? 'head' : deadly(zone), force: 'kill' })
+    const place = placeOf(soldier, world)
     looks.delete(soldier.id)
     const shows = fallingLook(soldier, death, inTeam)
-    const place = placeOf(soldier, world)
     const empty = looseEmpty(unit, place, livingPose(soldier, look))
     if (empty) debris.add({ ...empty, groundY: place.groundY, scale: soldier.unit.height / soldier.unit.figure.height })
     const dead: Fallen = {
@@ -476,8 +477,8 @@ function fallingLook(soldier: Soldier, death: Death, inTeam: boolean): Omit<Fall
 const isLying = ({ prone }: Soldier): boolean => prone > 0.5
 
 /** How far it is to the middle of the next wall ahead of a man, whoever holds it. The walls lean. */
-function roomToWall({ walls, map }: World, { lane, x, across, direction }: Soldier): number {
-  const ahead = walls.filter((wall) => wall.lane === lane).map((wall) => (wall.x - across * map.cover.slant - x) * direction)
+function roomToWall({ walls, map }: World, { lane, x, across, direction }: Soldier, only?: Wall): number {
+  const ahead = walls.filter((wall) => wall.lane === lane && (!only || wall === only)).map((wall) => (wall.x - across * map.cover.slant - x) * direction)
   return Math.min(...ahead.filter((room) => room > 0))
 }
 
@@ -603,11 +604,16 @@ function rush(look: Look, soldier: Soldier, dt: number): void {
 }
 
 /** The same for the men of a gun team. They stay low while they get down with their gun, and the helper drops back so the barrel stays clear of him. */
-function rushInTeam(look: Look, soldier: Soldier, { phase, isFirst, late, dropsBack }: ReturnType<ReturnType<typeof createTeams>['phaseOf']>, dt: number): void {
+function rushInTeam(look: Look, soldier: Soldier, world: World, { phase, isFirst, late, dropsBack }: ReturnType<ReturnType<typeof createTeams>['phaseOf']>, dt: number): void {
   look.duckedFor = isDucked(soldier) ? look.duckedFor + dt : 0
   const { height, figure } = soldier.unit
   const scale = height / figure.height
-  const by = Math.max(0, dropsBack.to * scale - (soldier.squad.men[0].x - soldier.x) * soldier.direction)
+  // Close to a wall he closes up again: part of the way if they stop there, and all of it if they climb over.
+  const { squad } = soldier
+  const isClose = roomToWall(world, soldier) < dropsBack.closes * scale
+  const stopsThere = squad.wall !== undefined && Math.abs(roomToWall(world, soldier, squad.wall) - roomToWall(world, soldier)) < 1
+  const to = !isClose ? dropsBack.to : stopsThere ? dropsBack.near : 0
+  const by = Math.max(0, to * scale - (squad.men[0].x - soldier.x) * soldier.direction)
   const down = look.duckedFor > (isFirst ? 0 : late)
   if (phase === 'settingUp') look.staysLow = toward(Math.max(look.staysLow, joggingShare(look)), 1, dt / duckedJog.time)
   else if (phase === 'down') Object.assign(look, { rush: 0, staysLow: 0 })
@@ -617,7 +623,11 @@ function rushInTeam(look: Look, soldier: Soldier, { phase, isFirst, late, dropsB
   }
   // A helper who has become the gunner closes up. Else he keeps his distance while he gets down, and is in his place after that.
   if (!isFirst && phase === 'down') look.back = 0
-  else if (isFirst || phase === 'onHisWay') look.back = toward(look.back, down && !isFirst ? by : 0, dt * dropsBack.speed * scale)
+  else if (isFirst || phase === 'onHisWay') {
+    const goal = down && !isFirst && soldier.jogs && look.climb === 0 ? by : 0
+    // He never walks backward for it.
+    if (goal < look.back || soldier.speed > 0) look.back = toward(look.back, goal, dt * dropsBack.speed * scale)
+  }
 }
 
 /** Where a gunner sets his weapon up, from the moment he brakes for it. */

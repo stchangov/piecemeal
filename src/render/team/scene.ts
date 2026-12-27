@@ -8,7 +8,7 @@ import type { HopAt, TeamScene } from './draw.ts'
 import { apart, mix, mixGunner, mixHelper, mixSpot, movedBy, movedGunner, NECK, onBody, onGun, placeGun, reachFor, type GunAt, type GunnerPose } from './joints.ts'
 import { FAR_SHOULDER, helperReach, loadingAt, NEAR_SHOULDER, tossOf } from './load.ts'
 import { canUnder, carrying, carryingWith, droppingAt, helperDroppingAt, helperDropTime, helperMoving, helperRisingAt, kneelingAt, risingAt, type Moving } from './moves.ts'
-import { handSettles, SWING_ENDS, swungAt } from './swing.ts'
+import { handSettles, swungAt } from './swing.ts'
 
 // Works out how a team looks from what the rules say about it. Nothing here changes the rules.
 
@@ -153,6 +153,7 @@ export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Sold
   const wasDown = state.share
   state.share = share
   const wasSwung = state.swing
+  const [, swingEnds] = look.swing.settles
   stepSwing(state, look, live, helped, dt)
   const { where } = state
   const { crew, men: { length: count } } = squad
@@ -175,8 +176,9 @@ export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Sold
     drawn = settingUpAt(state, look, carried, live, helped)
     // Its legs come down just before it is at rest, and he a little before that or after it.
     if (where === 'open') {
-      if (wasSwung < LANDS && state.swing >= LANDS) news.landed.push([look.open.gunner.gun[0] + look.bipod.feet[0][0] - 4, 0])
-      if (wasDown < LIES && share >= LIES) news.landed.push([look.open.gunner.hip[0] + 40, 0])
+      const { dust } = look.swing
+      if (wasSwung < dust.swung && state.swing >= dust.swung) news.landed.push([look.open.gunner.gun[0] + look.bipod.feet[0][0] - 4, 0])
+      if (wasDown < dust.down && share >= dust.down) news.landed.push([look.open.gunner.hip[0] + 40, 0])
     }
   } else if (!isUp) {
     mode = 'rise'
@@ -186,7 +188,7 @@ export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Sold
   } else {
     mode = 'work'
     drawn = workingAt(state, look, weapon, helped, news, dt, helperLow)
-    if (state.swing < SWING_ENDS) drawn.gunner.farHand = handSettles(look, drawn.gunner, state.swing)
+    if (state.swing < swingEnds) drawn.gunner.farHand = handSettles(look, drawn.gunner, state.swing)
   }
   if (mode !== 'work') {
     state.ready = 0
@@ -210,7 +212,7 @@ export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Sold
 
   mode += `${where}${count}${gunner.id}${state.settled >= helperDropTime(look)}`
   // In the middle of its swing the weapon moves fast, but every picture follows from the last.
-  const swings = !state.mode.startsWith('rise') && wasSwung < SWING_ENDS && state.swing > 0 && Math.abs(state.swing - wasSwung) < 0.15 && helped === state.helped
+  const swings = !state.mode.startsWith('rise') && wasSwung < swingEnds && state.swing > 0 && Math.abs(state.swing - wasSwung) < 0.15 && helped === state.helped
   blend(state, look, drawn, mode, shift, dt, swings)
   state.helped = helped
   state.x = x
@@ -219,19 +221,16 @@ export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Sold
   return news
 }
 
-/** How far the weapon has swung as its legs touch the ground, and how far down he is as his chest does. */
-const LANDS = 0.95
-const LIES = 0.64
-
 /**
  * Follows the weapon on its way to the front. It starts while he brakes and lands as he gets down. If he has to go on after all it
  * goes back the way it came. One who is alone sets his can down first.
  */
 function stepSwing(state: TeamState, { swing, putsDown }: TeamLook, { setsUp, stopsIn }: Walking, helped: boolean, dt: number): void {
   const { share } = state
+  const [, ends] = swing.settles
   if (state.taking) {
     // The weapon is already standing.
-    Object.assign(state, { swing: SWING_ENDS, puts: 1, since: { swing: 0, puts: 0 } })
+    Object.assign(state, { swing: ends, puts: 1, since: { swing: 0, puts: 0 } })
     return
   }
   if (state.isRising || (share === 0 && state.swing > 1)) {
@@ -242,12 +241,12 @@ function stepSwing(state: TeamState, { swing, putsDown }: TeamLook, { setsUp, st
   const { before, lasts, lands } = swing[state.where][helped ? 'helped' : 'alone']
   // With his helper gone, the can is already on the ground if the weapon is on its way.
   if (state.helped && !helped && state.swing > 0) state.puts = state.since.puts = 1
-  if (share === 1) state.swing = state.swing < 1 ? SWING_ENDS : Math.min(SWING_ENDS, state.swing + dt / lasts)
+  if (share === 1) state.swing = state.swing < 1 ? ends : Math.min(ends, state.swing + dt / lasts)
   else if (share > 0) {
     const { since } = state
     const from = helped || since.puts === 1 ? 0 : putsDown.by
     if (!helped) state.puts = mix(since.puts, 1, Math.min(1, share / putsDown.by))
-    state.swing = Math.min(SWING_ENDS, mix(since.swing, 1, Math.max(0, (share - from) / (lands - from))))
+    state.swing = Math.min(ends, mix(since.swing, 1, Math.max(0, (share - from) / (lands - from))))
   } else {
     if (!setsUp) {
       state.swing = Math.max(0, state.swing - dt / lasts)
@@ -281,12 +280,12 @@ function settingUpAt({ where, share, swing, puts }: TeamState, look: TeamLook, c
   const [x, y, turn] = place.gunner.gun
   const to = { gun: { x: x + ahead, y, turn, flip: 1 as const }, nearHand: place.gunner.nearHand, farHand: place.gunner.farHand }
   if (helped) return { gunner: swungAt(look, body, from, to, swing, 1 - duck), pack: 1 }
-  const { lets, skids } = look.putsDown
+  const { lets, falls, skids } = look.putsDown
   const letsGo: Spot = [lets[where][0] + left - along, lets[where][1]]
   const hand = mixSpot(onGun(from.gun, from.farHand), letsGo, ease(puts, 0, 1))
   const gunner = swungAt(look, body, from, to, swing, 1 - duck, hand)
   const held = canUnder(reachFor(onBody(gunner, gunner.farShoulder), hand))
-  const can: Spot = [mix(held[0], place.can.alone + ahead, ease(swing, 0, skids)), mix(held[1], 0, ease(swing, 0, 0.15))]
+  const can: Spot = [mix(held[0], place.can.alone + ahead, ease(swing, 0, skids)), mix(held[1], 0, ease(swing, 0, falls))]
   return { gunner, can: canAt(can, 0, -1, true), pack: 1 }
 }
 

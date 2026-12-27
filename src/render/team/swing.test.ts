@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { testMap } from '../../data/ww2/maps/test.ts'
 import { enemyRifleman, machineGunner, rifleman } from '../../data/ww2/units.ts'
-import { seeded, withoutWalls } from '../../game/testMap.ts'
+import { garrison, seeded, withoutWalls } from '../../game/testMap.ts'
 import { addSquad, createWorld, stepWorld } from '../../game/world.ts'
 import { createSoldierView } from '../soldiers.ts'
 import { testCanvas } from '../testCanvas.ts'
-import { apart, onGun } from './joints.ts'
+import { climbing } from '../../game/line.ts'
+import { apart, onBody, onGun } from './joints.ts'
 
 const STEP = 1 / 60
 const look = machineGunner.weapon.team!.look!
@@ -151,4 +152,66 @@ describe.each([1, -1] as const)('a gun team under heavy fire on the way, going %
     expect(from[1]! - from[0]!).toBeCloseTo(look.ducked.late, 1)
     expect(Math.abs(squad.men[0].x - x)).toBeCloseTo((30 * STEP) * machineGunner.jogSpeed, 0)
   })
+})
+
+/** Where a man of the team is drawn, in screen pixels along the map. */
+const hipsOf = ({ x, drawn }: ReturnType<ReturnType<typeof comesIn>['now']>, direction: 1 | -1): number =>
+  ((drawn!.helper!.hip[0] + x) * direction * machineGunner.height) / machineGunner.figure.height
+
+it.each([1, -1] as const)('a loader who is killed while ducked falls from where he is drawn, going %d', (direction) => {
+  const { world, squad, step, now, view } = comesIn('open', true, direction, true)
+  for (let i = 0; i < 3 / STEP; i++) step()
+  const before = hipsOf(now(), direction)
+  const loader = squad.men[1]
+  // He is drawn well behind where he stands.
+  expect((loader.x - before) * direction).toBeGreaterThan(10)
+  loader.health = 0
+  world.events.push({ type: 'hit', soldier: loader, fatal: true })
+  step()
+  const body = view.bodies().find(({ soldier }) => soldier === loader)!
+  expect(Math.abs(body.place.x - before)).toBeLessThan(4)
+})
+
+it.each([1, -1] as const)('a loader under heavy fire is where he stands by the time he climbs over a wall friends hold, going %d', (direction) => {
+  const world = createWorld({ ...testMap, enemyHolds: [] }, seeded(5))
+  garrison(world, direction === 1 ? rifleman : enemyRifleman, 1, direction)
+  const squad = addSquad(world, machineGunner, 1, direction)
+  const view = createSoldierView()
+  let climbs = 0
+  let behind = 0
+  for (let i = 0; i < 25 / STEP; i++) {
+    Object.assign(squad.suppression, { level: 1, quiet: 0 })
+    stepWorld(world, STEP)
+    view.step(world, STEP)
+    const loader = squad.men[1]
+    const away = Math.abs(hipsOf(view.teams.stateOf(squad)!, direction) - loader.x)
+    behind = Math.max(behind, away)
+    if ((climbing(world, loader)?.height ?? 0) < 0.3) continue
+    climbs++
+    expect(away).toBeLessThan(4)
+  }
+  expect(behind).toBeGreaterThan(8)
+  expect(climbs).toBeGreaterThan(10)
+})
+
+it('brings the stock down to his belt in the middle of the swing, with his far shoulder held back only on a calm jog', () => {
+  const [calm, ducked] = [false, true].map((underFire) => {
+    const { until, now } = comesIn('wall', true, 1, underFire)
+    until(() => now().swing >= 0.36)
+    return now().drawn!.gunner
+  })
+  for (const pose of [calm, ducked]) {
+    const [, shoulder] = onBody(pose, pose.nearShoulder)
+    expect(onGun(pose.gun, pose.nearHand)[1] - shoulder).toBeGreaterThan(35)
+  }
+  expect(calm.farShoulder[0]).toBeLessThan(ducked.farShoulder[0] - 8)
+})
+
+it('has his head up again by the time he is down', () => {
+  const { until, now, view, squad, gunner } = comesIn('open', true, 1, true)
+  const neck = () => view.teams.posesOf(squad, view.duckingOf)!.gunner.low.neck
+  until(() => now().swing > 0)
+  const before = neck()
+  until(() => gunner.prone === 1)
+  expect(neck()).toBeLessThan(before - 2)
 })
