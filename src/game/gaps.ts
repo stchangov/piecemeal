@@ -9,7 +9,7 @@ import { isFacing, type Soldier, type Squad, type World } from './world.ts'
 
 export const isMixed = ({ men }: Squad): boolean => men.some(({ unit }) => unit !== men[0].unit)
 
-/** Sends men into the empty places of every squad on a wall, from friends who are about to climb past it. */
+/** Sends men into the empty places of every squad on a wall, from friends who come past it. */
 export function fillGaps(world: World): void {
   if (!world.rules.fillsGaps) return
   for (const { holder } of world.walls) {
@@ -21,12 +21,11 @@ export function fillGaps(world: World): void {
   }
 }
 
-/** Whether a squad is close behind friends on a wall and has not started to climb over it. */
+/** Whether a squad has come close behind friends on a wall, or is already on its way over it. Who of them can still stay is up to canStopAt. */
 function isComingPast({ map }: World, squad: Squad, { lane, direction, wall }: Squad): boolean {
   if (squad.lane !== lane || squad.direction !== direction || squad.wall || squad.leaving === wall) return false
   if (squad.entering || squad.crew || squad.contesting || isFacing(squad)) return false
-  const past = frontOf(squad) - wall!.x * direction
-  return past >= -map.cover.reach && past < map.cover.climb.from
+  return frontOf(squad) - wall!.x * direction >= -map.cover.reach
 }
 
 /** Moves men over to a squad on a wall, the front ones first, each to the free place closest to the middle. Whoever is too close to stop there without turning back goes on, and one with a grenade at his feet takes no place. */

@@ -105,6 +105,21 @@ describe('who stays', () => {
     expect(squad.men).toHaveLength(3)
   })
 
+  it.each([1, -1] as const)('is also whoever is still behind the wall when the front men are already climbing over, going %d', (direction) => {
+    const world = createQuiet()
+    const holder = hold(world, rifleman, 5, direction)
+    const { x: wallX } = holder.wall!
+    const squad = addSquad(world, rifleman, 0, direction)
+    const [front] = squad.men
+    until(world, () => (front.x - wallX) * direction > testMap.cover.climb.from + 5)
+    for (const man of holder.men.slice(0, 2)) man.health = 0
+    stepWorld(world, STEP)
+    until(world, () => holder.men.length === 5 && onTheWay(holder).length === 0)
+    expect(squad.men).toHaveLength(3)
+    expect(squad.men[0]).toBe(front)
+    expect(holder.men.every((man) => isInPlace(world, man))).toBe(true)
+  })
+
   it('is the front men, in the free places closest to the middle, and nobody on the wall moves', () => {
     const world = createQuiet()
     const holder = hold(world, rifleman, 3)
