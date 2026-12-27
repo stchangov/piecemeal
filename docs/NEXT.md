@@ -241,6 +241,29 @@ The first replaces the grenade part ("a new part 2") of the message above.
 >
 > Both are in the group "Gun team under fire on the move". The numbers are in the "GUN TEAM DUCKED" block, in LOOK, LOADER, SWING and WAY. Put them in the data files. Compare the game with the page side by side, have the Code Reviewer check it, run all tests and the build, commit in separate pieces, push, and don't merge into main.
 
+#### The user's yes to filling gaps, the loader's foot, and battles (2026-12-26, word for word)
+> Read CLAUDE.md and docs/NEXT.md first.
+>
+> 1. Yes, build filling gaps exactly as in "The Game Designer's proposal for filling gaps", without the loader for now. Yes to all four of his questions: squads I sent forward also leave men, the wall takes no order for the 2 to 3 seconds until they are in place, assault squads give men too, and the loader waits.
+> * I should see at a glance that men are joining: they jog straight to their places, without stopping or turning back and forth.
+> * Also fix the older fault he found: a squad held up behind its own gun team on the second wall stands too close to the loader. Then run the 10 minute battles with guns again, with no squads inside each other.
+> * The proposal was tested with throws in the open from 70. Now it is 130, so check the main numbers again. If they are close, go on. If not, show me.
+>
+> 2. Fix the ducked loader's sliding foot. Do it like the animation page: he jogs on a moment longer, then gets down. At most as much sliding as when he is not ducked. The first shot stays at the same time.
+>
+> 3. While you build that, start the Game Designer on the next step, battles and orders together, as described in docs/NEXT.md: why a battle is decided after a minute, and why good orders don't matter. He should test on the rules with filling gaps, so give him that version as soon as it works. Show me the results and one recommendation, and wait for my yes.
+>
+> Have the Code Reviewer check 1 and 2, fix real bugs that have a clear fix, run all tests and the build, commit in separate pieces, push, and don't merge into main. Tell me what to look at when I play.
+
+#### The simpler rule for filling gaps (2026-12-26, word for word)
+> I played filling gaps, and one thing looks wrong: 1 rifleman was left on a wall, 5 assault troops came past, and only 2 stayed while 3 went on. The wall still had 2 empty places.
+>
+> Make it simple: men who come past fill the wall completely, up to 5, and everyone who doesn't fit goes on, even if that is only one man. Drop the rule that at least 3 always go on. No other exceptions, this should feel casual.
+>
+> Let the Game Designer finish what he is running now, don't start him over. Afterwards check the main numbers for filling gaps and for his recommendation again with this rule. If something gets much worse, tell me. Otherwise keep it.
+>
+> Update the tests and the notes, have the Code Reviewer check it, commit and push, and don't merge into main.
+
 #### The order now, and where it stands
 The numbers in the first message above are the old ones. This is the order that counts:
 1. [x] Part 1: nobody is stopped by heavy fire. The user said yes. The rule is in the next section.
@@ -259,8 +282,9 @@ The numbers in the first message above are the old ones. This is the order that 
      * A gunner who is alone sets his can down while he brakes. In the open he shoves it forward to where he will lie. The page has no picture of that, so the user has yet to say whether it looks right.
      * `node sims/browser/gunSwing.mjs`, also with `ducked`, puts the page above the game, both directions.
      * The Code Reviewer checked them. Fixed, with tests: a loader killed while ducked jumped 17 pixels forward, he climbed in the air in front of a wall, and he walked backward if the team stood still. The rules and the first shot are unchanged.
-     * [ ] Left for the user to see: ducked, the loader closes up while he gets down, so his front foot slides about 13 to 18 pixels under him, against 5 to 10 when he is not ducked. On the page he jogs on a moment longer instead. Also rare and tiny: two jumps of 1 pixel too much in 46 long random battles.
-4. [ ] Filling gaps, from the second addition above, with mixed squads. The Game Designer's proposal is under "The Game Designer's proposal for filling gaps" below. **Waiting for the user's yes**, nothing built.
+     * [x] The ducked loader's sliding foot. When the gunner stops, he is drawn jogging on until he is 35 behind his place in the open and 6 at a wall (`dropsBack.stops`), brakes there and then gets down (`goOn` in `soldiers.ts`). His front foot slides 31 instead of 70 in the open and 15 instead of 35 at a wall, in the units of the page, against 38 and 20 when he is not ducked. In the open he is down 0.3 seconds later than before. The first shot is unchanged.
+     * Rare and tiny: two jumps of 1 pixel too much in 46 long random battles.
+4. [x] Filling gaps, with mixed squads, any class. The wall is filled up completely and whoever doesn't fit goes on, even one man. The rule is in `src/game/gaps.ts`, turned on with `fillsGaps` in `src/data/rules.ts`. The results are in "Filling gaps as built" below.
 5. [ ] Battles and orders together: why a battle is decided after a minute, and why good orders don't matter. What the user wants and what to compare is in the section above. The Game Designer works it out, then **wait for the user's yes**. Known so far:
    * Six battles of 5 minutes with all three cards: without any orders 25 men lost and 150 killed on average, spamming the middle lane 18 lost and 148 killed.
    * With an enemy gun in every lane at the start and in every second enemy squad, on the new rule: spamming the middle fails (1284 lost, 244 killed in six battles, against 180 / 666 on the old rule), but never giving orders (183 / 660) still does as well as good orders (184 / 662).
@@ -342,7 +366,34 @@ Won, average of the three lanes, 400 fights per lane for the first five rows, 20
 * Why an order made such a difference: a squad that stops at 120 has only one or two enemies within reach, one that goes on has all of them. Tried and too strong for the ordered squad: 130 for both with a scatter of up to 60 (59 / 74) or 100 (57 / 65).
 * Grenades are still rare in battles, 1 or 2 in 5 minutes, until battles last longer.
 
-#### The Game Designer's proposal for filling gaps (waiting for the user's yes)
+#### Filling gaps as built
+These numbers are from the first version, where at least 3 men always went on. The user dropped that after playing it, see "The simpler rule for filling gaps" above. Won out of 100, 400 fights per lane, without and with filling gaps, now with throws in the open from 130. Close to the proposal, so it went on without asking.
+
+| Scene | Proposal | Built |
+|---|---|---|
+| 3 rifles + rifles | 46 to 59 | 45 to 57 |
+| 3 assault + rifles | 31 to 62 | 32 to 56 |
+| 3 rifles + assault | 74 to 79 | 71 to 78 |
+| 3 rifles hold against 5 assault, alone, with 2 more rifles / 2 assault | 7, 63 / 80 | 9, 64 / 74 |
+| 3 and 5 assault men at a rifle wall | 3 and 53 | 2 and 53 |
+
+* Men are in place after about 2 seconds, at most 2.9. 2 to 3% die on the way. Squads of one class fight exactly as before.
+* A man who joins on his feet doesn't wait to lower his gun, and starts sideways at once, so he never stops on the way.
+* Fixed on the way: the rest of a squad could walk into its own men who had just been told to stay.
+* The older fault is fixed: a squad behind a gun team that gets the wall ahead of it now keeps clear of the loader's place there (`claimOf` in `spacing.ts`). It stood 10.7 pixels from him instead of 14.
+
+**The Code Reviewer's findings** on filling gaps, the loader's foot and the fault behind the gun team:
+* Fixed, each with a test: a man on his way into a gap threw his grenade too far, as throws are measured from the wall; a man with a grenade at his feet could take a place; a mixed squad that fires in the open counted as standing around, and its steps did not count as edging forward. The rules that had no test have one now.
+* [ ] For the user: if a man on the wall dies while others are on their way, the line closes up as in rule 11, so one of them can turn to another place. That was 1 of 39 men in normal battles, and 24 of 150 with a man killed every 0.8 seconds. The reviewer suggests to leave it. The other way is that they keep their places until they are there, which leaves a hole for up to 3 seconds.
+* [ ] Seen by the main session: a mixed squad that stops in the open far from the enemy still walks closer, weapons up, until its assault men can fire too (about 65 to 85 pixels in a test). It is the older rule for men who are left out, not a new one.
+* Left alone, small: the wall can be without orders for up to 5 seconds if new gaps open meanwhile, a gap that opens late gives a short sideways way in, and `isTightSpot` leaves a bit too much room for a mixed squad.
+
+**The Code Reviewer on the simpler rule.** A squad that stays completely causes no trouble anywhere, and 3 or 4 men who join at once jog straight to their places.
+* Fixed, with a test: once the front man had started to climb, nobody behind him filled a place that opened up. In 10 random battles 17 men climbed past a gap that way, against 79 who filled one. With the fix it was 5, all in the moment the gap opened.
+* Men who start further back need up to about 3.5 seconds to their places. 3 of 58 turned on the way because a man on the wall died.
+* [ ] Older, small, not fixed: if the front man dies just after his squad leaves a wall, the next one keeps his `fallingIn` mark and walks slowly until he jogs, about 1.6 seconds lost. Clear it for whoever is first in the row.
+
+#### The Game Designer's proposal for filling gaps (built, but "at least 3 go on" was dropped)
 Build it for riflemen and assault troops, any class, with at least 3 men always going on. Leave the loader for later.
 
 **When.** 1. A wall squad has gaps when it has fewer men than its unit starts with (5), and never gets more than that. The number stays with it once it is mixed. 2. It happens when the front man of a friendly squad from behind is 64 from the middle of the wall and has not started to climb: new squads, squads under an order and squads held up there. 3. Not if either squad is face to face with an enemy, the passing one is still coming onto the map, is fighting over a wall or is a gun team, or the wall squad is not in place yet or is a gun team. 4. Of two squads at once the front one fills first, and the places are taken at that moment.
@@ -367,8 +418,6 @@ Build it for riflemen and assault troops, any class, with at least 3 men always 
 * Code that expects one class: small, about 75 new lines and 25 changed ones. Range (`reachOf`, `shouldHalt`, `seesEnemy`), speed (`leadSpeed`, `speedOf`, `brakesOf`), `stepThrow`, `canOrder`, `rowOf`, and the click area in `orderSign.ts`. All drawing already goes man by man.
 * A rifleman as a loader is medium: the rule is small, but both men are drawn from the gun's data as one picture. A gun team sharing a wall with riflemen is big, and he advises against it.
 * His questions: do squads the user sent forward also leave men (yes), is it fine that the wall takes no order for 2 to 3 seconds (yes), do assault squads give men too (yes), does the loader wait (yes).
-* To check again after building: the 10 minute battles with guns, where 2 of 16 had squads inside each other instead of 0. He found an older fault behind it: a squad held up behind its own gun team on the second wall stands too close to the loader.
-* His trial version is in `scratchpad/gaps-rule` of the session of 2026-12-26 and may be gone.
 
 #### The Game Designer's rule for part 1, in full
 From 2026-12-26. The user said yes, but the hit chance in the open is to be 75% at most, with more damage instead, see above. The option in the tests was called `final`.
@@ -817,6 +866,8 @@ The battle scripts are in `sims/`, run from the project folder. They are quick t
 | `node sims/coverfight.ts '{"now":{"aim":0.3,"covered":0.75}}' 0,1,2 100 rifles` | The gun against rifles in cover: how long it lasts and how many riflemen die. The scenes are in the file. |
 | `node sims/walls.ts '{}' 0 400 0` | The walls table for one lane (0 top, 1 middle, 2 bottom). Add other walls for the bottom lane at the end, such as `315,645`. Average men lost in the wins is in brackets. |
 | `BANDS=1 node sims/grenades/run.ts openR,openRGo 0,1,2 400` | What assault squads and their grenades do, one fight at a time. The scenes are in the file. `BANDS=1` adds how good throws are by distance, `SEED=9000` plays other fights, `MIRROR=1` goes the other way. |
+| `GUNS=1 node sims/gaps/checks.ts 2-2` | 10 minute random battles, seeds from-to, with the checks of the long battle tests: nobody stuck, and no squads inside or past each other. `OFF=1` plays without filling gaps, `GUNS=1` puts a gun team in every enemy lane. About a minute each. |
+| `node sims/gaps/scenes.ts past:R3:R 0,1,2 400` | Single fights with filling gaps. The scenes are in the file, `:off` plays without it. |
 | `node sims/inside.ts '{}' 1-2 spam v` | Squads standing inside each other, 10 minute battles. Modes: `random`, `spam`, `flood`. |
 | `node sims/crowd.ts '{}' 1-2` | Men of one squad stuck in the same spot. |
 | `node sims/casings.ts` | How many casings are out at once. |
