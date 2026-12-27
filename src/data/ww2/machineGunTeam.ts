@@ -181,6 +181,16 @@ export const machineGunTeam: TeamLook = {
   // The receiver on his shoulder, the barrel up behind him and a hand holding the stock down in front.
   carry: { rests: [30, -70], shoulder: [-10, -44], turn: 0.42, nearHand: [-6, -70], farHand: [30, -50] },
   helperCarry: { tip: 0.18, head: 0.04, nearHand: [18, -46], farHand: [2, -50] },
+  ducked: {
+    tip: 0.62, head: 0.36, hand: [39, -65], turn: Math.PI + 0.4, canHand: [22, -38], otherHand: [28, -42],
+    late: 0.12, dropsBack: { to: 130, speed: 64 },
+    dropping: [
+      [0.13, { ...tucked, hip: [1, -31], tip: 0.68, head: 0.12, near: leg([14, -22], [-4, -10], [-1, -7, 0]) }],
+      [0.27, { ...gathered, tip: 0.92, head: 0.05, near: leg([16, -13], [-2, -11], [-6, -9, 0.6]) }],
+    ],
+    helperDropping: [[0.22, { ...helperDropping[0][1], hip: [-104, -33], tip: 0.62, head: 0.1, farHand: [-80, -40] }]],
+    neckBy: 0.6,
+  },
   open: {
     gunner: prone, helper: helperInOpen, can: { helped: -43, alone: 72 }, spare: -30, meet: [-29, -58],
     toss: { helped: -150, alone: -78, spread: 26 }, first: { helped: helpedOpen, alone: aloneOpen }, again,

@@ -22,7 +22,7 @@ import { createFeet, stepFeet, type Feet } from './feet.ts'
 import { drawFigure, handOf, locate, limbsOf, looseEmpty, muzzleOf, STANDING, type Place, type Pose } from './figure.ts'
 import { createHitDebris } from './hitDebris.ts'
 import { noWounds, placeOfHit, stepWounds, struckNow, wound, type FallingLook, type Wounds } from './hits.ts'
-import { createDucking, jolt, manLowering, mixLowering, NOT_LOW, stepDucking, type Ducking } from './lowering.ts'
+import { addLowering, createDucking, duckedLowering, jolt, manLowering, mixLowering, NOT_LOW, stepDucking, type Ducking } from './lowering.ts'
 import { ease } from './random.ts'
 import { nearLeads } from './slide.ts'
 import { jointsOf } from './team/joints.ts'
@@ -74,6 +74,9 @@ interface Look {
   /** How long he has been ducked on his way, in seconds, and how far down he is. */
   duckedFor: number
   rush: number
+  /** How much a man of a gun team stays ducked while he gets down with it, and how far he has dropped back behind his gunner, in screen pixels. */
+  staysLow: number
+  back: number
   /** How far the weapon is turned toward a neighboring lane. -1 up, 1 down. */
   laneAim: number
   /** What the rounds that hit him have done. */
@@ -106,11 +109,17 @@ export function createSoldierView() {
     if (!look) {
       look = {
         lastX: soldier.x, lastAcross: soldier.across, waiting: 0, crouch: 0, climb: 0, up: 0, hold: { x: 0, y: 0 }, phase: startingPhase(soldier), jog: soldier.jogs ? 1 : 0, settled: 0, still: 0, ahead: 1,
-        sinceShot: Infinity, inBurst: 0, ducking: createDucking(), duckedFor: 0, rush: 0, laneAim: 0, wounds: noWounds(),
+        sinceShot: Infinity, inBurst: 0, ducking: createDucking(), duckedFor: 0, rush: 0, staysLow: 0, back: 0, laneAim: 0, wounds: noWounds(),
       }
       looks.set(soldier.id, look)
     }
     return look
+  }
+
+  /** Where a man is drawn. */
+  function placeOf(soldier: Soldier, world: World): Place {
+    const place = standsAt(soldier, world)
+    return { ...place, x: place.x - (looks.get(soldier.id)?.back ?? 0) * soldier.direction }
   }
 
   /** Call once after every rules step. */
@@ -122,18 +131,20 @@ export function createSoldierView() {
       if (look.dazed && (look.dazed.age += dt) >= look.dazed.lasts) look.dazed = undefined
       // Whoever works a gun together just keeps low.
       stepDucking(look.ducking, isDrawnInTeam(soldier) && look.dazed ? { ...soldier.squad.suppression, level: 1 } : soldier.squad.suppression, soldier.inLine && soldier.squad.wall !== undefined, dt)
-      rush(look, soldier, dt)
+      if (isDrawnInTeam(soldier)) rushInTeam(look, soldier, teams.phaseOf(soldier), dt)
+      else rush(look, soldier, dt)
+      const x = soldier.x - look.back * soldier.direction
       look.jog = toward(look.jog, soldier.jogs ? 1 : 0, dt / jogging.changeTime)
       const { gaits } = soldier.unit
       const gait = mixGaits(gaits.walk, gaits.jog, look.jog)
-      const forward = (soldier.x - look.lastX) * soldier.direction
+      const forward = (x - look.lastX) * soldier.direction
       const moved = Math.hypot(forward, soldier.across - look.lastAcross)
       look.phase += moved / cycleLength(soldier.unit, gait)
       const wasStanding = isStanding(look)
       look.still = moved > 0 ? 0 : look.still + dt
       if (moved > 0) look.ahead = toward(look.ahead, forward / moved, dt / footwork.turnTime)
       const changed = stop(look, soldier, world, forward, dt)
-      look.lastX = soldier.x
+      look.lastX = x
       look.lastAcross = soldier.across
       crouch(look, soldier, dt)
       climb(look, soldier, world)
@@ -298,6 +309,7 @@ export function createSoldierView() {
     // The round that kills him counts, whoever else hits him in the same moment.
     if (struck.round?.force !== 'kill') struck.round = round
     const to = landingAt(world, soldier, target, hit, inBurst, round && heightOf(target, struck, round.zone))
+    if (hit) to.x -= struck.back * target.direction
     // This round is already gone from his magazine.
     bullets.add(bullet, from, to, magazine - soldier.rounds - 1)
     for (const man of world.soldiers) {
@@ -529,7 +541,8 @@ function stop(look: Look, soldier: Soldier, world: World, forward: number, dt: n
 
 /** Moves his feet, and keeps them where they are while they are on the ground. */
 function plant(look: Look, soldier: Soldier, gait: Gait, changed: boolean, dt: number): void {
-  const { unit, x, direction } = soldier
+  const { unit, direction } = soldier
+  const x = soldier.x - look.back * direction
   const still = isStanding(look)
   const wanted = settleFeet(feetAt(look.phase, gait, look.braking, look.ahead), still ? 1 : 0)
   const along = (x * direction * unit.figure.height) / unit.height
@@ -561,7 +574,7 @@ function age(look: Look, dt: number): void {
   stepWounds(look.wounds, dt)
 }
 
-const placeOf = (soldier: Soldier, world: World): Place => ({
+const standsAt = (soldier: Soldier, world: World): Place => ({
   x: soldier.x,
   groundY: world.map.lanes[soldier.lane].groundY + soldier.across,
   direction: soldier.direction,
@@ -580,13 +593,31 @@ const onOwnFeet = ({ crouch, climb }: Look): number => (1 - ease(crouch, 0, 1)) 
 const joggingShare = ({ settled, braking, jog }: Look): number => (1 - ease(settled, 0, 1)) * (braking ? ease(braking.go, 0, 1) : 1) * jog
 
 /** How much he shows of ducking on the jog. */
-const rushOf = (look: Look): number => (look.rush === 0 ? 0 : ease(look.rush, 0, 1) * joggingShare(look))
+const rushOf = (look: Look): number => (look.rush === 0 ? 0 : ease(look.rush, 0, 1) * Math.max(joggingShare(look), look.staysLow))
 
 /** Ducks on his way under heavy fire, each man a little after another. He gets up to throw. */
 function rush(look: Look, soldier: Soldier, dt: number): void {
   look.duckedFor = isDucked(soldier) ? look.duckedFor + dt : 0
-  const down = look.duckedFor > duckedJog.late[soldier.id % duckedJog.late.length] && look.throwing === undefined && !isDrawnInTeam(soldier)
+  const down = look.duckedFor > duckedJog.late[soldier.id % duckedJog.late.length] && look.throwing === undefined
   look.rush = toward(look.rush, down ? 1 : 0, dt / duckedJog.time)
+}
+
+/** The same for the men of a gun team. They stay low while they get down with their gun, and the helper drops back so the barrel stays clear of him. */
+function rushInTeam(look: Look, soldier: Soldier, { phase, isFirst, late, dropsBack }: ReturnType<ReturnType<typeof createTeams>['phaseOf']>, dt: number): void {
+  look.duckedFor = isDucked(soldier) ? look.duckedFor + dt : 0
+  const { height, figure } = soldier.unit
+  const scale = height / figure.height
+  const by = Math.max(0, dropsBack.to * scale - (soldier.squad.men[0].x - soldier.x) * soldier.direction)
+  const down = look.duckedFor > (isFirst ? 0 : late)
+  if (phase === 'settingUp') look.staysLow = toward(Math.max(look.staysLow, joggingShare(look)), 1, dt / duckedJog.time)
+  else if (phase === 'down') Object.assign(look, { rush: 0, staysLow: 0 })
+  else {
+    look.rush = toward(look.rush, down ? 1 : 0, dt / duckedJog.time)
+    look.staysLow = toward(look.staysLow, 0, dt / duckedJog.time)
+  }
+  // A helper who has become the gunner closes up. Else he keeps his distance while he gets down, and is in his place after that.
+  if (!isFirst && phase === 'down') look.back = 0
+  else if (isFirst || phase === 'onHisWay') look.back = toward(look.back, down && !isFirst ? by : 0, dt * dropsBack.speed * scale)
 }
 
 /** Where a gunner sets his weapon up, from the moment he brakes for it. */
@@ -603,12 +634,17 @@ function walkingOf(soldier: Soldier, look: Look, world: World, stoops: Lowering 
   const { unit, stopping, speed } = soldier
   const { walk, jog } = unit.gaits
   // The team shows its flinches in its own way.
-  const low = { ...livingPose(soldier, look), struck: undefined, low: stoops }
+  const calm = livingPose(soldier, look)
+  const low = { ...calm, struck: undefined, low: addLowering(calm.low, stoops) }
   const pose = { ...low, kneel: 0 }
   const body = jointsOf(limbsOf(unit, pose))
-  const beat = Math.cos(4 * Math.PI * (look.phase - mixGaits(walk, jog, look.jog).planted / 2))
+  const beat = 4 * Math.PI * (look.phase - mixGaits(walk, jog, look.jog).planted / 2)
+  const steps = 1 - pose.stand
+  const back = (look.back * unit.figure.height) / unit.height
   return {
-    body, low: low.kneel > 0 ? jointsOf(limbsOf(unit, low)) : body, isInPlace: isInPlace(world, soldier), bob: beat * (1 - pose.stand), isStill: isStanding(look),
+    body, low: low.kneel > 0 ? jointsOf(limbsOf(unit, low)) : body, isInPlace: isInPlace(world, soldier), isStill: isStanding(look),
+    moves: { bob: Math.cos(beat) * steps, sag: Math.cos(beat - 1) * steps, duck: rushOf(look) },
+    along: (soldier.x * soldier.direction * unit.figure.height) / unit.height - back, back,
     setsUp: setsUpAt(world, soldier), stopsIn: stopping ? (speed / unit.jogSpeed) * world.rules.brakeTime : 0,
     left: stopping ? (brakeRoom(world, soldier) * unit.figure.height) / unit.height : 0,
   }
@@ -643,7 +679,7 @@ function calmPose(soldier: Soldier, look: Look): Pose {
     rush,
     kneel: ease(soldier.kneel, 0, 1),
     // A team is lowered all together.
-    low: inTeam ? NOT_LOW : lowOf(soldier, look),
+    low: inTeam ? mixLowering(NOT_LOW, duckedLowering(soldier.unit.gaits.jog.lean), rush) : lowOf(soldier, look),
     crouch: ease(look.crouch, 0, 1) * (1 - peek * crouching.peek.up),
     look: peek * crouching.peek.look,
     climb: look.climb,

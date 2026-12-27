@@ -1,6 +1,7 @@
 import type { BodyStance, GunnerStance, HelperStance, Spot, StanceKey, TeamLook } from '../../data/teamLook.ts'
+import { duckedJog } from '../../data/effects.ts'
 import { ease } from '../random.ts'
-import { allRound, backFrom, curve, inGun, mixBody, mixSpot, onBody, onGun, path, placeGun, reachFor, turned, type GunnerPose } from './joints.ts'
+import { allRound, backFrom, curve, inGun, mix, mixBody, mixHelper, mixSpot, onBody, onGun, path, placeGun, reachFor, turned, type GunnerPose } from './joints.ts'
 
 // Carrying the weapon, lying down with it and getting back up. Matches "Gun on the move" B, "Going prone" and
 // "Getting up" in docs/animation-reference.html.
@@ -14,24 +15,38 @@ export const CAN_BELOW = 28
 /** A can in a hand never goes into the ground. */
 export const canUnder = ([x, y]: Spot): Spot => [x, Math.min(0, y + CAN_BELOW)]
 
-/** The weapon on his shoulder. Bob is how it moves up and down with his steps. */
-export function carrying(look: TeamLook, body: BodyStance, bob: number): GunnerPose {
-  const { carry } = look
+/** How a man moves on his way: how his steps move what he carries up and down, on his shoulder and in his hand, and how much he ducks. */
+export interface Moving {
+  bob: number
+  sag: number
+  duck: number
+}
+
+/** The weapon on his shoulder. */
+export function carrying(look: TeamLook, legs: BodyStance, { bob, sag, duck }: Moving): GunnerPose {
+  const { carry, ducked } = look
+  // He ducks like everybody else, only a little less far with that weight on him.
+  const body = duck === 0 ? legs : { ...legs, tip: legs.tip + (ducked.tip - duckedJog.tip) * duck, head: legs.head + (ducked.head - duckedJog.head) * duck }
   const [x, y] = onBody(body, carry.shoulder)
-  const gun = placeGun(carry.rests, [x, y - 4 + bob], carry.turn, -1)
+  let gun = placeGun(carry.rests, [x, y - 4 + bob], carry.turn, -1)
+  if (duck > 0) {
+    const low: Spot = [body.hip[0] + duckedJog.back + ducked.hand[0], ducked.hand[1] + sag]
+    gun = placeGun(carry.nearHand, mixSpot(onGun(gun, carry.nearHand), low, duck), mix(carry.turn, ducked.turn - HALF, duck), -1)
+  }
   // The page gives his far hand for a man on his feet, so it goes along if he is lower or up on a wall.
   const lower = body.hip[1] + 46
+  const farHand = mixSpot([carry.farHand[0] + body.hip[0], carry.farHand[1] + bob + lower], [ducked.canHand[0], ducked.canHand[1] + sag], duck)
   return {
-    ...body, gun, nearHand: carry.nearHand, farHand: inGun(gun, [carry.farHand[0] + body.hip[0], carry.farHand[1] + bob + lower]),
+    ...body, gun, nearHand: carry.nearHand, farHand: inGun(gun, farHand),
     nearShoulder: [-12, -43], farShoulder: [8, -42], lid: 0, pull: 0,
   }
 }
 
 /** The helper with his can in his hand. */
-export function helperMoving({ helperCarry }: TeamLook, body: BodyStance): HelperStance {
-  const hand = ([x, y]: Spot): Spot => [body.hip[0] + x, body.hip[1] + 46 + y]
+export function helperMoving({ helperCarry, ducked }: TeamLook, body: BodyStance, { sag, duck }: Moving): HelperStance {
+  const hand = ([x, y]: Spot, [a, b]: Spot): Spot => mixSpot([body.hip[0] + x, body.hip[1] + 46 + y], [a, b + sag], duck)
   // On the move he leans forward a little.
-  return { ...body, tip: Math.max(body.tip, helperCarry.tip), head: Math.max(body.head, helperCarry.head), nearHand: hand(helperCarry.nearHand), farHand: hand(helperCarry.farHand) }
+  return { ...body, tip: Math.max(body.tip, helperCarry.tip), head: Math.max(body.head, helperCarry.head), nearHand: hand(helperCarry.nearHand, ducked.canHand), farHand: hand(helperCarry.farHand, ducked.otherHand) }
 }
 
 const stanceOf = (pose: GunnerPose): GunnerStance => ({
@@ -50,15 +65,31 @@ export function carryingWith(look: TeamLook, pose: GunnerPose, helped: boolean):
   return { pose, can: canUnder(onGun(pose.gun, pose.farHand)) }
 }
 
+/** The usual moments on his way down, or those of a man who ducks, or something in between. */
+function mixKeys<T extends BodyStance>(keys: readonly StanceKey<T>[], ducked: readonly StanceKey<T>[], duck: number, mixOf: (from: T, to: T, share: number) => T): StanceKey<T>[] {
+  return keys.map((key, i) => (duck > 0 && ducked[i] ? [key[0], mixOf(key[1], ducked[i][1], duck)] : key))
+}
+
 /** His body as he throws himself down, so many seconds in. The weapon swings by itself. */
-export function droppingAt(look: TeamLook, from: GunnerPose, time: number): GunnerPose {
-  const now = curve<GunnerStance>([[0, stanceOf(from)], ...look.dropping], time)
+export function droppingAt(look: TeamLook, from: GunnerPose, time: number, duck: number): GunnerPose {
+  const keys = mixKeys(look.dropping, look.ducked.dropping, duck, (one, other, share) => ({ ...one, ...mixBody(one, other, share) }))
+  const now = curve<GunnerStance>([[0, stanceOf(from)], ...keys], time)
   return { ...now, gun: backFrom(now.gun), lid: 0, pull: 0 }
 }
 
+/** His body as he kneels down at the wall, share of the way. */
+export function kneelingAt(look: TeamLook, from: GunnerPose, share: number, duck: number): GunnerPose {
+  const { pose } = risingAt(look, 'wall', true, from, (1 - share) * look.riseTime)
+  if (duck === 0) return pose
+  // Ducked he does not straighten up on the way down.
+  const { hip, tip, head } = mixBody(from, look.wall.gunner, ease(share, 0, 1))
+  return { ...pose, hip: mixSpot(pose.hip, hip, duck), tip: mix(pose.tip, tip, duck), head: mix(pose.head, head, duck) }
+}
+
 /** The helper drops to a knee a beat behind, and puts his can down. */
-export function helperDroppingAt(look: TeamLook, place: 'open' | 'wall', from: HelperStance, time: number): { pose: HelperStance; can: Spot } {
-  const { helperDropping: keys, helperLag } = look
+export function helperDroppingAt(look: TeamLook, place: 'open' | 'wall', from: HelperStance, time: number, duck: number): { pose: HelperStance; can: Spot } {
+  const { helperLag } = look
+  const keys = mixKeys(look.helperDropping, look.ducked.helperDropping, duck, mixHelper)
   const { helper, can } = look[place]
   const down = place === 'open' ? keys : [keys[0], [keys[keys.length - 1][0], helper] as const]
   const pose = curve<HelperStance>([[0, from], ...down], time - helperLag)

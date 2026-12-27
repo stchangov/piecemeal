@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { duckedJog } from '../data/effects.ts'
 import type { UnitDef } from '../data/types.ts'
 import { testMap } from '../data/ww2/maps/test.ts'
-import { assaultTrooper, machineGunner, rifleman } from '../data/ww2/units.ts'
+import { assaultTrooper, rifleman } from '../data/ww2/units.ts'
 import { STEP } from '../game/clock.ts'
 import { garrison, seeded, withoutWalls } from '../game/testMap.ts'
 import { addSquad, createWorld, stepWorld, type Direction, type GameEvent, type Soldier } from '../game/world.ts'
@@ -158,9 +158,9 @@ it('lies just where he would without it if he is killed while ducked or firing',
   expect(firing.up).toBeCloseTo(calm.up)
 })
 
-it('is not shown behind a wall, and never by a gun team', () => {
+it('is not shown behind a wall', () => {
   const world = createWorld(testMap, seeded(3))
-  const squads = [garrison(world, assaultTrooper, 0, 1), garrison(world, rifleman, 2, 1), addSquad(world, machineGunner, 1, 1)]
+  const squads = [garrison(world, assaultTrooper, 0, 1), garrison(world, rifleman, 2, 1)]
   const view = createSoldierView()
   for (let i = 0; i < 4 / STEP; i++) {
     for (const { suppression } of squads) Object.assign(suppression, { level: 1, quiet: 0 })

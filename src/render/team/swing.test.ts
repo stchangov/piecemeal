@@ -12,7 +12,7 @@ const look = machineGunner.weapon.team!.look!
 const BARREL = '#7c7c7c'
 
 /** A gun team that comes in at a jog and sets its gun up, at a wall or in the open. */
-function comesIn(where: 'open' | 'wall', helped: boolean, direction: 1 | -1 = 1) {
+function comesIn(where: 'open' | 'wall', helped: boolean, direction: 1 | -1 = 1, underFire = false) {
   const world = createWorld(where === 'open' ? withoutWalls(testMap) : testMap, seeded(5))
   const squad = addSquad(world, machineGunner, 1, direction)
   if (!helped) {
@@ -25,6 +25,7 @@ function comesIn(where: 'open' | 'wall', helped: boolean, direction: 1 | -1 = 1)
   }
   const view = createSoldierView()
   const step = () => {
+    if (underFire) Object.assign(squad.suppression, { level: 1, quiet: 0 })
     stepWorld(world, STEP)
     view.step(world, STEP)
   }
@@ -42,11 +43,11 @@ function comesIn(where: 'open' | 'wall', helped: boolean, direction: 1 | -1 = 1)
   return { world, squad, view, step, until, now, barrel, gunner: squad.men[0] }
 }
 
-const everyWay = (['open', 'wall'] as const).flatMap((where) => [true, false].flatMap((helped) => ([1, -1] as const).map((direction) => [where, helped, direction] as const)))
+const everyWay = (['open', 'wall'] as const).flatMap((where) => [true, false].flatMap((helped) => ([1, -1] as const).flatMap((direction) => [false, true].map((underFire) => [where, helped, direction, underFire] as const))))
 
-describe.each(everyWay)('a gun swung to the front, %s, with a helper: %s, going %d', (where, helped, direction) => {
+describe.each(everyWay)('a gun swung to the front, %s, with a helper: %s, going %d, under heavy fire: %s', (where, helped, direction, underFire) => {
   it('starts while he still brakes and has landed by the time he is down', () => {
-    const { until, step, now, gunner } = comesIn(where, helped, direction)
+    const { until, step, now, gunner } = comesIn(where, helped, direction, underFire)
     until(() => now().swing > 0)
     expect(gunner.kneel + gunner.prone).toBe(0)
     expect(gunner.speed).toBeGreaterThan(0)
@@ -67,7 +68,7 @@ describe.each(everyWay)('a gun swung to the front, %s, with a helper: %s, going 
 
   it('falls from where it is if he is killed in the middle of it', () => {
     for (const share of [0.15, 0.35, 0.55, 0.75]) {
-      const { world, squad, step, until, now, barrel } = comesIn(where, helped, direction)
+      const { world, squad, step, until, now, barrel } = comesIn(where, helped, direction, underFire)
       until(() => now().swing >= share)
       const before = barrel()
       for (const man of [...squad.men]) {
@@ -115,4 +116,39 @@ it('goes back to his shoulder without a jump if he has to go on after all', () =
   expect(now().swing).toBe(0)
   expect(now().drawn!.gunner.gun.flip).toBe(-1)
   expect(most).toBeLessThan(16)
+})
+
+describe.each([1, -1] as const)('a gun team under heavy fire on the way, going %d', (direction) => {
+  /** Where his head is over his hips, how his gun points and how high his can is. */
+  const ofTeam = (underFire: boolean) => {
+    const team = comesIn('wall', true, direction, underFire)
+    for (let i = 0; i < 3 / STEP; i++) team.step()
+    const { gunner, helper, can } = team.now().drawn!
+    return { tips: [gunner.tip, helper!.tip], gun: gunner.gun, can: can!, apart: gunner.hip[0] - helper!.hip[0] }
+  }
+
+  it('leans far forward with the gun at the same angle, the can low and the barrel clear of the helper', () => {
+    const [calm, ducked] = [ofTeam(false), ofTeam(true)]
+    for (const [i, tip] of ducked.tips.entries()) expect(tip - calm.tips[i]).toBeGreaterThan(0.4)
+    expect(ducked.gun).toMatchObject({ flip: -1 })
+    expect(ducked.gun.turn).toBeCloseTo(calm.gun.turn, 1)
+    expect(ducked.can.y).toBeGreaterThan(calm.can.y)
+    expect(ducked.can.y).toBeLessThan(-5)
+    expect(ducked.apart).toBeGreaterThan(calm.apart + 20)
+  })
+
+  it('ducks at the same speed, first the gunner and then the helper', () => {
+    const { squad, step, now } = comesIn('wall', true, direction)
+    for (let i = 0; i < 2 / STEP; i++) step()
+    const from: (number | undefined)[] = [undefined, undefined]
+    const [x] = squad.men.map((man) => man.x)
+    for (let i = 0; i < 30; i++) {
+      Object.assign(squad.suppression, { level: 1, quiet: 0 })
+      step()
+      const { first, second } = now()
+      ;[first, second].forEach(({ duck }, man) => (from[man] ??= duck > 0.01 ? i * STEP : undefined))
+    }
+    expect(from[1]! - from[0]!).toBeCloseTo(look.ducked.late, 1)
+    expect(Math.abs(squad.men[0].x - x)).toBeCloseTo((30 * STEP) * machineGunner.jogSpeed, 0)
+  })
 })

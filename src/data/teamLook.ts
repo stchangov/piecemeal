@@ -119,6 +119,27 @@ export interface TeamLook {
   carry: { rests: Spot; shoulder: Spot; turn: number; nearHand: Spot; farHand: Spot }
   /** On the move the helper holds his can in his hand, here from his hip. */
   helperCarry: { tip: number; head: number; nearHand: Spot; farHand: Spot }
+  /**
+   * Under heavy fire on the way they jog with their heads down like everybody else, with these differences. The gunner: his lean, his head,
+   * where his near hand holds the weapon, and where the muzzle points, counted from behind him, up and over. Then where the can hand of the helper,
+   * or of a gunner who is alone, and the helper's other hand are.
+   */
+  ducked: {
+    tip: number
+    head: number
+    hand: Spot
+    turn: number
+    canHand: Spot
+    otherHand: Spot
+    /** How long after the gunner the helper ducks. He drops back until he is this far behind him, at so many units in a second, so the barrel stays clear of his face. */
+    late: number
+    dropsBack: { to: number; speed: number }
+    /** The first moments of throwing himself down from there, instead of the usual ones, and the helper's first. */
+    dropping: readonly StanceKey<GunnerStance>[]
+    helperDropping: readonly StanceKey<HelperStance>[]
+    /** His head is back up by the time he is this far down. */
+    neckBy: number
+  }
   open: TeamPlace
   wall: TeamPlace
   /** The weapon comes from his shoulder to the front. Shares are of the whole swing. */
