@@ -8,7 +8,7 @@ Built on this branch, details in HISTORY.md and docs/SPEC.md: the assault squad 
 
 ## Running or unfinished right now
 - [ ] The Game Designer works on battles and orders, in his own copy of the game (`/private/tmp/claude-501/s/177016694712/scratchpad/designer`, his report will be `REPORT.md` there; a restart of the computer can clear it). His copy still has the first rule for filling gaps, where at least 3 men went on. When he is done, check his recommendation again with the rule as it is now, show the user the results and ONE recommendation, and **wait for the user's yes**.
-- [ ] The long battles of 10 minutes on the final rule for filling gaps, seeds 1 to 24 with guns and 1 to 16 without (`sims/gaps/checks.ts`). The slow tests all passed on it, and so did the first 3 battles with guns. With the first rule all 24 with guns and the 13 without that were run passed. When all pass, correct the comment at the top of `src/game/longBattle.guns.test.ts`, which still says that 1 of 10 battles has men inside each other.
+- [x] The slow tests and the long battles of 10 minutes on the final rule for filling gaps: 16 of 16 without guns and 23 of 24 with guns passed, no squads inside each other. The one that failed is the first fault under "Open points", and has nothing to do with filling gaps.
 - [ ] Then tell the user what to look at when playing: men who join a wall, the squad behind a gun team, and the ducked loader who jogs on before he gets down.
 
 ## The order
@@ -124,6 +124,7 @@ For the user to decide:
 - [ ] Assault troops behind slower friends on the move fall into their pace and never overtake.
 
 Faults, rare or small:
+- [ ] Two men of one squad inside each other, seed 12 with guns, middle lane at 378 to 385 seconds. A squad is sent off its wall into a lane that is full to the far edge, stops right past the wall before it is a row, and two of its men drift to about 4 pixels apart until the way is free. Older than filling gaps, seen before with seed 17. It has to do with how `chooseShift` in `line.ts` picks a spot to the side.
 - [ ] Squads inside each other when one lane is spammed: 2 pairs in 12 battles of 5 minutes with guns, 5 with the first rule for filling gaps. An older cause: a squad takes a wall while friends fight in the middle of its line, and `roomBehindFriends` in `spacing.ts` ignores friends further back than the line. Making all of them wait piled them up in one spot.
 - [ ] If the front man dies just after his squad leaves a wall, the next one keeps his `fallingIn` mark and walks slowly, about 1.6 seconds lost. Clear it for whoever is first in the row.
 - [ ] A man can stop dead from a jog if an enemy stops his friends while they climb off a wall ahead (`canBrake` in `pace.ts`), and about one squad in 5 minutes stops dead behind friends as it changes from a walk to a jog.
