@@ -24,7 +24,7 @@ function attack(direction: Direction, seconds: number, each: (seen: { view: Retu
   const defenders = garrison(world, calm, 0, -direction as Direction)
   const men = [...defenders.men]
   const weapon = { ...assaultTrooper.weapon, hitChance: 0, marching: undefined }
-  const aim = { ...real.aim, scatter: { along: 0, across: 0 }, short: { ...real.aim.short, chance: 0 } }
+  const aim = { ...real.aim, scatter: { along: 0, across: 0 }, wild: { ...real.aim.wild, along: 0 }, short: { ...real.aim.short, chance: 0 } }
   const squad = addSquad(world, { ...assaultTrooper, weapon, grenade: { ...real, aim } }, 0, direction)
   Object.assign(squad, { entering: false, ordered: true })
   squad.men.forEach((man, i) => (man.x = defenders.wall!.x - direction * (160 + i * squadRules.gap)))
@@ -212,7 +212,7 @@ describe('a throw he gives up', () => {
       last = now
     }
     expect(view.poseOf(man).throwing).toBeUndefined()
-    expect(squad.grenades).toBe(real.count)
+    expect(squad.untilGrenade).toBe(0)
   })
 })
 

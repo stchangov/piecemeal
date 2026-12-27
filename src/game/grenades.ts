@@ -1,14 +1,14 @@
 import type { GrenadeDef } from '../data/types.ts'
 import { climbing } from './line.ts'
-import { frontOf, type Wall } from './walls.ts'
+import { canReach } from './targets.ts'
+import { frontOf, goalOf, type Wall } from './walls.ts'
 import { cutBurst, type Direction, type Soldier, type Squad, type World } from './world.ts'
 
-// A squad with grenades throws one on its way to a wall the enemy holds. It lies there for a moment before it goes off.
+// A squad with grenades throws one whenever enough enemies stand close together, close enough. It lies there for a moment before it goes off.
 
 /** A man who is about to throw. */
 export interface Throwing {
   man: Soldier
-  wall: Wall
   /** Seconds since he let go of his weapon's grip. */
   time: number
   /** Whether it has left his hand. */
@@ -30,8 +30,8 @@ export interface Grenade {
   direction: Direction
   from: Spot
   to: Spot
-  /** The wall it was thrown at, and whether it falls short of it. */
-  wall: Wall
+  /** The wall it was thrown at, if any, and whether it falls short. */
+  wall?: Wall
   short: boolean
   /** Seconds since it left his hand, how many of them it flies, and when it goes off. */
   time: number
@@ -45,44 +45,81 @@ export interface Grenade {
 const beyond = ({ map }: World, wall: Wall, { x, across }: Spot, direction: Direction): number =>
   (x - (wall.x - across * map.cover.slant)) * direction
 
-/** The nearest wall ahead of a squad, if the enemy is in place on it and it is close enough to throw. */
-function wallToThrowAt(world: World, squad: Squad, within: number): Wall | undefined {
-  const front = frontOf(squad)
-  return world.walls.filter((wall) => {
-    const away = wall.x * squad.direction - front
-    return wall.lane === squad.lane && isHeldAgainst(squad, wall) && away > 0 && away <= within
-  }).sort((a, b) => (a.x - b.x) * squad.direction)[0]
-}
-
-/** Whether the enemy of a squad is in place on a wall. */
-const isHeldAgainst = ({ direction }: Squad, { holder }: Wall): boolean => holder !== undefined && holder.direction !== direction && holder.settled
-
 const between = (world: World, least: number, most: number): number => least + world.random() * (most - least)
 
-/** The men behind a wall he aims at: those at the top, in the middle or at the bottom of it, wherever most are. */
-export function groupToHit(world: World, wall: Wall, { spots }: GrenadeDef['aim']): Soldier[] {
-  const groups = spots.map((): Soldier[] => [])
-  for (const man of wall.holder?.men ?? []) {
-    const away = spots.map((spot) => Math.abs(man.across - spot))
-    groups[away.indexOf(Math.min(...away))].push(man)
-  }
-  const most = Math.max(...groups.map((group) => group.length))
-  if (most === 0) return []
-  const best = groups.filter((group) => group.length === most)
-  return best[Math.floor(world.random() * best.length)]
+const flightTo = ({ flight }: GrenadeDef, away: number): number => flight.least + Math.abs(away) * flight.perPixel
+
+/** How far away it still kills a man who is not hurt. */
+const killsWithin = ({ damage, full, reach }: GrenadeDef, health: number): number => reach - ((reach - full) * health) / damage
+
+const isBehindWall = ({ squad, inLine }: Soldier): boolean => squad.wall !== undefined && squad.settled && inLine
+
+/** Where a man will be in some seconds if he goes on like this. Never past where he is heading, or closer to the thrower's squad than enemies stop. */
+function laterAt(world: World, man: Soldier, seconds: number, thrower: Squad): number {
+  const { squad, x, direction, speed } = man
+  if (squad.settled || squad.halted || speed <= 0) return x
+  const behind = world.rules.gap * squad.men.indexOf(man)
+  const goal = goalOf(world, squad) - behind
+  const meets = -frontOf(thrower) - world.rules.closest - behind
+  return Math.max(x * direction, Math.min(x * direction + speed * seconds, goal, meets)) * direction
 }
 
-const mean = (values: number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length
+/** A spot worth a grenade, how many men are close to it, and the wall they are behind. */
+interface Aim extends Spot {
+  caught: number
+  wall?: Wall
+}
 
-/** Where a throw comes down. Now and then that is in front of the wall. */
-function landingOf(world: World, wall: Wall, direction: Direction, { aim }: GrenadeDef): { to: Spot; short: boolean } {
-  const men = groupToHit(world, wall, aim)
-  const { scatter, closest, edge } = aim
-  const middle = men.length > 0 ? mean(men.map((man) => man.across)) : 0
-  const across = Math.min(edge, Math.max(-edge, middle + between(world, -scatter.across, scatter.across)))
+/**
+ * Where a squad would throw now: at the man with the most others around him, if there are enough. Wait is how long
+ * until it leaves his hand, and further how much further away than usual it may be.
+ */
+export function bestAim(world: World, squad: Squad, def: GrenadeDef, wait: number, further = 0): Aim | undefined {
+  const { direction, lane } = squad
+  const { within, aim } = def
+  const openWithin = squad.ordered ? within.ordered : within.open
+  const front = frontOf(squad)
+  const enemies = world.soldiers.filter((man) => man.lane === lane && man.direction !== direction && !man.squad.entering && man.x * direction > front)
+  if (enemies.length === 0) return undefined
+  const walls = world.walls.filter((wall) => wall.lane === lane)
+  // Whoever a friend's grenade is about to get is not worth a second one.
+  const isTaken = (man: Soldier, spot: Spot) =>
+    world.grenades.some((other) => other.lane === lane && other.direction === direction && Math.hypot(other.to.x - spot.x, other.to.across - spot.across) <= killsWithin(other.def, man.unit.health))
+  const targets = enemies
+    .map((man) => ({ man, across: man.across, x: laterAt(world, man, wait + flightTo(def, man.x - front * direction) + def.fuse, squad) }))
+    .filter(({ man, x, across }) => !isTaken(man, { x, across }))
+  // Men in the open whom plenty of friends can shoot at are dead before it goes off.
+  const isDoomed = (man: Soldier) => {
+    const around = enemies.filter((one) => !isBehindWall(one) && Math.abs(one.x - man.x) <= def.shakes).length
+    return world.soldiers.filter((one) => one.direction === direction && canReach(one, man, one.unit.weapon.range)).length >= around * aim.doomed
+  }
+  const isOnSameSide = (one: Spot, other: Spot) => walls.every((wall) => beyond(world, wall, one, direction) < 0 === beyond(world, wall, other, direction) < 0)
+  let best: (Aim & { man: Soldier })[] = []
+  for (const { man, x, across } of targets) {
+    const away = x * direction - front
+    const isCovered = isBehindWall(man)
+    if (away < within.least || away > (isCovered ? within.wall : openWithin) + further || (!isCovered && isDoomed(man))) continue
+    const caught = targets.filter((other) => Math.hypot(other.x - x, other.across - across) <= aim.catches && isOnSameSide(other, { x, across })).length
+    if (best.length > 0 && caught < best[0].caught) continue
+    if (best.length > 0 && caught > best[0].caught) best = []
+    best.push({ man, x, across, caught, wall: isCovered ? man.squad.wall : undefined })
+  }
+  const gunner = best.find(({ man }) => man.squad.crew?.gunner === man)
+  if (gunner) return gunner
+  return best.length > 0 && best[0].caught >= aim.least ? best[Math.floor(world.random() * best.length)] : undefined
+}
+
+/** Where a throw from here comes down. Now and then that is short, and in the open a far one is often way off. Behind a wall it never lands on top of it. */
+function landingOf(world: World, from: number, target: Aim, direction: Direction, { aim }: GrenadeDef): { to: Spot; short: boolean } {
+  const { scatter, wild, closest, edge } = aim
+  const { wall } = target
+  const wildness = wall ? 0 : Math.min(1, Math.max(0, (Math.abs(target.x - from) - wild.from) / (wild.to - wild.from)))
+  const along = scatter.along + (wild.along - scatter.along) * wildness
+  const across = Math.min(edge, Math.max(-edge, target.across + between(world, -scatter.across, scatter.across)))
   const short = world.random() < aim.short.chance
-  const aimed = men.length > 0 ? mean(men.map((man) => beyond(world, wall, man, direction))) : closest
-  const past = short ? -between(world, ...aim.short.before) : Math.max(closest, aimed + between(world, -scatter.along, scatter.along))
+  const off = short ? -between(world, ...aim.short.before) : between(world, -along, along)
+  if (!wall) return { to: { x: target.x + off * direction, across }, short }
+  const past = short ? off : Math.max(closest, beyond(world, wall, target, direction) + off)
   return { to: { x: wall.x - across * world.map.cover.slant + past * direction, across }, short }
 }
 
@@ -101,41 +138,38 @@ export function stepGrenades(world: World, dt: number): Map<Soldier, Grenade> {
 }
 
 function stepThrow(world: World, squad: Squad, dt: number): void {
-  const { grenade: def } = squad.men[0].unit
-  if (!def) return
+  squad.untilGrenade = Math.max(0, squad.untilGrenade - dt)
   const { throwing } = squad
   if (throwing) {
+    const def = throwing.man.unit.grenade!
     throwing.time += dt
     if (!squad.men.includes(throwing.man)) squad.throwing = undefined
-    else if (!throwing.released && !isHeldAgainst(squad, throwing.wall)) keep(squad, throwing, def)
-    else if (!throwing.released && throwing.time >= def.release) release(world, squad, throwing, def)
+    else if (!throwing.released && throwing.time >= def.release) letGo(world, squad, throwing, def)
     else if (throwing.time >= def.throwTime) squad.throwing = undefined
     return
   }
-  if (squad.grenades <= 0 || squad.entering || squad.men.some((man) => climbing(world, man) || man.setOff > 0)) return
-  const wall = wallToThrowAt(world, squad, def.within)
-  const man = wall && squad.men.find((one) => one.shaken === 0 && one.reload === undefined)
-  if (!man) return
+  if (squad.untilGrenade > 0 || squad.entering || squad.men.some((man) => climbing(world, man) || man.setOff > 0)) return
+  const man = squad.men.find((one) => one.unit.grenade && one.shaken === 0 && one.reload === undefined && !seesGrenade(world, one))
+  if (!man || !bestAim(world, squad, man.unit.grenade!, man.unit.grenade!.release)) return
   cutBurst(man, world.random)
-  squad.throwing = { man, wall, time: 0, released: false }
+  squad.throwing = { man, time: 0, released: false }
 }
 
-/** With nobody left to throw it at he keeps it, and needs a moment to get his hand back on his weapon. */
-function keep(squad: Squad, { man, time }: Throwing, { putsBack }: GrenadeDef): void {
-  squad.throwing = undefined
-  man.cooldown = Math.max(man.cooldown, time / putsBack)
-}
-
-function release(world: World, squad: Squad, throwing: Throwing, def: GrenadeDef): void {
-  const { man, wall } = throwing
+/** He looks once more where to throw. With nobody left who is worth it he keeps it, and needs a moment to get his hand back on his weapon. */
+function letGo(world: World, squad: Squad, throwing: Throwing, def: GrenadeDef): void {
+  const { man, time } = throwing
+  const { direction, lane } = squad
+  const target = bestAim(world, squad, def, 0, def.further)
+  if (!target) {
+    squad.throwing = undefined
+    man.cooldown = Math.max(man.cooldown, time / def.putsBack)
+    return
+  }
   throwing.released = true
-  squad.grenades--
-  const { to, short } = landingOf(world, wall, squad.direction, def)
-  const flight = def.flight.least + Math.abs(to.x - man.x) * def.flight.perPixel
-  world.grenades.push({
-    def, thrower: man, lane: squad.lane, direction: squad.direction, from: { x: man.x, across: man.across }, to, wall, short,
-    time: 0, flight, bang: flight + def.fuse,
-  })
+  squad.untilGrenade = def.cooldown
+  const { to, short } = landingOf(world, man.x, target, direction, def)
+  const flight = flightTo(def, to.x - man.x)
+  world.grenades.push({ def, thrower: man, lane, direction, from: { x: man.x, across: man.across }, to, wall: target.wall, short, time: 0, flight, bang: flight + def.fuse })
 }
 
 /** Whether a wall stands between a blast and a man. */

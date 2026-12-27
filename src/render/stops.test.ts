@@ -55,6 +55,11 @@ it.each([
     for (const { soldier, pose, boot, slid: by, moved } of check(world, view.poseOf)) {
       const key = `${soldier.id}.${boot}`
       if (pose.kneel > 0 && pose.kneel < 1) bending++
+      // A blast knocks him back on purpose.
+      if (soldier.shaken > 0) {
+        slid.delete(key)
+        continue
+      }
       const all = by === 0 ? 0 : (slid.get(key) ?? 0) + by
       slid.set(key, all)
       if (all > 0.5) found.push(`boot ${boot} of ${at(soldier)} slides`)

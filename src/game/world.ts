@@ -112,8 +112,8 @@ export interface Squad {
   faced: Set<Squad>
   /** Where the front man is heading on his way past a friendly squad, measured in his direction. */
   passingTo?: number
-  /** How many it can still throw, and the man who is throwing one now. */
-  grenades: number
+  /** Seconds until one of its men can throw a grenade, and the man who is throwing one now. */
+  untilGrenade: number
   throwing?: Throwing
 }
 
@@ -165,7 +165,7 @@ export function addSquad(world: World, unit: UnitDef, lane: number, direction: D
   }
   const squad: Squad = {
     lane, direction, men: [], suppression: createSuppression(),
-    halted: false, entering: true, settled: false, ordered: false, reached: -Infinity, stoodFor: 0, edged: 0, faced: new Set(), grenades: unit.grenade?.count ?? 0,
+    halted: false, entering: true, settled: false, ordered: false, reached: -Infinity, stoodFor: 0, edged: 0, faced: new Set(), untilGrenade: 0,
   }
   for (let rank = 0; rank < unit.squadSize; rank++) {
     const id = world.nextId++

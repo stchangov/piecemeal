@@ -315,10 +315,15 @@ export interface MarchingDef {
 
 /** Grenades a squad throws on its way to a wall the enemy holds. Times are seconds, distances pixels. They hurt no friends. */
 export interface GrenadeDef {
-  /** How many one squad has. */
-  count: number
-  /** It throws once its front man is this close to the wall. */
-  within: number
+  /** Seconds from when one leaves a hand until somebody in that squad can start the next throw. */
+  cooldown: number
+  /**
+   * How far from the front man the man he aims at can be: in place behind a wall, in the open, or in the open for a
+   * squad under an order, which saves it until it is close. Least is the closest he can be.
+   */
+  within: { wall: number; open: number; ordered: number; least: number }
+  /** As he lets go of it he picks his target again, up to this much further away. */
+  further: number
   /** From letting go of his weapon to both hands back on it, and when it leaves his hand. He keeps moving meanwhile. */
   throwTime: number
   release: number
@@ -328,10 +333,15 @@ export interface GrenadeDef {
   flight: { least: number; perPixel: number }
   fuse: number
   aim: {
-    /** The parts of a wall he picks from, across the lane: wherever most men are. */
-    spots: readonly number[]
+    /** Men this close to the one he aims at count as caught. He throws if that is at least so many, or for the man at a team's weapon. */
+    catches: number
+    least: number
+    /** In the open he keeps it if this many times as many friends can shoot at them already as there are enemies around. */
+    doomed: number
     /** How far off it lands at most, along and across the lane. */
     scatter: { along: number; across: number }
+    /** In the open a throw from further than from is off by more along the lane, up to this much at to and beyond. */
+    wild: { from: number; to: number; along: number }
     /** It comes down at least this far behind the middle of the wall, and no further across than its ends. */
     closest: number
     edge: number

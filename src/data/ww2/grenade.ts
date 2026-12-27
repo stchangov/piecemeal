@@ -2,17 +2,18 @@ import type { GrenadeDef } from '../types.ts'
 
 /** A Mk 2. The throw, the flight and the fuse match GRENADE in docs/animation-reference.html, and the blocks its design C. */
 export const handGrenade: GrenadeDef = {
-  count: 1,
-  within: 150,
+  cooldown: 10,
+  within: { wall: 160, open: 130, ordered: 70, least: 45 },
+  further: 40,
   throwTime: 1,
   release: 0.62,
   putsBack: 2.5,
   flight: { least: 0.55, perPixel: 0.004 },
   fuse: 0.8,
-  aim: { spots: [-20, 0, 20], scatter: { along: 8, across: 10 }, closest: 12, edge: 27, short: { chance: 0.12, before: [18, 28] } },
+  aim: { catches: 18, least: 2, doomed: 2, scatter: { along: 18, across: 24 }, wild: { from: 70, to: 130, along: 70 }, closest: 12, edge: 27, short: { chance: 0.15, before: [18, 28] } },
   damage: 110,
-  full: 8,
-  reach: 30,
+  full: 16,
+  reach: 45,
   shakes: 60,
   shaken: 2.2,
   look: {
