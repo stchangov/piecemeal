@@ -19,8 +19,17 @@ Decided by the user on 2026-12-26. This is the order that counts:
 4. [ ] Win and lose. Its numbers get their last tuning on the D-Day map.
 5. [ ] The enemy's own weapons.
 6. [ ] The bazooka team with the strongpoint.
-7. [ ] The first playable version of the D-Day map, with its pillbox at the end.
-8. [ ] The mortar, then smoke, then the gun run.
+7. [ ] New looks for the US troops, designed on the animation page first.
+8. [ ] The first playable version of the D-Day map, with its pillbox at the end.
+9. [ ] The mortar, then smoke, then the gun run.
+
+For steps 5 to 7, from the user on 2026-12-26:
+> 1. The MG42 on the first D-Day map: besides suppression, assault troops and grenades, the bazooka team is there too, because it comes before the map. A rocket at a gun behind a wall should be a real answer to it. Tell the Game Designer to include that when he works out the enemy's weapons and the bazooka.
+>
+> 2. Add a step to docs/NEXT.md and docs/SPEC.md, after the bazooka with the strongpoint and before the D-Day map: "New looks for the US troops." The current ones are prototypes. They get more detail, like the new enemy troops: helmet shape, straps, pouches and gear that fit June 1944, and refined guns. The classes stay easy to tell apart by color. Only the figures change: movements, timings, hand positions and rules stay as they are. The looks are designed on the animation page first.
+> Keep this in mind when you build the enemy's figures and the bazooka team: figures with more parts have to work with all poses, deaths and hits, and the drawing speed must stay fine with many men on screen.
+
+**Put point 1 in the Game Designer's brief** for step 5 and for step 6. He has not been told yet, because he is still on battles and orders.
 
 The user's words from 2026-12-26. The numbers in it are older than the list above:
 > Notes only, don't build any of this yet, and don't interrupt your tests or the Game Designer. Put this order in docs/NEXT.md and docs/SPEC.md:
@@ -77,6 +86,14 @@ The user's words:
 > Prefer the simplest rule that works and that a player can see.
 
 Until this is decided, assault squads **keep firing their weak bursts from their own wall too**, up to 360 away: otherwise a rifle squad on the opposite wall kills all five for free. Don't adjust the grenade's scatter for its own sake before this.
+
+## Small jobs another tool can do by itself
+The user may use Codex when usage runs out. It reads the same rules, as AGENTS.md is a link to CLAUDE.md. Do one job at a time, run the tests and the build, and commit it by itself. Leave alone: rules, movement, balance numbers, looks nobody approved, and everything under "Running or unfinished right now".
+- [ ] A test in `src/render/team/swing.test.ts`: a loader who is killed while he still jogs on after his gunner stopped (`goOn` in `soldiers.ts`) falls where he is drawn, without a jump, in both directions. If it fails, write down what happens instead of changing the drawing.
+- [ ] More long battles: `GUNS=1 node sims/gaps/checks.ts 25-25` up to `48-48`, at most 6 at once. Write each failure down here exactly as printed. Fix nothing.
+- [ ] Time the drawing: `node sims/review/view.ts`, three times with nothing else running. Write the numbers down here, to compare with when figures get more parts.
+- [ ] Read docs/SPEC.md against the code and list here every line that no longer fits. Change nothing in the spec.
+- [ ] List here the tunable numbers that still stand in `src/game` and `src/render` instead of `src/data`, with file and line. Move nothing.
 
 ## Decisions that still matter
 * Nobody falls back, nobody runs. Heavy fire never stops or turns a squad, and bad orders are punished. A squad may be sent off its wall under heavy fire.

@@ -372,7 +372,7 @@ Only soldiers who are not firing react.
 ## Strongpoints and tanks
 * A strongpoint is a fixed enemy position that shelters its crew and blocks a lane. Each map picks its look: a concrete bunker on D-Day, a sandbagged nest or fortified house elsewhere.
 * Small arms and the gun run do almost nothing to strongpoints and tanks.
-* The bazooka team is the main answer to both. Two men, slow to reload, few shots, weak against infantry, so it needs an escort. (proposed numbers)
+* The bazooka team is the main answer to both. Two men, slow to reload, few shots, weak against infantry, so it needs an escort. A rocket is also a real answer to a machine gun behind a wall. (proposed numbers)
 * Strongpoints and tanks lose blocks as they take damage, like soldiers do.
 * The German tank is a Panzer IV: boxy, small wheels, long gun with a muzzle brake, plates around the turret, dark yellow with green and brown camo, a machine gun in the hull and one on top. No real insignia.
 * A tank is a big power swing, since maps are not large. The whole screen should feel it: a low rumble while it rolls, a slight screen shake and shove on every shot, the hull rocking back, and a heavier shake where the shell lands with the ground erupting and a ring of dust.
@@ -453,8 +453,9 @@ Decided by the user on 2026-12-26. It replaces the order of steps 6 to 8 above. 
 4. Win and lose. Its numbers get their last tuning on the D-Day map.
 5. The enemy's own weapons, see below.
 6. The bazooka team together with the strongpoint. The M1A1 on D-Day, the M9A1 on later maps.
-7. The first playable version of the D-Day map, with its pillbox at the end.
-8. The mortar team, then smoke, then the gun run.
+7. New looks for the US troops, see below.
+8. The first playable version of the D-Day map, with its pillbox at the end.
+9. The mortar team, then smoke, then the gun run.
 
 ### The enemy's weapons
 Decided, not built. They are designed on the animation page first. The Game Designer works out the numbers, and the user sees them before anything is built.
@@ -464,6 +465,14 @@ Decided, not built. They are designed on the animation page first. The Game Desi
 * The gun team, MG42: fires much faster, empties its belt sooner, reloads more often.
 * A stick grenade that works like the player's.
 * On a later map: the Gewehr 43, for tougher enemy riflemen.
+* On the first D-Day map the answers to an MG42 behind a wall are suppression, assault troops, grenades and the bazooka team. A rocket at a gun behind a wall should be a real answer to it.
+
+### New looks for the US troops
+Decided, not built. The current figures are prototypes. The new ones are designed on the animation page first.
+* More detail, like the new enemy troops: helmet shape, straps, pouches and gear that fit June 1944, and refined guns.
+* The classes stay easy to tell apart by color.
+* Only the figures change. Movements, timings, hand positions and rules stay as they are.
+* This also counts for the enemy's figures and the bazooka team, which are built before it: figures with more parts have to work with all poses, deaths and hits, and the drawing speed must stay fine with many men on screen.
 
 ## Later
 More WW2 maps, then other settings up to modern warfare. Do not build these or menus for them yet.
