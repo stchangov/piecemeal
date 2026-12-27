@@ -264,6 +264,31 @@ The first replaces the grenade part ("a new part 2") of the message above.
 >
 > Update the tests and the notes, have the Code Reviewer check it, commit and push, and don't merge into main.
 
+#### The order up to the first map (2026-12-26, word for word)
+> Notes only, don't build any of this yet, and don't interrupt your tests or the Game Designer. Put this order in docs/NEXT.md and docs/SPEC.md:
+>
+> 1. Battles and orders, when the Game Designer is done.
+> 2. The Thompson and the Garand by distance.
+> 3. I play it, then assault-troops gets merged into main.
+> 4. The enemy gets its own weapons, designed on the animation page first: Kar98k for riflemen, MP40 for a new enemy assault squad, MG42 for the gun team, and a stick grenade.
+> * They should feel different, but be about equally strong: squad against squad about 50%, in the open and behind walls. The Game Designer works out the numbers and shows me before you build it.
+> * Kar98k: bolt action, slower, 5 rounds, hits harder. MP40: a bit slower and softer than the Thompson, 32 rounds, steadier. MG42: fires much faster, empties its belt sooner, reloads more often. The stick grenade works like mine.
+> * The Gewehr 43 comes on a later map, for tougher enemy riflemen.
+> 5. The bazooka team together with the strongpoint, before the first map. The M1A1 on D-Day, the M9A1 on later maps. The rest of its animations are being drawn now.
+> 6. The D-Day map, with its pillbox at the end.
+>
+> If the enemy assault squad is needed earlier, for the step about battles, it can use the Thompson until its own weapon is ready. Tell me where mortar, smoke, the gun run and win and lose fit best in this order.
+>
+> When your current work is done: docs/NEXT.md has grown to about 100 KB, and you read it after every /clear. Move everything that is finished into docs/HISTORY.md, word for word, and keep in NEXT.md only what is open, the current order, decisions that still matter, and how to run the tests. Aim for under 25 KB. Add a line to CLAUDE.md that HISTORY.md is only read when something old is needed. Nothing gets deleted. Commit it.
+
+Where the main session would put the rest. **Waiting for the user's yes:**
+* Win and lose: right after 3, before the enemy's weapons. Until then "spamming loses" and "a battle stays exciting" can only be judged with a trial measure. Its numbers get their last tuning on the D-Day map.
+* The mortar: after 4, before 5. It is the answer to a gun behind a wall, and the MG42 makes that harder. The bazooka's rocket can reuse its bigger blast.
+* Smoke: right after the mortar, as its own step, because the mortar team fires it.
+* The gun run: after 5, before 6. It does almost nothing to strongpoints, and this way the first map is balanced once, with everything in it.
+
+- [ ] Split this file as the user asks above, once the current work is done.
+
 #### The order now, and where it stands
 The numbers in the first message above are the old ones. This is the order that counts:
 1. [x] Part 1: nobody is stopped by heavy fire. The user said yes. The rule is in the next section.
@@ -289,6 +314,8 @@ The numbers in the first message above are the old ones. This is the order that 
    * Six battles of 5 minutes with all three cards: without any orders 25 men lost and 150 killed on average, spamming the middle lane 18 lost and 148 killed.
    * With an enemy gun in every lane at the start and in every second enemy squad, on the new rule: spamming the middle fails (1284 lost, 244 killed in six battles, against 180 / 666 on the old rule), but never giving orders (183 / 660) still does as well as good orders (184 / 662).
 6. [ ] The Thompson and the Garand by distance (2 in the first message). Then wait for a yes. Until this is decided, assault squads **keep firing their weak bursts from their own wall too**, up to 360 away: otherwise a rifle squad on the opposite wall kills all five for free. Don't adjust the grenade's scatter for its own sake before this.
+
+After that, see "The order up to the first map" above.
 
 #### Part 1 as built: the numbers
 Won in the top / middle / bottom lane on the real rules, 300 fights per lane, good to about 5 points per lane. Again with `node sims/cover/run.ts <scenes> <R,A,G> 0,1,2 300`. "Planned" is the average in the table of the next section, with 99% hits.

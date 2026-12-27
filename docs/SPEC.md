@@ -406,7 +406,7 @@ Only soldiers who are not firing react.
 * Artillery: wide area, scattered shells.
 
 ## Version 1 (proposed scope)
-WW2 setting, D-Day map only. Three lanes, rifleman, machine gunner, assault squad, mortar team and the gun run. The enemy follows the same rules as the player.
+WW2 setting, D-Day map only. Three lanes, rifleman, machine gunner, assault squad, mortar team, bazooka team and the gun run. The enemy follows the same rules as the player.
 
 Build in this order and stop after each step so it can be played:
 1. One rifleman walks down one lane and stops at the end.
@@ -445,10 +445,30 @@ Build in this order and stop after each step so it can be played:
 7. Gun run with section select and delay.
 8. Win and lose.
 
+### The order from here to the first map
+Decided by the user on 2026-12-26. It replaces the order of steps 6 to 8 above. Nothing of it is built yet.
+1. Battles and orders: a battle stays exciting for about 5 minutes, and good orders matter.
+2. The Thompson and the Garand by distance.
+3. The user plays it, then it is merged into main.
+4. The enemy's own weapons, see below.
+5. The bazooka team together with the strongpoint. The M1A1 on D-Day, the M9A1 on later maps.
+6. The D-Day map, with its pillbox at the end.
+
+Where the rest fits (proposed): win and lose after 3, the mortar team and then smoke after 4, the gun run after 5.
+
+### The enemy's weapons
+Decided, not built. They are designed on the animation page first. The Game Designer works out the numbers, and the user sees them before anything is built.
+* They feel different but are about equally strong: squad against squad about 50%, in the open and behind walls.
+* Riflemen, Kar98k: bolt action, slower, 5 rounds, hits harder.
+* A new enemy assault squad, MP40: a bit slower and softer than the Thompson, 32 rounds, steadier. If the squad is needed earlier, it uses the Thompson until then.
+* The gun team, MG42: fires much faster, empties its belt sooner, reloads more often.
+* A stick grenade that works like the player's.
+* On a later map: the Gewehr 43, for tougher enemy riflemen.
+
 ## Later
 More WW2 maps, then other settings up to modern warfare. Do not build these or menus for them yet.
-First: the bazooka team together with the strongpoint, then the tank. Never add a tank or strongpoint without the bazooka team.
-Then: sniper, artillery, smoke, medic, cover that breaks.
+The bazooka team and the strongpoint now come before the first map, see the order above. After it: the tank. Never add a tank or strongpoint without the bazooka team.
+Then: sniper, artillery, medic, cover that breaks.
 Lanes, once the basic fights work:
 * Lanes on a map differ in cover and openness.
 * Lanes are split into sections that can be taken and held.
