@@ -7,7 +7,7 @@ import { testMap } from '../data/ww2/maps/test.ts'
 import { fakeMap, fakeRules, garrison } from '../game/testMap.ts'
 import { addSquad, createWorld, stepWorld, type World } from '../game/world.ts'
 import { laneAt } from './map.ts'
-import { signStrength, squadAt, squadToSend } from './orderSign.ts'
+import { nudgeAt, signStrength, squadAt, squadToSend } from './orderSign.ts'
 
 const map: MapDef = { ...fakeMap, width: 400, player: { enter: 50, stop: 300 }, lanes: fakeMap.lanes.map((lane) => ({ ...lane, walls: [150] })) }
 
@@ -106,4 +106,16 @@ it('sends nobody when the man under the mouse is in a squad that takes no order'
   first.x = holder.men[4].x - 8
   first.across = holder.men[4].across + 5
   expect(squadToSend(world, 0, holder.men[4].x, testMap.lanes[0].groundY + holder.men[4].across - 10)).toBe(holder)
+})
+
+it('stands out above a squad that waits for an order, and nudges forward now and then', () => {
+  const { world, first, second } = twoSquads()
+  runFor(world, 8)
+  expect(second.settled && !second.wall).toBe(true)
+  expect(signStrength(world, second, false)).toBe(orderSign.waiting)
+  expect(signStrength(world, first, false)).toBe(orderSign.dim)
+  const { by, every, time } = orderSign.nudge
+  expect(nudgeAt(0)).toBe(0)
+  expect(nudgeAt(every + time / 2)).toBeCloseTo(by)
+  expect(nudgeAt((time + every) / 2)).toBe(0)
 })

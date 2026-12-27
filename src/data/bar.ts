@@ -37,8 +37,13 @@ export const orderSign = {
   tile: { length: 7, height: 4, gap: 3 },
   /** Upright blocks side by side, getting shorter toward the tip. */
   head: { block: 3, heights: [12, 8, 4] },
+  /** On a wall it is dim. A squad that waits for an order has it solid, and it nudges forward every so often. */
   dim: 0.45,
+  waiting: 0.95,
+  nudge: { by: 4, every: 1.6, time: 0.5 },
   bright: 0.95,
+  /** Under the mouse it is this much bigger. */
+  grow: 1.25,
 } as const
 
 /** Where a click counts as on a squad. It is always the full height of the lane. Sizes are screen pixels. */

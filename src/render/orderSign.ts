@@ -50,21 +50,32 @@ function manAt(world: World, x: number, y: number): Soldier | undefined {
     .sort((a, b) => feet(b) - feet(a))[0]
 }
 
+/** Whether a squad stands behind its friends and does nothing until it gets an order. */
+const waitsForOrder = ({ settled, wall }: Squad): boolean => settled && !wall
+
+/** How far the sign of a waiting squad has moved forward. */
+export function nudgeAt(time: number): number {
+  const { by, every, time: lasts } = orderSign.nudge
+  const at = time % every
+  return at < lasts ? by * Math.sin((Math.PI * at) / lasts) : 0
+}
+
 /** How solid the sign above a squad is. 0 is none. */
 export function signStrength(world: World, squad: Squad, hovered: boolean): number {
   if (!canOrder(world, squad)) return 0
   if (hovered) return orderSign.bright
+  if (waitsForOrder(squad)) return orderSign.waiting
   return readyFor(squad) === 'post' ? orderSign.dim : 0
 }
 
 /** How much further up a squad reaches in a line than in a row, so the sign stays above its top man. */
 const spreadUp = ({ men }: Squad): number => Math.max(0, Math.min(...lineUp.rows) - Math.min(...men.map((man) => man.across)))
 
+const signWidth = orderSign.tile.length + orderSign.tile.gap + orderSign.head.block * orderSign.head.heights.length
+
 /** Where the sign above a squad starts. */
 function signSpot(map: MapDef, squad: Squad): { x: number; y: number } {
-  const { raise, tile, head } = orderSign
-  const width = tile.length + tile.gap + head.block * head.heights.length
-  return { x: middleOf(squad) - width / 2, y: map.lanes[squad.lane].groundY - raise - spreadUp(squad) }
+  return { x: middleOf(squad) - signWidth / 2, y: map.lanes[squad.lane].groundY - orderSign.raise - spreadUp(squad) }
 }
 
 /** The arrow itself, from where it starts. */
@@ -80,15 +91,17 @@ function addArrow(ctx: CanvasRenderingContext2D): void {
   }
 }
 
-/** Draws a small arrow above each of the player's squads that can be told to advance. */
-export function drawOrderSigns(ctx: CanvasRenderingContext2D, world: World, hovered: Squad | undefined): void {
+/** Draws a small arrow above each of the player's squads that can be told to advance. Time is in seconds. */
+export function drawOrderSigns(ctx: CanvasRenderingContext2D, world: World, hovered: Squad | undefined, time: number): void {
   const { squads, map } = world
   for (const squad of squads) {
     const strength = squad.direction === 1 ? signStrength(world, squad, squad === hovered) : 0
     if (strength === 0) continue
     const { x, y } = signSpot(map, squad)
+    const size = squad === hovered ? orderSign.grow : 1
     ctx.save()
-    ctx.translate(x, y)
+    ctx.translate(x + (waitsForOrder(squad) && squad !== hovered ? nudgeAt(time) : 0) - ((size - 1) * signWidth) / 2, y)
+    ctx.scale(size, size)
     ctx.globalAlpha = strength
     addArrow(ctx)
     ctx.restore()

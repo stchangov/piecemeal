@@ -99,7 +99,7 @@ function frame(now: number): void {
   drawMap(ctx, map)
   laneMarks.draw(ctx, map, { left: camera.x, right: camera.x + VIEW_WIDTH })
   soldiers.draw(ctx, battle.world)
-  drawOrderSigns(ctx, battle.world, hoveredSquad())
+  drawOrderSigns(ctx, battle.world, hoveredSquad(), now / 1000)
   ctx.restore()
   drawBarSpace(ctx, map)
   drawCards(ctx, map, battle.cards, selected)
