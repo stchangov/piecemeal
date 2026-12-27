@@ -3,10 +3,13 @@ import type { MapDef } from '../../src/data/types.ts'
 import { enemyAssaultTrooper as A, enemyMachineGunner as G, enemyRifleman as R } from '../../src/data/ww2/units.ts'
 const holds = (lanes: number[]) => lanes.map((lane) => ({ unit: G, lane }))
 const pile = (r: number, a: number, g: number) => [...Array(r).fill(R), ...Array(a).fill(A), ...Array(g).fill(G)]
-/** rules, waves and map are laid over the real ones. */
+/**
+ * rules, waves and map are laid over the real ones. "now" is the game as it is, and "best" says the same out loud.
+ * The options with push, groups, takesBack, allFollow, waitsFor, e5 and gf are only for the code in designer-trial.tar.gz.
+ */
 export const options: Record<string, any> = {
   // The recommendation, all parts in one name.
-  best: { rules: { attackNeedsOrder: true, breaksThrough: true }, waves: { interval: 5.45, intervalSpread: 0.5, pile: pile(6, 3, 2), focus: 2, push: [3], pushMost: 5, pushNeeds: true } },
+  best: { rules: { attackNeedsOrder: true, breaksThrough: true }, waves: { interval: 5.45, intervalSpread: 0.5, pile: pile(6, 3, 2), focus: 2, gathers: { squads: 3, withoutGrenades: 5 } } },
   gf: { rules: { waitingGunsFire: true } }, g20: { gunWait: 20 }, e5: { waves: { interval: 5, pile: pile(6, 3, 3) } }, g15: { gunWait: 15 },
   now: {}, m3: { morale: { man: 0.2, out: 1, zone: 1 } }, m2: { morale: { man: 0.2, out: 2 } },
   guns3: { map: { enemyHolds: holds([0, 1, 2]) } },

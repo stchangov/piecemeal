@@ -6,7 +6,7 @@ import { canOrder, isLaneFull, orderAdvance, squadsToSend } from '../src/game/or
 import { addSquad, createWorld, stepWorld, takeEvents } from '../src/game/world.ts'
 import { frontOf } from '../src/game/walls.ts'
 const c:any=JSON.parse(process.argv[2]); const [from,to]=process.argv[3].split('-').map(Number); const S=1/60, D=0.1
-const rules:any={...squadRules,...(c.rules??{})}, W=960, map:any=testMap, unit=(d:number)=>d===1?map.cards[0]:map.waves.unit
+const rules:any={...squadRules,...(c.rules??{})}, W=960, map:any=testMap, unit=(d:number)=>d===1?map.cards[0]:map.waves.pile[0]
 const max=(c.minutes??15)*60, SIZES=c.sizes??[1,1,1,4,1,1,1,5,1,1,1,6]
 const blank=()=>({win:0,lost:0,in:0,orders:0,stack:0,near:0,far:0,passed:0,took:0,died:0,idle:0,past:0})
 const A=blank(),B=blank(); let n=0,time=0,draw=0,filled=0,crowd=0; const lostList:number[]=[]

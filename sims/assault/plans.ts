@@ -10,7 +10,7 @@ import { seeded } from '../../src/game/testMap.ts'
 import { takeEvents } from '../../src/game/world.ts'
 const [,, mode, seeds] = process.argv, [from, to] = seeds.split('-').map(Number), S = 1 / 60
 const { OPT = 'now', ENEMY } = process.env, rules = applyOption(OPT); if (process.env.SWAP) Object.assign(assaultTrooper, rifleman, { cooldown: assaultTrooper.cooldown })
-const foes = { ...assaultTrooper, id: 'enemy-assault' }, waves = testMap.waves, usual = waves.unit
+const foes = { ...assaultTrooper, id: 'enemy-assault' }, waves = testMap.waves, usual = waves.pile
 const cards = (process.env.CARDS ?? '0').split(',').map(Number), LANE = +(process.env.LANE ?? 1)
 for (let s = from; s <= to; s++) {
   const r = seeded(s * 7919), pick = seeded(s * 104729 + 5), b = createBattle(testMap, r), w = b.world, waited = new Map<any, number>(), passed = new Set()
@@ -21,7 +21,7 @@ for (let s = from; s <= to; s++) {
     if (mode === 'logic') { const q = squadsToSend(w, 1).filter((k) => process.env.KIND !== 'charge' || k.men[0].unit === assaultTrooper)
       for (const k of waited.keys()) if (!q.includes(k)) waited.delete(k)
       for (const k of q) { const t = (waited.get(k) ?? 0) + S; waited.set(k, t); if (t >= 2 && orderAdvance(w, k)) o.sent++ } }
-    if (ENEMY) waves.unit = sentIn % +ENEMY === +ENEMY - 1 ? foes : usual
+    if (ENEMY) waves.pile = sentIn % +ENEMY === +ENEMY - 1 ? [foes] : usual
     was = b.untilWave; stepBattle(b, S); if (b.untilWave > was) sentIn++
     for (const e of takeEvents(w)) {
       if (e.type === 'shot' && e.hit) last.set(e.target, e.soldier.unit.id)

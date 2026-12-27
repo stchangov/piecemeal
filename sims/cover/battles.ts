@@ -14,7 +14,7 @@ import { assaultTrooper, enemyMachineGunner } from '../../src/data/ww2/units.ts'
 const [,, mode, seeds] = process.argv, [from, to] = seeds.split('-').map(Number), S = 1 / 60
 const { OPT = 'now' } = process.env, rules = applyOption(OPT), LEN = +(process.env.LEN ?? 300)
 if (process.env.HOLDS) (testMap as any).enemyHolds = [0, 1, 2].map((lane) => ({ unit: enemyMachineGunner, lane }))
-const total: any = {}, rifles = testMap.waves.unit
+const total: any = {}, rifles = testMap.waves.pile[0]
 const cards = (process.env.CARDS ?? '0,1,2').split(',').map(Number), LANE = +(process.env.LANE ?? 1)
 for (let s = from; s <= to; s++) {
   const r = seeded(s * 7919), pick = seeded(s * 104729 + 5), b = createBattle(testMap, r), w = b.world, waited = new Map<any, number>()
@@ -23,7 +23,7 @@ for (let s = from; s <= to; s++) {
   const seen = new Set<string>()
   const waves = testMap.waves as any, usual = rifles; let was = b.untilWave, sentIn = 0
   for (let i = 0; i < LEN * 60; i++) {
-    if (process.env.GUNS) { waves.unit = sentIn % +process.env.GUNS === +process.env.GUNS - 1 ? enemyMachineGunner : usual; if (b.untilWave > was) sentIn++; was = b.untilWave }
+    if (process.env.GUNS) { waves.pile = [sentIn % +process.env.GUNS === +process.env.GUNS - 1 ? enemyMachineGunner : usual]; if (b.untilWave > was) sentIn++; was = b.untilWave }
     for (const c of cards) deploy(b, b.cards[c], mode === 'spam' ? LANE : b.cards[c].wait <= 0 ? Math.floor(pick() * 3) : 0)
     if (mode === 'logic') { const q = squadsToSend(w, 1)
       for (const k of waited.keys()) if (!q.includes(k)) waited.delete(k)
