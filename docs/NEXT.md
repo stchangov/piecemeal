@@ -55,7 +55,7 @@ Decided by the user on 2026-12-26. This is the order that counts:
 7. [ ] New looks for the US troops, designed on the animation page first.
 8. [ ] The first playable version of the D-Day map, with its pillbox at the end.
 9. [ ] The mortar, then smoke, then the gun run.
-   * From the user on 2026-12-27: a full lane should be a good target for the mortar and artillery, for both sides. That is the price for bunching up. Shells need a clear warning, so there is a moment to send the men forward, and one shell should not wipe out both squads. **Put this in the Game Designer's brief** when he works on the mortar.
+   * From the user on 2026-12-27: many men close together at a wall should be a good target for the mortar and artillery, for both sides. That is the price for bunching up. Shells need a clear warning, so there is a moment to send the men forward, and one shell should not wipe out both squads. **Put this in the Game Designer's brief** when he works on the mortar.
 
 For steps 5 to 7, from the user on 2026-12-26:
 > 1. The MG42 on the first D-Day map: besides suppression, assault troops and grenades, the bazooka team is there too, because it comes before the map. A rocket at a gun behind a wall should be a real answer to it. Tell the Game Designer to include that when he works out the enemy's weapons and the bazooka.

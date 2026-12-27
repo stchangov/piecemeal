@@ -474,7 +474,7 @@ Decided by the user on 2026-12-26. It replaces the order of steps 6 to 8 above. 
 7. New looks for the US troops, see below.
 8. The first playable version of the D-Day map, with its pillbox at the end.
 9. The mortar team, then smoke, then the gun run.
-   * A full lane is a good target for the mortar and artillery, for both sides. That is the price for bunching up.
+   * Many men close together at a wall are a good target for the mortar and artillery, for both sides. That is the price for bunching up.
    * Shells give a clear warning, so there is a moment to send the men forward. One shell does not wipe out both squads.
 
 ### The enemy's weapons
