@@ -46,6 +46,8 @@ interface Look {
   /** How long he has been waiting behind a friend's wall, in seconds, and how low he has crouched. */
   waiting: number
   crouch: number
+  /** How far he looks up over his friends meanwhile, from 0 to 1. */
+  peek: number
   /** Whether his feet go apart for it. */
   wide: boolean
   /** How high up on a wall he is, from 0 to 1, and where his hand goes. */
@@ -116,7 +118,7 @@ export function createSoldierView() {
     let look = looks.get(soldier.id)
     if (!look) {
       look = {
-        lastX: soldier.x, lastAcross: soldier.across, waiting: 0, crouch: 0, wide: false, climb: 0, up: 0, hold: { x: 0, y: 0 }, phase: startingPhase(soldier), jog: soldier.jogs ? 1 : 0, settled: 0, still: 0, ahead: 1,
+        lastX: soldier.x, lastAcross: soldier.across, waiting: 0, crouch: 0, peek: 0, wide: false, climb: 0, up: 0, hold: { x: 0, y: 0 }, phase: startingPhase(soldier), jog: soldier.jogs ? 1 : 0, settled: 0, still: 0, ahead: 1,
         sinceShot: Infinity, inBurst: 0, ducking: createDucking(), duckedFor: 0, rush: 0, staysLow: 0, back: 0, laneAim: 0, wounds: noWounds(),
       }
       looks.set(soldier.id, look)
@@ -516,9 +518,12 @@ const toward = (value: number, goal: number, step: number): number =>
   value + Math.min(step, Math.max(-step, goal - value))
 
 /** Goes low while his squad waits behind a friend's wall with nobody to fight. */
-function crouch(look: Look, { squad, state, rank }: Soldier, dt: number): void {
+function crouch(look: Look, soldier: Soldier, dt: number): void {
+  const { squad, state, rank } = soldier
   const waits = squad.settled && !squad.wall && !squad.halted && state === 'standing'
   look.waiting = waits ? look.waiting + dt : 0
+  // Never at once, even if he sets off in the middle of it.
+  look.peek = toward(look.peek, peekOf(look, soldier), dt / crouching.upTime)
   look.wide = waits && look.waiting > rank * crouching.apart
   if (!waits) look.crouch = toward(look.crouch, 0, dt / crouching.upTime)
   else if (look.wide) look.crouch = toward(look.crouch, 1, dt / crouching.downTime)
@@ -716,7 +721,7 @@ function livingPose(soldier: Soldier, look: Look): Pose {
 }
 
 function calmPose(soldier: Soldier, look: Look): Pose {
-  const peek = peekOf(look, soldier)
+  const { peek } = look
   // A heavy weapon is never held up like a rifle.
   const inTeam = isDrawnInTeam(soldier)
   const raised = inTeam ? 0 : ease(soldier.raised, 0, 1)

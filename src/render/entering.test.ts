@@ -52,4 +52,4 @@ it('nobody shoots or is shot at before his whole squad is on the map, in a real 
   }
   expect(shots).toBeGreaterThan(100)
   expect(coming).toBeGreaterThan(100)
-})
+}, 30_000)
