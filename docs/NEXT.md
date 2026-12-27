@@ -7,26 +7,31 @@ Work goes on in the branch `battles-and-orders`, started from `assault-troops`, 
 Built on `assault-troops`, details in HISTORY.md and docs/SPEC.md: the assault squad with marching fire, bullet hits, heavy fire that never stops a squad, the light lane marks, stronger grenades and their blast, the gun team's ducked jog and swing, and filling gaps with mixed squads.
 
 ## Running or unfinished right now
-Battles and orders is built, as approved in docs/battles-and-orders.md. The rules are in SPEC.md under "Waiting for an order", "The enemy's attacks" and "Squads" (breaking through). The user has played it. **What is left is the full lane, below. Don't start on the Thompson and the Garand yet.**
-#### The full lane
-- [ ] The Game Designer tests it against today's version, with one waiting squad and with two. **Show the user the numbers and his suggestion and wait for a yes**, then build it on this branch, have it reviewed, and update SPEC.md and this file. The user's words from 2026-12-27:
-> I played battles and orders. The problem that's left: you can still stack a lane. Squads pile up behind a wall, and it looks like a crowd.
+Battles and orders is built, as approved in docs/battles-and-orders.md. The rules are in SPEC.md under "Waiting for an order", "The enemy's attacks" and "Squads" (breaking through). The user has played it. **What is left are the crowds behind a wall, below. Don't start on the Thompson and the Garand yet.**
+#### Crowds behind a wall: A or B
+- [ ] The Game Designer tests A and B against today's version. **Show the user one table and his recommendation, then wait for the choice. Don't build anything before that.** Then build it on this branch, have it reviewed, and update SPEC.md and this file. This replaces the user's earlier version of the full lane, which is in the git history of this file. The user's words from 2026-12-27:
+> I played battles and orders. The problem that's left: you can still stack a lane. Squads pile up behind a wall, and it looks like a crowd. I have two ideas and want to know which one is better. Don't build anything yet.
 >
-> Rule for both sides: a lane holds one squad on the wall and at most ONE squad waiting behind it. Then the lane is full.
-> * Squads still on their way to that wall count too, so you can't get around it by sending cards quickly.
-> * If my lane is full, it takes no more cards. The card stays unspent and ready, and the lane clearly shows it is full while I choose a lane. No new buttons.
-> * As soon as a squad goes forward or dies, there is room again.
-> * Squads that have gone past the wall to attack don't count.
-> * Arriving squads still fill empty places on the wall first.
-> * The enemy follows the same rule. He gathers what fits, attacks with both squads together, and sends the rest to other lanes. Nobody waits in a line off the map either.
+> A. At most two squads at a wall: one on it and one waiting behind it. Then the lane is full.
+> * Squads still on their way to that wall count too.
+> * A full lane takes no more cards. The card stays unspent and ready, and the lane clearly shows it is full. No new buttons.
+> * As soon as a squad goes forward or dies, there is room again. Squads that have gone past the wall don't count.
+> * The enemy follows the same rule: he attacks with both squads together and sends the rest to other lanes. Nobody waits in a line off the map.
 >
-> Before you build it, have the Game Designer test it against today's version, with one waiting squad and with two. I want one if it works. Check that:
-> * good orders still win clearly, and no orders and spamming one lane still don't win
-> * the enemy stays dangerous with smaller attacks
-> * battles don't become a standoff
-> * nobody stands inside each other
+> B. Nobody waits. Arriving men fill the empty places on the wall, and whoever doesn't fit climbs over and goes on, also when the other side holds the next wall. The enemy's group attacks come in together from the edge of the map and don't stop on the way. There is no limit on cards.
+>
+> In both, arriving squads fill empty places on the wall first.
+>
+> Compare:
+> * how much good orders matter: good orders, no orders, and spamming one lane
+> * how often it ends in a standoff
+> * how dangerous the enemy is
+> * how many men stand around without cover, and whether anyone stands inside each other
+> * how often I can't play a card in the lane I want
+>
+> If good orders don't matter enough in B, he may suggest one simple change that fixes it, with no new buttons and no waiting. If neither is good, say that too.
 
-#### Before the full lane
+#### Today's version, to compare with
 * Checked on the final code: all 850 tests, the build, and 40 of 40 long battles (`sims/orders/all.sh 1 40`) with nobody inside each other. The Code Reviewer's findings are fixed, except the two under "Open points".
 * 40 battles of 5 minutes per player with the trial morale, `run.ts now+m5`, seeds 3001 to 3040:
 
