@@ -12,12 +12,17 @@ Built on this branch, details in HISTORY.md and docs/SPEC.md: the assault squad 
 - [ ] Then tell the user what to look at when playing: men who join a wall, the squad behind a gun team, and the ducked loader who jogs on before he gets down.
 
 ## The order
+Decided by the user on 2026-12-26. This is the order that counts:
 1. [ ] Battles and orders together, see below.
 2. [ ] The Thompson and the Garand by distance, see below. Then wait for a yes.
 3. [ ] The user plays it, then `assault-troops` is merged into main.
-4. [ ] The enemy's own weapons. 5. [ ] The bazooka team with the strongpoint. 6. [ ] The D-Day map.
+4. [ ] Win and lose. Its numbers get their last tuning on the D-Day map.
+5. [ ] The enemy's own weapons.
+6. [ ] The bazooka team with the strongpoint.
+7. [ ] The first playable version of the D-Day map, with its pillbox at the end.
+8. [ ] The mortar, then smoke, then the gun run.
 
-The user's words from 2026-12-26:
+The user's words from 2026-12-26. The numbers in it are older than the list above:
 > Notes only, don't build any of this yet, and don't interrupt your tests or the Game Designer. Put this order in docs/NEXT.md and docs/SPEC.md:
 >
 > 1. Battles and orders, when the Game Designer is done.
@@ -34,11 +39,10 @@ The user's words from 2026-12-26:
 >
 > When your current work is done: docs/NEXT.md has grown to about 100 KB, and you read it after every /clear. Move everything that is finished into docs/HISTORY.md, word for word, and keep in NEXT.md only what is open, the current order, decisions that still matter, and how to run the tests. Aim for under 25 KB. Add a line to CLAUDE.md that HISTORY.md is only read when something old is needed. Nothing gets deleted. Commit it.
 
-Where the main session would put the rest. **Waiting for the user's yes:**
-* Win and lose: right after 3, before the enemy's weapons. Until then "spamming loses" and "a battle stays exciting" can only be judged with a trial measure. Its numbers get their last tuning on the D-Day map.
-* The mortar: after 4, before 5. It is the answer to a gun behind a wall, and the MG42 makes that harder. The bazooka's rocket can reuse its bigger blast.
-* Smoke: right after the mortar, as its own step, because the mortar team fires it.
-* The gun run: after 5, before 6. It does almost nothing to strongpoints, and this way the first map is balanced once, with everything in it.
+And later that day, on where the rest fits:
+> Order: yes to win and lose right after the merge. But mortar, smoke and the gun run come after the first playable version of the D-Day map, not before it. I want one real map to play as soon as possible.
+>
+> So: battles and orders, the Thompson and the Garand, I play it, merge, win and lose, the enemy's weapons, the bazooka with the strongpoint, D-Day, then mortar, smoke and the gun run. Update the notes and the spec, and don't interrupt what is running.
 
 ### 1. Battles and orders
 The user's words:

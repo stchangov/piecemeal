@@ -149,7 +149,7 @@ The design so far:
 * If the player comes within range while they gather, they fight from where they stand.
 * The gathering is the warning. It builds up over 30 to 40 seconds, and the lane with two squads is the target. No arrow, text or glow.
 * To check: a new player who sees the game paused 5 seconds before a big attack should name the right lane at least 8 times in 10.
-* How often the player should win (proposed, judged with morale in step 8): at most 1 in 4 without orders, 1 in 3 to 1 in 2 with random orders, at least 3 in 4 with sensible ones.
+* How often the player should win (proposed, judged with morale at the win and lose step): at most 1 in 4 without orders, 1 in 3 to 1 in 2 with random orders, at least 3 in 4 with sensible ones.
 
 ## Kneeling
 Built in step 4b. All of it is (proposed).
@@ -445,16 +445,16 @@ Build in this order and stop after each step so it can be played:
 7. Gun run with section select and delay.
 8. Win and lose.
 
-### The order from here to the first map
-Decided by the user on 2026-12-26. It replaces the order of steps 6 to 8 above. Nothing of it is built yet.
+### The order from here on
+Decided by the user on 2026-12-26. It replaces the order of steps 6 to 8 above. The goal is one real map to play as soon as possible. Nothing of it is built yet.
 1. Battles and orders: a battle stays exciting for about 5 minutes, and good orders matter.
 2. The Thompson and the Garand by distance.
 3. The user plays it, then it is merged into main.
-4. The enemy's own weapons, see below.
-5. The bazooka team together with the strongpoint. The M1A1 on D-Day, the M9A1 on later maps.
-6. The D-Day map, with its pillbox at the end.
-
-Where the rest fits (proposed): win and lose after 3, the mortar team and then smoke after 4, the gun run after 5.
+4. Win and lose. Its numbers get their last tuning on the D-Day map.
+5. The enemy's own weapons, see below.
+6. The bazooka team together with the strongpoint. The M1A1 on D-Day, the M9A1 on later maps.
+7. The first playable version of the D-Day map, with its pillbox at the end.
+8. The mortar team, then smoke, then the gun run.
 
 ### The enemy's weapons
 Decided, not built. They are designed on the animation page first. The Game Designer works out the numbers, and the user sees them before anything is built.
@@ -467,7 +467,7 @@ Decided, not built. They are designed on the animation page first. The Game Desi
 
 ## Later
 More WW2 maps, then other settings up to modern warfare. Do not build these or menus for them yet.
-The bazooka team and the strongpoint now come before the first map, see the order above. After it: the tank. Never add a tank or strongpoint without the bazooka team.
+The bazooka team and the strongpoint now come before the first map, see the order above. After the gun run: the tank. Never add a tank or strongpoint without the bazooka team.
 Then: sniper, artillery, medic, cover that breaks.
 Lanes, once the basic fights work:
 * Lanes on a map differ in cover and openness.
