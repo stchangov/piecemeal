@@ -285,9 +285,11 @@ export function stepWorld(world: World, dt: number): void {
       if (lining && !man.shift && Math.abs(slotFor(world, squad.wall!, man) - man.x * man.direction) < TINY) Object.assign(man, { inLine: true, filling: false })
     })
     const [front] = squad.men
-    squad.stoodFor = front.state === 'standing' ? squad.stoodFor + dt : 0
+    // In a mixed squad the front man can stand or walk like on the move while the squad fights.
+    squad.stoodFor = front.state === 'standing' && !squad.halted ? squad.stoodFor + dt : 0
     stepCrew(squad, dt)
-    if (!front.stepping) squad.edged = 0
+    if (squad.halted && isMixed(squad) && front.state === 'walking') squad.edged += front.speed * dt
+    else if (!front.stepping) squad.edged = 0
     else if (front.kneel === 0) squad.edged += front.unit.walkSpeed * dt
   })
   const blown = stepGrenades(world, dt)
