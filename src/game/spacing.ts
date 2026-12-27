@@ -20,8 +20,8 @@ function spanOf(squad: Squad): Span {
 /**
  * The stretch a squad stands in, and also the free spot it is heading for if it is passing someone or
  * taking a wall. In place on a wall it keeps the whole line, as men step back when they close up, and a team always
- * keeps the place of its helper. Whoever
- * is on the move into a gap there does not count, as he only comes from the squad behind.
+ * keeps the place of its helper. Whoever is on the move into a gap there does not count, as he only comes from the
+ * squad behind.
  */
 function claimOf(world: World, squad: Squad): Span {
   const { men, wall, crew, direction, settled } = squad

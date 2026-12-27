@@ -4,6 +4,7 @@ import type { UnitDef } from '../data/types.ts'
 import { testMap } from '../data/ww2/maps/test.ts'
 import { assaultTrooper, machineGunner, rifleman } from '../data/ww2/units.ts'
 import { STEP } from './clock.ts'
+import { fillGaps } from './gaps.ts'
 import { garrison } from './garrison.ts'
 import { isInPlace } from './line.ts'
 import { canOrder, orderAdvance } from './orders.ts'
@@ -85,6 +86,8 @@ describe('who stays', () => {
     const world = createQuiet()
     const holder = hold(world, rifleman, 3, -1)
     addSquad(world, rifleman, 0, -1)
+    until(world, () => onTheWay(holder).length > 0)
+    expect(canOrder(world, holder)).toBe(false)
     until(world, () => holder.men.length === 5 && onTheWay(holder).length === 0)
     expect(holder.wall?.x).toBe(far)
   })
@@ -131,7 +134,90 @@ describe('who stays', () => {
   })
 })
 
+describe('nobody stays', () => {
+  /** A squad comes past 3 men. Something is wrong until it is close to the wall. Returns how many hold it when the squad is past the spot where they would join. */
+  function heldWhile(wrong: (holder: Squad, squad: Squad) => void): number {
+    const world = createQuiet()
+    const holder = hold(world, rifleman, 3)
+    const squad = addSquad(world, rifleman, 0, 1)
+    until(world, () => squad.men[0].x > near - 80)
+    for (let i = 0; i < 60; i++) {
+      wrong(holder, squad)
+      fillGaps(world)
+      squad.men.forEach((man) => (man.x += 0.6))
+    }
+    return holder.men.length
+  }
+
+  it('unless something is in the way of it', () => expect(heldWhile(() => {})).toBe(5))
+  it('while the squad is still coming onto the map', () => expect(heldWhile((_, squad) => (squad.entering = true))).toBe(3))
+  it('while the squad fights over a wall', () => expect(heldWhile((holder, squad) => (squad.contesting = holder.wall))).toBe(3))
+  it('while the men on the wall are not in place', () => expect(heldWhile((holder) => (holder.settled = false))).toBe(3))
+  it.each(['holder', 'squad'] as const)('while the %s is face to face with an enemy', (who) => {
+    const world = createQuiet()
+    const foe = addSquad(world, rifleman, 1, -1)
+    expect(heldWhile((holder, squad) => ({ holder, squad })[who].faced.add(foe))).toBe(3)
+  })
+})
+
 describe('on the way into a gap', () => {
+  it('they keep their rounds and wounds, and share the suppression of the wall', () => {
+    const world = createQuiet()
+    const holder = hold(world, rifleman, 3)
+    const [first] = addSquad(world, rifleman, 0, 1).men
+    Object.assign(first, { rounds: 2, health: 17 })
+    until(world, () => first.filling)
+    expect([first.rounds, first.health]).toEqual([2, 17])
+    holder.suppression.ducks = true
+    expect(isDucked(first)).toBe(true)
+  })
+
+  it('assault men fire from the hip, but throw nothing until they are there', () => {
+    const world = createQuiet()
+    const holder = hold(world, rifleman, 3)
+    const squad = addSquad(world, assaultTrooper, 0, 1)
+    until(world, () => onTheWay(holder).length > 0)
+    const men = onTheWay(holder)
+    const foe = addSquad(world, { ...rifleman, weapon: { ...rifleman.weapon, hitChance: 0 } }, 0, -1)
+    foe.entering = false
+    foe.men.forEach((man, rank) => Object.assign(man, { x: near + 100 + 14 * rank, health: 1e6 }))
+    let shots = 0
+    takeEvents(world)
+    until(world, () => men.every((man) => !man.filling), () => {
+      holder.untilGrenade = squad.untilGrenade = 0
+      shots += takeEvents(world).filter((event) => event.type === 'shot' && men.includes(event.soldier) && event.soldier.filling).length
+      if (holder.throwing) expect(holder.throwing.man.filling).toBe(false)
+    })
+    expect(shots).toBeGreaterThan(0)
+    until(world, () => holder.throwing !== undefined, () => (holder.untilGrenade = 0))
+  })
+
+  it('one with a grenade at his feet is not among them', () => {
+    const world = createQuiet()
+    const holder = hold(world, rifleman, 3)
+    const [first, second, third] = addSquad(world, rifleman, 0, 1).men
+    until(world, () => first.x > near - 80)
+    const spot = { x: first.x, across: first.across }
+    world.grenades.push({ def: assaultTrooper.grenade!, thrower: first, lane: 0, direction: -1, from: spot, to: spot, short: false, time: 0, flight: 0, bang: 99, seenBy: first })
+    first.x = near - 60
+    second.x = first.x - 14
+    third.x = second.x - 14
+    fillGaps(world)
+    expect(onTheWay(holder)).toEqual([second, third])
+  })
+
+  it('the line closes up if one on the wall dies meanwhile', () => {
+    const world = createQuiet()
+    const holder = hold(world, rifleman, 3)
+    addSquad(world, rifleman, 0, 1)
+    until(world, () => onTheWay(holder).length > 0)
+    holder.men[0].health = 0
+    until(world, () => holder.men.length === 4 && onTheWay(holder).length === 0)
+    run(world, 3)
+    expect(holder.men.map(({ place }) => place).sort()).toEqual([0, 1, 2, 3])
+    expect(holder.men.every((man) => isInPlace(world, man))).toBe(true)
+  })
+
   it.each([rifleman, assaultTrooper])('they jog straight there without stopping or turning, within 3 seconds (%#)', (unit) => {
     const world = createQuiet()
     const holder = hold(world, rifleman, 3)
@@ -268,6 +354,50 @@ describe('a mixed squad', () => {
     foe.men.forEach((man, rank) => Object.assign(man, { x: near + 100 + 14 * rank, health: 1e6 }))
     until(world, () => holder.throwing !== undefined, () => holder.men.forEach((man) => (man.health = 1e6)))
     expect(holder.throwing!.man.unit).toBe(assaultTrooper)
+  })
+
+  it('held up in the open stops as soon as one man can reach somebody, and its assault men never kneel', () => {
+    const { world, holder } = createMixed(3)
+    holder.men.sort((a, b) => Number(b.unit === assaultTrooper) - Number(a.unit === assaultTrooper))
+    expect(orderAdvance(world, holder)).toBe(true)
+    until(world, () => holder.men.every((man) => man.speed > 29.9 && man.x > near + 40))
+    const tough = { ...rifleman, weapon: { ...rifleman.weapon, hitChance: 0 } }
+    holder.ordered = false
+    const foe = addSquad(world, tough, 0, -1)
+    Object.assign(foe, { entering: false, halted: true })
+    // Out of reach for the assault men in front, and not for the rifles.
+    const at = holder.men[0].x + 260
+    foe.men.forEach((man, rank) => Object.assign(man, { x: at + 14 * rank, speed: 0, jogs: false, health: 1e6 }))
+    until(world, () => holder.halted)
+    expect(foe.men[0].x - holder.men[0].x).toBeGreaterThan(assaultTrooper.weapon.range)
+    run(world, 4, () => {
+      for (const man of holder.men) if (man.unit === assaultTrooper) expect(man.kneel).toBe(0)
+    })
+    expect(holder.halted).toBe(true)
+  })
+
+  it('that fires behind a slow friend does not count as standing around, and its way counts as edging forward', () => {
+    const world = createQuiet()
+    const still = { ...rifleman, jogSpeed: 0, walkSpeed: 0 }
+    const place = (unit: UnitDef, direction: Direction, x: number): Squad => {
+      const squad = addSquad(world, { ...unit, weapon: { ...unit.weapon, hitChance: 0 } }, 0, direction)
+      squad.entering = false
+      squad.men.forEach((man, rank) => Object.assign(man, { x: x - direction * 14 * rank, health: 1e6 }))
+      return squad
+    }
+    place({ ...rifleman, jogSpeed: 6, walkSpeed: 6, weapon: { ...rifleman.weapon, range: 1 } }, 1, 496)
+    const squad = place(rifleman, 1, 400)
+    // The two in front have nobody in reach.
+    for (const man of squad.men.slice(0, 2)) man.unit = assaultTrooper
+    place(still, -1, 700)
+    let edged = 0
+    run(world, 9, () => {
+      expect(squad.halted).toBe(true)
+      expect(squad.stoodFor).toBe(0)
+      edged = Math.max(edged, squad.edged)
+    })
+    expect(squad.men[0].x).toBeGreaterThan(415)
+    expect(edged).toBeGreaterThan(10)
   })
 
   it('keeps its own number of places when others die', () => {
