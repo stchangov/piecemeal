@@ -96,7 +96,7 @@ The order to build it in:
 4. [x] Assault troops, on the branch `assault-troops`. Their balance is open. Gave the Thompson the rifle's trail in its data, 30 long, 1 wide, 0.35 solid, pale. That replaces the page's 40 long and 0.6 solid. Dirt at 0.75, as on the page.
 5. [ ] Balance. Also look again at the loader being as hard to hit as the prone gunner, though he does not lie down. The user keeps it for now.
    * Test sandbag setup times of 3, 4 and 5 seconds with a loader, always half a second more alone, and report how much it changes who wins.
-   * Two friendly squads can still stop inside each other in long battles with guns: 3 times in 24 battles of 10 minutes, down from 7 after a fix for squads climbing past friends. It is older than suppression. Counted again with `longBattle.ts`, seeds 1 to 24: 5 before the changes of the user's decisions, 2 after (seeds 7 and 10). `longBattle.guns.test.ts` played seed 7, so it now plays 17.
+   * Two friendly squads can still stop inside each other in long battles with guns: 3 times in 24 battles of 10 minutes, down from 7 after a fix for squads climbing past friends. It is older than suppression. Counted again with `longBattle.ts`, seeds 1 to 24: 5 before the changes of the user's decisions, 2 after (seeds 7 and 10). `longBattle.guns.test.ts` played seed 7, so it moved to 17. With the stronger grenades 2 of the 24 failed again (9 and 17), and 2 without them (12 and 15), so it now plays 18. In 17 a full lane stops an assault squad that was just sent off its wall before it had lined up: two of its men stand 5 pixels apart until the way is free.
      * The cause with seed 7: a squad takes a wall while friends still fight right in the middle of its line. The front man stops behind them, but the others walk past him into the friends, because `roomBehindFriends` in `spacing.ts` ignores friends further back than the line. Making all of them wait there instead piled the squad up in one spot, so that was taken out again. The other battles have other causes.
 6. [ ] Later: a rifleman fills the empty spot in the team.
 
@@ -226,6 +226,21 @@ The first replaces the grenade part ("a new part 2") of the message above.
 >
 > Write this into docs/NEXT.md. Have the Code Reviewer check the grenades, fix real bugs that have a clear fix, run all tests and the build, commit in separate pieces, push, and don't merge into main.
 
+#### The gun team's new looks (2026-12-26, word for word)
+> New approved looks for the machine gun team. docs/animation-reference.html is updated, commit it as it is, separate from your own work. Build this after the grenades. It only changes looks, no rules.
+>
+> 1. "Gun team ducked", A: under heavy fire on the way, the gunner and loader lean far forward like the riflemen, at the same jog. The gun stays on the gunner's shoulder at the same angle as in his normal jog. The loader ducks a moment after him, with the can low but not dragging.
+>
+> 2. Swing S2: how the gun comes from his shoulder to the front. The stock goes down to his belt, he has both hands on the gun early, then it tips forward and lands softly. Use it every time they set up, at the sandbags and going prone, ducked or not. It replaces the current swing everywhere.
+> * Ducked: see "Gun team ducked: smoother swing", the row S2.
+> * Not ducked: see "Setting up normally: now or S2", the row S2. There his left shoulder stays back during the middle of the swing (elbowIn), so his elbow doesn't poke out.
+> * The first shot must come at the same time as now. The swing overlaps with braking and kneeling or lying down.
+> * A gunner without a loader needs both hands for it, so he sets his ammo can down first. If that looks odd, show me.
+> * If he is killed in the middle of the swing or while ducked, the gun falls from where it is, without a jump.
+> * It works in both directions, for the enemy's gun team too.
+>
+> Both are in the group "Gun team under fire on the move". The numbers are in the "GUN TEAM DUCKED" block, in LOOK, LOADER, SWING and WAY. Put them in the data files. Compare the game with the page side by side, have the Code Reviewer check it, run all tests and the build, commit in separate pieces, push, and don't merge into main.
+
 #### The order now, and where it stands
 The numbers in the first message above are the old ones. This is the order that counts:
 1. [x] Part 1: nobody is stopped by heavy fire. The user said yes. The rule is in the next section.
@@ -234,7 +249,10 @@ The numbers in the first message above are the old ones. This is the order that 
    * [x] The gun's extra in the open, `exposed` in `weapons.ts`: 1.66 times as many hits, so just under 75%, and 1.4 times the damage, rising evenly from 80 to 130 away and falling from 200 to 300. The Game Designer's table came out close to the one below, so it was built without asking.
    * [x] The Code Reviewer checked all this and found nothing for the user to decide. Fixed: men still on their way to their places stay ducked and don't fire once the first man is in place, a man killed on the jog no longer lies 2 pixels too low or high, and five parts of the rule have tests now. Older and rare, not fixed: a man who pauses on a wall for half a second.
 2. [x] The deploy marks, "Light lanes: 1", in `src/render/laneMarks.ts` with the numbers in `src/data/deploying.ts`. `sims/browser/deploying.mjs` and `marksPage.mjs` take pictures of the game and the page.
-3. [ ] Grenades (**the user said yes, being built**, see the Game Designer's rule for stronger grenades below), from the user's first addition above: a bigger blast, any man can throw, one cooldown for the squad, also at enemies in the open. The Game Designer works it out, then **wait for the user's yes**. The look, "Stronger blast", version C, is approved, see the section above. Build it **together with the rule, after the yes**.
+3. [x] Grenades, with "Stronger blast", version C. The rule and its numbers are in the Game Designer's rule for stronger grenades below. The numbers are in `src/data/ww2/grenade.ts`, the look in `src/data/blast.ts`.
+   * [x] The rule in `src/game/grenades.ts`: `bestAim` picks the target, `landingOf` where it comes down. Throws in the open come from up to 130 away.
+   * [x] The look in `src/render/blasts.ts`, and the men thrown in different directions in `blown.ts` (`tossesFor`). It is drawn 45 / 38 as big as on the page, because it reaches 45. `sims/browser/grenade.mjs` and `blastPage.mjs` take pictures of the game and the page.
+   * [ ] Next, before filling gaps: the gun team's new looks, "Gun team ducked" A and swing S2, see the section above. Only looks, no rules.
 4. [ ] Filling gaps, from the second addition above, with mixed squads. The Game Designer works it out, then **wait for the user's yes**.
 5. [ ] Battles and orders together: why a battle is decided after a minute, and why good orders don't matter. What the user wants and what to compare is in the section above. The Game Designer works it out, then **wait for the user's yes**. Known so far:
    * Six battles of 5 minutes with all three cards: without any orders 25 men lost and 150 killed on average, spamming the middle lane 18 lost and 148 killed.
@@ -265,11 +283,11 @@ Won in the top / middle / bottom lane on the real rules, 300 fights per lane, go
 * A smooth rise that starts at 60 instead of 80 would halve what riflemen win as the reload starts.
 
 #### The Game Designer's rule for stronger grenades
-From 2026-12-26, on the rules of part 1. The user said yes, except that throws in the open are to come from further away with more scatter, see above. The prototype is outside the project and can be gone: this is all that is needed to build it.
+From 2026-12-26, on the rules of part 1. Built, with lines 4 and 12 as the test below found them.
 1. **Who throws.** Any man with a grenade in his unit data: the first in the squad's order who isn't shaken, isn't reloading and has no grenade at his feet. There is no count any more. The same for both sides.
 2. **Cooldown.** 10 seconds for the squad, from when the grenade leaves the hand, whatever they do. A fresh squad starts ready. Never two of a squad in the air.
 3. **Nobody starts a throw** while the squad is coming onto the map, or any man is climbing or waiting to climb. Ducked men may throw.
-4. **Targets.** Enemies ahead in their own lane, never closer than 45 to their own front man. From the front man to the man aimed at: within 160 if he is in place behind a wall, within 70 in the open.
+4. **Targets.** Enemies ahead in their own lane, never closer than 45 to their own front man. From the front man to the man aimed at: within 160 if he is in place behind a wall, within 130 in the open, or 70 in the open for a squad under an order, which saves it until it is close. **Don't raise that 70 to 75:** squads stop 60 apart and men stand 14 apart, so at 75 the second man counts too, and the row jumps from about 53 to 80%.
 5. **Aim.** At the man with the most others within 18 of him on the same side of any wall. Ties are random, but the gunner of a gun team wins a tie.
 6. **Lone men.** At least 2 men must be caught, or he doesn't throw, except at a gunner.
 7. **Enemies as good as dead.** In the open he keeps it if friends with those enemies in weapon range are at least twice as many as the enemies within 60 of the target.
@@ -277,7 +295,7 @@ From 2026-12-26, on the rules of part 1. The user said yes, except that throws i
 9. **Moving men.** He aims where they will be when it goes off: their speed times the rest of the arm, flight and fuse, never past where they are heading or closer than the 60 at which squads stop. No lead for men who stand or fight.
 10. **Letting go, at 0.62 seconds.** He picks the target again, allowing 40 more distance. If nothing is left he keeps it, as today, and the cooldown doesn't start.
 11. **If the thrower dies first**, no grenade and no cooldown. The next man can start at once.
-12. **Where it lands.** Up to 18 off along the lane and 24 across (8 and 10 now). 15% fall short by 18 to 28 (12% now). Behind a wall one that isn't short lands at least 12 past its middle and at most 27 across, as now.
+12. **Where it lands.** Up to 18 off along the lane and 24 across (8 and 10 before). In the open the 18 grows evenly to 70 for throws from 70 to 130 away, and stays 70 beyond. At a wall it never grows. 15% fall short by 18 to 28 (12% now). Behind a wall one that isn't short lands at least 12 past its middle and at most 27 across, as now.
 13. **Blast.** 110 damage within 16, falling evenly to 0 at 45 (8 and 30 now). Shaken within 60 for 2.2 seconds, walls shield, it hurts no friends, the closest man sees it: all as now.
 
 Won, average of the three lanes, 400 fights per lane for the first five rows, 200 for the others. The rows with a star were repeated separately with 300 per lane and came out the same:
@@ -300,6 +318,22 @@ Won, average of the three lanes, 400 fights per lane for the first five rows, 20
 * Battles of 5 minutes hardly change: only about one grenade is thrown in each, because after the first minute our men stand at the far edge and shoot whoever walks in. That belongs to why good orders don't matter.
 * Throwing in the open from 130 instead of 70: 85% against rifles for a squad that is sent on and 63% for one without an order, so far above the 50 to 60% the user wants.
 * Tried: 14 / 40 gives 53% at a rifle wall and 1.8 kills. 18 / 50 gives 60%, and 47% at a gun from the edge. 16 / 45 with today's small spread gives 60%, and 44 to 50% at a gun. No throwing while ducked: about 30% at a gun, but two squads only 66%.
+
+**Throwing in the open from 130, tested as the user asked.** The goal was 50 to 60% against rifles in the open with and without an order, with the wall and gun fights unchanged. 400 fights per lane, 200 for the last five rows:
+
+| Scene | Within 70 | Built |
+|---|---|---|
+| Open against rifles, no order | 47 | 56 |
+| Open against rifles, ordered | 50 | 49 |
+| At walls and guns, five rows | 54, 44, 43, 43, 83 | the same |
+| Open against a gun team, no order / ordered | 84 / 100 | 97 / 100 |
+| Open against an assault squad, no order / ordered | 50 / 9 | 50 / 25 |
+| Holding its wall against an assault squad | 74 | 65 |
+
+* Again on the real code, 700 fights per lane: 56 without an order and 50 with one, good to 2 points. So the ordered row is right at the lower edge of the goal.
+* Without an order they throw in 4 of 10 fights, and 45% of those grenades kill nobody. Under an order they throw from closer, and 18% kill nobody.
+* Why an order made such a difference: a squad that stops at 120 has only one or two enemies within reach, one that goes on has all of them. Tried and too strong for the ordered squad: 130 for both with a scatter of up to 60 (59 / 74) or 100 (57 / 65).
+* Grenades are still rare in battles, 1 or 2 in 5 minutes, until battles last longer.
 
 #### The Game Designer's rule for part 1, in full
 From 2026-12-26. The user said yes, but the hit chance in the open is to be 75% at most, with more damage instead, see above. The option in the tests was called `final`.
@@ -747,6 +781,7 @@ The battle scripts are in `sims/`, run from the project folder. They are quick t
 | `node sims/lane.ts 320,640 2 200 all` | A gun on its sandbags in one lane, with its walls where you say: rushed, flanked, rushed during a reload, against rifles or a gun on their own sandbags. |
 | `node sims/coverfight.ts '{"now":{"aim":0.3,"covered":0.75}}' 0,1,2 100 rifles` | The gun against rifles in cover: how long it lasts and how many riflemen die. The scenes are in the file. |
 | `node sims/walls.ts '{}' 0 400 0` | The walls table for one lane (0 top, 1 middle, 2 bottom). Add other walls for the bottom lane at the end, such as `315,645`. Average men lost in the wins is in brackets. |
+| `BANDS=1 node sims/grenades/run.ts openR,openRGo 0,1,2 400` | What assault squads and their grenades do, one fight at a time. The scenes are in the file. `BANDS=1` adds how good throws are by distance, `SEED=9000` plays other fights, `MIRROR=1` goes the other way. |
 | `node sims/inside.ts '{}' 1-2 spam v` | Squads standing inside each other, 10 minute battles. Modes: `random`, `spam`, `flood`. |
 | `node sims/crowd.ts '{}' 1-2` | Men of one squad stuck in the same spot. |
 | `node sims/casings.ts` | How many casings are out at once. |
