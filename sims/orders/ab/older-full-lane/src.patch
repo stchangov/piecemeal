@@ -1,0 +1,225 @@
+diff -ru src-orig/data/rules.ts src/data/rules.ts
+--- src-orig/data/rules.ts	2026-12-27 16:49:22
++++ src/data/rules.ts	2026-12-27 16:49:23
+@@ -66,6 +66,8 @@
+   /** Whether a lane is full once a side has squadsPerLane squads in it that are not under an order. Only counts with climbsPastFriends. */
+   limitsLanes: boolean
+   squadsPerLane: number
++  /** How many squads may wait in a lane without a wall of their own. Undefined is no limit. Used with attackNeedsOrder. */
++  waitingPerLane?: number
+   /** Whether a squad waiting behind a friend's wall holds its fire until an enemy is close. Turn it off to play without. */
+   waitingHoldsFire: boolean
+   /** How close that is. */
+diff -ru src-orig/data/types.ts src/data/types.ts
+--- src-orig/data/types.ts	2026-12-27 16:49:22
++++ src/data/types.ts	2026-12-27 17:06:47
+@@ -532,11 +532,21 @@
+   orderDelay: number
+   /** Every so many-th squad goes to the lane of the next big attack. That is another one after each attack there. Without it all lanes get the same. */
+   focus?: number
++  /** Squads with grenades go where friends already hold the wall and there is room to wait, and others where no friends hold or are on their way to it, if there is such a lane. */
++  fits?: boolean
+   /** Squads behind their friends go for a wall the player holds together, not one by one. */
+   gathers?: {
+     /** So many go once one of them has grenades, and so many even without. Heavy weapons don't count. */
+     squads: number
+     withoutGrenades: number
++    /** So many also go without grenades once they have waited this many seconds. */
++    patience?: number
++    /** Whether the squad on the wall goes along, right behind them, unless it has a heavy weapon. */
++    wallGoes?: boolean
++    /** Then it only goes if the next squad comes within this many seconds. Undefined is always. */
++    wallGoesIfNextIn?: number
++    /** Whether the next squad is sent to the lane where the one on the wall has gone along. */
++    refills?: boolean
+   }
+ }
+ 
+diff -ru src-orig/game/battle.ts src/game/battle.ts
+--- src-orig/game/battle.ts	2026-12-27 16:49:22
++++ src/game/battle.ts	2026-12-27 17:06:47
+@@ -1,7 +1,7 @@
+ import type { MapDef, UnitDef } from '../data/types.ts'
+ import { garrison } from './garrison.ts'
+-import { isLaneFull, orderAdvance, squadsToSend } from './orders.ts'
+-import { frontOf, waitsBehind } from './walls.ts'
++import { isLaneFull, isPast, placesIn, orderAdvance, squadsToSend } from './orders.ts'
++import { frontOf, waitsBehind, type Wall } from './walls.ts'
+ import { addSquad, createWorld, stepWorld, type Squad, type World } from './world.ts'
+ 
+ /** One unit on the player's bar. */
+@@ -26,6 +26,14 @@
+   /** The lane of its next big attack, and the squads that take part in one and have not been sent yet. */
+   focus: number
+   attacking: Set<Squad>
++  /** Squads on a wall that go along with an attack, each with that wall and those it follows. */
++  /** Seconds each squad that gathers has waited. */
++  gathering: Map<Squad, number>
++  following: Map<Squad, { wall: Wall; leaders: Squad[] }>
++  /** A lane that gets the next squad, as the one on its wall went along. */
++  refill?: number
++  /** Seconds the next squad has been held back because every lane was full. */
++  heldBack: number
+ }
+ 
+ export function createBattle(map: MapDef, random?: () => number): Battle {
+@@ -41,6 +49,9 @@
+     wavesSent: 0,
+     focus: Math.floor(world.random() * map.lanes.length),
+     attacking: new Set(),
++    gathering: new Map(),
++    following: new Map(),
++    heldBack: 0,
+   }
+ }
+ 
+@@ -57,6 +68,7 @@
+   for (const card of cards) card.wait = Math.max(0, card.wait - dt)
+   battle.untilWave -= dt
+   if (battle.untilWave <= 0) sendWave(battle)
++  if (battle.untilWave <= 0) battle.heldBack += dt
+   orderEnemy(battle, dt)
+   stepWorld(world, dt)
+ }
+@@ -66,13 +78,15 @@
+   const { world } = battle
+   const { interval, intervalSpread, focus } = world.map.waves
+   const isForAttack = focus !== undefined && battle.wavesSent % focus === 0 && !isLaneFull(world, battle.focus, -1)
+-  const next = isForAttack ? battle.focus : nextLane(battle)
++  const refills = battle.refill !== undefined && !isLaneFull(world, battle.refill, -1)
++  const next = refills ? battle.refill : isForAttack ? battle.focus : nextLane(battle)
+   if (next === undefined) {
+     battle.untilWave = 0
+     return
+   }
++  if (refills) battle.refill = undefined
+   const { unit, lane } = drawSquad(battle, next)
+-  addSquad(world, unit, lane, -1)
++  addSquad(world, unit, unit.weapon.team ? lane : fitting(battle, unit, lane), -1)
+   battle.wavesSent++
+   battle.untilWave += interval + (world.random() * 2 - 1) * intervalSpread
+ }
+@@ -100,6 +114,18 @@
+   }
+ }
+ 
++/** The lane a squad of fighters is most use in, or the one it was going to. */
++function fitting({ world }: Battle, unit: UnitDef, lane: number): number {
++  if (!world.map.waves.fits) return lane
++  const isUseful = (one: number) => {
++    const { walls, squads } = placesIn(world, one, -1)
++    const isHeld = squads.some(({ wall }) => wall === walls[0])
++    return !isLaneFull(world, one, -1) && (unit.grenade ? isHeld : squads.length === 0)
++  }
++  const useful = [...world.map.lanes.keys()].filter(isUseful)
++  return useful.length === 0 || useful.includes(lane) ? lane : pick(useful, world.random)
++}
++
+ const pick = <T>(from: readonly T[], random: () => number): T => from[Math.floor(random() * from.length)]
+ 
+ /** Random, but every lane gets one squad before any lane gets another, unless it is full. */
+@@ -125,7 +151,7 @@
+     waited.set(squad, time)
+     if (time >= orderDelay) orderAdvance(world, squad)
+   }
+-  if (gathers) attackTogether(battle, gathers)
++  if (gathers) attackTogether(battle, gathers, dt)
+ }
+ 
+ /** Whether a squad waits behind its friends in a lane where the player holds a wall. */
+@@ -137,18 +163,42 @@
+  * has. If a heavy weapon is the first in the queue, the squad on the wall goes with them and leaves it the wall.
+  * Further back it would not get it, as one of the others would take the wall on the way.
+  */
+-function attackTogether(battle: Battle, { squads, withoutGrenades }: NonNullable<MapDef['waves']['gathers']>): void {
++function attackTogether(battle: Battle, { squads, withoutGrenades, wallGoes, wallGoesIfNextIn, refills, patience = Infinity }: NonNullable<MapDef['waves']['gathers']>, dt: number): void {
+   const { world, attacking } = battle
++  for (const squad of battle.gathering.keys()) if (!squad.queued || !world.squads.includes(squad)) battle.gathering.delete(squad)
+   for (const squad of attacking) if (!world.squads.includes(squad) || squad.ordered || orderAdvance(world, squad)) attacking.delete(squad)
++  follow(battle, refills)
+   for (const lane of world.map.lanes.keys()) {
+     const here = world.squads.filter((squad) => squad.lane === lane && squad.direction === -1 && !attacking.has(squad))
+     const waiting = here.filter((squad) => squad.queued)
+     const fighters = waiting.filter((squad) => !squad.crew && isGathering(world, squad))
+-    const hasGrenades = fighters.some(({ men }) => men.some(({ unit }) => unit.grenade))
+-    if (fighters.length < (hasGrenades ? squads : withoutGrenades)) continue
+-    for (const squad of fighters) attacking.add(squad)
+     const [first] = waiting.sort((a, b) => frontOf(b) - frontOf(a))
++    if (!first) continue
++    const wall = waitsBehind(world, fighters[0] ?? first)
++    const holder = wall?.holder
++    // A heavy weapon that waits alone in a full lane gets the wall, or it would block the lane.
++    const makesRoom = first.crew !== undefined && fighters.length === 0 && world.rules.waitingPerLane !== undefined && isLaneFull(world, lane, -1) && isGathering(world, first) && holder !== undefined && !holder.crew
++    const goesAlong = wallGoes && holder && !holder.crew ? [holder] : []
++    const hasGrenades = [...fighters, ...goesAlong].some(({ men }) => men.some(({ unit }) => unit.grenade))
++    for (const squad of fighters) battle.gathering.set(squad, (battle.gathering.get(squad) ?? 0) + dt)
++    const isTired = fighters.length >= squads && fighters.some((squad) => battle.gathering.get(squad)! >= patience)
++    if (!makesRoom && !isTired && (fighters.length === 0 || fighters.length < (hasGrenades ? squads : withoutGrenades))) continue
++    for (const squad of fighters) attacking.add(squad)
++    if (!first.crew && wallGoes && wall && holder && !holder.crew && battle.untilWave <= (wallGoesIfNextIn ?? Infinity)) battle.following.set(holder, { wall, leaders: fighters })
+     if (first.crew) for (const squad of here) if (squad.wall && squad.settled && !squad.crew) attacking.add(squad)
+     if (lane === battle.focus) battle.focus = pick([...world.map.lanes.keys()].filter((other) => other !== lane), world.random) ?? lane
++  }
++}
++
++/** Sends the squad on a wall after those it goes along with, once they are over the wall. If it went first, they would take its wall instead. It stays if none of them got that far. */
++function follow(battle: Battle, refills?: boolean): void {
++  const { world, following } = battle
++  for (const [squad, { wall, leaders }] of following) {
++    const alive = leaders.filter((leader) => world.squads.includes(leader))
++    if (squad.wall !== wall || !world.squads.includes(squad) || alive.length === 0) following.delete(squad)
++    else if (alive.every((leader) => isPast(world, leader, wall)) && orderAdvance(world, squad)) {
++      following.delete(squad)
++      if (refills) battle.refill = squad.lane
++    }
+   }
+ }
+Only in src/game: fullLane.test.ts
+diff -ru src-orig/game/orders.ts src/game/orders.ts
+--- src-orig/game/orders.ts	2026-12-27 16:49:22
++++ src/game/orders.ts	2026-12-27 16:49:23
+@@ -1,7 +1,7 @@
+ import { unload } from './crew.ts'
+ import { breakLine, TINY } from './line.ts'
+ import { hasRoomOver } from './spacing.ts'
+-import { firstWall, frontOf, wallsAhead } from './walls.ts'
++import { firstWall, frontOf, wallsAhead, type Wall } from './walls.ts'
+ import { isFacing, type Direction, type Squad, type World } from './world.ts'
+ 
+ /**
+@@ -45,11 +45,34 @@
+  * only a limit when it is turned on, and squads sent forward do not count until they hold a wall.
+  */
+ export function isLaneFull(world: World, lane: number, direction: Direction): boolean {
+-  const { climbsPastFriends, limitsLanes, squadsPerLane } = world.rules
++  const { climbsPastFriends, limitsLanes, squadsPerLane, waitingPerLane } = world.rules
++  if (waitingPerLane !== undefined) {
++    const { walls, squads } = placesIn(world, lane, direction)
++    return squads.length >= walls.length + waitingPerLane
++  }
+   if (!climbsPastFriends) return isCrowded(world, lane, direction)
+   const here = world.squads.filter((squad) => squad.lane === lane && squad.direction === direction && !squad.ordered)
+   return limitsLanes && here.length >= squadsPerLane
+ }
++
++/**
++ * The walls one side can fill in a lane without an attack, and its squads at or on their way to them. Those are all walls
++ * from its own edge up to the first one the enemy holds or fights for, but at least the first one, as that is where new
++ * squads go. A squad counts from the moment it is sent in until its front man is over the last of these walls.
++ */
++export function placesIn(world: World, lane: number, direction: Direction): { walls: Wall[]; squads: Squad[] } {
++  const all = world.walls.filter((wall) => wall.lane === lane).sort((a, b) => (a.x - b.x) * direction)
++  const stop = all.findIndex(({ holder, rivals }) => rivals || holder?.direction === -direction)
++  const walls = stop === -1 ? all : all.slice(0, Math.max(1, stop))
++  const last = walls.at(-1)
++  const squads = world.squads.filter((squad) => squad.lane === lane && squad.direction === direction &&
++    (squad.wall ? walls.includes(squad.wall) : !last || !isPast(world, squad, last)))
++  return { walls, squads }
++}
++
++/** Whether a squad's front man has ever been over a wall. */
++export const isPast = (world: World, { reached, direction }: Squad, wall: Wall): boolean =>
++  reached >= wall.x * direction + world.map.cover.climb.to - TINY
+ 
+ /** Whether as many squads as fit are at or in front of a side's first wall. */
+ const isCrowded = (world: World, lane: number, direction: Direction): boolean =>

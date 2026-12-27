@@ -1,0 +1,112 @@
+now+m5 | good  n 10
+  me:    waiting 0/1/2/3+ 59%/16%/14%/11% most 6, full 0%, all three 0%, near wall mine 77%, squads off map 0.01
+  enemy: waiting 0/1/2/3+ 62%/20%/12%/5% most 6, full 0%, all three 0%, near wall his 67%, squads off map 0.00, held back 0 s, squads sent 10.9/min
+  my attacks 0.9/min size 2.5 alone 28% take 50%, and 0.0/min without a wall take 100% | his 0.9/min size 3.5 alone 0% take 24%, and 0.7/min without a wall take 42%
+  walls I take 1.10/min, he takes 1.08/min (after minute 1), men lost 36/min, killed 43/min
+  nothing changes hands: longest 99 s on average, 154 at most; undecided 30%, ends early 50%
+  cards 10.7/min, refused 0.0 per battle, no lane open in 0% of looks with a card, ready card lies 0.8 s
+now+m5 | noorders  n 10
+  me:    waiting 0/1/2/3+ 27%/7%/8%/58% most 14, full 0%, all three 0%, near wall mine 90%, squads off map 0.57
+  enemy: waiting 0/1/2/3+ 54%/23%/16%/6% most 5, full 0%, all three 0%, near wall his 77%, squads off map 0.00, held back 0 s, squads sent 10.9/min
+  my attacks 0.0/min size NaN alone NaN% take NaN%, and 0.0/min without a wall take 0% | his 1.2/min size 3.6 alone 0% take 5%, and 0.1/min without a wall take 17%
+  walls I take 0.47/min, he takes 0.41/min (after minute 1), men lost 27/min, killed 43/min
+  nothing changes hands: longest 182 s on average, 300 at most; undecided 90%, ends early 10%
+  cards 10.8/min, refused 0.0 per battle, no lane open in 0% of looks with a card, ready card lies 0.7 s
+B+m5 | good  n 10
+  me:    waiting 0/1/2/3+ 74%/25%/1%/0% most 2, full 83%, all three 67%, near wall mine 92%, squads off map 0.00
+  enemy: waiting 0/1/2/3+ 100%/0%/0%/0% most 1, full 34%, all three 4%, near wall his 16%, squads off map 0.00, held back 1 s, squads sent 10.8/min
+  my attacks 0.2/min size 1.4 alone 63% take 100%, and 0.0/min without a wall take 0% | his 0.9/min size 1.4 alone 64% take 0%, and 3.3/min without a wall take 29%
+  walls I take 1.44/min, he takes 1.12/min (after minute 1), men lost 23/min, killed 47/min
+  nothing changes hands: longest 85 s on average, 122 at most; undecided 20%, ends early 20%
+  cards 7.8/min, refused 0.3 per battle, no lane open in 78% of looks with a card, ready card lies 6.6 s
+B+m5 | noorders  n 10
+  me:    waiting 0/1/2/3+ 52%/44%/4%/0% most 2, full 86%, all three 74%, near wall mine 94%, squads off map 0.00
+  enemy: waiting 0/1/2/3+ 100%/0%/0%/0% most 1, full 28%, all three 3%, near wall his 17%, squads off map 0.00, held back 2 s, squads sent 10.9/min
+  my attacks 0.0/min size NaN alone NaN% take NaN%, and 0.0/min without a wall take 0% | his 1.1/min size 1.4 alone 60% take 0%, and 2.2/min without a wall take 34%
+  walls I take 1.30/min, he takes 0.86/min (after minute 1), men lost 17/min, killed 47/min
+  nothing changes hands: longest 106 s on average, 216 at most; undecided 100%, ends early 0%
+  cards 5.7/min, refused 0.3 per battle, no lane open in 87% of looks with a card, ready card lies 12.3 s
+B+due+m5 | good  n 10
+  me:    waiting 0/1/2/3+ 65%/33%/1%/0% most 2, full 83%, all three 68%, near wall mine 87%, squads off map 0.00
+  enemy: waiting 0/1/2/3+ 100%/0%/0%/0% most 1, full 43%, all three 11%, near wall his 41%, squads off map 0.00, held back 2 s, squads sent 10.8/min
+  my attacks 0.2/min size 1.4 alone 58% take 83%, and 0.0/min without a wall take 0% | his 2.9/min size 1.1 alone 93% take 12%, and 1.8/min without a wall take 26%
+  walls I take 1.37/min, he takes 1.12/min (after minute 1), men lost 24/min, killed 47/min
+  nothing changes hands: longest 105 s on average, 300 at most; undecided 30%, ends early 20%
+  cards 7.7/min, refused 0.4 per battle, no lane open in 78% of looks with a card, ready card lies 6.8 s
+B+due+m5 | noorders  n 10
+  me:    waiting 0/1/2/3+ 52%/45%/3%/0% most 2, full 85%, all three 71%, near wall mine 91%, squads off map 0.00
+  enemy: waiting 0/1/2/3+ 100%/0%/0%/0% most 1, full 37%, all three 7%, near wall his 35%, squads off map 0.00, held back 2 s, squads sent 10.8/min
+  my attacks 0.0/min size NaN alone NaN% take NaN%, and 0.0/min without a wall take 0% | his 2.4/min size 1.1 alone 88% take 9%, and 1.7/min without a wall take 42%
+  walls I take 1.36/min, he takes 1.00/min (after minute 1), men lost 20/min, killed 47/min
+  nothing changes hands: longest 125 s on average, 300 at most; undecided 100%, ends early 0%
+  cards 6.2/min, refused 0.5 per battle, no lane open in 85% of looks with a card, ready card lies 10.8 s
+B+refill+m5 | good  n 10
+  me:    waiting 0/1/2/3+ 74%/25%/1%/0% most 2, full 84%, all three 69%, near wall mine 91%, squads off map 0.00
+  enemy: waiting 0/1/2/3+ 100%/0%/0%/0% most 1, full 36%, all three 4%, near wall his 16%, squads off map 0.00, held back 2 s, squads sent 10.8/min
+  my attacks 0.1/min size 1.1 alone 86% take 100%, and 0.0/min without a wall take 0% | his 0.9/min size 1.4 alone 61% take 0%, and 3.0/min without a wall take 32%
+  walls I take 1.59/min, he takes 1.28/min (after minute 1), men lost 24/min, killed 46/min
+  nothing changes hands: longest 80 s on average, 107 at most; undecided 30%, ends early 20%
+  cards 7.8/min, refused 0.2 per battle, no lane open in 78% of looks with a card, ready card lies 6.5 s
+B+refill+m5 | noorders  n 10
+  me:    waiting 0/1/2/3+ 59%/39%/2%/0% most 2, full 86%, all three 73%, near wall mine 94%, squads off map 0.00
+  enemy: waiting 0/1/2/3+ 100%/0%/0%/0% most 1, full 32%, all three 4%, near wall his 20%, squads off map 0.00, held back 2 s, squads sent 10.8/min
+  my attacks 0.0/min size NaN alone NaN% take NaN%, and 0.0/min without a wall take 0% | his 1.2/min size 1.4 alone 65% take 0%, and 2.4/min without a wall take 38%
+  walls I take 1.56/min, he takes 1.10/min (after minute 1), men lost 21/min, killed 47/min
+  nothing changes hands: longest 90 s on average, 225 at most; undecided 100%, ends early 0%
+  cards 6.4/min, refused 0.4 per battle, no lane open in 85% of looks with a card, ready card lies 10.0 s
+B+pt+m5 | good  n 10
+  me:    waiting 0/1/2/3+ 68%/30%/2%/0% most 2, full 80%, all three 65%, near wall mine 86%, squads off map 0.00
+  enemy: waiting 0/1/2/3+ 95%/5%/0%/0% most 1, full 44%, all three 13%, near wall his 32%, squads off map 0.00, held back 9 s, squads sent 10.6/min
+  my attacks 0.2/min size 1.3 alone 67% take 89%, and 0.0/min without a wall take 0% | his 1.2/min size 1.4 alone 62% take 17%, and 2.5/min without a wall take 24%
+  walls I take 1.26/min, he takes 1.03/min (after minute 1), men lost 26/min, killed 44/min
+  nothing changes hands: longest 86 s on average, 120 at most; undecided 20%, ends early 20%
+  cards 7.8/min, refused 0.4 per battle, no lane open in 78% of looks with a card, ready card lies 6.7 s
+B+pt+m5 | noorders  n 10
+  me:    waiting 0/1/2/3+ 56%/41%/2%/0% most 2, full 86%, all three 71%, near wall mine 93%, squads off map 0.00
+  enemy: waiting 0/1/2/3+ 95%/5%/0%/0% most 1, full 39%, all three 9%, near wall his 33%, squads off map 0.00, held back 4 s, squads sent 10.8/min
+  my attacks 0.0/min size NaN alone NaN% take NaN%, and 0.0/min without a wall take 0% | his 1.6/min size 1.4 alone 57% take 1%, and 1.9/min without a wall take 35%
+  walls I take 1.58/min, he takes 1.12/min (after minute 1), men lost 23/min, killed 46/min
+  nothing changes hands: longest 91 s on average, 213 at most; undecided 100%, ends early 0%
+  cards 6.7/min, refused 0.6 per battle, no lane open in 83% of looks with a card, ready card lies 7.5 s
+B+pt+refill+m5 | good  n 10
+  me:    waiting 0/1/2/3+ 64%/34%/2%/0% most 2, full 83%, all three 67%, near wall mine 89%, squads off map 0.00
+  enemy: waiting 0/1/2/3+ 92%/8%/0%/0% most 2, full 50%, all three 20%, near wall his 38%, squads off map 0.00, held back 13 s, squads sent 10.4/min
+  my attacks 0.1/min size 1.3 alone 67% take 100%, and 0.0/min without a wall take 0% | his 1.9/min size 1.2 alone 75% take 15%, and 2.2/min without a wall take 33%
+  walls I take 1.28/min, he takes 1.03/min (after minute 1), men lost 26/min, killed 44/min
+  nothing changes hands: longest 100 s on average, 157 at most; undecided 50%, ends early 10%
+  cards 7.6/min, refused 0.1 per battle, no lane open in 79% of looks with a card, ready card lies 6.9 s
+B+pt+refill+m5 | noorders  n 10
+  me:    waiting 0/1/2/3+ 54%/44%/2%/0% most 2, full 86%, all three 72%, near wall mine 92%, squads off map 0.00
+  enemy: waiting 0/1/2/3+ 93%/7%/0%/0% most 2, full 43%, all three 13%, near wall his 34%, squads off map 0.00, held back 8 s, squads sent 10.6/min
+  my attacks 0.0/min size NaN alone NaN% take NaN%, and 0.0/min without a wall take 0% | his 1.6/min size 1.3 alone 70% take 9%, and 2.1/min without a wall take 22%
+  walls I take 1.34/min, he takes 0.86/min (after minute 1), men lost 22/min, killed 45/min
+  nothing changes hands: longest 92 s on average, 157 at most; undecided 100%, ends early 0%
+  cards 6.5/min, refused 0.3 per battle, no lane open in 84% of looks with a card, ready card lies 9.2 s
+B+pt+stay+m5 | good  n 10
+  me:    waiting 0/1/2/3+ 64%/33%/2%/0% most 2, full 81%, all three 64%, near wall mine 83%, squads off map 0.00
+  enemy: waiting 0/1/2/3+ 90%/10%/0%/0% most 2, full 57%, all three 29%, near wall his 53%, squads off map 0.00, held back 22 s, squads sent 10.0/min
+  my attacks 0.2/min size 1.4 alone 64% take 91%, and 0.0/min without a wall take 0% | his 2.4/min size 1.0 alone 100% take 19%, and 1.8/min without a wall take 17%
+  walls I take 1.06/min, he takes 0.98/min (after minute 1), men lost 28/min, killed 42/min
+  nothing changes hands: longest 129 s on average, 300 at most; undecided 70%, ends early 10%
+  cards 7.8/min, refused 0.3 per battle, no lane open in 78% of looks with a card, ready card lies 6.7 s
+B+pt+stay+m5 | noorders  n 10
+  me:    waiting 0/1/2/3+ 57%/40%/3%/0% most 2, full 79%, all three 62%, near wall mine 78%, squads off map 0.00
+  enemy: waiting 0/1/2/3+ 85%/15%/0%/0% most 1, full 65%, all three 39%, near wall his 69%, squads off map 0.00, held back 30 s, squads sent 9.7/min
+  my attacks 0.0/min size NaN alone NaN% take NaN%, and 0.0/min without a wall take 0% | his 2.9/min size 1.0 alone 100% take 21%, and 0.9/min without a wall take 27%
+  walls I take 1.16/min, he takes 1.20/min (after minute 1), men lost 28/min, killed 39/min
+  nothing changes hands: longest 117 s on average, 300 at most; undecided 100%, ends early 0%
+  cards 7.4/min, refused 0.6 per battle, no lane open in 80% of looks with a card, ready card lies 8.0 s
+C+pt+m5 | good  n 10
+  me:    waiting 0/1/2/3+ 63%/17%/20%/0% most 4, full 49%, all three 25%, near wall mine 84%, squads off map 0.00
+  enemy: waiting 0/1/2/3+ 80%/15%/6%/0% most 2, full 21%, all three 4%, near wall his 51%, squads off map 0.00, held back 1 s, squads sent 10.8/min
+  my attacks 0.8/min size 1.6 alone 38% take 66%, and 0.0/min without a wall take 0% | his 1.4/min size 2.0 alone 30% take 13%, and 0.9/min without a wall take 17%
+  walls I take 0.95/min, he takes 0.62/min (after minute 1), men lost 28/min, killed 44/min
+  nothing changes hands: longest 86 s on average, 155 at most; undecided 20%, ends early 80%
+  cards 9.9/min, refused 0.3 per battle, no lane open in 44% of looks with a card, ready card lies 2.0 s
+C+pt+m5 | noorders  n 10
+  me:    waiting 0/1/2/3+ 33%/23%/41%/3% most 4, full 73%, all three 58%, near wall mine 91%, squads off map 0.00
+  enemy: waiting 0/1/2/3+ 85%/11%/4%/0% most 2, full 17%, all three 2%, near wall his 41%, squads off map 0.00, held back 1 s, squads sent 10.8/min
+  my attacks 0.0/min size NaN alone NaN% take NaN%, and 0.0/min without a wall take 0% | his 1.2/min size 2.0 alone 27% take 19%, and 1.4/min without a wall take 9%
+  walls I take 0.86/min, he takes 0.42/min (after minute 1), men lost 22/min, killed 47/min
+  nothing changes hands: longest 138 s on average, 196 at most; undecided 100%, ends early 0%
+  cards 7.2/min, refused 0.1 per battle, no lane open in 80% of looks with a card, ready card lies 7.2 s

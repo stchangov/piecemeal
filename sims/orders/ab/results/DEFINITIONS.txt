@@ -1,0 +1,24 @@
+Written before looking at any result of A, B or the pairs.
+Clear win/loss: trial morale m5 (100 each; 0.1 per man lost; 3 per man through; gun men x2.5), lead of 25 or more, at 0 morale or after 5 minutes.
+Standoff: no clear lead after 5 minutes AND at most 1 wall changed hands between the sides in the last 2 minutes.
+  Also reported: no clear winner; walls that change hands after minute 1; the same battles to 10 minutes.
+Attack of the enemy: his men without a wall who come within 120 of a wall I hold, same lane; one attack lasts until nobody new came for 10 s. Size = different men.
+Standing: moved less than 1 pixel in half a second, fully on the map, not in place on a wall. No target = standing around. With a target = firing in the open. Average and worst from minute 1 on, checked twice a second.
+Crowd: most men of one side within any 150 pixels of one lane. Also most men of one side in one whole lane.
+In front of his wall: my men standing (either kind) between the two walls of a lane whose far wall he holds.
+Refused: a ready card whose first-choice lane is full. Counted once until that card is played. Share = refused / cards he tried to play. Lasts = seconds until played.
+Pairs, "too strong": in version A, two assault squads are too strong if any of these holds:
+ (1) in whole battles their lead is better than the best mixed pair's (rifles+assault or gun+assault) in the same form, outside the noise, and clear wins at least 15 points more, in changing lanes or in the average of the fixed lanes;
+ (2) always attacking one lane with them wins clearly in more than half of the battles;
+ (3) in single attacks they are best against every one of the four targets by 10 points or more over rifles+assault.
+ "Mixing at least as good": the best mixed pair is not worse in lead, outside the noise.
+
+--- Added 17:15, before any result with the new rules, the plans, or fights against shared walls ---
+Shared wall, "unbeatable": in single fights gun + 3 men holds in more than 75% against BOTH rifles+assault together and two assault squads together, or the best attack takes it less than 50%.
+"Too weak": gun + 3 men holds less often than a full rifle squad against most attackers. "Rifles alone mostly fail": a rifle squad takes it in under 25%.
+"Attack in the reload works": one assault squad sent as the reload starts takes it clearly more often (outside the noise) than one sent at a loaded gun.
+"Gun worth its card": with the gun card the good player's lead is better than without the card outside the noise, and not worse than with rifles on that card (same 30 s) outside the noise.
+Side bursts "too easily": one assault squad on the next lane's wall, alone, keeps the gun at the ducking level (0.7) more than 10% of the time, or halves its hits, or makes a head-on attack by one assault squad win over 25 points more often than a rifle squad on that same wall does.
+Real choices, single fights: net = killed - lost + 5 for his wall mine at the end - 5 for my wall his. A real choice needs: (1) the best plan differs between situations by more than the noise, (2) no plan is best or level in all, (3) the wrong plan costs at least 2 net on average.
+Real choices, whole battles: a player who picks by situation must beat every fixed plan in lead, outside the noise. Best plan the same against every kind of enemy = bad.
+Situations: his wall has 1 a loaded gun, 2 a gun that has just started to reload, 3 a rifle squad, 4 a rifle squad with a second one behind it, 5 two riflemen left, 6 his attack is about to come (A: the squad on the wall and the one behind it leave after 5 s. B: three squads come in from the edge at 0 s, his wall held by rifles).

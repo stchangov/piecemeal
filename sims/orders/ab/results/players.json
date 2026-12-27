@@ -1,0 +1,38 @@
+{
+ "k25": {
+  "attack": 1.81,
+  "follow": 0.3,
+  "minMen": 8,
+  "noAssault": 2.69,
+  "run": 1.99,
+  "need": 0.67,
+  "pile": 0.68,
+  "lost": 1.05,
+  "empty": 2.92,
+  "assault": 0.81,
+  "cover": 1.22,
+  "crew": 6.12,
+  "holderGoes": 1,
+  "charge": 0,
+  "bunch": 0,
+  "keep": 99
+ },
+ "k29": {
+  "attack": 1.55,
+  "follow": 0.73,
+  "minMen": 5,
+  "noAssault": 3.63,
+  "run": 1.77,
+  "need": 1.25,
+  "pile": 0.78,
+  "lost": 1.6,
+  "empty": 2,
+  "assault": 0.37,
+  "cover": 1.17,
+  "crew": 4.87,
+  "holderGoes": 0,
+  "charge": 0,
+  "bunch": 0,
+  "keep": 1
+ }
+}
