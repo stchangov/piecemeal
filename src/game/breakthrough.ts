@@ -18,6 +18,7 @@ export function breakThrough(world: World): void {
   }
   world.squads = world.squads.filter((squad) => !through.includes(squad))
   world.soldiers = world.soldiers.filter((man) => !through.includes(man.squad))
+  for (const { faced } of world.squads) for (const squad of through) faced.delete(squad)
   world.through.push(...through)
 }
 
