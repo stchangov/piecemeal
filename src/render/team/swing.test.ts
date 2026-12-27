@@ -215,3 +215,40 @@ it('has his head up again by the time he is down', () => {
   until(() => gunner.prone === 1)
   expect(neck()).toBeLessThan(before - 2)
 })
+
+describe.each(['open', 'wall'] as const)('the loader under heavy fire where they set the gun up: %s', (where) => {
+  /** How far his front boot slides over the ground while he gets down, in figure units, how long after his gunner starts to brake he starts to get down, and when the gun is ready to fire. */
+  function setsUp(underFire: boolean, direction: 1 | -1) {
+    const { step, now, squad, gunner, until } = comesIn(where, true, direction, underFire)
+    const front = () => {
+      const [x, y] = now().drawn!.helper!.near.boot
+      return { x: x + now().x, y }
+    }
+    until(() => gunner.speed > 29)
+    until(() => gunner.stopping)
+    let slides = 0
+    let stoodAfter = 0
+    let before = front()
+    let time = 0
+    for (; squad.crew!.loaded < 1 && time < 8; time += STEP) {
+      if (now().settled === 0) stoodAfter = time
+      step()
+      const after = front()
+      // On the ground and not on its way through the air.
+      if (now().settled > 0 && Math.max(before.y, after.y) > -11 && Math.abs(after.y - before.y) < 0.6) slides += Math.abs(after.x - before.x)
+      before = after
+    }
+    expect(squad.men).toHaveLength(2)
+    return { slides, stoodAfter, time }
+  }
+
+  it.each([1, -1] as const)('gets closer before he gets down, slides no more than when nobody shoots, and the gun is ready at the same time, going %d', (direction) => {
+    const [calm, ducked] = [setsUp(false, direction), setsUp(true, direction)]
+    expect(calm.slides).toBeGreaterThan(5)
+    expect(ducked.slides).toBeLessThanOrEqual(calm.slides)
+    // At a wall he has the time for it while his gunner kneels down.
+    expect(ducked.stoodAfter - calm.stoodAfter).toBeGreaterThan(where === 'open' ? 0.2 : -0.01)
+    expect(ducked.stoodAfter - calm.stoodAfter).toBeLessThan(0.4)
+    expect(ducked.time).toBeCloseTo(calm.time, 5)
+  })
+})

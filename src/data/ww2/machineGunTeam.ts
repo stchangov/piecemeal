@@ -183,7 +183,7 @@ export const machineGunTeam: TeamLook = {
   helperCarry: { tip: 0.18, head: 0.04, nearHand: [18, -46], farHand: [2, -50] },
   ducked: {
     tip: 0.62, head: 0.36, hand: [39, -65], turn: Math.PI + 0.4, canHand: [22, -38], otherHand: [28, -42],
-    late: 0.12, dropsBack: { to: 130, speed: 64, near: 110, closes: 260 },
+    late: 0.12, dropsBack: { to: 130, speed: 64, near: 110, closes: 260, stops: { open: 35, wall: 6 } },
     dropping: [
       [0.13, { ...tucked, hip: [1, -31], tip: 0.68, head: 0.12, near: leg([14, -22], [-4, -10], [-1, -7, 0]) }],
       [0.27, { ...gathered, tip: 0.92, head: 0.05, near: leg([16, -13], [-2, -11], [-6, -9, 0.6]) }],

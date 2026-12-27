@@ -131,9 +131,9 @@ export interface TeamLook {
     turn: number
     canHand: Spot
     otherHand: Spot
-    /** How long after the gunner the helper ducks. He drops back until he is this far behind him, at so many units in a second, so the barrel stays clear of his face. From this close to a wall it is only near if they stop there, and nothing if they climb over. */
+    /** How long after the gunner the helper ducks. He drops back until he is this far behind him, at so many units in a second, so the barrel stays clear of his face. From this close to a wall it is only near if they stop there, and nothing if they climb over. Where they set the weapon up he jogs on a moment longer than the gunner, until he is this far behind his own place, and only then gets down. */
     late: number
-    dropsBack: { to: number; speed: number; near: number; closes: number }
+    dropsBack: { to: number; speed: number; near: number; closes: number; stops: { open: number; wall: number } }
     /** The first moments of throwing himself down from there, instead of the usual ones, and the helper's first. */
     dropping: readonly StanceKey<GunnerStance>[]
     helperDropping: readonly StanceKey<HelperStance>[]

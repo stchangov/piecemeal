@@ -78,6 +78,10 @@ interface Look {
   /** How much a man of a gun team stays ducked while he gets down with it, and how far he has dropped back behind his gunner, in screen pixels. */
   staysLow: number
   back: number
+  /** Set while a helper who had dropped back jogs on longer than the rules have him, to get closer before he gets down: how fast he goes, and how far he still has to, in screen pixels. */
+  goesOn?: { speed: number; left: number }
+  /** Where his gunner is setting the weapon up. */
+  setsUp?: Where
   /** How far the weapon is turned toward a neighboring lane. -1 up, 1 down. */
   laneAim: number
   /** What the rounds that hit him have done. */
@@ -135,7 +139,7 @@ export function createSoldierView() {
       if (isDrawnInTeam(soldier)) rushInTeam(look, soldier, world, teams.phaseOf(soldier), dt)
       else rush(look, soldier, dt)
       const x = soldier.x - look.back * soldier.direction
-      look.jog = toward(look.jog, soldier.jogs ? 1 : 0, dt / jogging.changeTime)
+      look.jog = toward(look.jog, soldier.jogs || look.goesOn ? 1 : 0, dt / jogging.changeTime)
       const { gaits } = soldier.unit
       const gait = mixGaits(gaits.walk, gaits.jog, look.jog)
       const forward = (x - look.lastX) * soldier.direction
@@ -517,18 +521,19 @@ const isStanding = ({ still, braking }: Look): boolean => still > footwork.still
  * back into his stride from however far the stop had come. Returns whether he started or gave up a stop just now.
  */
 function stop(look: Look, soldier: Soldier, world: World, forward: number, dt: number): boolean {
-  const { unit, speed } = soldier
+  const { unit } = soldier
   const scale = unit.figure.height / unit.height
-  const stops = soldier.stopping && speed > 0
+  const { speed, left } = look.goesOn ?? { speed: soldier.speed, left: brakeRoom(world, soldier) }
+  const stops = look.goesOn ? left <= fullStop(world, soldier) : soldier.stopping && speed > 0
   const { braking } = look
   if (!braking) {
-    if (stops) look.braking = { go: 1, left: brakeRoom(world, soldier) * scale, nearFirst: look.phase - Math.floor(look.phase) >= 0.5, stops }
+    if (stops) look.braking = { go: 1, left: left * scale, nearFirst: look.phase - Math.floor(look.phase) >= 0.5, stops }
     return stops
   }
   // Once he stands, the stop plays out.
   const wasStopping = braking.stops
   braking.stops = stops || (wasStopping && speed === 0)
-  braking.left = stops ? brakeRoom(world, soldier) * scale : Math.max(0, braking.left - forward * scale)
+  braking.left = stops ? left * scale : Math.max(0, braking.left - forward * scale)
   const goal = braking.stops ? Math.min(1, speed / jogOf(soldier)) : 1
   braking.go = toward(braking.go, goal, (dt / world.rules.brakeTime) * stopping.catchUp)
   if (braking.go === 0) {
@@ -603,6 +608,27 @@ function rush(look: Look, soldier: Soldier, dt: number): void {
   look.rush = toward(look.rush, down ? 1 : 0, dt / duckedJog.time)
 }
 
+/** How far a man of a team goes while he brakes from his full jog. */
+const fullStop = (world: World, { unit }: Soldier): number => (unit.jogSpeed * world.rules.brakeTime) / 2
+
+/**
+ * Has a helper who dropped back jog on when his gunner stops to set the weapon up, and brake for the spot where he gets down.
+ * Keeps is how far behind his place that is. The rules already have him in his place, or on his last steps to it.
+ */
+function goOn(look: Look, soldier: Soldier, world: World, keeps: number, dt: number): void {
+  const { x, direction, speed, stopping, unit } = soldier
+  if (!look.goesOn && (look.back <= keeps || (speed > 0 && !stopping))) return
+  const ahead = x * direction
+  const left = ahead + brakeRoom(world, soldier) - keeps - look.lastX * direction
+  // As fast as he can still stop from.
+  const before = look.goesOn?.speed ?? speed
+  const now = Math.min(unit.jogSpeed, before + (unit.jogSpeed / world.rules.brakeTime) * dt, unit.jogSpeed * Math.sqrt(Math.max(0, left) / fullStop(world, soldier)))
+  const step = Math.min(left, now * dt)
+  const isThere = left - step < 0.02
+  look.back = isThere ? keeps : ahead - look.lastX * direction - step
+  look.goesOn = isThere ? undefined : { speed: now, left: left - step }
+}
+
 /** The same for the men of a gun team. They stay low while they get down with their gun, and the helper drops back so the barrel stays clear of him. */
 function rushInTeam(look: Look, soldier: Soldier, world: World, { phase, isFirst, late, dropsBack }: ReturnType<ReturnType<typeof createTeams>['phaseOf']>, dt: number): void {
   look.duckedFor = isDucked(soldier) ? look.duckedFor + dt : 0
@@ -615,12 +641,21 @@ function rushInTeam(look: Look, soldier: Soldier, world: World, { phase, isFirst
   const to = !isClose ? dropsBack.to : stopsThere ? dropsBack.near : 0
   const by = Math.max(0, to * scale - (squad.men[0].x - soldier.x) * soldier.direction)
   const down = look.duckedFor > (isFirst ? 0 : late)
-  if (phase === 'settingUp') look.staysLow = toward(Math.max(look.staysLow, joggingShare(look)), 1, dt / duckedJog.time)
-  else if (phase === 'down') Object.assign(look, { rush: 0, staysLow: 0 })
+  const { gunner } = squad.crew!
+  const setsUp = !isFirst && phase !== 'down' && gunner.prone + gunner.kneel === 0 ? setsUpAt(world, gunner) : undefined
+  if (setsUp) look.setsUp = setsUp
+  if (phase === 'settingUp' || setsUp) {
+    look.staysLow = toward(Math.max(look.staysLow, joggingShare(look)), 1, dt / duckedJog.time)
+    if (!isFirst) {
+      if (look.setsUp) goOn(look, soldier, world, dropsBack.stops[look.setsUp] * scale, dt)
+      return
+    }
+  } else if (phase === 'down') Object.assign(look, { rush: 0, staysLow: 0 })
   else {
     look.rush = toward(look.rush, down ? 1 : 0, dt / duckedJog.time)
     look.staysLow = toward(look.staysLow, 0, dt / duckedJog.time)
   }
+  look.goesOn = look.setsUp = undefined
   // A helper who has become the gunner closes up. Else he keeps his distance while he gets down, and is in his place after that.
   if (!isFirst && phase === 'down') look.back = 0
   else if (isFirst || phase === 'onHisWay') {
