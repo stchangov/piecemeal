@@ -3,6 +3,7 @@
 Browser game in TypeScript, HTML canvas and Vite. No game engine and no image files.
 
 * Read docs/NEXT.md at the start of a session, and keep it current as pieces get finished.
+* docs/HISTORY.md holds everything finished, word for word. Read it only when something old is needed.
 * Read docs/SPEC.md before any feature. If something is marked (proposed) or missing, ask.
 * Build only the current step of the Version 1 list. Put new ideas in docs/IDEAS.md.
 * After each step, run the build, tell me how to try it, and wait.
