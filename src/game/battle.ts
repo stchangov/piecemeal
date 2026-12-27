@@ -1,6 +1,7 @@
 import type { MapDef, UnitDef } from '../data/types.ts'
 import { garrison } from './garrison.ts'
 import { isLaneFull, orderAdvance, squadsToSend } from './orders.ts'
+import { waitsBehind } from './walls.ts'
 import { addSquad, createWorld, stepWorld, type Squad, type World } from './world.ts'
 
 /** One unit on the player's bar. */
@@ -19,6 +20,12 @@ export interface Battle {
   laneOrder: number[]
   /** Seconds each enemy squad that should go on has waited for its order. */
   waited: Map<Squad, number>
+  /** What is left of the enemy's pile of squads, and how many it has sent. */
+  pile: UnitDef[]
+  wavesSent: number
+  /** The lane of its next big attack, and the squads that take part in one and have not been sent yet. */
+  focus: number
+  attacking: Set<Squad>
 }
 
 export function createBattle(map: MapDef, random?: () => number): Battle {
@@ -30,6 +37,10 @@ export function createBattle(map: MapDef, random?: () => number): Battle {
     untilWave: map.waves.first,
     laneOrder: [],
     waited: new Map(),
+    pile: [],
+    wavesSent: 0,
+    focus: Math.floor(world.random() * map.lanes.length),
+    attacking: new Set(),
   }
 }
 
@@ -53,15 +64,39 @@ export function stepBattle(battle: Battle, dt: number): void {
 /** Sends in the next enemy squad. If every lane is full it waits off the map, and the ones after it wait too. */
 function sendWave(battle: Battle): void {
   const { world } = battle
-  const lane = nextLane(battle)
-  if (lane === undefined) {
+  const { interval, intervalSpread, focus } = world.map.waves
+  const usual = nextLane(battle)
+  if (usual === undefined) {
     battle.untilWave = 0
     return
   }
-  const { unit, interval, intervalSpread } = world.map.waves
+  const isForAttack = focus !== undefined && battle.wavesSent % focus === 0 && !isLaneFull(world, battle.focus, -1)
+  const { unit, lane } = drawSquad(battle, isForAttack ? battle.focus : usual)
   addSquad(world, unit, lane, -1)
+  battle.wavesSent++
   battle.untilWave += interval + (world.random() * 2 - 1) * intervalSpread
 }
+
+/** The next squad off the pile, and its lane. A heavy weapon goes to a lane where its side has none, and if there is none it goes back. */
+function drawSquad({ world, pile }: Battle, lane: number): { unit: UnitDef; lane: number } {
+  const all = world.map.waves.pile
+  const isHeavy = (unit: UnitDef) => unit.weapon.team !== undefined
+  const without = [...world.map.lanes.keys()].filter((one) => !isLaneFull(world, one, -1) && !world.squads.some((squad) => squad.lane === one && squad.direction === -1 && squad.crew))
+  const back: UnitDef[] = []
+  // With nothing but heavy weapons there is nobody else to send.
+  const mayGo = (unit: UnitDef) => !isHeavy(unit) || without.length > 0 || all.every(isHeavy)
+  for (;;) {
+    if (pile.length === 0) pile.push(...all)
+    const [unit] = pile.splice(Math.floor(world.random() * pile.length), 1)
+    if (mayGo(unit)) {
+      pile.push(...back)
+      return { unit, lane: isHeavy(unit) && without.length > 0 ? pick(without, world.random) : lane }
+    }
+    back.push(unit)
+  }
+}
+
+const pick = <T>(from: readonly T[], random: () => number): T => from[Math.floor(random() * from.length)]
 
 /** Random, but every lane gets one squad before any lane gets another, unless it is full. */
 function nextLane({ world, laneOrder }: Battle): number | undefined {
@@ -75,14 +110,39 @@ function nextLane({ world, laneOrder }: Battle): number | undefined {
   return lane
 }
 
-/** The enemy gives the same order as the player, after a short wait. It leaves its heavy weapons where they are. */
+/** The enemy gives the same order as the player: to squads that wait for an attack once enough have gathered, and to others after a short wait. It leaves its heavy weapons where they are. */
 function orderEnemy(battle: Battle, dt: number): void {
   const { world, waited } = battle
-  const ready = squadsToSend(world, -1).filter(({ crew }) => !crew)
+  const { gathers, orderDelay } = world.map.waves
+  const ready = squadsToSend(world, -1).filter((squad) => !squad.crew && !(gathers && isGathering(world, squad)))
   for (const squad of waited.keys()) if (!ready.includes(squad)) waited.delete(squad)
   for (const squad of ready) {
     const time = (waited.get(squad) ?? 0) + dt
     waited.set(squad, time)
-    if (time >= world.map.waves.orderDelay) orderAdvance(world, squad)
+    if (time >= orderDelay) orderAdvance(world, squad)
+  }
+  if (gathers) attackTogether(battle, gathers)
+}
+
+/** Whether a squad waits behind its friends in a lane where the player holds a wall. */
+const isGathering = (world: World, squad: Squad): boolean =>
+  waitsBehind(world, squad) !== undefined && world.walls.some(({ lane, holder }) => lane === squad.lane && holder?.direction === -squad.direction)
+
+/**
+ * Sends all squads that wait in a lane at once, as soon as there are enough. Whoever has no room to go yet goes once he
+ * has. If a heavy weapon waits there too, the squad on the wall goes with them and leaves it the wall.
+ */
+function attackTogether(battle: Battle, { squads, withoutGrenades }: NonNullable<MapDef['waves']['gathers']>): void {
+  const { world, attacking } = battle
+  for (const squad of attacking) if (!world.squads.includes(squad) || squad.ordered || orderAdvance(world, squad)) attacking.delete(squad)
+  for (const lane of world.map.lanes.keys()) {
+    const here = world.squads.filter((squad) => squad.lane === lane && squad.direction === -1 && !attacking.has(squad))
+    const waiting = here.filter((squad) => squad.settled && !squad.wall)
+    const fighters = waiting.filter((squad) => !squad.crew && isGathering(world, squad))
+    const hasGrenades = fighters.some(({ men }) => men.some(({ unit }) => unit.grenade))
+    if (fighters.length < (hasGrenades ? squads : withoutGrenades)) continue
+    for (const squad of fighters) attacking.add(squad)
+    if (waiting.some(({ crew }) => crew)) for (const squad of here) if (squad.wall && squad.settled && !squad.crew) attacking.add(squad)
+    if (lane === battle.focus) battle.focus = pick([...world.map.lanes.keys()].filter((other) => other !== lane), world.random) ?? lane
   }
 }

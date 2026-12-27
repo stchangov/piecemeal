@@ -7,7 +7,7 @@ import { addSquad, createWorld, stepWorld, takeEvents, type Soldier } from '../g
 import { createSoldierView } from './soldiers.ts'
 import { testCanvas } from './testCanvas.ts'
 
-const units = [...new Set([...testMap.cards, testMap.waves.unit, ...testMap.enemyHolds.map(({ unit }) => unit)])]
+const units = [...new Set([...testMap.cards, ...testMap.waves.pile, ...testMap.enemyHolds.map(({ unit }) => unit)])]
 
 it.each(units.flatMap((unit) => ([1, -1] as const).map((direction) => [unit.id, direction, unit] as const)))('a new squad starts outside the picture and jogs in: %s, facing %d', (_, direction, unit) => {
   const world = createWorld(withoutWalls(testMap), seeded(5))

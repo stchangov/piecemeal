@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { squadRules } from '../data/rules.ts'
 import { testUnit } from '../data/testUnit.ts'
 import { testMap } from '../data/ww2/maps/test.ts'
+import { enemyAssaultTrooper, rifleman } from '../data/ww2/units.ts'
 import { type Battle, createBattle, deploy, stepBattle } from './battle.ts'
 import { STEP } from './clock.ts'
-import { fakeMap, seeded, withoutWalls } from './testMap.ts'
+import { fakeMap, garrison, seeded, withoutWalls } from './testMap.ts'
 import { addSquad, createWorld, stepWorld, type Squad } from './world.ts'
 
 describe('cards', () => {
@@ -40,6 +41,62 @@ describe('waves', () => {
   })
 })
 
+describe('the enemy of the real map', () => {
+  const { pile, interval } = testMap.waves
+  const kindOf = ({ crew, men }: Squad) => (crew ? 'gun' : men[0].unit.grenade ? 'assault' : 'rifles')
+
+  it('gets as many squads as the player\'s cards bring', () => {
+    const perMinute = testMap.cards.reduce((sum, { cooldown }) => sum + 60 / cooldown, 0)
+    expect(60 / interval).toBeCloseTo(perMinute, 1)
+    expect(pile.length).toBeCloseTo(perMinute, 0)
+  })
+
+  it('sends every squad of its pile once before any comes again, and guns only where it has none', () => {
+    for (const seed of [1, 2, 3]) {
+      const battle = createBattle(testMap, seeded(seed))
+      const { world } = battle
+      const seen = new Set<Squad>(world.squads)
+      const kinds: string[] = []
+      while (kinds.length < pile.length) {
+        const guns = world.squads.filter(({ crew, direction }) => crew && direction === -1).map(({ lane }) => lane)
+        stepBattle(battle, STEP)
+        for (const squad of world.squads) {
+          if (seen.has(squad)) continue
+          seen.add(squad)
+          kinds.push(kindOf(squad))
+          if (squad.crew) expect(guns).not.toContain(squad.lane)
+        }
+      }
+      const count = (kind: string) => kinds.filter((one) => one === kind).length
+      expect(count('gun')).toBe(2)
+      expect(count('assault')).toBe(3)
+      expect(count('rifles')).toBe(6)
+    }
+  })
+
+  it('gathers behind its wall, then all go at once with grenades among them, and another lane is next', () => {
+    const quiet = { ...testMap, enemyHolds: [], waves: { ...testMap.waves, first: Infinity } }
+    const battle = createBattle(quiet, seeded(2))
+    const { world } = battle
+    garrison(world, rifleman, 0, -1)
+    garrison(world, rifleman, 0, 1)
+    battle.focus = 0
+    const still = { ...rifleman, weapon: { ...rifleman.weapon, hitChance: 0 } }
+    const run = (seconds: number) => {
+      for (let i = 0; i < seconds / STEP; i++) stepBattle(battle, STEP)
+    }
+    world.soldiers.forEach((man) => (man.unit = still))
+    const two = [addSquad(world, still, 0, -1), addSquad(world, still, 0, -1)]
+    run(30)
+    expect(two.map(({ settled, ordered }) => [settled, ordered])).toEqual([[true, false], [true, false]])
+    const third = addSquad(world, { ...enemyAssaultTrooper, weapon: { ...enemyAssaultTrooper.weapon, hitChance: 0 } }, 0, -1)
+    for (let i = 0; i < 30 / STEP && !third.ordered; i++) stepBattle(battle, STEP)
+    run(2)
+    expect([...two, third].map(({ ordered }) => ordered)).toEqual([true, true, true])
+    expect(battle.focus).not.toBe(0)
+  })
+})
+
 describe('full lanes, when new squads wait behind their friends', () => {
   const waiting = (battle: Battle) => Object.assign(battle.world, { rules: { ...squadRules, climbsPastFriends: false } })
   const walled = { ...fakeMap, lanes: fakeMap.lanes.map((lane) => ({ ...lane, walls: [60] })) }
@@ -57,7 +114,7 @@ describe('full lanes, when new squads wait behind their friends', () => {
   })
 
   it('send enemy squads elsewhere, and hold back only one when all are full', () => {
-    const battle = createBattle({ ...walled, waves: { ...walled.waves, unit: still } })
+    const battle = createBattle({ ...walled, waves: { ...walled.waves, pile: [still] } })
     waiting(battle)
     const { world } = battle
     const count = (lane: number) => world.squads.filter((squad) => squad.lane === lane).length
@@ -120,7 +177,7 @@ describe('the heavy weapon the enemy starts with', () => {
 
 describe('the real data', () => {
   it('lets the last man of every squad reach whatever the front man can', () => {
-    for (const { squadSize } of [...testMap.cards, testMap.waves.unit]) {
+    for (const { squadSize } of [...testMap.cards, ...testMap.waves.pile]) {
       expect(squadRules.extraReach).toBeGreaterThanOrEqual(squadRules.gap * (squadSize - 1))
     }
   })

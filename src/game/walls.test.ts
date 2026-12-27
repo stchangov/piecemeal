@@ -489,7 +489,7 @@ describe('cover', () => {
   })
 
   it('has room in the real data for squads that stop just short of each other', () => {
-    for (const { walkSpeed, squadSize } of [...testMap.cards, testMap.waves.unit]) {
+    for (const { walkSpeed, squadSize } of [...testMap.cards, ...testMap.waves.pile]) {
       expect(squadRules.faceToFace).toBeGreaterThan(squadRules.closest + walkSpeed * STEP * 2)
       expect(testMap.cover.line.length).toBeGreaterThanOrEqual(squadSize)
     }

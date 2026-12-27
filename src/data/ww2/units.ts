@@ -117,3 +117,11 @@ export const enemyMachineGunner: UnitDef = {
   figure: figureWith(GRAY, machineGun),
   helperFigure: figureWith(DARK_GRAY, machineGun, PACK),
 }
+
+/** The same numbers and the same gun as the player's, until the enemy gets its own. */
+export const enemyAssaultTrooper: UnitDef = {
+  ...assaultTrooper,
+  id: 'enemy-assault-trooper',
+  name: 'Enemy assault',
+  figure: figureWith(GRAY, submachineGunParts),
+}

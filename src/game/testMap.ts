@@ -8,7 +8,7 @@ export const fakeMap: MapDef = {
   player: { enter: 10, stop: 110 },
   enemy: { enter: 110, stop: 10 },
   cards: [testUnit],
-  waves: { unit: testUnit, first: 2, interval: 3, intervalSpread: 0, orderDelay: 1 },
+  waves: { pile: [testUnit], first: 2, interval: 3, intervalSpread: 0, orderDelay: 1 },
   enemyHolds: [],
   cover: {
     id: 'fake', width: 2, height: 5, slant: 0, reach: 10, climb: { from: -3, to: 3, top: 0 },
@@ -28,7 +28,9 @@ export const fakeRules: SquadRules = { gap: 5, extraReach: 20, menPerTarget: 2, 
 export { garrison } from './garrison.ts'
 
 /** The same map with nobody but riflemen on it. */
-export const onlyRifles = (map: MapDef): MapDef => ({ ...map, cards: map.cards.slice(0, 1), enemyHolds: [] })
+export const onlyRifles = (map: MapDef): MapDef => ({
+  ...map, cards: map.cards.slice(0, 1), enemyHolds: [], waves: { ...map.waves, pile: map.waves.pile.filter(({ grenade, weapon }) => !grenade && !weapon.team), gathers: undefined },
+})
 
 /** The same map with nothing to hide behind. */
 export const withoutWalls = (map: MapDef): MapDef => ({ ...map, enemyHolds: [], lanes: map.lanes.map((lane) => ({ ...lane, walls: [] })) })

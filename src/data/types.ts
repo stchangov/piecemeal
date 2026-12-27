@@ -522,13 +522,22 @@ export interface LaneDef {
 
 /** When enemy squads arrive. Times are seconds. */
 export interface WaveDef {
-  unit: UnitDef
+  /** The squads, dealt like cards: shuffled, and again once the pile is empty. A heavy weapon goes to a lane where its side has none, or back on the pile. */
+  pile: readonly UnitDef[]
   first: number
   /** Time between squads, longer or shorter by up to the spread. */
   interval: number
   intervalSpread: number
   /** How long an enemy squad waits for an order before it gets one. */
   orderDelay: number
+  /** Every so many-th squad goes to the lane of the next big attack. That is another one after each attack there. Without it all lanes get the same. */
+  focus?: number
+  /** Squads behind their friends go for a wall the player holds together, not one by one. */
+  gathers?: {
+    /** So many go once one of them has grenades, and so many even without. Heavy weapons don't count. */
+    squads: number
+    withoutGrenades: number
+  }
 }
 
 export interface MapDef {
