@@ -10,7 +10,7 @@ import type { Struck } from './hits.ts'
 import { drawFigure, locate, looseStraps, type Limbs, type Place, type Pose } from './figure.ts'
 import { mixLowering, NOT_LOW } from './lowering.ts'
 import { between, ease } from './random.ts'
-import { blownPose, type BlownStart } from './blown.ts'
+import { blownPose, thrownDown, type BlownStart } from './blown.ts'
 import { limpLimbs } from './limp.ts'
 import { slidingLimbs, type SlideStart } from './slide.ts'
 import { unitOf } from './team/teams.ts'
@@ -119,7 +119,7 @@ function addDust(body: Fallen, debris: Debris): void {
     debris.add({
       ...home(body),
       x: spot.x,
-      y: body.place.groundY - (size / 2) * home(body).scale,
+      y: home(body).groundY - (size / 2) * home(body).scale,
       vx: between(dust.speed),
       vy: -between(dust.rise),
       w: size,
@@ -131,9 +131,9 @@ function addDust(body: Fallen, debris: Debris): void {
   }
 }
 
-const home = ({ soldier, place }: Fallen) => ({
-  groundY: place.groundY,
-  scale: soldier.unit.height / soldier.unit.figure.height,
+const home = (body: Fallen) => ({
+  groundY: placeNow(body).groundY,
+  scale: body.soldier.unit.height / body.soldier.unit.figure.height,
 })
 
 export function drawFallen(ctx: CanvasRenderingContext2D, body: Fallen): void {
@@ -170,9 +170,9 @@ function isTurned({ death: { turns }, age }: Fallen): boolean {
   return turn >= turns.count || turn % 2 === 0
 }
 
-function placeNow(body: Fallen): Place {
-  const { direction, ...spot } = body.place
-  return { ...spot, direction: isTurned(body) ? (-direction as Place['direction']) : direction }
+export function placeNow(body: Fallen): Place {
+  const { direction, x, groundY } = body.place
+  return { x, groundY: groundY + (body.blownFrom ? thrownDown(body.blownFrom, body.age) : 0), direction: isTurned(body) ? (-direction as Place['direction']) : direction }
 }
 
 /** How far he has moved in one way by now. */

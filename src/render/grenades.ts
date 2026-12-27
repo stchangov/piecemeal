@@ -65,11 +65,16 @@ export function createGrenades() {
     }
   }
 
-  function goOff({ map }: World, { lane, to, wall }: Grenade): void {
-    const { groundY } = map.lanes[lane]
-    const past = to.x - (wall.x - to.across * map.cover.slant)
-    const torn = Math.abs(past) <= blastLook.tearsWithin ? { x: wall.x, side: past < 0 ? -1 as const : 1 as const, row: rowAt(map.cover, to.across) } : undefined
-    blasts.push({ x: to.x, y: groundY + to.across, lane, groundY, wall: torn, age: 0, key: (key = (key + 1) % 1000) })
+  function goOff({ map }: World, { lane, to, direction, def }: Grenade): void {
+    const { groundY, walls } = map.lanes[lane]
+    const size = def.reach / blastLook.reach
+    // Any wall it reaches stops the dirt, whoever it was meant for.
+    const pastOf = (x: number) => to.x - (x - to.across * map.cover.slant)
+    const [near] = [...walls].sort((a, b) => Math.abs(pastOf(a)) - Math.abs(pastOf(b)))
+    const past = near === undefined ? Infinity : pastOf(near)
+    const wall = Math.abs(past) <= def.reach + blastLook.through.stops ? { x: near, row: rowAt(map.cover, to.across), torn: Math.abs(past) <= blastLook.tearsWithin } : undefined
+    const way = wall ? (past < 0 ? -1 : 1) : direction
+    blasts.push({ x: to.x, y: groundY + to.across, lane, groundY, way, size, wall, age: 0, key: (key = (key + 1) % 1000) })
     if (blasts.length > blastLook.limit) blasts.shift()
   }
 
@@ -93,10 +98,10 @@ export function createGrenades() {
 
   /** How far a piece of a wall jumps up now. */
   const jumpAt = (lane: number, wall: number, y: number): number =>
-    blasts.reduce((most, blast) => (blast.lane === lane && blast.wall?.x === wall ? Math.max(most, jumpOf(blast, y - blast.y)) : most), 0)
+    blasts.reduce((most, blast) => (blast.lane === lane && blast.wall?.torn && blast.wall.x === wall ? Math.max(most, jumpOf(blast, y - blast.y)) : most), 0)
 
   /** How far the picture is shaken now. */
-  const shake = (): Point => blasts.map(shakeOf).reduce((sum, { x, y }) => ({ x: sum.x + x, y: sum.y + y }), { x: 0, y: 0 })
+  const shake = (): Point => shakeOf(blasts)
 
   return { step, goOff, layers, jumpAt, shake, blasts: (): readonly Readonly<Blast>[] => blasts, flying: (): readonly Readonly<Flying>[] => flying }
 }

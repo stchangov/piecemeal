@@ -4,10 +4,44 @@ import { gripOf, HAND, LEG_LENGTH, limbsOf, STANDING, type Limbs, type LimbsLeg,
 import { NOT_LOW } from './lowering.ts'
 import { ease } from './random.ts'
 
-// Men close to a blast. Matches notice(), thrown(), draped() and flat() in docs/animation-reference.html. Figure units.
+// Men close to a blast. Matches notice(), thrown(), draped() and tossed() in docs/animation-reference.html. Figure units.
 
-/** How a blast throws a man: out of his boots, forward onto the bags, or flat on his back. */
-export type Blown = 'boots' | 'draped' | 'flat'
+/** How a blast throws a man: out of his boots, forward onto the bags, or away from it in any direction. */
+export type Blown = 'boots' | 'draped' | 'tossed'
+
+/** Where somebody is thrown, in screen pixels: forward or back for the way he faces, down or up the screen, and how high. */
+export interface Toss {
+  ahead: number
+  down: number
+  high: number
+}
+
+/** Somebody a blast throws away: where he stood from the middle of it, and whether there is room in front of him to land. */
+export interface Tossed {
+  ahead: number
+  across: number
+  /** Where he stood in his lane. */
+  from: number
+  hasRoom: boolean
+}
+
+/** Throws everybody away from the blast, and no two the same way if there are other ways left. */
+export function tossesFor(men: readonly Tossed[]): Toss[] {
+  const { far, least, side, high: [lowest, highest], ends } = look.tossed
+  const tosses: Toss[] = []
+  men.forEach(({ ahead, across, from, hasRoom }, i) => {
+    const away = Math.hypot(ahead, across) || 1
+    const along = Math.max(least, (far * Math.abs(ahead)) / away)
+    const down = Math.min(side, Math.max(5, (far * Math.abs(across)) / away))
+    const forward = ahead > 0 && hasRoom ? 1 : -1
+    const below = across < 0 ? -1 : 1
+    const ways = [[forward, below], [forward, -below], [-forward, below], [-forward, -below]].filter(([way]) => way < 0 || hasRoom)
+    const [x, y] = ways.find(([x, y]) => !tosses.some((other) => Math.sign(other.ahead) === x && Math.sign(other.down) === y)) ?? ways[i % ways.length]
+    const ground = Math.min(ends, Math.max(-ends, from + down * y))
+    tosses.push({ ahead: along * x, down: ground - from, high: lowest + ((highest - lowest) * (i % 3)) / 2 })
+  })
+  return tosses
+}
 
 /** One foot. Straight is 1 for a straight leg and 0 for a bent knee. */
 interface Leg {
@@ -212,15 +246,25 @@ function drapedLimbs(unit: UnitDef, time: number, forward: number): Limbs {
   return moved(limbsFrom(unit, { ...stance, on: 0 }, { angle: 0, length: 0 }), { x: forward * e, y: -up * e - kick * kicks - hopAfter(w, flies, 0.16, 6) }, 0, 0)
 }
 
-function flatLimbs(unit: UnitDef, time: number): Limbs {
-  const { time: flies, back, high } = look.flat
+/** How much of his way through the air a tossed man has behind him. */
+const tossedBy = (time: number): number => 1 - (1 - Math.min(1, time / look.tossed.time)) ** 2
+
+/** How far down the screen a blast has thrown him by now, in screen pixels. */
+export const thrownDown = ({ toss }: BlownStart, time: number): number => (toss ? toss.down * tossedBy(time) : 0)
+
+const ON_HIS_BACK: Stance = { ...STANDS, drop: 22, tip: -1.52, nod: 0.12, near: leg(30, 0.8, 0, -1.35), far: leg(33, 0.8, 0, -1.2), arm: [-2.5, -2.9], shoulder: -88, on: 0, letGo: 1 }
+const ON_HIS_FACE: Stance = { ...ON_HIS_BACK, tip: 1.5, nod: -0.12, near: leg(-34, 0.75, 0, 1.3), far: leg(-27, 0.8, 0, 1.15), arm: [-2.3, -2.75] }
+
+/** Thrown away from the blast with his feet up. Forward or far down the screen he lands on his face, else on his back. */
+function tossedLimbs(unit: UnitDef, { ahead, down, high }: Toss, time: number): Limbs {
+  const { time: flies, rolls } = look.tossed
+  const scale = unit.height / unit.figure.height
   const k = Math.min(1, time / flies)
-  const kicks = Math.sin(Math.PI * Math.min(1, k * 1.1)) * 24
-  const lies: Stance = { ...STANDS, drop: 22, tip: -1.52, nod: 0.12, near: leg(30, 0.8, 0, -1.35), far: leg(33, 0.8, 0, -1.2), arm: [-2.5, -2.9], shoulder: -88, on: 0, letGo: 1 }
-  const stance = blend(STANDS, lies, ease(k, 0, 1))
+  const kicks = Math.sin(Math.PI * Math.min(1, k * 1.08)) * 22
+  const stance = blend(STANDS, ahead > 0 || down > rolls ? ON_HIS_FACE : ON_HIS_BACK, ease(k, 0.02, 0.9))
   stance.near = { ...stance.near, lift: stance.near.lift + kicks }
-  stance.far = { ...stance.far, lift: stance.far.lift + kicks * 0.6 }
-  return moved(limbsFrom(unit, { ...stance, on: 0 }, { angle: 0, length: 0 }), { x: -back * (1 - (1 - k) ** 2), y: -high * Math.sin(Math.PI * k) - hopAfter(time, flies, 0.15, 5) }, 0, 0)
+  stance.far = { ...stance.far, lift: stance.far.lift + kicks * 0.55 }
+  return moved(limbsFrom(unit, { ...stance, on: 0 }, { angle: 0, length: 0 }), { x: (ahead / scale) * tossedBy(time), y: (-high / scale) * Math.sin(Math.PI * k) - hopAfter(time, flies, 0.16, 5) }, 0, 0)
 }
 
 /** How a blast got a man: which way he goes, and how he was right before. */
@@ -229,11 +273,13 @@ export interface BlownStart {
   from: Limbs
   /** How far forward he comes down on the bags. */
   forward: number
+  /** Where he is thrown, if not out of his boots or onto the bags. */
+  toss?: Toss
 }
 
 /** The dead man so many seconds after the blast. */
-export function blownPose(unit: UnitDef, { kind, from, forward }: BlownStart, time: number, hides: Pick<Pose, 'hideHelmet'>): Pose {
-  const to = kind === 'boots' ? bootsLimbs(unit, time) : kind === 'draped' ? drapedLimbs(unit, time, forward) : flatLimbs(unit, time)
+export function blownPose(unit: UnitDef, { kind, from, forward, toss }: BlownStart, time: number, hides: Pick<Pose, 'hideHelmet'>): Pose {
+  const to = kind === 'boots' ? bootsLimbs(unit, time) : toss ? tossedLimbs(unit, toss, time) : drapedLimbs(unit, time, forward)
   const limbs = blend<Limbs>({ ...from, kneels: undefined, weapon: undefined }, { ...to, kneels: undefined, weapon: undefined }, ease(time, 0, 0.12))
   return { ...STANDING, ...hides, limbs, letGo: 1, hideWeapon: true, hideEmpty: true, without: kind === 'boots' ? ['boot', 'arm'] : undefined }
 }

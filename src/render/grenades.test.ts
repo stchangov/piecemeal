@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blastLook, throwLook } from '../data/blast.ts'
+import { blastLook, blownLook, throwLook } from '../data/blast.ts'
 import { squadRules } from '../data/rules.ts'
 import { testMap } from '../data/ww2/maps/test.ts'
 import { assaultTrooper, rifleman } from '../data/ww2/units.ts'
@@ -8,7 +8,8 @@ import type { Grenade } from '../game/grenades.ts'
 import { garrison, seeded } from '../game/testMap.ts'
 import { addSquad, createWorld, stepWorld, type Direction } from '../game/world.ts'
 import { blastLayers, isOver, looseAt, rowAt, shakeOf, type Blast } from './blasts.ts'
-import { flightAt } from './grenades.ts'
+import { tossesFor } from './blown.ts'
+import { createGrenades, flightAt } from './grenades.ts'
 import { createSoldierView } from './soldiers.ts'
 import { keyed, throwingArm } from './throwing.ts'
 
@@ -88,24 +89,49 @@ describe.each([1, -1] as const)('a grenade in the air, thrown %i', (direction) =
 })
 
 describe('a blast', () => {
-  const blast = (age: number, wall?: Blast['wall']): Blast => ({ x: 400, y: 300, lane: 0, groundY: 290, wall, age, key: 1 })
+  const blast = (age: number, wall?: Blast['wall']): Blast => ({ x: 400, y: 300, lane: 0, groundY: 290, way: 1, size: 1, wall, age, key: 1 })
 
   it('tears the bags closest to it, also at both ends of the wall', () => {
     const rows = [-22, 0, 24].map((across) => rowAt(cover, across))
     expect(rows[0]).toBeLessThan(rows[1])
     expect(rows[1]).toBeLessThan(rows[2])
-    for (const row of [0, 1, rows[1], rows[2]]) expect(() => blastLayers(blast(0.5, { x: 390, side: 1, row }), cover)).not.toThrow()
+    for (const row of [0, 1, rows[1], rows[2]]) expect(() => blastLayers(blast(0.5, { x: 390, torn: true, row }), cover)).not.toThrow()
   })
 
   it('tears nothing in the open', () => {
-    expect(blastLayers(blast(10, { x: 390, side: 1, row: 3 }), cover).length).toBeGreaterThan(1)
+    expect(blastLayers(blast(10, { x: 390, torn: true, row: 3 }), cover).length).toBeGreaterThan(1)
     expect(blastLayers(blast(10), cover)).toHaveLength(1)
   })
 
   it('stops shaking the picture, and is gone in the end', () => {
-    expect(Math.abs(shakeOf(blast(0.02)).y)).toBeGreaterThan(0)
-    expect(shakeOf(blast(blastLook.shake.time + 0.01))).toEqual({ x: 0, y: 0 })
+    expect(Math.abs(shakeOf([blast(0.02)]).y)).toBeGreaterThan(0)
+    expect(shakeOf([blast(blastLook.shake.time + 0.01)])).toEqual({ x: 0, y: 0 })
+    expect(shakeOf([])).toEqual({ x: 0, y: 0 })
     expect(isOver(blast(blastLook.stays + blastLook.fade))).toBe(true)
+  })
+
+  it('never shakes the picture more for two at once', () => {
+    for (let age = 0; age < 0.2; age += STEP) {
+      const { x, y } = shakeOf([blast(age), blast(age), blast(age + 0.05)])
+      expect({ x, y }).toEqual(shakeOf([blast(age)]))
+      expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThanOrEqual(blastLook.shake.by)
+    }
+  })
+
+  it('looks as big as the grenade reaches, and flies away from a wall next to it', () => {
+    const view = createGrenades()
+    const world = createWorld(map, seeded(1), squadRules)
+    const [wall] = map.lanes[0].walls
+    const at = (x: number, direction: Direction) => view.goOff(world, { def: real, lane: 0, direction, to: { x, across: 0 } } as Grenade)
+    at(wall + 16, 1)
+    at(wall - 20, 1)
+    at(wall - 200, -1)
+    at(wall + blastLook.tearsWithin + 5, 1)
+    const [behind, short, open, far] = view.blasts()
+    expect(behind).toMatchObject({ way: 1, size: real.reach / blastLook.reach, wall: { x: wall, torn: true } })
+    expect(short).toMatchObject({ way: -1, wall: { torn: true } })
+    expect(open).toMatchObject({ way: -1, wall: undefined })
+    expect(far).toMatchObject({ way: 1, wall: { torn: false } })
   })
 
   it('leaves loose pieces lying at their height', () => {
@@ -139,6 +165,30 @@ describe.each([1, -1] as const)('men near a blast, attacked from %i', (direction
     const alive = men.filter((man) => world.soldiers.includes(man))
     if (alive.length) expect(dazed).toBeGreaterThan(0)
     for (const man of alive) expect(view.poseOf(man).limbs).toBeUndefined()
+  })
+})
+
+describe('men thrown away from a blast', () => {
+  const { tossed } = blownLook
+  const man = (ahead: number, across: number, hasRoom = true) => ({ ahead, across, from: across, hasRoom })
+
+  it('go away from it', () => {
+    const [ahead, behind] = tossesFor([man(20, 9), man(-19, -10)])
+    expect(ahead).toMatchObject({ ahead: expect.any(Number) })
+    expect([Math.sign(ahead.ahead), Math.sign(ahead.down)]).toEqual([1, 1])
+    expect([Math.sign(behind.ahead), Math.sign(behind.down)]).toEqual([-1, -1])
+  })
+
+  it('all go a different way', () => {
+    const ways = tossesFor([man(10, 5), man(11, 6), man(12, 7), man(13, 8)]).map(({ ahead, down }) => `${Math.sign(ahead)},${Math.sign(down)}`)
+    expect(new Set(ways).size).toBe(4)
+  })
+
+  it('never go over the wall in front of them, or out of their lane', () => {
+    for (const { ahead, down } of tossesFor([man(3, 27, false), man(8, 20, false), man(1, -27, false)])) {
+      expect(ahead).toBeLessThan(0)
+      expect(Math.abs(down)).toBeLessThanOrEqual(tossed.side)
+    }
   })
 })
 

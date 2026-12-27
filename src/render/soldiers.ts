@@ -13,10 +13,10 @@ import { blastDeaths, proneDeath, type Death } from '../data/deaths.ts'
 import { chooseDeath } from './deaths.ts'
 import { createDebris } from './debris.ts'
 import { createDroppedGuns } from './droppedGuns.ts'
-import { dazedPose, noticePose, type Blown } from './blown.ts'
+import { dazedPose, noticePose, tossesFor, type Blown } from './blown.ts'
 import { createGrenades } from './grenades.ts'
 import { seesGrenade, type Grenade } from '../game/grenades.ts'
-import { dropGunOf, drawFallen, fallingPose, isGone, stepFallen, type Fallen } from './fallen.ts'
+import { dropGunOf, drawFallen, fallingPose, isGone, placeNow, stepFallen, type Fallen } from './fallen.ts'
 import { createFeet, stepFeet, type Feet } from './feet.ts'
 import { drawFigure, handOf, locate, limbsOf, looseEmpty, muzzleOf, STANDING, type Place, type Pose } from './figure.ts'
 import { createHitDebris } from './hitDebris.ts'
@@ -239,28 +239,35 @@ export function createSoldierView() {
     }
   }
 
-  /** A blast kills him: the closest man goes out of his boots, the next one onto the bags and the others on their backs. */
+  /** A blast kills him: the closest man goes out of his boots, the next one onto the bags and the others away from it, each a different way. */
   function blowAway(soldier: Soldier, look: Look, world: World, blast: Grenade, events: readonly GameEvent[]): void {
     const away = ({ x, across }: Soldier) => Math.hypot(x - blast.to.x, across - blast.to.across)
     const dead = events.flatMap((event) => (event.type === 'died' && event.blast === blast ? [event.soldier] : [])).sort((a, b) => away(a) - away(b))
     const inTeam = isDrawnInTeam(soldier)
     const nth = dead.indexOf(soldier)
-    const { boots, draped, flat, pieces } = blownLook
-    const kind: Blown = nth === 0 ? 'boots' : nth === 1 && soldier.inLine && !inTeam ? 'draped' : 'flat'
+    const { boots, draped, tossed, pieces } = blownLook
+    const kindOf = (man: Soldier, place: number): Blown => (place === 0 ? 'boots' : place === 1 && man.inLine && !isDrawnInTeam(man) ? 'draped' : 'tossed')
+    const kind = kindOf(soldier, nth)
+    const thrown = dead.filter((man, place) => kindOf(man, place) === 'tossed')
+    const toss = kind === 'tossed' ? tossesFor(thrown.map((man) => ({
+      ahead: (man.x - blast.to.x) * man.direction, across: man.across - blast.to.across, from: man.across,
+      hasRoom: roomToWall(world, man) > tossed.far * 2,
+    })))[thrown.indexOf(soldier)] : undefined
+    const way = toss && toss.ahead > 0 ? 1 : -1
     const unit = unitOf(soldier)
     const { parts, height } = unit.figure
     const place = placeOf(soldier, world)
     const scale = unit.height / height
     const before = shownPose(soldier, look)
     const missing = look.wounds.missing
-    const lost = nearestBlocks(unit.figure, 'torso', missing, blownLook.from.x, blownLook.from.y, { boots, draped, flat }[kind].blocks)
+    const lost = nearestBlocks(unit.figure, 'torso', missing, blownLook.from.x, blownLook.from.y, { boots, draped, tossed }[kind].blocks)
     const colorOf = (part: PartKind) => parts.find((one) => one.kind === part)?.color ?? ''
     const fly = (w: number, h: number, color: string, x: number, y: number, ahead: number, up: number, spin: number) =>
       debris.add({ x: place.x + x * scale * place.direction, y: place.groundY + y * scale, groundY: place.groundY, scale, w, h, color, vx: ahead * place.direction, vy: -up, spin: spin * place.direction, hot: pieces.hot })
     lost.forEach(({ id, x, y, w, h }, n) => {
       missing.add(id)
       const [least, more] = kind === 'boots' ? pieces.boots : pieces.others
-      const speed = (kind === 'boots' && n % 3 === 0 ? pieces.ahead : -1) * (least + Math.random() * more)
+      const speed = (kind === 'boots' && n % 3 === 0 ? pieces.ahead : way) * (least + Math.random() * more)
       fly(w, h, n % 3 ? colorOf('body') : colorOf('vest'), x + w / 2, y + h / 2, speed, pieces.up[0] + Math.random() * pieces.up[1], n % 2 ? pieces.spin : -pieces.spin)
     })
     if (kind === 'boots') {
@@ -273,9 +280,9 @@ export function createSoldierView() {
     fallen.push({
       look, shows: { strength: 0, tips: 0, hips: false },
       body: {
-        soldier, death: blastDeaths[kind], place, pose: before, missing, age: 0, shots: 0,
+        soldier, death: blastDeaths[kind !== 'tossed' ? kind : way > 0 ? 'forward' : 'back'], place, pose: before, missing, age: 0, shots: 0,
         droppedWeapon: inTeam || look.unarmed === true, lostHelmet: look.wounds.bare, landed: false,
-        blownFrom: { kind, from: limbsOf(unit, before), forward },
+        blownFrom: { kind, from: limbsOf(unit, before), forward, toss },
       },
     })
   }
@@ -400,7 +407,7 @@ export function createSoldierView() {
     })
     // Everything goes in one order, from the top of the screen to the bottom, so whatever is nearer is in front.
     const layers = [
-      ...fallen.map(({ body }) => ({ y: body.place.groundY + (body.blownFrom?.kind === 'draped' ? blownLook.draped.over : 0), draw: () => drawFallen(ctx, body) })),
+      ...fallen.map(({ body }) => ({ y: placeNow(body).groundY + (body.blownFrom?.kind === 'draped' ? blownLook.draped.over : 0), draw: () => drawFallen(ctx, body) })),
       ...men,
       ...teams.layers(world, (man) => placeOf(man, world), (man) => {
         const { wounds } = lookOf(man)
