@@ -9,7 +9,7 @@ import { seesGrenade, stepGrenades, type Grenade, type Throwing } from './grenad
 import { fillGaps, isMixed } from './gaps.ts'
 import { fireOnTheMove, marchTarget } from './marching.ts'
 import { aimUnderFire, createSuppression, press, stepSuppression, type Suppression } from './suppression.ts'
-import { chooseTargets, isAhead, isThreat, reachOf } from './targets.ts'
+import { chooseTargets, isAhead, isThreat, reachIn } from './targets.ts'
 import { claimWalls, coverShare, createWalls, freeWalls, frontOf, goalOf, isRushing, keepsBack, meetFaceToFace, settle, stepsBackTo, type Wall } from './walls.ts'
 
 // Game rules only. Nothing in this folder may draw or read the screen.
@@ -319,10 +319,13 @@ function shouldHalt(world: World, squad: Squad, dt: number): boolean {
   const { rules, soldiers } = world
   // Only the gunner of a team counts, or it would stay for an enemy nobody can shoot.
   const shooters = squad.crew ? [squad.crew.gunner] : squad.men
-  const anyReach = () => shooters.some((man) => {
-    const far = reachOf(world, man, rules.extraReach)
-    return soldiers.some((other) => isThreat(world, man, other, far))
-  })
+  const anyReach = () => {
+    const reachOf = reachIn(world, squad, rules.extraReach)
+    return shooters.some((man) => {
+      const far = reachOf(man)
+      return soldiers.some((other) => isThreat(world, man, other, far))
+    })
+  }
   const rushing = isRushing(world, squad)
   if (squad.halted) {
     if (!anyReach()) return false
@@ -347,7 +350,7 @@ function shouldHalt(world: World, squad: Squad, dt: number): boolean {
 /** Whether the front man has an enemy as close as any of them can shoot, or will by the time he has stopped. */
 function seesEnemy(world: World, squad: Squad): boolean {
   const [front] = squad.men
-  const reach = Math.max(...squad.men.map((man) => reachOf(world, man, 0))) + brakeRoom(world, front)
+  const reach = Math.max(...squad.men.map(reachIn(world, squad, 0))) + brakeRoom(world, front)
   return world.soldiers.some((other) => isThreat(world, front, other, reach))
 }
 

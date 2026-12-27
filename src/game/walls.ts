@@ -86,14 +86,14 @@ function waitOf(world: World, squad: Squad): Wait | undefined {
   const before = world.squads
     .filter((other) => other !== squad && other.lane === lane && other.direction === direction && !other.wall && isBefore(other) && waitsBehind(world, other) === wall)
     .sort((a, b) => frontOf(b) - frontOf(a) || a.men[0].id - b.men[0].id)
-  const between = world.walls.filter((other) => other.lane === lane && other.x * direction < wall.x * direction).sort((a, b) => (b.x - a.x) * direction)
+  const between = world.walls
+    .filter((other) => other.lane === lane && other.x * direction < wall.x * direction)
+    .sort((a, b) => (b.x - a.x) * direction)
+    .map((other) => ({ landing: other.x * direction + landingOf(world.map), behind: waitingSpot(world, other, direction) }))
   const lengthOf = ({ men }: Squad) => (men.length - 1) * world.rules.gap
   /** The first place from some spot back where a whole squad stands clear of a wall further back. */
   const fit = (from: number, length: number): number =>
-    between.reduce((spot, other) => {
-      const isAcross = spot - length < other.x * direction + landingOf(world.map) && spot > waitingSpot(world, other, direction)
-      return isAcross ? waitingSpot(world, other, direction) : spot
-    }, from)
+    between.reduce((spot, { landing, behind }) => (spot - length < landing && spot > behind ? behind : spot), from)
   let spot = waitingSpot(world, wall, direction)
   for (const other of before) spot = fit(spot, lengthOf(other)) - lengthOf(other) - world.rules.gap
   return { wall, spot: fit(spot, lengthOf(squad)) }
