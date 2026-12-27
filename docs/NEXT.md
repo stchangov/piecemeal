@@ -252,8 +252,13 @@ The numbers in the first message above are the old ones. This is the order that 
 3. [x] Grenades, with "Stronger blast", version C. The rule and its numbers are in the Game Designer's rule for stronger grenades below. The numbers are in `src/data/ww2/grenade.ts`, the look in `src/data/blast.ts`.
    * [x] The rule in `src/game/grenades.ts`: `bestAim` picks the target, `landingOf` where it comes down. Throws in the open come from up to 130 away.
    * [x] The look in `src/render/blasts.ts`, and the men thrown in different directions in `blown.ts` (`tossesFor`). It is drawn 45 / 38 as big as on the page, because it reaches 45. `sims/browser/grenade.mjs` and `blastPage.mjs` take pictures of the game and the page.
-   * [ ] Next, before filling gaps: the gun team's new looks, "Gun team ducked" A and swing S2, see the section above. Only looks, no rules.
-4. [ ] Filling gaps, from the second addition above, with mixed squads. The Game Designer works it out, then **wait for the user's yes**.
+   * [x] The Code Reviewer checked them. Fixed, with tests: a second squad could throw at men on the move whom a friend's grenade was about to get, a man thrown by a blast could lie 9 pixels into the next lane, and a man with a grenade at his own feet still finished his throw (only once the enemy has grenades). Left alone: 1 in 10 to 3 in 10 wind-ups are given up because the enemy stops too far away, and a man blown out of his boots always flies backward, even if the blast was behind him.
+   * [x] The gun team's new looks, "Gun team ducked" A and swing S2, see the section above. Only looks, no rules.
+     * The swing is in `src/render/team/swing.ts`, when it starts and lands in `stepSwing` in `scene.ts`, all numbers under `swing`, `putsDown` and `ducked` in `src/data/ww2/machineGunTeam.ts`. How the two duck is `rushInTeam` in `soldiers.ts`.
+     * Different from the page: in the game he brakes first and goes down after that, so the swing starts 0.2 seconds before he stands and lands as he is down. The page's loader drops back to 142, in the game to 130 behind the gunner, as the two walk closer together (57 in the open, 82 toward a wall). That is only drawn, his place in the rules stays.
+     * A gunner who is alone sets his can down while he brakes. In the open he shoves it forward to where he will lie. The page has no picture of that, so the user has yet to say whether it looks right.
+     * `node sims/browser/gunSwing.mjs`, also with `ducked`, puts the page above the game, both directions.
+4. [ ] Filling gaps, from the second addition above, with mixed squads. The Game Designer's proposal is under "The Game Designer's proposal for filling gaps" below. **Waiting for the user's yes**, nothing built.
 5. [ ] Battles and orders together: why a battle is decided after a minute, and why good orders don't matter. What the user wants and what to compare is in the section above. The Game Designer works it out, then **wait for the user's yes**. Known so far:
    * Six battles of 5 minutes with all three cards: without any orders 25 men lost and 150 killed on average, spamming the middle lane 18 lost and 148 killed.
    * With an enemy gun in every lane at the start and in every second enemy squad, on the new rule: spamming the middle fails (1284 lost, 244 killed in six battles, against 180 / 666 on the old rule), but never giving orders (183 / 660) still does as well as good orders (184 / 662).
@@ -334,6 +339,34 @@ Won, average of the three lanes, 400 fights per lane for the first five rows, 20
 * Without an order they throw in 4 of 10 fights, and 45% of those grenades kill nobody. Under an order they throw from closer, and 18% kill nobody.
 * Why an order made such a difference: a squad that stops at 120 has only one or two enemies within reach, one that goes on has all of them. Tried and too strong for the ordered squad: 130 for both with a scatter of up to 60 (59 / 74) or 100 (57 / 65).
 * Grenades are still rare in battles, 1 or 2 in 5 minutes, until battles last longer.
+
+#### The Game Designer's proposal for filling gaps (waiting for the user's yes)
+Build it for riflemen and assault troops, any class, with at least 3 men always going on. Leave the loader for later.
+
+**When.** 1. A wall squad has gaps when it has fewer men than its unit starts with (5), and never gets more than that. The number stays with it once it is mixed. 2. It happens when the front man of a friendly squad from behind is 64 from the middle of the wall and has not started to climb: new squads, squads under an order and squads held up there. 3. Not if either squad is face to face with an enemy, the passing one is still coming onto the map, is fighting over a wall or is a gun team, or the wall squad is not in place yet or is a gun team. 4. Of two squads at once the front one fills first, and the places are taken at that moment.
+
+**Who.** 5. As many stay as places are empty, but the passing squad keeps 3: from 5 up to 2, from 4 one, from 3 nobody. 6. The front men go, to the free places from the middle outward. Nobody on the wall moves. 7. Each keeps his weapon, rounds, wounds and look, and belongs to the wall squad from then on, with its suppression.
+
+**On the way.** 8. He jogs at his own speed and is in the open until he is there: no cover, the machine gun hits him harder, he ducks and does not aim. Assault men may fire from the hip. 9. The men on the wall keep firing. 10. The wall squad takes no order until they are in place (about 2 seconds, at most 3) and shows no arrow, on both sides. Without this a squad sent off at that moment got stuck in the next one. 11. If men on the wall die meanwhile the line closes up as today, and if all die the others hold it alone. 12. The rest climbs over and goes on as a normal squad, with its order.
+
+**Mixed squads.** 13. Each man on a wall fires at his own range. If the riflemen fire and an assault man has nobody within 180, he goes on with his weak bursts. 14. It leaves a wall only under an order. Held up on the way, it stops once any man can reach somebody at his own range. 15. It jogs as fast as its slowest man, and only assault men fire on the way. 16. Assault men never kneel. 17. It can throw as long as an assault man lives, and only he throws. If nobody there had grenades, the wait of his old squad comes with him.
+
+| One fresh squad comes past 3 men on their wall, rifles on the other one | Won before | Won with it |
+|---|---|---|
+| 3 rifles + rifles | 46 | 59 |
+| 3 assault + rifles | 31 | 62 |
+| 3 rifles + assault | 74 | 79 |
+| 3 rifles hold a wall against 5 assault, and with 2 more rifles / 2 assault | 7 | 63 / 80 |
+
+* The main session ran the first two and the last with 360 other fights each: 48 to 59, 31 to 61, 7 to 63. All with throws in the open from 70, not yet the 130 that was built.
+* The price: 3 assault men take a rifle wall in 3% of the fights, 5 in 53%. One assault man in a rifle squad makes it nearly as good against a gun as five (36 against 41).
+* In 5 minute battles it happens about 5 times. Places stand empty 3% of the time instead of 20. Without orders it changes nothing, with good orders 27 men are lost instead of 31, and spamming still fails. The enemy almost never does it, because it hardly ever comes past its own walls.
+* Tried: 2 or 4 going on (66 and 51% instead of 59 in the first row), the same class only (gaps last twice as long), squads of 1 or 2 all staying (almost never happens).
+* Code that expects one class: small, about 75 new lines and 25 changed ones. Range (`reachOf`, `shouldHalt`, `seesEnemy`), speed (`leadSpeed`, `speedOf`, `brakesOf`), `stepThrow`, `canOrder`, `rowOf`, and the click area in `orderSign.ts`. All drawing already goes man by man.
+* A rifleman as a loader is medium: the rule is small, but both men are drawn from the gun's data as one picture. A gun team sharing a wall with riflemen is big, and he advises against it.
+* His questions: do squads the user sent forward also leave men (yes), is it fine that the wall takes no order for 2 to 3 seconds (yes), do assault squads give men too (yes), does the loader wait (yes).
+* To check again after building: the 10 minute battles with guns, where 2 of 16 had squads inside each other instead of 0. He found an older fault behind it: a squad held up behind its own gun team on the second wall stands too close to the loader.
+* His trial version is in `scratchpad/gaps-rule` of the session of 2026-12-26 and may be gone.
 
 #### The Game Designer's rule for part 1, in full
 From 2026-12-26. The user said yes, but the hit chance in the open is to be 75% at most, with more damage instead, see above. The option in the tests was called `final`.
@@ -798,6 +831,7 @@ The battle scripts are in `sims/`, run from the project folder. They are quick t
 Pictures: the scripts in `sims/browser/` use Chrome without a window, and save to a `piecemeal-sims` folder in the system's temporary folder (or to `OUT`).
 * `smooth.mjs` (frame times and pictures of a big battle), `deploying.mjs`, `bags.mjs` and `sharp.mjs` need `npm run build` and then `npx vite preview --port 4391`. Stop that server afterward.
 * `deaths.mjs` puts each new rifle death above the same one on the animation page. `cmp.mjs` also takes men on the move, see the top of the file.
+* `gunSwing.mjs` puts a gun team that sets up below the animation page, both directions, and a gunner who is alone. `gunSwing.mjs ducked` does the same under heavy fire. It needs `bundle.mjs` first.
 * `hits.mjs` puts bullet hits above the animation page, one row for each place a round lands, a burst, and three rounds until he falls. It also needs `bundle.mjs`.
 * `slide.mjs` puts a man killed while jogging below the animation page, hit at four points in his step.
 * `wallDeaths.mjs` puts the three deaths behind a wall below the animation page, for both kneeling men and both directions.
