@@ -50,6 +50,11 @@ export interface SquadRules {
    * it wait behind the wall for an order instead.
    */
   climbsPastFriends: boolean
+  /**
+   * Whether a squad without an order waits behind friends if the enemy holds the next wall, or if there is no
+   * other wall left. Without friends on a wall to wait behind, it always goes on. Only counts with climbsPastFriends.
+   */
+  attackNeedsOrder: boolean
   /** Whether a squad leaves the map once its front man gets to the far end of the lane. Turn it off to have it stay there. */
   breaksThrough: boolean
   /** Whether men of a squad that comes past friends on a wall stay there until it is full, if that squad has lost men. */
@@ -106,6 +111,7 @@ export const squadRules: SquadRules = {
   holdBack: 0.85,
   fallInSpeed: 0.6,
   climbsPastFriends: true,
+  attackNeedsOrder: true,
   breaksThrough: true,
   fillsGaps: true,
   limitsLanes: false,

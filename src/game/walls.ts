@@ -1,5 +1,6 @@
 import type { MapDef } from '../data/types.ts'
-import { formLine, lineDepth, lineSpan, slotFor, TINY } from './line.ts'
+import { climbing, formLine, isBehindOldWall, landingOf, lineDepth, lineSpan, slotFor, TINY } from './line.ts'
+import { brakeRoom } from './pace.ts'
 import type { Direction, Soldier, Squad, World } from './world.ts'
 
 /** A piece of cover across a lane. One squad of either side can hold it. */
@@ -50,13 +51,93 @@ export const isNew = ({ ordered, wall }: Squad): boolean => !ordered && !wall
 
 const heldByFriend = ({ holder }: Wall, { direction }: Squad): boolean => holder?.direction === direction
 
+/** A squad this little past its waiting spot still waits there. */
+export const PAST_SPOT = 4
+
+/** Where a squad without an order waits: behind which of its friends' walls, and where its front man stops. */
+interface Wait {
+  wall: Wall
+  spot: number
+}
+
+/**
+ * The friends' wall a squad without an order stops behind, if any: the last one before a wall the enemy holds or
+ * fights for, or the last one of all. It goes on by itself to a free wall, and wherever no friends hold a wall before the enemy's.
+ */
+export function waitsBehind(world: World, squad: Squad): Wall | undefined {
+  const { climbsPastFriends, attackNeedsOrder } = world.rules
+  if (!isNew(squad) || squad.contesting || (climbsPastFriends && !attackNeedsOrder)) return undefined
+  const ahead = wallsAhead(world, squad)
+  if (!climbsPastFriends) return ahead[0] && heldByFriend(ahead[0], squad) ? ahead[0] : undefined
+  const next = ahead.findIndex((wall) => !heldByFriend(wall, squad))
+  if (next !== -1 && !ahead[next].holder && !ahead[next].rivals) return undefined
+  const wall = next === -1 ? ahead.at(-1) : ahead[next - 1]
+  // If friends got to that wall just before it, it can be too late to stop behind them. Then it goes on.
+  return wall && canStopBy(world, squad, waitingSpot(world, wall, squad.direction)) ? wall : undefined
+}
+
+/** Where a squad waits, if it does. Squads queue one gap behind each other, the front one first, and never across a wall. */
+function waitOf(world: World, squad: Squad): Wait | undefined {
+  const wall = waitsBehind(world, squad)
+  if (!wall) return undefined
+  const { lane, direction, men: [first] } = squad
+  const front = frontOf(squad)
+  const isBefore = (other: Squad) => frontOf(other) > front || (frontOf(other) === front && other.men[0].id < first.id)
+  const before = world.squads
+    .filter((other) => other !== squad && other.lane === lane && other.direction === direction && !other.wall && isBefore(other) && waitsBehind(world, other) === wall)
+    .sort((a, b) => frontOf(b) - frontOf(a) || a.men[0].id - b.men[0].id)
+  const between = world.walls.filter((other) => other.lane === lane && other.x * direction < wall.x * direction).sort((a, b) => (b.x - a.x) * direction)
+  const lengthOf = ({ men }: Squad) => (men.length - 1) * world.rules.gap
+  /** The first place from some spot back where a whole squad stands clear of a wall further back. */
+  const fit = (from: number, length: number): number =>
+    between.reduce((spot, other) => {
+      const isAcross = spot - length < other.x * direction + landingOf(world.map) && spot > waitingSpot(world, other, direction)
+      return isAcross ? waitingSpot(world, other, direction) : spot
+    }, from)
+  let spot = waitingSpot(world, wall, direction)
+  for (const other of before) spot = fit(spot, lengthOf(other)) - lengthOf(other) - world.rules.gap
+  return { wall, spot: fit(spot, lengthOf(squad)) }
+}
+
+/** Whether a squad that waits is already past its place in the queue, and where that is. It steps back there. */
+export function stepsBackTo(world: World, squad: Squad): number | undefined {
+  if (!squad.settled || squad.wall) return undefined
+  const spot = waitOf(world, squad)?.spot
+  // Once he has started, he goes all the way.
+  const give = squad.men[0].state === 'walking' ? TINY : PAST_SPOT
+  return spot !== undefined && frontOf(squad) > spot + give ? spot : undefined
+}
+
+/** Where a squad stops behind friends who were sent off a wall and still stand behind it. Undefined once the last of them climbs. */
+function spotBehindLeaving(world: World, wall: Wall, direction: Direction): number | undefined {
+  let last = Infinity
+  for (const squad of world.squads) {
+    if (squad.leaving !== wall || squad.direction !== direction) continue
+    for (const man of squad.men) if (isBehindOldWall(world, man) && !climbing(world, man)) last = Math.min(last, man.x * direction)
+  }
+  return last === Infinity ? undefined : last - world.rules.gap
+}
+
+/** Whether a squad comes to a stop at a spot, or close enough to it, if it brakes now. */
+const canStopBy = (world: World, squad: Squad, spot: number): boolean => frontOf(squad) + brakeRoom(world, squad.men[0]) <= spot + PAST_SPOT
+
+/** Whether friends who were sent off the wall a squad has just taken are still behind it. It stays back until they climb. */
+export const keepsBack = (world: World, { wall, settled, direction }: Squad): boolean =>
+  wall !== undefined && !settled && spotBehindLeaving(world, wall, direction) !== undefined
+
 /** How far a squad wants to go: into place at a wall, to a waiting spot behind one, or to the end of the lane. */
 export function goalOf(world: World, squad: Squad): number {
-  if (squad.wall) return slotFor(world, squad.wall, squad.men[0])
+  if (squad.wall) return Math.min(slotFor(world, squad.wall, squad.men[0]), (squad.settled ? undefined : spotBehindLeaving(world, squad.wall, squad.direction)) ?? Infinity)
+  const waits = waitOf(world, squad)
+  if (waits) return waits.spot
   for (const wall of wallsAhead(world, squad)) {
     if (wall.rivals) return reachOf(world, wall, squad.direction)
-    if (!wall.holder) return lineSpan(wall, squad.direction).rear
-    if (!world.rules.climbsPastFriends && isNew(squad) && heldByFriend(wall, squad)) return waitingSpot(world, wall, squad.direction)
+    if (!wall.holder) {
+      const spot = spotBehindLeaving(world, wall, squad.direction)
+      if (spot === undefined) return lineSpan(wall, squad.direction).rear
+      // If it is too late to stop behind them, it goes on over the wall.
+      if (canStopBy(world, squad, spot)) return spot
+    }
   }
   return laneEnd(world, squad.direction) + (world.rules.breaksThrough ? NO_BRAKING : 0)
 }
@@ -69,9 +150,10 @@ const NO_BRAKING = 40
 
 /** Whether a squad is waiting behind friends, or on its way there with no wall left to climb before that. */
 export function isWaiting(world: World, squad: Squad): boolean {
-  if (world.rules.climbsPastFriends || !isNew(squad)) return false
+  const wall = waitsBehind(world, squad)
+  if (!wall) return false
   const [next] = wallsAhead(world, squad)
-  return next !== undefined && heldByFriend(next, squad)
+  return next === wall || waitOf(world, squad)!.spot < next.x * squad.direction
 }
 
 /** Where a squad sent in now would go, as things stand. It decides again when it gets there. */
@@ -80,6 +162,8 @@ export interface Route {
   over: Wall[]
   /** The wall it would end up at, if none of the enemy is in the way. */
   to?: Wall
+  /** Or the friends' wall it would wait behind for an order. */
+  waits?: Wall
 }
 
 export function routeOf(world: World, lane: number, direction: Direction): Route {
@@ -97,20 +181,25 @@ export function routeOf(world: World, lane: number, direction: Direction): Route
     if (next && isFree(next)) taken.add(next)
   }
   const next = walls.find((wall) => !isFriends(wall))
-  return { over: next ? walls.slice(0, walls.indexOf(next)) : walls, to: next && isFree(next) ? next : undefined }
+  const over = next ? walls.slice(0, walls.indexOf(next)) : walls
+  if (next && isFree(next)) return { over, to: next }
+  if (!world.rules.attackNeedsOrder || over.length === 0) return { over }
+  return { over: over.slice(0, -1), waits: over.at(-1) }
 }
 
 /**
- * Whether a squad sent in now can count on stopping at the wall its route ends at. Nothing stops it short of
+ * Whether a squad sent in now can count on stopping where its route ends. Nothing stops it short of
  * its first wall but an enemy in the open there, who may fight it for the wall. Once it has climbed over
- * friends, any enemy who can shoot that far from this lane or the next is likely to stop it on the way.
+ * friends, any enemy who can shoot that far from this lane or the next is likely to stop it on the way to a free wall.
+ * On its way to wait behind friends it hardly stops for anybody.
  */
-export function willStop(world: World, { over, to }: Route, direction: Direction): boolean {
-  if (!to) return false
+export function willStop(world: World, { over, to, waits }: Route, direction: Direction): boolean {
+  const end = to ?? waits
+  if (!end) return false
   return !world.squads.some((squad) => {
-    if (squad.direction === direction || Math.abs(squad.lane - to.lane) > 1) return false
-    const isInWay = over.length > 0 || (squad.lane === to.lane && !(squad.wall && squad.settled))
-    return isInWay && squad.men.some((man) => Math.abs(man.x - to.x) <= man.unit.weapon.range)
+    if (squad.direction === direction || Math.abs(squad.lane - end.lane) > 1) return false
+    const isInWay = (over.length > 0 && !waits) || (squad.lane === end.lane && !(squad.wall && squad.settled))
+    return isInWay && squad.men.some((man) => Math.abs(man.x - end.x) <= (waits ? world.rules.waitingRange : man.unit.weapon.range))
   })
 }
 
@@ -119,18 +208,24 @@ export function isRushing(world: World, squad: Squad): boolean {
   if (squad.settled) return false
   if (squad.ordered || squad.wall) return true
   const [next] = wallsAhead(world, squad)
-  return next !== undefined && (!next.holder || (world.rules.climbsPastFriends && heldByFriend(next, squad)))
+  return next !== undefined && (!next.holder || (heldByFriend(next, squad) && !isWaiting(world, squad)))
 }
 
-/** Gives each free wall to the squad that reaches it first. */
+const isStanding = ({ settled, halted }: Squad): boolean => settled || halted
+
+/** Gives each free wall to the squad that reaches it first, or that waits behind it. */
 export function claimWalls(world: World): void {
   for (const wall of world.walls) {
     if (wall.holder || wall.rivals) continue
-    const touching = (direction: Direction) =>
-      world.squads
+    const touching = (direction: Direction) => {
+      const spot = spotBehindLeaving(world, wall, direction)
+      return world.squads
         .filter((squad) => squad.direction === direction && !squad.wall && wallsAhead(world, squad).includes(wall))
         .filter((squad) => frontOf(squad) >= reachOf(world, wall, direction))
-        .sort((a, b) => frontOf(b) - frontOf(a))[0]
+        .filter((squad) => spot === undefined || canStopBy(world, squad, spot))
+        // Whoever already stands there comes before others who only pass.
+        .sort((a, b) => Number(isStanding(b)) - Number(isStanding(a)) || frontOf(b) - frontOf(a))[0]
+    }
     const right = touching(1)
     const left = touching(-1)
     if (right && left) {
@@ -156,9 +251,9 @@ export function settle(world: World, squad: Squad): void {
   if (squad.settled && squad.wall) return
   // Whoever gets there first counts. If only the front man did, the squad could stand still just short of its places.
   const inPlace = frontOf(squad) >= goalOf(world, squad) - TINY
-  if (squad.wall) squad.settled = inPlace || squad.men.some((man) => man.inLine)
-  // If an enemy stopped it a little short of the waiting spot, it waits there instead.
-  else squad.settled = isWaiting(world, squad) && (squad.halted || inPlace)
+  if (squad.wall) squad.settled = !keepsBack(world, squad) && (inPlace || squad.men.some((man) => man.inLine))
+  // If an enemy stopped it a little short of the waiting spot, or friends hold it up, it waits there instead.
+  else squad.settled = isWaiting(world, squad) && (squad.halted || inPlace || squad.stoodFor > world.rules.patience)
 }
 
 /** The front of a squad, or of the line it holds even if the men in front are dead. Enemies stop short of that. */

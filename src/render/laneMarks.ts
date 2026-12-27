@@ -7,7 +7,7 @@ import { ease } from './random.ts'
 
 /** Where a squad sent into a lane would go. */
 export interface Goal {
-  /** From here on the marks are fainter: the front of the wall it stops at, or the last wall it climbs over. */
+  /** From here on the marks are fainter: the front of the wall it stops at, the line of the friends it waits behind, or the last wall it climbs over. */
   x: number
   stops: boolean
 }
@@ -29,11 +29,13 @@ interface LaneState {
 }
 
 /** What to show for a route. Stops says whether the squad can count on stopping at the wall it ends at. */
-export function goalOf(map: MapDef, lane: number, { over, to }: Route, stops: boolean): Goal {
+export function goalOf(map: MapDef, lane: number, { over, to, waits }: Route, stops: boolean): Goal {
   if (to && stops) return { x: to.x - frontOf(map), stops }
+  // It waits right behind the line of its friends.
+  if (waits && stops) return { x: waits.x - waits.depth.furthest, stops }
   // With nothing to climb over, the marks are at their faintest by the first wall.
   const end = Math.min(map.player.stop, ...map.lanes[lane].walls)
-  return { x: over.at(-1)?.x ?? end - frontOf(map) - look.past.slowly[1], stops: false }
+  return { x: (waits ?? over.at(-1))?.x ?? end - frontOf(map) - look.past.slowly[1], stops: false }
 }
 
 /** How far before the middle of a wall the men closest to it are. */

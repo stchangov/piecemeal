@@ -72,6 +72,11 @@ describe('past the wall', () => {
     expect(shareAt(near + to, goal)).toBeCloseTo(look.past.share)
   })
 
+  it('is fainter at once behind friends where the squad waits for an order', () => {
+    const goal = goalOf(testMap, 1, { over: [], waits: { ...wall(near), depth: { nearest: 14, furthest: 24 } } }, true)
+    expect(goal).toEqual({ x: near - 24, stops: true })
+  })
+
   it('is at its faintest by the first wall if the squad may not get there', () => {
     for (const to of [undefined, wall(near)]) {
       const goal = goalOf(testMap, 1, { over: [], to }, false)

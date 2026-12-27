@@ -10,7 +10,7 @@ import { fillGaps, isMixed } from './gaps.ts'
 import { fireOnTheMove, marchTarget } from './marching.ts'
 import { aimUnderFire, createSuppression, press, stepSuppression, type Suppression } from './suppression.ts'
 import { chooseTargets, isAhead, isThreat, reachOf } from './targets.ts'
-import { claimWalls, coverShare, createWalls, freeWalls, frontOf, goalOf, isRushing, meetFaceToFace, settle, type Wall } from './walls.ts'
+import { claimWalls, coverShare, createWalls, freeWalls, frontOf, goalOf, isRushing, keepsBack, meetFaceToFace, settle, stepsBackTo, type Wall } from './walls.ts'
 
 // Game rules only. Nothing in this folder may draw or read the screen.
 
@@ -260,6 +260,8 @@ export function stepWorld(world: World, dt: number): void {
   const moving = world.squads.map((squad) => !squad.halted || stepsUp(world, squad))
   const speeds = world.squads.map((squad) => leadSpeed(world, squad, (squad.passingTo !== undefined || squad.entering) && seesEnemy(world, squad), dt))
   const advancing = world.squads.map((squad, index) => moving[index] && mayAdvance(world, squad, speeds[index] * dt))
+  const staysBack = world.squads.map((squad) => keepsBack(world, squad))
+  const backTo = world.squads.map((squad) => stepsBackTo(world, squad))
   const shots: Shot[] = []
   world.squads.forEach((squad, index) => {
     squad.men.forEach((man, place) => {
@@ -269,9 +271,10 @@ export function stepWorld(world: World, dt: number): void {
       if (seesGrenade(world, man)) return
       chooseShift(world, man, !advancing[index])
       const climb = climbing(world, man)
-      const lining = isLining(man, advancing[index])
+      const lining = isLining(man, advancing[index]) && !staysBack[index]
       let room = 0
       if (lining) room = slotFor(world, squad.wall!, man) - man.x * man.direction
+      else if (backTo[index] !== undefined) room = Math.min(0, backTo[index] - place * world.rules.gap - man.x * man.direction)
       else if (moving[index]) room = roomAhead(world, squad, place, advancing[index], dt)
       // He gets down from a wall even if there is no room for him in the row yet.
       if (climb) room = Math.max(climb.left, room)
@@ -331,6 +334,8 @@ function shouldHalt(world: World, squad: Squad, dt: number): boolean {
   if (squad.passingTo !== undefined || !squad.men.every((man) => onMap(world, man))) return false
   if (climbing(world, squad.men[0])) return false
   if (squad.settled) return anyReach()
+  // Friends who climb off its wall are soon gone, unless they are held up themselves.
+  if (keepsBack(world, squad) && !world.squads.some((other) => other.leaving === squad.wall && other.direction === squad.direction && other.halted)) return false
   if (rushing) {
     const ahead = lookAhead(world, squad, nextStep(world, squad, squad.men[0].unit.walkSpeed * dt))
     // A friend on the move is soon out of the way, so it only fights if he is not.

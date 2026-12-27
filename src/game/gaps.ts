@@ -1,7 +1,7 @@
 import { seesGrenade } from './grenades.ts'
 import { climbing, slotFor } from './line.ts'
 import { brakeRoom } from './pace.ts'
-import { frontOf } from './walls.ts'
+import { frontOf, goalOf, isWaiting, wallsAhead } from './walls.ts'
 import { isFacing, type Soldier, type Squad, type World } from './world.ts'
 
 // Filling gaps: when a squad comes past friends on a wall who have lost men, its front men stay there until it is full, and whoever doesn't fit goes on.
@@ -9,7 +9,7 @@ import { isFacing, type Soldier, type Squad, type World } from './world.ts'
 
 export const isMixed = ({ men }: Squad): boolean => men.some(({ unit }) => unit !== men[0].unit)
 
-/** Sends men into the empty places of every squad on a wall, from friends who come past it. */
+/** Sends men into the empty places of every squad on a wall, from friends who come past it or wait behind it, the front ones first. */
 export function fillGaps(world: World): void {
   if (!world.rules.fillsGaps) return
   for (const { holder } of world.walls) {
@@ -22,10 +22,12 @@ export function fillGaps(world: World): void {
 }
 
 /** Whether a squad has come close behind friends on a wall, or is already on its way over it. Who of them can still stay is up to canStopAt. */
-function isComingPast({ map }: World, squad: Squad, { lane, direction, wall }: Squad): boolean {
+function isComingPast(world: World, squad: Squad, { lane, direction, wall }: Squad): boolean {
   if (squad.lane !== lane || squad.direction !== direction || squad.wall || squad.leaving === wall) return false
   if (squad.entering || squad.crew || squad.contesting || isFacing(squad)) return false
-  return frontOf(squad) - wall!.x * direction >= -map.cover.reach
+  // Whoever already stands in his place behind that wall can come from further back, past a gun team that waits in front of him.
+  if (squad.settled && isWaiting(world, squad) && wallsAhead(world, squad)[0] === wall && frontOf(squad) >= goalOf(world, squad) - world.rules.gap) return true
+  return frontOf(squad) - wall!.x * direction >= -world.map.cover.reach
 }
 
 /** Moves men over to a squad on a wall, the front ones first, each to the free place closest to the middle. Whoever is too close to stop there without turning back, or already climbs, goes on, and one with a grenade at his feet takes no place. */

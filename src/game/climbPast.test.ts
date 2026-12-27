@@ -15,7 +15,7 @@ const [near, far] = testMap.lanes[0].walls
 const harmless = { ...rifleman, weapon: { ...rifleman.weapon, hitChance: 0 } }
 
 function newWorld(rules: Partial<SquadRules> = {}): World {
-  return createWorld(testMap, () => 0.5, { ...squadRules, climbsPastFriends: true, limitsLanes: false, ...rules })
+  return createWorld(testMap, () => 0.5, { ...squadRules, climbsPastFriends: true, attackNeedsOrder: false, limitsLanes: false, ...rules })
 }
 
 function run(world: World, seconds: number, check?: () => void): void {
