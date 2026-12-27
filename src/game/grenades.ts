@@ -151,7 +151,8 @@ function stepThrow(world: World, squad: Squad, dt: number): void {
     return
   }
   if (squad.untilGrenade > 0 || squad.entering || squad.men.some((man) => climbing(world, man) || man.setOff > 0)) return
-  const man = squad.men.find((one) => one.unit.grenade && one.shaken === 0 && one.reload === undefined && !seesGrenade(world, one))
+  // One who fills a gap is still behind the line that throws are measured from.
+  const man = squad.men.find((one) => one.unit.grenade && !one.filling && one.shaken === 0 && one.reload === undefined && !seesGrenade(world, one))
   if (!man || !bestAim(world, squad, man.unit.grenade!, man.unit.grenade!.release)) return
   cutBurst(man, world.random)
   squad.throwing = { man, time: 0, released: false }
