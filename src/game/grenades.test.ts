@@ -208,6 +208,15 @@ describe.each([1, -1] as const)('where he aims, throwing %i', (direction) => {
     for (let i = 0; i < 20; i++) expect(team.aim()?.x).toBe(gunner.x)
   })
 
+  it('prefers a bigger group to the man at a heavy weapon', () => {
+    const { world, foes, aim } = open([[60, -25], [60, 20]], { holder: harmless(machineGunner) })
+    expect(aim()?.x).toBe(foes.crew!.gunner.x)
+    const others = addSquad(world, target, 0, -direction as Direction)
+    Object.assign(others, { entering: false, halted: true })
+    others.men.forEach((man, i) => Object.assign(man, { x: 400 + direction * (90 + i), across: 0, speed: 0 }))
+    expect(aim()?.caught).toBe(5)
+  })
+
   it.each([false, true])('is never too close, and further off only for the second look, under an order: %s', (ordered) => {
     const { least, open: stopped, ordered: sent } = real.within
     const most = ordered ? sent : stopped
@@ -250,6 +259,20 @@ describe.each([1, -1] as const)('where he aims, throwing %i', (direction) => {
     expect(aim()).toBeDefined()
     world.grenades = [{ ...grenade, lane: 1 }]
     expect(aim()).toBeDefined()
+  })
+
+  it('is not at men on the move who will be where one of a friend goes off, but at those who will be past it', () => {
+    const { world, squad, foes, aim } = open([[130, 0], [132, 0]])
+    foes.halted = false
+    for (const man of foes.men) man.speed = 20
+    // It goes off in a second, long before his own would.
+    const at = (away: number) => {
+      const spot = { x: 400 + direction * away, across: 0 }
+      world.grenades = [{ def: real, thrower: squad.men[0], lane: 0, direction, from: spot, to: spot, short: false, time: 1, flight: 1, bang: 2 }]
+      return aim(real.release, 100)
+    }
+    expect(at(131 - 20)).toBeUndefined()
+    expect(at(131 - 20 - 30)).toBeDefined()
   })
 
   it('is ahead of men on the move, but never past where they stop', () => {
@@ -406,6 +429,50 @@ it('never stops a man on top of a wall, but somebody else who sees it', () => {
   const at = first.x
   until(world, () => false, 0.3)
   expect(Math.abs(first.x - at)).toBeGreaterThan(1)
+})
+
+it('is not thrown any more by a man who gets one at his own feet first', () => {
+  const { world, squad } = attack(1)
+  until(world, () => squad.throwing !== undefined)
+  const { man } = squad.throwing!
+  world.grenades.push({ def: { ...real, damage: 0 }, thrower: man, lane: 0, direction: -1, from: man, to: { x: -500, across: 0 }, short: false, time: 1, flight: 0.5, bang: 20, seenBy: man })
+  stepGrenades(world, STEP)
+  expect(squad.throwing).toBeUndefined()
+  expect(squad.untilGrenade).toBe(0)
+  expect(world.grenades).toHaveLength(1)
+})
+
+it('keeps the man who throws from firing until his hand is back', () => {
+  const armed = { ...thrower(), weapon: { ...assaultTrooper.weapon, hitChance: 0 } }
+  const { world, squad } = attack(1, armed, { away: 170 })
+  let shots = 0
+  for (let i = 0; i < 6 / STEP; i++) {
+    const before = squad.throwing?.man
+    stepWorld(world, STEP)
+    const shooters = takeEvents(world).flatMap((event) => (event.type === 'shot' ? [event.soldier] : []))
+    if (before && squad.throwing?.man === before) expect(shooters).not.toContain(before)
+    shots += shooters.length
+  }
+  expect(shots).toBeGreaterThan(0)
+  expect(squad.untilGrenade).toBeGreaterThan(0)
+})
+
+it('looks a little further when he lets go than when he starts', () => {
+  const scene = (away: number) => {
+    const world = createWorld(withoutWalls(testMap), seeded(1), squadRules)
+    const [squad, foes] = [addSquad(world, { ...thrower(), weapon: { ...thrower().weapon, range: 0 } }, 0, 1), addSquad(world, target, 0, -1)]
+    for (const one of [squad, foes]) Object.assign(one, { entering: false, halted: true })
+    squad.men.forEach((man, i) => (man.x = 300 - i * squadRules.gap))
+    foes.men.forEach((man, i) => Object.assign(man, { x: 300 + away + i, across: 0, speed: 0 }))
+    stepGrenades(world, STEP)
+    return { world, squad, foes }
+  }
+  expect(scene(real.within.open + 20).squad.throwing).toBeUndefined()
+  const { world, squad, foes } = scene(real.within.open - 10)
+  expect(squad.throwing).toBeDefined()
+  for (const man of foes.men) man.x += 30
+  for (let i = 0; i < real.release / STEP + 1; i++) stepGrenades(world, STEP)
+  expect(world.grenades).toHaveLength(1)
 })
 
 it('is kept if nobody worth it is left by the time he lets go of it', () => {

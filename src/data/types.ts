@@ -313,7 +313,7 @@ export interface MarchingDef {
   suppresses?: SuppressDef
 }
 
-/** Grenades a squad throws on its way to a wall the enemy holds. Times are seconds, distances pixels. They hurt no friends. */
+/** Grenades a squad throws at enemies who stand close together, behind a wall or in the open. Times are seconds, distances pixels. They hurt no friends. */
 export interface GrenadeDef {
   /** Seconds from when one leaves a hand until somebody in that squad can start the next throw. */
   cooldown: number

@@ -82,12 +82,13 @@ export function bestAim(world: World, squad: Squad, def: GrenadeDef, wait: numbe
   const enemies = world.soldiers.filter((man) => man.lane === lane && man.direction !== direction && !man.squad.entering && man.x * direction > front)
   if (enemies.length === 0) return undefined
   const walls = world.walls.filter((wall) => wall.lane === lane)
-  // Whoever a friend's grenade is about to get is not worth a second one.
-  const isTaken = (man: Soldier, spot: Spot) =>
-    world.grenades.some((other) => other.lane === lane && other.direction === direction && Math.hypot(other.to.x - spot.x, other.to.across - spot.across) <= killsWithin(other.def, man.unit.health))
+  // Whoever a friend's grenade is about to get is not worth a second one. That one goes off sooner, so what counts is where he is by then.
+  const isTaken = (man: Soldier) =>
+    world.grenades.some(({ lane: at, direction: way, to, def: other, bang, time }) =>
+      at === lane && way === direction && Math.hypot(to.x - laterAt(world, man, bang - time, squad), to.across - man.across) <= killsWithin(other, man.unit.health))
   const targets = enemies
     .map((man) => ({ man, across: man.across, x: laterAt(world, man, wait + flightTo(def, man.x - front * direction) + def.fuse, squad) }))
-    .filter(({ man, x, across }) => !isTaken(man, { x, across }))
+    .filter(({ man }) => !isTaken(man))
   // Men in the open whom plenty of friends can shoot at are dead before it goes off.
   const isDoomed = (man: Soldier) => {
     const around = enemies.filter((one) => !isBehindWall(one) && Math.abs(one.x - man.x) <= def.shakes).length
@@ -143,7 +144,8 @@ function stepThrow(world: World, squad: Squad, dt: number): void {
   if (throwing) {
     const def = throwing.man.unit.grenade!
     throwing.time += dt
-    if (!squad.men.includes(throwing.man)) squad.throwing = undefined
+    // With one at his own feet he does nothing else any more.
+    if (!squad.men.includes(throwing.man) || (!throwing.released && seesGrenade(world, throwing.man))) squad.throwing = undefined
     else if (!throwing.released && throwing.time >= def.release) letGo(world, squad, throwing, def)
     else if (throwing.time >= def.throwTime) squad.throwing = undefined
     return
