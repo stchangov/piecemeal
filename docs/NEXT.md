@@ -33,6 +33,16 @@ Battles and orders is built, as approved in docs/battles-and-orders.md. The rule
 
 Also in the same test, from the user on 2026-12-27: are two assault squads sent together from one wall too strong? Compared with rifles + assault and with a machine gun + assault, in one lane and in changing lanes. It should be a strong attack, but mixing has to be at least as good. If it is too strong, one simple fix.
 
+And for A and for B, from the user the same day:
+> Does it give me real choices? Compare a few simple plans in the same battles:
+> * always send a squad on as soon as it can go
+> * always wait until two squads are together, then attack
+> * wait for a good moment, for example while the gun reloads or after a grenade
+> * put two squads in one lane, or spread them over all three
+> * different pairs: two rifle squads, two assault squads, rifles and assault, a machine gun and assault
+>
+> Show which plan wins in which situation. Good is when no single plan is always the best and the right one depends on what the enemy does. Bad is when one plan always wins, or when it doesn't matter what I do. Say in simple words which of the two ideas gives me more real choices.
+
 And a new rule, tested with A and with B, each with and without it. **Not approved for building yet, the user chooses after seeing the table:**
 > Something I saw while playing, please include it in the test of A and B: a gun team, even with only one man left, takes the whole wall. An assault squad then stood behind him without cover and fired from the hip. I want them to join him at the wall.
 >
