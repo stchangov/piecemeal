@@ -189,6 +189,12 @@ describe('men thrown away from a blast', () => {
       expect(ahead).toBeLessThan(0)
       expect(Math.abs(down)).toBeLessThanOrEqual(tossed.side)
     }
+    const [one, other] = map.lanes
+    for (const across of [-27, -15, 0, 15, 27]) {
+      for (const { down } of tossesFor([man(3, across), man(-8, across), man(5, across), man(-2, across)])) {
+        expect(Math.abs(across + down)).toBeLessThanOrEqual((other.groundY - one.groundY) / 2)
+      }
+    }
   })
 })
 

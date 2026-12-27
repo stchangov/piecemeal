@@ -112,7 +112,7 @@ export const blownLook = {
    * Thrown away from the blast, everybody a different way. Screen pixels: how far he goes in all, how much of that at
    * least forward or back and at most up or down the screen, and how high. More than so far down the screen he lands on his face.
    */
-  tossed: { far: 24, least: 17, side: 17, high: [15, 19], time: 0.56, blocks: 4, rolls: 12, ends: 44 },
+  tossed: { far: 24, least: 17, side: 17, high: [15, 19], time: 0.56, blocks: 4, rolls: 12, ends: 34 },
   /** Blocks fly off him from around this spot, most of them back. Out of the closest man a third goes ahead, slower by this share. Speeds are the least and how much more it can be. */
   from: { x: 22, y: -60 },
   pieces: { boots: [110, 230], others: [60, 180], ahead: 0.5, up: [200, 250], spin: 6, hot: 0.09 },
