@@ -1,4 +1,4 @@
-import { climbing, landingOf, lineSpan, nextClimb, TINY } from './line.ts'
+import { climbing, landingOf, lineSpan, nextClimb, slotFor, TINY } from './line.ts'
 import { brakeRoom } from './pace.ts'
 import { frontOf, goalOf, wallsAhead } from './walls.ts'
 import type { Soldier, Squad, World } from './world.ts'
@@ -19,14 +19,18 @@ function spanOf(squad: Squad): Span {
 
 /**
  * The stretch a squad stands in, and also the free spot it is heading for if it is passing someone or
- * taking a wall. In place on a wall it keeps the whole line, as men step back when they close up. Whoever
+ * taking a wall. In place on a wall it keeps the whole line, as men step back when they close up, and a team always
+ * keeps the place of its helper. Whoever
  * is on the move into a gap there does not count, as he only comes from the squad behind.
  */
-function claimOf(squad: Squad): Span {
+function claimOf(world: World, squad: Squad): Span {
+  const { men, wall, crew, direction, settled } = squad
   const { front } = spanOf(squad)
-  const rear = squad.men.reduce((last, man) => (man.filling && man.state === 'walking' ? last : Math.min(last, man.x * squad.direction)), Infinity)
-  const line = squad.wall ? lineSpan(squad.wall, squad.direction) : { rear, front }
-  return { rear: squad.settled ? Math.min(rear, line.rear) : rear, front: Math.max(front, line.front, squad.passingTo ?? front) }
+  const rear = men.reduce((last, man) => (man.filling && man.state === 'walking' ? last : Math.min(last, man.x * direction)), Infinity)
+  const line = wall ? lineSpan(wall, direction) : { rear, front }
+  // The helper of a team stands further back than any line, and can still have to step back to his place there.
+  const helper = wall && crew ? Math.min(...men.map((man) => slotFor(world, wall, man))) : Infinity
+  return { rear: Math.min(rear, helper, settled ? line.rear : Infinity), front: Math.max(front, line.front, squad.passingTo ?? front) }
 }
 
 /** How far the front man still goes until the last one is on the map. */
@@ -49,7 +53,7 @@ export function isRoomFor(world: World, squad: Squad, distance: number): boolean
   const end = (squad.direction === 1 ? player.stop : enemy.stop) * squad.direction
   if (front + distance > Math.min(end, furthest(world, squad, world.rules.closestEntering))) return false
   const next = { rear: rear + distance, front: front + distance }
-  return !friendsOf(world, squad).some((other) => spanOf(other).front > front && overlaps(world, next, other.settled ? claimOf(other) : spanOf(other)))
+  return !friendsOf(world, squad).some((other) => spanOf(other).front > front && overlaps(world, next, other.settled ? claimOf(world, other) : spanOf(other)))
 }
 
 /** How far a man on his way to his squad's wall can go on until he is too close to a friend who still stands there. */
@@ -86,7 +90,7 @@ export function isTightSpot(world: World, squad: Squad, passingTo: number): bool
   const room = world.rules.gap + brakeRoom(world, squad.men[0], squad.men[0].unit.jogSpeed)
   return friendsOf(world, squad).some((other) => {
     const isPassing = other.passingTo !== undefined && other.passingTo > passingTo
-    const rear = isPassing ? restOf(world, other) : claimOf(other).rear
+    const rear = isPassing ? restOf(world, other) : claimOf(world, other).rear
     return rear >= passingTo && rear < passingTo + room
   })
 }
@@ -94,7 +98,7 @@ export function isTightSpot(world: World, squad: Squad, passingTo: number): bool
 /** What a squad has to get past to be clear of a friend. If he holds a wall, that is the wall too. */
 function obstacleOf(world: World, squad: Squad): Span {
   const { map, rules } = world
-  const { rear, front } = claimOf(squad)
+  const { rear, front } = claimOf(world, squad)
   if (!squad.wall) {
     // Men on top of a wall still come down, even if their squad stops now.
     const landings = squad.men.map((man) => man.x * man.direction + (climbing(world, man)?.left ?? 0))
@@ -148,7 +152,7 @@ export function lookAhead(world: World, squad: Squad, distance: number): 'clear'
 
   const friends = friendsOf(world, squad)
   const next = { rear: rear + step, front: front + step }
-  const inTheWay = friends.filter((other) => overlaps(world, next, claimOf(other)) && !leads(world, squad, other) && !landsBeyond(world, squad, other))
+  const inTheWay = friends.filter((other) => overlaps(world, next, claimOf(world, other)) && !leads(world, squad, other) && !landsBeyond(world, squad, other))
   if (inTheWay.length === 0) return 'clear'
   // Anyone who is walking past goes first.
   if (!inTheWay.every(isStaying)) return inTheWay.some(isStaying) ? 'blocked' : 'wait'
@@ -162,7 +166,7 @@ export function friendsAhead(world: World, squad: Squad, distance: number): { sp
   if (lookAhead(world, squad, distance) !== 'wait') return undefined
   const { rear, front } = spanOf(squad)
   const next = { rear: rear + distance, front: front + distance }
-  const others = friendsOf(world, squad).filter((other) => frontOf(other) > front && overlaps(world, next, claimOf(other)))
+  const others = friendsOf(world, squad).filter((other) => frontOf(other) > front && overlaps(world, next, claimOf(world, other)))
   const speed = Math.min(...others.flatMap(({ men }) => men.map((man) => (man.stopping ? 0 : man.speed))))
   if (speed === 0 || others.length === 0) return undefined
   return { speed, room: Math.min(...others.map((other) => spanOf(other).rear)) - front - world.rules.gap + SLACK }
@@ -249,7 +253,7 @@ function furthest(world: World, squad: Squad, distance: number): number {
   for (const other of world.squads) {
     if (other.direction === squad.direction || other.lane !== squad.lane) continue
     if (-spanOf(other).rear < rear) continue
-    limit = Math.min(limit, -claimOf(other).front - stoppingRoom(world, other) - distance)
+    limit = Math.min(limit, -claimOf(world, other).front - stoppingRoom(world, other) - distance)
   }
   return limit
 }

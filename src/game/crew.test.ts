@@ -557,3 +557,30 @@ it.each([0, 1, 2])('reaches a gun on the sandbags across from it, also one that 
   expect(walked.wall).toBeDefined()
   expect([waits, walked].map((squad) => fired.has(squad))).toEqual([true, true])
 })
+
+it.each([1, -1] as const)('a squad held up behind a team that gets the wall ahead of it leaves the helper his place, going %d', (direction) => {
+  const world = createWorld({ ...testMap, enemyHolds: [] }, seeded(4), squadRules)
+  const still = { ...rifleman, weapon: { ...rifleman.weapon, hitChance: 0 } }
+  const at = (squad: Squad, x: number) => {
+    Object.assign(squad, { entering: false, halted: true })
+    squad.men.forEach((man, rank) => Object.assign(man, { x: x - squad.direction * 14 * rank, speed: 0, jogs: false }))
+  }
+  const holder = garrison(world, still, 0, direction)
+  const { x: wallX } = holder.wall!
+  const guns = addSquad(world, machineGunner, 0, direction)
+  const next = addSquad(world, still, 0, direction)
+  // Two squads fight right past the wall, so nobody can climb over it.
+  at(addSquad(world, still, 0, direction), wallX + direction * 85)
+  at(addSquad(world, { ...still, health: 1e9 }, 0, -direction as Direction), wallX + direction * 150)
+  const run = (seconds: number) => {
+    for (let time = 0; time < seconds; time += STEP) stepWorld(world, STEP)
+  }
+  run(16)
+  expect(guns.wall).toBeUndefined()
+  expect([...guns.men, ...next.men].every(({ speed }) => speed === 0)).toBe(true)
+  for (const man of holder.men) man.health = 0
+  run(8)
+  const helper = guns.men[1]
+  expect([guns.wall?.x, helper.inLine]).toEqual([wallX, true])
+  expect((helper.x - next.men[0].x) * direction).toBeGreaterThan(squadRules.gap - 1)
+})
