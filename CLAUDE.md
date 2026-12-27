@@ -36,6 +36,7 @@ Browser game in TypeScript, HTML canvas and Vite. No game engine and no image fi
 * Give simple, clearly described work to a Sonnet subagent: number changes, docs, and tests whose cases are already decided. The brief names the files, the exact change and how to check it. The main model checks the diff before committing.
 * The main model writes game rules, movement, pinning and anything that touches several systems.
 * Never run two agents that edit the same files at once.
+* A tool without the Code Reviewer and Game Designer agents reviews its own work against docs/SPEC.md. It never decides balance questions: it writes them down in docs/NEXT.md for me.
 * When a step is done, update docs/NEXT.md so a fresh session can continue from it, then tell me it's a good time to /clear.
 
 ## Animations
