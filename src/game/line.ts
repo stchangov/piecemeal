@@ -180,6 +180,10 @@ export function spotInRow({ rules, map }: World, man: Soldier): number {
   return [row, ...spots].find(isFree) ?? row
 }
 
+/** Whether a man stands where another of his squad does, or is about to. */
+const isInMate = ({ rules }: World, man: Soldier): boolean =>
+  man.speed === 0 && man.squad.men.some((mate) => mate !== man && Math.abs(mate.x - man.x) < rules.gap / 2 && Math.abs((mate.shift?.to ?? mate.across) - (man.shift?.to ?? man.across)) < rules.sideBySide)
+
 /**
  * Starts him walking across the lane if he should be somewhere else: to his place in the line, or
  * back to the row. Stopped says whether his squad is going nowhere.
@@ -197,9 +201,10 @@ export function chooseShift(world: World, man: Soldier, stopped: boolean): void 
       const left = slotFor(world, wall, man) - man.x * man.direction
       // Braking takes him half as far as he would jog in that time.
       const secondsLeft = man.jogs ? left / jogSpeed + rules.brakeTime / 2 : left / walkSpeed
-      // One who fills a gap goes straight there.
-      if (secondsLeft > rules.spreadTime && !man.filling) return
-      over = man.jogs ? Math.max(secondsLeft, Math.abs(to - man.across) / jogSpeed) : rules.spreadTime
+      // One who fills a gap goes straight there, and so does one who would stand inside a mate because an enemy stops them on the way.
+      const isStuck = stopped && isInMate(world, man)
+      if (secondsLeft > rules.spreadTime && !man.filling && !isStuck) return
+      over = isStuck ? rules.spreadTime : man.jogs ? Math.max(secondsLeft, Math.abs(to - man.across) / jogSpeed) : rules.spreadTime
     }
   } else {
     // He first gets over the wall he is leaving.
