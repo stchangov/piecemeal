@@ -1,6 +1,6 @@
 import type { BodyStance, GunnerStance, HelperStance, Spot, StanceKey, TeamLook } from '../../data/teamLook.ts'
 import { ease } from '../random.ts'
-import { allRound, backFrom, curve, inGun, mixBody, mixSpot, onBody, onGun, path, placeGun, reachFor, turned, type GunAt, type GunnerPose } from './joints.ts'
+import { allRound, backFrom, curve, inGun, mixBody, mixSpot, onBody, onGun, path, placeGun, reachFor, turned, type GunnerPose } from './joints.ts'
 
 // Carrying the weapon, lying down with it and getting back up. Matches "Gun on the move" B, "Going prone" and
 // "Getting up" in docs/animation-reference.html.
@@ -50,23 +50,10 @@ export function carryingWith(look: TeamLook, pose: GunnerPose, helped: boolean):
   return { pose, can: canUnder(onGun(pose.gun, pose.farHand)) }
 }
 
-/** Throws himself down with the weapon, so many seconds in. */
-export function droppingAt(look: TeamLook, from: GunnerPose, helped: boolean, time: number): { pose: GunnerPose; can?: Spot } {
-  const start = stanceOf(from)
-  const now = curve<GunnerStance>([[0, start], ...look.dropping], time)
-  const left = Math.max(0, Math.min(1, (LEVEL - now.gun[2]) / (LEVEL - start.gun[2])))
-  const [x, y, turn] = now.gun
-  // It is on its bipod by the time of the last moment but two.
-  const isTurning = left > 0 && time < look.dropping[look.dropping.length - 3][0]
-  const gun: GunAt = isTurning ? { x, y, turn: turn - LEVEL, flip: 1, side: -Math.cos(HALF * ease(1 - left, 0.15, 0.8)), fold: left } : backFrom(now.gun)
-  const pose: GunnerPose = { ...now, gun, lid: 0, pull: 0 }
-  if (helped) {
-    const out = ease(time, 0.16, 0.4)
-    return { pose: out < 1 ? freeHand(look, pose, out, onGun(gun, pose.farHand)) : pose }
-  }
-  const hand = path([[0, onGun(from.gun, from.farHand)], ...look.setsDown], time)
-  const [canX, canY] = canUnder(hand)
-  return { pose: { ...pose, farAt: reachFor(onBody(pose, pose.farShoulder), hand) }, can: [canX + 5 * ease(time, 0.3, 0.66), canY] }
+/** His body as he throws himself down, so many seconds in. The weapon swings by itself. */
+export function droppingAt(look: TeamLook, from: GunnerPose, time: number): GunnerPose {
+  const now = curve<GunnerStance>([[0, stanceOf(from)], ...look.dropping], time)
+  return { ...now, gun: backFrom(now.gun), lid: 0, pull: 0 }
 }
 
 /** The helper drops to a knee a beat behind, and puts his can down. */

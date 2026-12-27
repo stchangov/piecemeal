@@ -17,7 +17,7 @@ await send('Page.navigate',{url}); await sleep(600)
 const mouse=(type,x,y)=>send('Input.dispatchMouseEvent',{type,x,y,button:type==='mouseMoved'?'none':'left',clickCount:1})
 return {send,mouse,
  click:async(x,y)=>{await mouse('mouseMoved',x,y);await mouse('mousePressed',x,y);await mouse('mouseReleased',x,y)},
- eval:async e=>{const r=await send('Runtime.evaluate',{expression:e,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)console.log('EVAL',JSON.stringify(r.exceptionDetails).slice(0,400));return r.result?.value},
+ eval:async e=>{const r=await send('Runtime.evaluate',{expression:e,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)console.log('EVAL',JSON.stringify(r.exceptionDetails.exception?.description??r.exceptionDetails).slice(0,400));return r.result?.value},
  shot:async(n,clip)=>{const {data}=await send('Page.captureScreenshot',{format:'png',...(clip&&{clip:{scale:1,...clip}})});writeFileSync(`${S}/${n}.png`,Buffer.from(data,'base64'))},
  close:async()=>{await send('Browser.close');c.kill()}}}
 export const CLOCK=`window.K=6;{const n=performance.now.bind(performance),r=requestAnimationFrame.bind(window);let b0=n(),v=b0;const now=()=>{const x=n();v+=(x-b0)*window.K;b0=x;return v};performance.now=now;window.requestAnimationFrame=f=>r(()=>f(now()))}`

@@ -190,7 +190,17 @@ export const machineGunTeam: TeamLook = {
     toss: { helped: -160, alone: -100, spread: 26 }, first: { helped: helpedOnWall, alone: aloneOnWall }, again,
   },
   dropping, helperDropping, helperLag: 0.14,
-  setsDown: [[0.3, [34, -44]], [0.66, [67, -23]]],
+  // The game brakes first and goes down after that, so the swing starts in the last part of the braking and is as long as on the page.
+  swing: {
+    wall: { helped: { before: 0.2, lasts: 0.7, lands: 1 }, alone: { before: 0.1, lasts: 0.6, lands: 1 } },
+    open: { helped: { before: 0.18, lasts: 0.68, lands: 0.7 }, alone: { before: 0.1, lasts: 0.6, lands: 0.7 } },
+    way: [{ at: 0.36, hand: [13, 40], turn: 4.25 }, { at: 0.64, hand: [14, 36], turn: 5.3 }],
+    farHand: [0.14, 0.42], grip: [0.05, 0.4], rolls: [0.12, 0.88],
+    top: { front: 54, back: -6, low: -81, high: -97, between: [20, 46], arm: 50 },
+    gives: { back: { tip: 0.07, at: [0.05, 0.62] }, forward: { tip: 0.06, at: [0.5, 1] }, head: 0.4, sinks: { by: 1.5, at: [0.7, 1] } },
+    elbowIn: { by: 11, goes: [0.12, 0.3], returns: [0.6, 0.85] },
+  },
+  putsDown: { before: 0.4, lasts: 0.3, by: 0.15, lets: { open: [44, -32], wall: [3, -32] }, stoops: { hip: 10, tip: 0.45, neck: 0, nod: -0.1, gun: 0 }, skids: 0.6 },
   heave: {
     open: { helped: { lift: [0.5, 0.92], turn: [0.56, 1.2] }, alone: { lift: [0.42, 0.88], turn: [0.5, 1.2] } },
     wall: { helped: { lift: [0.12, 0.6], turn: [0.34, 1.18] }, alone: { lift: [0.6, 0.9], turn: [0.62, 1.2] } },

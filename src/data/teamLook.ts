@@ -1,4 +1,4 @@
-import type { Range } from './effects.ts'
+import type { Lowering, Range } from './effects.ts'
 import type { FigurePart } from './types.ts'
 
 // Shapes of the data for how a team works a heavy weapon, for the drawing only. Distances are in figure units,
@@ -105,6 +105,12 @@ export interface Heave {
   turn: readonly [number, number]
 }
 
+export interface SwingTime {
+  before: number
+  lasts: number
+  lands: number
+}
+
 export interface TeamLook {
   /** Seconds the page takes to go down and to get up. The rules' own times are stretched to these. */
   dropTime: number
@@ -115,13 +121,35 @@ export interface TeamLook {
   helperCarry: { tip: number; head: number; nearHand: Spot; farHand: Spot }
   open: TeamPlace
   wall: TeamPlace
+  /** The weapon comes from his shoulder to the front. Shares are of the whole swing. */
+  swing: {
+    /** Seconds before he starts to go down that it starts, how long it takes, and how far down he is, from 0 to 1, when it lands. */
+    wall: { helped: SwingTime; alone: SwingTime }
+    open: { helped: SwingTime; alone: SwingTime }
+    /** The way of his near hand, from that shoulder, and of the muzzle, counted from behind him, up and over. */
+    way: readonly { at: number; hand: Spot; turn: number }[]
+    /** When his far hand comes to the weapon, when his near hand slides from the stock to the grip, and when the weapon turns over. */
+    farHand: readonly [number, number]
+    grip: readonly [number, number]
+    rolls: readonly [number, number]
+    /** Where his far hand can be on top of the weapon, from front to back: low on the cover, high on the carrying handle, and how far that arm goes. */
+    top: { front: number; back: number; low: number; high: number; between: readonly [number, number]; arm: number }
+    /** His body gives: back under the weight, then forward with it, and down as it lands. Head is the share of that his head goes along. */
+    gives: { back: { tip: number; at: readonly [number, number] }; forward: { tip: number; at: readonly [number, number] }; head: number; sinks: { by: number; at: readonly [number, number] } }
+    /** On a calm jog his far shoulder stays back this far in the middle of it. */
+    elbowIn: { by: number; goes: readonly [number, number]; returns: readonly [number, number] }
+  }
+  /**
+   * A gunner who is alone sets his can down first, to have both hands free. Like the swing it starts so many seconds before he goes
+   * down. If he stops all at once, it is over when he is this far down. There his hand lets go, and stoops is how low he bends for it.
+   * In the open the can goes on from there to its place in front, over this share of the swing.
+   */
+  putsDown: { before: number; lasts: number; by: number; lets: { open: Spot; wall: Spot }; stoops: Lowering; skids: number }
   /** Lying down in the open. The turns of the weapon go from behind him, up and over. */
   dropping: readonly StanceKey<GunnerStance>[]
   helperDropping: readonly StanceKey<HelperStance>[]
   /** How long after the gunner the helper starts to go down. */
   helperLag: number
-  /** The hand of a gunner who is alone sets his can down on the way. */
-  setsDown: readonly (readonly [at: number, spot: Spot])[]
   heave: { open: { helped: Heave; alone: Heave }; wall: { helped: Heave; alone: Heave } }
   /** Getting up. The last moment is however he stands or walks then, so it is not given. */
   rising: { open: { helped: readonly RiseKey[]; alone: readonly RiseKey[] }; wall: { helped: readonly RiseKey[]; alone: readonly RiseKey[] } }

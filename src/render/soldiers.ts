@@ -1,7 +1,8 @@
 import { blownLook } from '../data/blast.ts'
 import { bullets as bulletLook, climbing as climbLook, crouching, duckedJog, footwork, jogging, laneAim, stopping, type Lowering } from '../data/effects.ts'
 import type { Gait, PartKind } from '../data/types.ts'
-import { climbing, isInPlace } from '../game/line.ts'
+import { isGunner, kneelsAtWeapon, liesDown } from '../game/crew.ts'
+import { climbing, isInPlace, slotFor } from '../game/line.ts'
 import { brakeRoom } from '../game/pace.ts'
 import { isDucked } from '../game/suppression.ts'
 import { takeEvents, type GameEvent, type Soldier, type World } from '../game/world.ts'
@@ -25,7 +26,7 @@ import { createDucking, jolt, manLowering, mixLowering, NOT_LOW, stepDucking, ty
 import { ease } from './random.ts'
 import { nearLeads } from './slide.ts'
 import { jointsOf } from './team/joints.ts'
-import type { Walking } from './team/scene.ts'
+import type { Walking, Where } from './team/scene.ts'
 import { createTeams, isDrawnInTeam, unitOf } from './team/teams.ts'
 import { cycleLength, feetAt, mixGaits, settleFeet, type Braking } from './walk.ts'
 import { wallStartOf } from './wallFall.ts'
@@ -158,7 +159,7 @@ export function createSoldierView() {
     for (const event of events) show(event, events, world)
     teams.step(world, {
       placeOf: (man) => placeOf(man, world),
-      walkingOf: (man) => walkingOf(man, lookOf(man), isInPlace(world, man)),
+      walkingOf: (man, stoops) => walkingOf(man, lookOf(man), world, stoops),
       laneTurnOf: (man) => lookOf(man).laneAim * laneAim.angle,
       duckingOf,
     }, dt)
@@ -588,15 +589,29 @@ function rush(look: Look, soldier: Soldier, dt: number): void {
   look.rush = toward(look.rush, down ? 1 : 0, dt / duckedJog.time)
 }
 
-/** How his legs carry him, for whoever is drawn with his team. */
-function walkingOf(soldier: Soldier, look: Look, isInPlace: boolean): Walking {
-  const { walk, jog } = soldier.unit.gaits
+/** Where a gunner sets his weapon up, from the moment he brakes for it. */
+function setsUpAt(world: World, man: Soldier): Where | undefined {
+  const { squad, stopping, state, x, direction } = man
+  if (state === 'fighting' && liesDown(world, man)) return 'open'
+  if (kneelsAtWeapon(man)) return 'wall'
+  const isBrakingThere = stopping && squad.wall !== undefined && isGunner(man) && Math.abs(slotFor(world, squad.wall, man) - x * direction - brakeRoom(world, man)) < 1
+  return isBrakingThere ? 'wall' : undefined
+}
+
+/** How his legs carry him, for whoever is drawn with his team. Stoops is how much lower he bends. */
+function walkingOf(soldier: Soldier, look: Look, world: World, stoops: Lowering = NOT_LOW): Walking {
+  const { unit, stopping, speed } = soldier
+  const { walk, jog } = unit.gaits
   // The team shows its flinches in its own way.
-  const low = { ...livingPose(soldier, look), struck: undefined }
+  const low = { ...livingPose(soldier, look), struck: undefined, low: stoops }
   const pose = { ...low, kneel: 0 }
-  const body = jointsOf(limbsOf(soldier.unit, pose))
+  const body = jointsOf(limbsOf(unit, pose))
   const beat = Math.cos(4 * Math.PI * (look.phase - mixGaits(walk, jog, look.jog).planted / 2))
-  return { body, low: low.kneel > 0 ? jointsOf(limbsOf(soldier.unit, low)) : body, isInPlace, bob: beat * (1 - pose.stand), isStill: isStanding(look) }
+  return {
+    body, low: low.kneel > 0 ? jointsOf(limbsOf(unit, low)) : body, isInPlace: isInPlace(world, soldier), bob: beat * (1 - pose.stand), isStill: isStanding(look),
+    setsUp: setsUpAt(world, soldier), stopsIn: stopping ? (speed / unit.jogSpeed) * world.rules.brakeTime : 0,
+    left: stopping ? (brakeRoom(world, soldier) * unit.figure.height) / unit.height : 0,
+  }
 }
 
 /** How he is now, with whatever a grenade does to him. */

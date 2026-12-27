@@ -13,7 +13,7 @@ import { between, ease } from '../random.ts'
 import { drawGun, drawTeam, drawTurnedCan, type ManLook, type TeamScene } from './draw.ts'
 import { limbsFrom, lowered, loweredGunner, onGun, turned, type GunAt } from './joints.ts'
 import { tumbleAt } from './load.ts'
-import { createTeamState, helperDownOf, hopAt, isStanding, noteShot, stepTeam, type TeamState, type Walking } from './scene.ts'
+import { createTeamState, helperDownOf, hopAt, isStanding, noteShot, stepTeam, stoopOf, type TeamState, type Walking } from './scene.ts'
 
 // All teams that work a heavy weapon together, and what they leave lying around.
 
@@ -52,7 +52,7 @@ export function unitOf({ unit, rank }: Soldier): UnitDef {
 }
 
 interface Hooks {
-  walkingOf: (man: Soldier) => Walking
+  walkingOf: (man: Soldier, stoops?: Lowering) => Walking
   placeOf: (man: Soldier) => Place
   /** How far his weapon points below level for a neighboring lane, in radians. */
   laneTurnOf: (man: Soldier) => number
@@ -61,6 +61,8 @@ interface Hooks {
 
 export function createTeams({ debris, guns, casings }: Pieces) {
   const teams = new Map<Squad, TeamState>()
+  /** Each weapon as it was last drawn, and from where, so it falls from just there. */
+  const shown = new WeakMap<TeamState, { place: Place; gun: GunAt }>()
   let left: Left[] = []
 
   /** How low he would keep at full suppression, for what he is doing now. */
@@ -89,7 +91,7 @@ export function createTeams({ debris, guns, casings }: Pieces) {
 
   /** The gunner as he is drawn. The weapon goes along with him while he carries it. */
   const gunnerOf = (state: TeamState, look: TeamLook, low: Lowering) =>
-    loweredGunner(state.drawn!.gunner, low, state.taking ? 0 : 1 - ease(state.share, 0, 1), look.carry.shoulder)
+    loweredGunner(state.drawn!.gunner, low, state.taking ? 0 : 1 - ease(state.isRising ? state.share : state.swing, 0, 1), look.carry.shoulder)
 
   function step(world: World, { walkingOf, placeOf, laneTurnOf, duckingOf }: Hooks, dt: number): void {
     for (const thing of left) thing.age += dt
@@ -108,6 +110,7 @@ export function createTeams({ debris, guns, casings }: Pieces) {
       const { threw, landed } = stepTeam(state, look, walkingOf, laneTurnOf(squad.crew!.gunner), dt, helperLowOf(state, look, squad, duckingOf))
       const place = placeOf(state.gunner)
       const scale = scaleOf(state.gunner.unit)
+      shown.set(state, { place, gun: gunnerOf(state, look, lowOf(state, look, state.gunner, duckingOf(state.gunner))).gun })
       if (threw) throwCan(look, place, scale, look[threw.where].toss, threw)
       for (const spot of landed) addDust(look, place, scale, spot)
     }
@@ -151,7 +154,8 @@ export function createTeams({ debris, guns, casings }: Pieces) {
       left.push({ look, place, scale, age: 0, stay, fade, draw: (ctx) => drawGun(ctx, look, gunOf(unit), still, { lid: drawn.gunner.lid, pull: 0, sinceShot: Infinity }) })
       return
     }
-    guns.add({ pieces: loosePieces(gunOf(unit), gun, place, scale), groundY: place.groundY, scale, vx: 0, vy: 0, spin: place.direction, stay, fade })
+    const last = shown.get(state) ?? { place, gun }
+    guns.add({ pieces: loosePieces(gunOf(unit), last.gun, last.place, scale), groundY: place.groundY, scale, vx: 0, vy: 0, spin: place.direction, stay, fade })
   }
 
   /** He has fired: the weapon hops and a casing drops out. Says where the end of the barrel is on the map. */
@@ -185,7 +189,11 @@ export function createTeams({ debris, guns, casings }: Pieces) {
   /** How low he keeps, also while he is on his feet. */
   function lowOfMan(man: Soldier, ducking: Ducking): Lowering {
     const state = teams.get(man.squad)
-    return state ? lowOf(state, teamLookOf(man.unit)!, man, ducking) : NOT_LOW
+    if (!state) return NOT_LOW
+    const look = teamLookOf(man.unit)!
+    const low = lowOf(state, look, man, ducking)
+    const stoops = state.gunner === man && state.share === 0 ? stoopOf(state, look) : undefined
+    return stoops ? { ...low, hip: low.hip + stoops.hip, tip: low.tip + stoops.tip, nod: low.nod + stoops.nod } : low
   }
 
   /** Both men as they are drawn, and how low they keep. */
@@ -244,10 +252,13 @@ export function createTeams({ debris, guns, casings }: Pieces) {
 
 /** The blocks of a weapon as it is held, so it can fall in one piece. */
 function loosePieces(blocks: readonly FigurePart[], gun: GunAt, { x, groundY, direction }: { x: number; groundY: number; direction: Direction }, scale: number): GunPiece[] {
+  const { side, fold = 0, ...flat } = gun
   return blocks.map((part) => {
-    const tilt = part.tilt ?? 0
+    // Turning over, its legs swing round on their hinge while everything else changes its place across it, just as it is drawn.
+    const isLeg = part.tilt !== undefined
+    const tilt = isLeg ? part.tilt! + (side === undefined ? 0 : (Math.PI - 2 * part.tilt!) * fold) : 0
     const [a, b] = turned(0, part.h / 2, tilt)
-    const [atX, atY] = onGun(gun, [part.x + part.w / 2 + a, part.y + b])
+    const [atX, atY] = onGun(isLeg ? flat : gun, [part.x + part.w / 2 + a, part.y + b])
     return { x: x + atX * scale * direction, y: groundY + atY * scale, angle: (gun.turn + tilt * gun.flip) * direction, w: part.w, h: part.h, color: part.color }
   })
 }

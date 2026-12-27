@@ -5,13 +5,14 @@ import { canFire, kneelsAtWeapon } from '../../game/crew.ts'
 import type { Soldier } from '../../game/world.ts'
 import { ease, fixedRandom } from '../random.ts'
 import type { HopAt, TeamScene } from './draw.ts'
-import { apart, mix, mixGunner, mixHelper, mixSpot, movedBy, movedGunner, NECK, onBody, onGun, placeGun, type GunAt, type GunnerPose } from './joints.ts'
+import { apart, mix, mixGunner, mixHelper, mixSpot, movedBy, movedGunner, NECK, onBody, onGun, placeGun, reachFor, type GunAt, type GunnerPose } from './joints.ts'
 import { FAR_SHOULDER, helperReach, loadingAt, NEAR_SHOULDER, tossOf } from './load.ts'
 import { canUnder, carrying, carryingWith, droppingAt, helperDroppingAt, helperDropTime, helperMoving, helperRisingAt, risingAt } from './moves.ts'
+import { handSettles, SWING_ENDS, swungAt } from './swing.ts'
 
 // Works out how a team looks from what the rules say about it. Nothing here changes the rules.
 
-type Where = 'open' | 'wall'
+export type Where = 'open' | 'wall'
 
 /** One man as his own legs have him, given from where he stands. */
 export interface Walking {
@@ -24,6 +25,11 @@ export interface Walking {
   isStill: boolean
   /** Whether he is in his place at the wall. */
   isInPlace: boolean
+  /** Where he is about to set the weapon up, or does now, from the moment he brakes for it. */
+  setsUp?: Where
+  /** Seconds until he stands, and how far he still goes until then. */
+  stopsIn: number
+  left: number
 }
 
 type Drawn = Pick<TeamScene, 'can' | 'spare' | 'empty' | 'belt' | 'reaches'> & { gunner: GunnerPose; helper?: HelperStance; pack: number }
@@ -36,6 +42,10 @@ export interface TeamState {
   share: number
   isRising: boolean
   where: Where
+  /** How far the weapon has come from his shoulder to the front, and how far a gunner who is alone has set his can down before that, from 0 to 1. Then the same at the moment he started to go down. */
+  swing: number
+  puts: number
+  since: { swing: number; puts: number }
   /** How far the helper is on his way down beside him, in seconds. */
   settled: number
   /** The share of the loading that had passed by the time the weapon was up on the wall. */
@@ -68,7 +78,7 @@ export interface TeamState {
 const JUMP = 6
 
 export const createTeamState = (gunner: Soldier): TeamState => ({
-  gunner, helped: gunner.squad.men.length > 1, share: 0, isRising: false, where: 'open', settled: 0, loadedFrom: 0, planTime: 0, isAgain: false,
+  gunner, helped: gunner.squad.men.length > 1, share: 0, isRising: false, where: 'open', swing: 0, puts: 0, since: { swing: 0, puts: 0 }, settled: 0, loadedFrom: 0, planTime: 0, isAgain: false,
   ready: 0, hadReload: false, level: 0, shots: 0, sinceShot: Infinity, mode: 'carry', x: 0, clock: 0,
 })
 
@@ -107,7 +117,7 @@ export interface TeamNews {
 }
 
 /** Follows a team by one step. Walking is how each of the two moves on his own legs. */
-export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Soldier) => Walking, laneTurn: number, dt: number, helperLow?: Lowering): TeamNews {
+export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Soldier, stoops?: Lowering) => Walking, laneTurn: number, dt: number, helperLow?: Lowering): TeamNews {
   const news: TeamNews = { landed: [] }
   const { squad } = state.gunner
   const { gunner } = squad.crew!
@@ -121,7 +131,7 @@ export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Sold
   const helper = squad.men.find((man) => man !== gunner)
   const helped = helper !== undefined
 
-  const live = walkingOf(gunner)
+  const live = walkingOf(gunner, stoopOf(state, look))
   // A helper who takes over may still be on his knee from before, or be held up on the way. That only counts once he is where the gunner was.
   const isAtWeapon = live.isInPlace && kneelsAtWeapon(gunner) && !gunner.stepping && gunner.state !== 'walking'
   if (state.taking && isCalledOff(state.taking.where, state, isAtWeapon)) state.taking = undefined
@@ -134,6 +144,8 @@ export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Sold
   if (share === 0) state.isRising = false
   const wasDown = state.share
   state.share = share
+  const wasSwung = state.swing
+  stepSwing(state, look, live, helped, dt)
   const { where } = state
   const { crew, men: { length: count } } = squad
   // A helper who gets to a standing weapon goes on loading from where it was.
@@ -147,24 +159,26 @@ export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Sold
     mode = 'taking'
     drawn = takingAt(state, look, live, team.takeOverTime, crew!.takeOver, shift, dt)
     if (share === 1 && crew!.takeOver === 0) state.taking = undefined
-  } else if (share === 0) {
+  } else if (share === 0 && state.swing === 0 && state.puts === 0) {
     mode = 'carry'
     drawn = { gunner: carried.pose, can: carried.can && canAt(carried.can, 0, -1, true), pack: 1 }
-  } else if (!isUp) {
-    mode = state.isRising ? 'rise' : 'drop'
-    if (state.isRising || where === 'wall') {
-      const time = (1 - share) * look.riseTime
-      const { pose, can } = risingAt(look, where, helped, carried.pose, time)
-      const open = state.isRising ? 1 - ease(time, 0, 0.25) : 0
-      drawn = { gunner: pose, can: can && canAt(can, open, -1, true), pack: 1 }
-    } else {
-      const { pose, can } = droppingAt(look, carried.pose, helped, share * look.dropTime)
-      drawn = { gunner: pose, can: can && canAt(can, 0, -1, true), pack: 1 }
-      if (wasDown < 0.5 && share >= 0.5) news.landed.push([look.open.gunner.gun[0] + look.bipod.feet[0][0] - 4, 0], [look.open.gunner.hip[0] + 40, 0])
+  } else if (share === 0 || (!isUp && !state.isRising)) {
+    mode = share === 0 ? 'carry' : 'drop'
+    drawn = settingUpAt(state, look, carried, live.left, helped)
+    // Its legs come down just before it is at rest, and he a little before that or after it.
+    if (where === 'open') {
+      if (wasSwung < LANDS && state.swing >= LANDS) news.landed.push([look.open.gunner.gun[0] + look.bipod.feet[0][0] - 4, 0])
+      if (wasDown < LIES && share >= LIES) news.landed.push([look.open.gunner.hip[0] + 40, 0])
     }
+  } else if (!isUp) {
+    mode = 'rise'
+    const time = (1 - share) * look.riseTime
+    const { pose, can } = risingAt(look, where, helped, carried.pose, time)
+    drawn = { gunner: pose, can: can && canAt(can, 1 - ease(time, 0, 0.25), -1, true), pack: 1 }
   } else {
     mode = 'work'
     drawn = workingAt(state, look, weapon, helped, news, dt, helperLow)
+    if (state.swing < SWING_ENDS) drawn.gunner.farHand = handSettles(look, drawn.gunner, state.swing)
   }
   if (mode !== 'work') {
     state.ready = 0
@@ -187,12 +201,84 @@ export function stepTeam(state: TeamState, look: TeamLook, walkingOf: (man: Sold
   if (along) moveAll(drawn, along)
 
   mode += `${where}${count}${gunner.id}${state.settled >= helperDropTime(look)}`
-  blend(state, look, drawn, mode, shift, dt)
+  // In the middle of its swing the weapon moves fast, but every picture follows from the last.
+  const swings = !state.mode.startsWith('rise') && wasSwung < SWING_ENDS && state.swing > 0 && Math.abs(state.swing - wasSwung) < 0.15 && helped === state.helped
+  blend(state, look, drawn, mode, shift, dt, swings)
   state.helped = helped
   state.x = x
   if (news.threw) news.threw.from = [news.threw.from[0] + along, news.threw.from[1]]
   news.landed = news.landed.map(([a, b]) => [a + along, b])
   return news
+}
+
+/** How far the weapon has swung as its legs touch the ground, and how far down he is as his chest does. */
+const LANDS = 0.95
+const LIES = 0.64
+
+/**
+ * Follows the weapon on its way to the front. It starts while he brakes and lands as he gets down. If he has to go on after all it
+ * goes back the way it came. One who is alone sets his can down first.
+ */
+function stepSwing(state: TeamState, { swing, putsDown }: TeamLook, { setsUp, stopsIn }: Walking, helped: boolean, dt: number): void {
+  const { share } = state
+  if (state.taking) {
+    // The weapon is already standing.
+    Object.assign(state, { swing: SWING_ENDS, puts: 1, since: { swing: 0, puts: 0 } })
+    return
+  }
+  if (state.isRising || (share === 0 && state.swing > 1)) {
+    Object.assign(state, { swing: 0, puts: 0, since: { swing: 0, puts: 0 } })
+    return
+  }
+  if (share === 0 && setsUp) state.where = setsUp
+  const { before, lasts, lands } = swing[state.where][helped ? 'helped' : 'alone']
+  // With his helper gone, the can is already on the ground if the weapon is on its way.
+  if (state.helped && !helped && state.swing > 0) state.puts = state.since.puts = 1
+  if (share === 1) state.swing = state.swing < 1 ? SWING_ENDS : Math.min(SWING_ENDS, state.swing + dt / lasts)
+  else if (share > 0) {
+    const { since } = state
+    const from = helped || since.puts === 1 ? 0 : putsDown.by
+    if (!helped) state.puts = mix(since.puts, 1, Math.min(1, share / putsDown.by))
+    state.swing = Math.min(SWING_ENDS, mix(since.swing, 1, Math.max(0, (share - from) / (lands - from))))
+  } else {
+    if (!setsUp) {
+      state.swing = Math.max(0, state.swing - dt / lasts)
+      if (state.swing === 0) state.puts = helped ? 0 : Math.max(0, state.puts - dt / putsDown.lasts)
+    } else {
+      if (!helped && stopsIn <= putsDown.before) state.puts = Math.min(1, state.puts + dt / putsDown.lasts)
+      if (stopsIn <= before && (helped || state.puts === 1)) state.swing = Math.min(before / lasts, state.swing + dt / lasts)
+    }
+    state.since = { swing: state.swing, puts: state.puts }
+  }
+}
+
+/** How low a gunner who is alone bends to set his can down. If he throws himself down at once, that takes him low enough. */
+export function stoopOf({ since: { puts }, share, taking, isRising, helped }: TeamState, { putsDown: { stoops } }: TeamLook): Lowering | undefined {
+  if (puts === 0 || helped || taking || isRising || share >= 0.5) return undefined
+  const by = ease(puts, 0, 1) * (1 - ease(share, 0, 0.5))
+  return { hip: stoops.hip * by, tip: stoops.tip * by, neck: stoops.neck * by, nod: stoops.nod * by, gun: 0 }
+}
+
+/** On his way down, or just before, with the weapon on its way to the front. Left is how far he still slides until he stands. */
+function settingUpAt({ where, share, swing, puts }: TeamState, look: TeamLook, carried: ReturnType<typeof carryingWith>, left: number, helped: boolean): Drawn {
+  const { pose: from } = carried
+  const place = look[where]
+  const isOpen = where === 'open'
+  let body = from
+  if (share > 0) body = isOpen ? droppingAt(look, from, share * look.dropTime) : risingAt(look, 'wall', true, from, (1 - share) * look.riseTime).pose
+  // Everything is moved along by his slide later, but the weapon and the can come down where they will stand.
+  const along = isOpen ? look.slides * slideAt(look, share) : 0
+  const ahead = left + (isOpen ? look.slides : 0) - along
+  const [x, y, turn] = place.gunner.gun
+  const to = { gun: { x: x + ahead, y, turn, flip: 1 as const }, nearHand: place.gunner.nearHand, farHand: place.gunner.farHand }
+  if (helped) return { gunner: swungAt(look, body, from, to, swing, 1), pack: 1 }
+  const { lets, skids } = look.putsDown
+  const letsGo: Spot = [lets[where][0] + left - along, lets[where][1]]
+  const hand = mixSpot(onGun(from.gun, from.farHand), letsGo, ease(puts, 0, 1))
+  const gunner = swungAt(look, body, from, to, swing, 1, hand)
+  const held = canUnder(reachFor(onBody(gunner, gunner.farShoulder), hand))
+  const can: Spot = [mix(held[0], place.can.alone + ahead, ease(swing, 0, skids)), mix(held[1], 0, ease(swing, 0, 0.15))]
+  return { gunner, can: canAt(can, 0, -1, true), pack: 1 }
 }
 
 const canAt = ([x, y]: Spot, open: number, dir: 1 | -1, behind = false): NonNullable<Drawn['can']> => ({ x, y, open, dir, behind })
@@ -363,8 +449,8 @@ function jumpOf(from: Drawn, to: Drawn, shift: number): number {
 }
 
 /** If the new picture does not follow from the last one, he moves over into it, even if he was still on his way into that one. */
-function blend(state: TeamState, look: TeamLook, drawn: Drawn, mode: string, shift: number, dt: number): void {
-  if (state.drawn && mode !== state.mode && (state.blend || jumpOf(state.drawn, drawn, shift) > JUMP)) {
+function blend(state: TeamState, look: TeamLook, drawn: Drawn, mode: string, shift: number, dt: number, follows: boolean): void {
+  if (state.drawn && mode !== state.mode && (state.blend || (!follows && jumpOf(state.drawn, drawn, shift) > JUMP))) {
     state.blend = { from: state.drawn, x: shift, time: 0 }
   } else if (state.blend) state.blend.x += shift
   state.mode = mode

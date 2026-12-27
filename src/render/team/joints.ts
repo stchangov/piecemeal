@@ -116,10 +116,29 @@ const HALF = Math.PI
 export const allRound = ({ x, y, turn, flip }: GunAt): GunnerStance['gun'] => [x, y, flip < 0 ? HALF + turn : turn < HALF / 2 ? turn + 2 * HALF : turn]
 export const backFrom = ([x, y, turn]: GunnerStance['gun']): GunAt => (turn < 1.5 * HALF ? { x, y, turn: turn - HALF, flip: -1 } : { x, y, turn: turn - 2 * HALF, flip: 1 })
 
+/** How far a weapon is turned to the side it has on his shoulder: 1 there, 0 in front of him. */
+const rollOf = ({ flip, side, fold = 0 }: GunAt): number => (flip < 0 ? 1 : side === undefined ? 0 : fold)
+
+/** A weapon pointing this way, counted all the way round, and part way through turning over to its other side. */
+function rolled(x: number, y: number, turn: number, roll: number): GunAt {
+  if (roll >= 1) return { x, y, turn: turn - HALF, flip: -1 }
+  if (roll <= 0) return { x, y, turn: turn - 2 * HALF, flip: 1 }
+  return { x, y, turn: turn - 2 * HALF, flip: 1, side: -Math.cos(HALF * ease(1 - roll, 0.15, 0.8)), fold: roll }
+}
+
+/** The same, held in a hand by one of its spots. */
+export function rolledGun(spot: Spot, hand: Spot, turn: number, roll: number): GunAt {
+  const gun = rolled(0, 0, turn, roll)
+  const [x, y] = onGun(gun, spot)
+  return { ...gun, x: hand[0] - x, y: hand[1] - y }
+}
+
 /** A weapon on its way from one place to another. It turns the way it does when he takes it off his shoulder. */
 export function mixGun(from: GunAt, to: GunAt, share: number): GunAt {
   if (share >= 1) return to
   const [a, b] = [allRound(from), allRound(to)]
+  // Caught in the middle of turning over, it goes on from there.
+  if (from.side !== undefined || to.side !== undefined) return rolled(mix(a[0], b[0], share), mix(a[1], b[1], share), mix(a[2], b[2], share), mix(rollOf(from), rollOf(to), share))
   return backFrom([mix(a[0], b[0], share), mix(a[1], b[1], share), mix(a[2], b[2], share)])
 }
 
