@@ -7,7 +7,7 @@ Work goes on in the branch `assault-troops`, started from main at 4647ce3. **Don
 Built on this branch, details in HISTORY.md and docs/SPEC.md: the assault squad with marching fire, bullet hits, heavy fire that never stops a squad, the light lane marks, stronger grenades and their blast, the gun team's ducked jog and swing, and filling gaps with mixed squads.
 
 ## Running or unfinished right now
-- [ ] The Game Designer is done with battles and orders. His whole report, with his questions, is in docs/battles-and-orders.md. The main session checks it on the newest rule for filling gaps, in `/private/tmp/claude-501/s/177016694712/scratchpad/check` (results in `sims/orders/newest-*`). **Waiting for the user's yes**, build nothing before that.
+- [ ] The Game Designer's proposal for battles and orders is in docs/battles-and-orders.md, with his questions and the check on the newest rule for filling gaps, which holds. **Waiting for the user's yes**, build nothing before that. His code, moved onto the newest version, is in `/private/tmp/claude-501/s/177016694712/scratchpad/check` and may be gone. If it is built, the queue of waiting squads must be fixed too: 12 of 20 long battles had men or squads inside each other.
 - [x] The slow tests and the long battles of 10 minutes on the final rule for filling gaps: 16 of 16 without guns and 23 of 24 with guns passed, no squads inside each other. The one that failed is the first fault under "Open points", and has nothing to do with filling gaps.
 - [ ] Then tell the user what to look at when playing: men who join a wall, the squad behind a gun team, and the ducked loader who jogs on before he gets down.
 

@@ -204,3 +204,23 @@ In `/private/tmp/claude-501/s/177016694712/scratchpad/designer`:
 * The map data is not changed. The values are in `best` in `sims/orders/options.ts`.
 
 New scripts are in `sims/orders/`: `run.ts`, `players.ts` (the good player), `options.ts`, `table.ts`, `checks.ts`, `attack.ts` (the single attacks in A) and `final.sh`. The folder `orig/` is a second copy of the old code for comparing. Leave it out.
+
+## Checked by the main session on the newest rule for filling gaps
+2026-12-27, with the wall filled completely. 40 battles for each player on fresh seeds (5001 to 5040), 60 steps a second. "Before" is the Game Designer's own table above.
+
+| Player | Clear wins before | Now | Clear losses now | Lead before | Now |
+|---|---|---|---|---|---|
+| Good orders | 53% | 48% (33-63) | 5% | 40 ± 14 | 32 ± 14 |
+| Same cards, no orders | 0% | 0% (0-9) | 0% | -3 ± 9 | 10 ± 2 |
+| Never orders, random lanes | 0% | 0% (0-9) | 35% | -6 ± 10 | -19 ± 13 |
+| Spam middle | 0% | 0% (0-9) | 95% | -74 ± 10 | -84 ± 7 |
+| Spam top | 0% | 0% (0-9) | 98% | -86 ± 5 | -86 ± 5 |
+| Good, without guns | 40% | 48% (33-63) | 13% | 8 ± 21 | 32 ± 18 |
+| Good, without assault | 0% | 0% (0-9) | 98% | -91 ± 5 | -93 ± 5 |
+| Good, without rifles | 0% | 0% (0-9) | 100% | -98 | -97 |
+
+* Good orders: 8.4 walls change hands after minute 1, 8 grenades thrown by the player and 9 by the enemy, one side down to one wall or none for good after 225 seconds, in 45% of the battles never.
+* Without his change, on the newest rule, 20 battles each: good orders and no orders both win 100%, with a lead of 85 and 86. Spamming the middle wins 100%, the top lane 15%.
+* So the recommendation holds, and nothing got much worse. The gun card makes no difference at all now.
+* **More faults than he found:** `sims/orders/checks.ts best+m5`, seeds 1 to 20, fails in 12 instead of 7 (3, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 20). In four of them a whole squad stands in one spot behind a gun team that was just sent off that wall. The others are waiting squads that queue too close.
+* His code on the newest version was in the scratchpad folder `check`. The line in `gaps.ts` had to change: only the front squad that still has men behind the wall gives any.
