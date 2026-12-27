@@ -83,6 +83,7 @@ Decided by the user on 2026-12-26. This is the order that counts:
 6. [ ] The bazooka team with the strongpoint.
 7. [ ] New looks for the US troops, designed on the animation page first.
 8. [ ] The first playable version of the D-Day map, with its pillbox at the end.
+   * Once the user has played it, ask about "Pick your cards before a map" in docs/IDEAS.md. Don't build it before.
 9. [ ] The mortar, then smoke, then the gun run.
    * From the user on 2026-12-27: many men close together at a wall should be a good target for the mortar and artillery, for both sides. That is the price for bunching up. Shells need a clear warning, so there is a moment to send the men forward, and one shell should not wipe out both squads. **Put this in the Game Designer's brief** when he works on the mortar.
 
