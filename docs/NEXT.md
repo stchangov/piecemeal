@@ -1,22 +1,31 @@
 # Where things stand
 
-For a new session: read this first, then docs/SPEC.md. Keep it current and short: once something is finished, move it to docs/HISTORY.md word for word. Read HISTORY.md only when something old is needed. Last updated 2026-12-26.
+For a new session: read this first, then docs/SPEC.md. Keep it current and short: once something is finished, move it to docs/HISTORY.md word for word. Read HISTORY.md only when something old is needed. Last updated 2026-12-27.
 
-Work goes on in the branch `assault-troops`, started from main at 4647ce3. **Don't merge it before the user has played it and likes it.** Main has the jog, the knees, the deaths, the machine gun and suppression.
+Work goes on in the branch `battles-and-orders`, started from `assault-troops`, which started from main at 4647ce3. **Don't merge either before the user has played it and likes it.** Main has the jog, the knees, the deaths, the machine gun and suppression.
 
-Built on this branch, details in HISTORY.md and docs/SPEC.md: the assault squad with marching fire, bullet hits, heavy fire that never stops a squad, the light lane marks, stronger grenades and their blast, the gun team's ducked jog and swing, and filling gaps with mixed squads.
+Built on `assault-troops`, details in HISTORY.md and docs/SPEC.md: the assault squad with marching fire, bullet hits, heavy fire that never stops a squad, the light lane marks, stronger grenades and their blast, the gun team's ducked jog and swing, and filling gaps with mixed squads.
 
 ## Running or unfinished right now
-- [ ] The Game Designer's proposal for battles and orders is in docs/battles-and-orders.md, with his questions and the check on the newest rule for filling gaps, which holds. **Waiting for the user's yes**, build nothing before that. His code, moved onto the newest version, is in `/private/tmp/claude-501/s/177016694712/scratchpad/check` and may be gone. If it is built, the queue of waiting squads must be fixed too: 12 of 20 long battles had men or squads inside each other.
-- [x] The slow tests and the long battles of 10 minutes on the final rule for filling gaps: 16 of 16 without guns and 23 of 24 with guns passed, no squads inside each other. The one that failed is the first fault under "Open points", and has nothing to do with filling gaps.
-- [ ] Then tell the user what to look at when playing: men who join a wall, the squad behind a gun team, and the ducked loader who jogs on before he gets down.
+Battles and orders is built, as approved in docs/battles-and-orders.md. The rules are in SPEC.md under "Waiting for an order", "The enemy's attacks" and "Squads" (breaking through). **Now the user plays it. Don't start on the Thompson and the Garand before that.**
+* Checked on the final code: all 850 tests, the build, and 40 of 40 long battles (`sims/orders/all.sh 1 40`) with nobody inside each other. The Code Reviewer's findings are fixed, except the two under "Open points".
+* 40 battles of 5 minutes per player with the trial morale, `run.ts now+m5`, seeds 3001 to 3040:
+
+| Player | Clear wins | Clear losses | Lead |
+|---|---|---|---|
+| Good orders | 50% | 15% | 31 ± 19 |
+| Same cards, no orders | 0% | 3% | 7 ± 5 |
+| Never orders, random lanes | 0% | 35% | -20 ± 13 |
+| Spam middle | 0% | 98% | -86 ± 5 |
+| Good, without guns | 43% | 18% | 21 ± 18 |
+
 
 ## The order
 Decided by the user on 2026-12-26. This is the order that counts:
-1. [ ] Battles and orders together, see below.
-2. [ ] The Thompson and the Garand by distance, see below. Then wait for a yes.
-3. [ ] The user plays it, then `assault-troops` is merged into main.
-4. [ ] Win and lose. Its numbers get their last tuning on the D-Day map.
+1. [x] Battles and orders together. Built, the user plays it next.
+2. [ ] The Thompson and the Garand by distance, **and a stronger machine gun**, see below. Then wait for a yes.
+3. [ ] The user plays it, then `assault-troops` and `battles-and-orders` are merged into main.
+4. [ ] Win and lose. Squads that break through cost morale, in place of the zones. **Playing without orders must not be a safe way to hold out forever**, the user says: today it mostly ends in a standoff. Its numbers get their last tuning on the D-Day map.
 5. [ ] The enemy's own weapons.
 6. [ ] The bazooka team with the strongpoint.
 7. [ ] New looks for the US troops, designed on the animation page first.
@@ -29,7 +38,7 @@ For steps 5 to 7, from the user on 2026-12-26:
 > 2. Add a step to docs/NEXT.md and docs/SPEC.md, after the bazooka with the strongpoint and before the D-Day map: "New looks for the US troops." The current ones are prototypes. They get more detail, like the new enemy troops: helmet shape, straps, pouches and gear that fit June 1944, and refined guns. The classes stay easy to tell apart by color. Only the figures change: movements, timings, hand positions and rules stay as they are. The looks are designed on the animation page first.
 > Keep this in mind when you build the enemy's figures and the bazooka team: figures with more parts have to work with all poses, deaths and hits, and the drawing speed must stay fine with many men on screen.
 
-**Put point 1 in the Game Designer's brief** for step 5 and for step 6. He has not been told yet, because he is still on battles and orders.
+**Put point 1 in the Game Designer's brief** for step 5 and for step 6. He has not been told yet.
 
 The user's words from 2026-12-26. The numbers in it are older than the list above:
 > Notes only, don't build any of this yet, and don't interrupt your tests or the Game Designer. Put this order in docs/NEXT.md and docs/SPEC.md:
@@ -53,24 +62,9 @@ And later that day, on where the rest fits:
 >
 > So: battles and orders, the Thompson and the Garand, I play it, merge, win and lose, the enemy's weapons, the bazooka with the strongpoint, D-Day, then mortar, smoke and the gun run. Update the notes and the spec, and don't interrupt what is running.
 
-### 1. Battles and orders
-The user's words:
-> For that step, have the Game Designer look at why battles are decided after a minute and why orders don't matter, together. Compare at least: more machine guns among the enemy's squads, stronger and changing enemy attacks, an enemy that takes its walls back, and my men not being able to stand at the far edge and shoot everyone who comes in. What I want: a battle stays exciting for about 5 minutes, spamming one lane loses, good orders clearly beat no orders, and all three classes are needed. Show me the results and one recommendation, and wait for my yes.
+### 2. The Thompson and the Garand by distance, and the machine gun
+The user on 2026-12-27: the machine gun gets stronger in this step, together with the Thompson and the Garand. **It has to be worth its card.** In the Game Designer's battles the good player did as well without it, and a rifle squad on the gun card, with the same 30 second wait, won 98%. Put that in his brief, and docs/battles-and-orders.md.
 
-* Only about one grenade is thrown in a whole battle, because after a minute the player's men stand at the far edge and shoot whoever walks in. The user calls that a real problem.
-* Without enemy guns, 5 minutes, per battle: no orders 25 lost and 150 killed, spamming the middle 18 and 148.
-* With a gun in every enemy lane and in every second enemy squad, 12 battles, lost / killed. "3 go on" is the first rule for filling gaps:
-
-| Player | 3 go on | Fill completely (now) |
-|---|---|---|
-| Never orders | 309 / 1322 | 305 / 1330 |
-| Simple good orders | 293 / 1328 | 280 / 1326 |
-| Spams the middle lane | 1323 / 981 | 1954 / 755 |
-
-* So spamming fails, but good orders hardly beat no orders.
-* Still not built from step 5: guns among the enemy's squads, as many enemy squads as a player with all three cards, and 4d (gathered attacks, needs a new design first).
-
-### 2. The Thompson and the Garand by distance
 The user's words:
 > 2. Have the Game Designer work out how the Thompson and the Garand should differ by distance. What I want: the Garand is better far away, the Thompson clearly better up close, and the Thompson can always shoot back far away, just badly. Compare at least:
 > a. Accuracy that drops smoothly with distance, for each weapon, replacing the two separate modes (normal within 120, weak bursts up to 360).
@@ -117,6 +111,8 @@ Main numbers to compare with after a rule change, fights won out of 100:
 
 ## Open points
 For the user to decide:
+- [ ] **Long queues.** A player who sends all cards and never orders has 4 or more squads waiting in a lane 39% of the time, at worst about 20. About 5 fit on the map behind the first wall, the rest wait off it unseen. Up to 3 look good, more look like a line at a bus stop. The suggestion: a lane with 3 waiting squads takes no more cards, the card stays unspent and the lane shows it is full. That goes against "the user can always send more squads", so it is the user's call.
+- [ ] Men who jog off the map run through enemies who are just coming in. Neither side can shoot the other there. The suggestion is to leave it.
 - [ ] Does it look right how a gunner who is alone sets his can down, and in the open shoves it forward to where he will lie? The page has no picture of it.
 - [ ] If a man on a wall dies while others are on their way to it, one of them can turn to another place (3 of 58). The suggestion is to leave it.
 - [ ] A mixed squad that stops in the open far from the enemy walks closer, weapons up, until its assault men can fire too (65 to 85 pixels in a test). The suggestion is to leave it.
@@ -125,7 +121,9 @@ For the user to decide:
 
 Faults, rare or small:
 - [ ] Two men of one squad inside each other, seed 12 with guns, middle lane at 378 to 385 seconds. A squad is sent off its wall into a lane that is full to the far edge, stops right past the wall before it is a row, and two of its men drift to about 4 pixels apart until the way is free. Older than filling gaps, seen before with seed 17. It has to do with how `chooseShift` in `line.ts` picks a spot to the side.
-- [ ] Squads inside each other when one lane is spammed: 2 pairs in 12 battles of 5 minutes with guns, 5 with the first rule for filling gaps. An older cause: a squad takes a wall while friends fight in the middle of its line, and `roomBehindFriends` in `spacing.ts` ignores friends further back than the line. Making all of them wait piled them up in one spot.
+- [ ] Squads inside each other when one lane is spammed: in 4 battles of 10 minutes (`CARDS=0,1,2 node sims/inside.ts '{}' 2-5 spam v`) the examples looked at were men who jog to their place on the wall past squads that wait. Not every one was looked at. The older cause is in HISTORY.md, under "Battles and orders".
+- [ ] If a waiting squad is ordered and the squad on the wall within about 0.1 seconds after it, the first one takes the freed wall and its order ends. Too quick to do by hand.
+- [ ] Not checked again: enemy squads that wait between two walls could take no order for up to 30 seconds while others passed them. The fixes for the queue may have solved it.
 - [ ] If the front man dies just after his squad leaves a wall, the next one keeps his `fallingIn` mark and walks slowly, about 1.6 seconds lost. Clear it for whoever is first in the row.
 - [ ] A man can stop dead from a jog if an enemy stops his friends while they climb off a wall ahead (`canBrake` in `pace.ts`), and about one squad in 5 minutes stops dead behind friends as it changes from a walk to a jog.
 - [ ] A squad in the open can wait more than 4 seconds for friends who are passing it (`nextFreeFront` and `lookAhead` in `spacing.ts`). Some short moves are jogged (`chooseGait`).
@@ -138,13 +136,12 @@ When balancing: test sandbag setup times of 3, 4 and 5 seconds with a loader, al
 ### For later, from the user. Do not build yet
 * The bigger blasts, sizes as under "Blast sizes" on the animation page, height by width in game pixels beside a man of 36: grenade 28 by 37, rocket 34 by 54, mortar 58 by 44, tank shell 64 by 70, artillery 90 by 86, bomb 125 by 130. Sandbags only fly for mortars and bigger.
 * Smoke that the mortar team can fire where the player picks.
-* Machine guns among the squads the enemy sends.
 * Sound, after the base game is done.
 * One or two more simple death animations, including more variations of the slide. Not much needed.
 * Spamming one lane got stronger with the slower jog, see the battles below. Look at the balance again, in step 5 at the latest.
 
 ## How to run the tests
-Unit tests and build: `npx vitest run` and `npm run build`.
+Unit tests and build: `npx vitest run` and `npm run build`. The long battles take most of the time. In two halves at once: `npx vitest run --maxWorkers=6 --exclude '**/long*'` and `npx vitest run --maxWorkers=5 src/game/long src/render/team/long`.
 
 The battle scripts are in `sims/`, run from the project folder. They are quick test tools, not game code, and are not type checked. Run at most 6 at once, split over seeds or lanes. The rules are JSON put on top of `src/data/rules.ts`: `'{}'` is climbing with no limit, `'{"limitsLanes":true}'` adds the limit, `'{"climbsPastFriends":false}'` is the waiting rule.
 
@@ -158,6 +155,8 @@ The battle scripts are in `sims/`, run from the project folder. They are quick t
 | `BANDS=1 node sims/grenades/run.ts openR,openRGo 0,1,2 400` | What assault squads and their grenades do, one fight at a time. The scenes are in the file. `BANDS=1` adds how good throws are by distance, `SEED=9000` plays other fights, `MIRROR=1` goes the other way. |
 | `GUNS=1 node sims/gaps/checks.ts 2-2` | 10 minute random battles, seeds from-to, with the checks of the long battle tests: nobody stuck, and no squads inside or past each other. `OFF=1` plays without filling gaps, `GUNS=1` puts a gun team in every enemy lane. About a minute each. |
 | `node sims/gaps/scenes.ts past:R3:R 0,1,2 400` | Single fights with filling gaps. The scenes are in the file, `:off` plays without it. |
+| `sims/orders/all.sh 1 20` | 20 long battles on the real map, 10 minutes each, 6 at once, about 2 minutes in all: nobody stuck, crossed or inside another. **All 20 have to pass after any change to rules or movement.** `node sims/orders/trace.ts <seed> <lane> <from> <to>` prints what a lane does in one of them. |
+| `node sims/orders/run.ts now+m5 good 1-8` | Whole battles with a trial morale. Players and options are at the top of the file, `table.ts` turns the output into a table. |
 | `node sims/inside.ts '{}' 1-2 spam v` | Squads standing inside each other, 10 minute battles. Modes: `random`, `spam`, `flood`. |
 | `node sims/crowd.ts '{}' 1-2` | Men of one squad stuck in the same spot. |
 | `node sims/casings.ts` | How many casings are out at once. |
@@ -175,6 +174,7 @@ Pictures: the scripts in `sims/browser/` use Chrome without a window, and save t
 * `smooth.mjs` (frame times and pictures of a big battle), `deploying.mjs`, `bags.mjs` and `sharp.mjs` need `npm run build` and then `npx vite preview --port 4391`. Stop that server afterward.
 * `deaths.mjs` puts each new rifle death above the same one on the animation page. `cmp.mjs` also takes men on the move, see the top of the file.
 * `gunSwing.mjs` puts a gun team that sets up below the animation page, both directions, and a gunner who is alone. `gunSwing.mjs ducked` does the same under heavy fire. It needs `bundle.mjs` first.
+* `waiting.mjs` saves squads that wait for an order, and men who jog off the map. It needs `bundle.mjs` first.
 * `hits.mjs` puts bullet hits above the animation page, one row for each place a round lands, a burst, and three rounds until he falls. It also needs `bundle.mjs`.
 * `slide.mjs` puts a man killed while jogging below the animation page, hit at four points in his step.
 * `wallDeaths.mjs` puts the three deaths behind a wall below the animation page, for both kneeling men and both directions.

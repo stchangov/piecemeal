@@ -45,7 +45,7 @@ Suppress them, then finish them up close or from a neighboring lane.
 * A squad keeps 60 pixels from an enemy ahead in its lane, or 14 while it is still entering or already walking past a friend. Enemy squads can never walk through each other. (proposed)
 * When it is clear, the squad moves on.
 * In the open, a second squad walks past a squad that is fighting and stops on the first free spot ahead, at least 14 pixels clear of it. If there is no free spot before the enemy or the end of the lane, it waits behind. At walls, see Cover and orders. (proposed)
-* At the end of the lane the front man stops and the rest queue 14 pixels apart behind him. A later squad queues behind them. (proposed)
+* A squad whose front man gets to the end of the lane has broken through. It leaves the battle at once and jogs on until it is off the picture: nobody can shoot it, it shoots nobody, and it holds up nobody who comes in. Approved by the user, for both sides. It costs the other side morale once there is win and lose. It is one on/off setting, `breaksThrough` in the rules data. When it is off, squads stop at the end and queue there.
 * Each side stops 100 pixels short of the other's edge of the map, so nobody comes in inside an enemy. (proposed)
 
 ## Targets
@@ -73,12 +73,20 @@ Built in steps 4a, 4c and 4e. All of it is (proposed).
 * Men, bodies, wall pieces and debris are drawn in order from the top of the screen to the bottom.
 * Advance is the only order. It means go without stopping, past any wall a friend holds, until they reach the next free wall or get within 60 pixels of an enemy, where they fight.
 * When a friend already has the first wall, a new squad climbs over by itself. It goes on to the next free wall, or until it meets the enemy. The player can't stop it. To give a new squad the wall, the player sends the front squad forward first. This is for both sides.
-  * It never stops behind a friend's wall to shoot. Once it is over it acts like any squad in the open: it keeps going if the next wall is free, and else it stops when an enemy is within 300.
+  * **It does this only on its way to a free wall.** If the enemy holds or fights for the next wall, or there is no other wall, it waits behind its friends for an order. See Waiting for an order.
   * If there is no room to land, it stops behind the wall and fights from there until there is.
   * It is one on/off setting, `climbsPastFriends` in the rules data, and it is on. When it is off, the waiting rule below counts instead.
+* Waiting for an order, approved by the user on 2026-12-27, for both sides. It is one on/off setting, `attackNeedsOrder` in the rules data.
+  * A squad without an order waits behind the last wall its friends hold before the enemy's. If no friends hold a wall before the enemy's, it attacks by itself, and once the enemy has lost the wall it goes on by itself.
+  * Waiting squads queue 14 pixels behind each other, crouched, in the order they came, never inside each other and never across a wall. When one goes, the others move up. One that comes in too fast walks back to its place.
+  * There is no limit to how many wait. Those with no room on the map wait off it.
+  * The player can send any of them, not only the front one. It walks past the others. Several can be sent one right after another, in any order: a squad keeps its arrow and takes orders while it moves up in the queue.
+  * They fill empty places on the wall in front of them right away, the front squad first, also past a gun team that waits before them. See Filling gaps.
+  * If the wall itself is freed, whoever already waits there takes it, before anyone who only passes through under an order.
+  * When friends are sent off a wall, the next squad stays a gap behind them until the last of them climbs, and only then takes its places.
 * Squads never stand inside each other, however many are in a lane. A squad that passes friends first needs a free spot on the far side, past the wall if they hold one. If there is no room in the lane at all, a squad waits off the map.
 * Lane limit: a lane is full when a side has two squads in it that are not under an order. A squad sent forward does not count until it holds a wall. It is its own on/off setting, `limitsLanes`, and it is off. Spamming squads should fail because they get killed in the open, not because a rule blocks the card.
-* The waiting rule, only when `climbsPastFriends` is off. The lines about waiting squads in this section belong to it too. When a friend already has the wall, a new squad waits behind it. The player can order it past while the front squad stays. If the wall frees up, the waiting squad takes it by itself: it fires about 2 seconds after the squad in front has died, or about 3.5 seconds after that squad is sent on, because its men have to climb out first. A squad that was ordered forward never waits behind another friend's wall.
+* The old waiting rule, only when `climbsPastFriends` is off. When a friend already has the wall, a new squad waits behind it. The player can order it past while the front squad stays. If the wall frees up, the waiting squad takes it by itself: it fires about 2 seconds after the squad in front has died, or about 3.5 seconds after that squad is sent on, because its men have to climb out first. A squad that was ordered forward never waits behind another friend's wall.
 * Filling gaps: when a squad on a wall has lost men, a friendly squad that comes past fills the empty places. This is for both sides, and it can be turned off with `fillsGaps` in the rules data. The user said yes to it.
   * It starts when the front man of the passing squad is 64 from the wall. If a place opens later, whoever is still far enough behind the wall to stop there takes it, even if the men in front of him are already climbing over. New squads do it, squads the player sent forward, and squads that are held up there.
   * As many stay as it takes to fill the wall, up to 5. Whoever doesn't fit climbs over and goes on, with the order if they had one, even if that is a single man. If all of them fit, all stay.
@@ -96,9 +104,9 @@ Built in steps 4a, 4c and 4e. All of it is (proposed).
 * With the waiting rule, only one squad can wait in a lane, behind its side's first wall. The lane is full when two of its side's squads are at or short of that wall, standing or still on their way. This limit is also what stops a huge reserve.
 * When a lane is full, clicking it does nothing and the card stays picked and unspent. With the rules as they are no lane is ever full, so it has no look.
 * Giving the order: the player clicks the squad itself. Its click area is its whole patch of lane, at least 44 wide and the full lane height. On a wall it includes the wall. Clicking on a man always means his squad, even where his head reaches into the lane above. If two overlap, the nearest one that can go wins.
-* An arrow above the squad is only a sign. It is small and dim above squads holding or waiting at a wall, and brightens under the mouse. Squads fighting in the open show it only under the mouse. Moving squads show nothing and ignore clicks. Heavy fire changes nothing about this: a squad under it can be sent off its wall like any other.
+* An arrow above the squad is only a sign. It is small and dim above a squad on a wall. Above a squad that waits for an order it is solid, and nudges forward every 1.6 seconds, so it shows at a glance. Under the mouse it is bright and a quarter bigger. Squads fighting in the open show it only under the mouse. Moving squads show nothing and ignore clicks, except those that move up in the queue. Heavy fire changes nothing about this: a squad under it can be sent off its wall like any other.
 * While a card is picked, a click on a lane always deploys. Otherwise a click on a squad is an order.
-* The enemy uses the same order and the same rules. It advances when the next wall is empty and no friend is on the way there. With the waiting rule, when a second squad is waiting, it sends that one past while the squad on the wall keeps firing. If a lane is full, a new enemy squad picks another lane, or waits off the map if all are full, never more than one.
+* The enemy uses the same order and the same rules. It advances when the next wall is empty and no friend is on the way there. How it attacks a wall the player holds is under The enemy's attacks. With the old waiting rule, when a second squad is waiting, it sends that one past while the squad on the wall keeps firing. If a lane is full, a new enemy squad picks another lane, or waits off the map if all are full, never more than one.
 * A free wall goes to whoever reaches it first. On an exact tie, neither enters until one side is dead.
 * Cover does nothing once the nearest men of two enemy squads are within 60 pixels of each other. For a squad on a wall this is measured from the front of its line, even if the men there are dead. This counts for both whole squads, not man by man.
 * Cover protects a lot from the front and a little from a neighboring lane.
@@ -129,14 +137,23 @@ These are for standing men. Kneeling men hit about 9 percent more often, so 55 b
 * Flanking from a wall is the better way to break suppressed men in cover.
 * Either side can use a wall, but not while the other side is in it.
 
-### The enemy's side, not built yet
+### The enemy's side
 From the Game Designer, tested with an early version of the climbing rule. All of it is (proposed).
-* Never giving an order is still a safe way to beat today's steady enemy, whatever the rule about walls. The answer has to come from a stronger enemy and from win and lose.
+* Never giving an order no longer beats the enemy, but it mostly ends in a standoff. **Playing without orders must not be a safe way to hold out forever.** The user wants that kept in mind for win and lose.
 * With the lane limit on, what the enemy does when its own lane is full is still open. Sending its front squad on was tried and played badly, because it left its walls too early.
 * Holding walls alone kills enough men to win on morale. Kills should be worth less at the win and lose step, so a player has to take ground.
 
-## Gathered attacks
-Step 4d. Not built yet, and it needs a new design first. All of it is (proposed) and comes from the Game Designer, whose tests used the old walls.
+## The enemy's attacks
+Built, approved by the user on 2026-12-27. The numbers are in the map's data and are (proposed).
+* The enemy gets as many squads as a player who uses all three cards as soon as they are ready, one about every 5.5 seconds.
+* It draws them from a shuffled pile of 11: 6 rifle squads, 3 assault squads and 2 gun teams. Once the pile is empty it is shuffled again. A gun team goes to a lane where the enemy has none, or back on the pile.
+* Its assault squads have the same numbers and grenades as the player's, and the Thompson until the MP40 is ready.
+* Every second squad goes to one lane, the next one to be attacked. The others spread over all lanes.
+* Where the player holds a wall in that lane, its squads wait behind their friends until there are 3 with grenades among them, or 5 without. Then all of them go at once, and another lane is next. A squad that isn't fully on the map yet follows once it is. Gun teams don't count and stay. If a gun team is the first in the queue, the squad on the wall goes along and leaves it the wall.
+* The gathering is the warning. No arrow, text or glow.
+
+## Gathered attacks, the older design
+Replaced by The enemy's attacks above. It was step 4d, was never built, and is kept for its ideas. All of it is (proposed) and comes from the Game Designer, whose tests used the old walls.
 * The design below does nothing against squads that climb over by themselves. While the enemy saves up, its lanes are empty and the player walks in. Never giving an order still won almost every battle.
 * The new design should keep the enemy's walls manned while it gathers, and let the big attack ignore the lane limit. Not tested yet.
 
@@ -250,12 +267,13 @@ The user has picked all these numbers, unless it says (proposed).
 * Nothing is marked on the walls themselves. The marks lie under men, bags and dirt. After a click everything is gone within 0.8 seconds.
 * There is no full lane: the player can always send more squads.
 * There are no points and no transports. Each unit card has its own cooldown, 20 for the assault squad, picked by the user, 10 seconds for the rifle squad and 30 for the machine gun. (the last two proposed)
-* Enemy squads arrive about every 10 seconds, the first at 6 seconds, spread across the lanes. (proposed)
-* Decided for step 5, not built yet: once the player has all three cards, the enemy gets as many squads as a player who uses every card as soon as it is ready. With the waits above that is one about every 5.5 seconds.
+* Enemy squads arrive about every 5.5 seconds, the first at 6 seconds. See The enemy's attacks.
 * The enemy starts the map with one machine gun on its middle wall.
 
 ## Winning and losing
-Decided: zones plus losses. All numbers are (proposed).
+Not built yet. Decided earlier: zones plus losses. All numbers are (proposed).
+* **Changed on 2026-12-27:** squads that break through leave the map and cost the other side morale. That takes the place of holding zones, so the lines about zones below are out of date. The numbers get worked out at the win and lose step.
+* Playing without orders must not be a safe way to hold out forever. Today it mostly ends in a standoff.
 * Each side starts with 100 morale. It never recovers.
 * There is a zone near each end of every lane. Holding a zone at the enemy's end, with no enemies inside, drains enemy morale. The enemy can do the same at the player's end.
 * Holding more lanes drains faster: one zone 0.5 per second, two 1.25, three 2.5.
@@ -419,12 +437,12 @@ Build in this order and stop after each step so it can be played:
 3. Three lanes, squads and the unit bar, with firing into neighboring lanes. Riflemen only, no cover or suppression yet.
    * Squad members start at different points in their walk, so they never march in time.
    * R restarts.
-   * There is no win or lose yet. Men who reach the end stand there and fight until a restart.
+   * There is no win or lose yet. Men who reached the end stood there and fought until a restart. Since 2026-12-27 they leave the map.
 4. Built in parts:
    * 4a: walls, waiting, the advance order and full lanes. Soldiers behind a wall stand for now. See Cover and orders.
    * 4b: kneeling and rifle reloads. See Kneeling, and Firing and reloading.
    * 4c: walls across the lane, climbing over, and waiting squads that hold their fire. See Cover and orders. (proposed)
-   * 4d: gathered attacks. See Gathered attacks. Not built yet, and needs a new design first. (proposed)
+   * 4d: gathered attacks. Built later with a new design, see The enemy's attacks.
    * 4e: squads climb over a wall friends hold instead of waiting behind it. See Cover and orders. (proposed)
 5. Machine gunner, assault squad and suppression.
    * Goal: a player who only spams squads should lose to machine guns and suppression, and orders should clearly matter. If they don't, we look at the lane limit again.
@@ -446,9 +464,9 @@ Build in this order and stop after each step so it can be played:
 8. Win and lose.
 
 ### The order from here on
-Decided by the user on 2026-12-26. It replaces the order of steps 6 to 8 above. The goal is one real map to play as soon as possible. Nothing of it is built yet.
-1. Battles and orders: a battle stays exciting for about 5 minutes, and good orders matter.
-2. The Thompson and the Garand by distance.
+Decided by the user on 2026-12-26. It replaces the order of steps 6 to 8 above. The goal is one real map to play as soon as possible.
+1. Battles and orders: a battle stays exciting for about 5 minutes, and good orders matter. Built, not merged yet.
+2. The Thompson and the Garand by distance. The machine gun gets stronger in the same step: it has to be worth its card.
 3. The user plays it, then it is merged into main.
 4. Win and lose. Its numbers get their last tuning on the D-Day map.
 5. The enemy's own weapons, see below.

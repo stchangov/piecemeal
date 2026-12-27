@@ -1,4 +1,4 @@
-> The Game Designer's report and proposal for step 1 of the order in NEXT.md, from 2026-12-27. **Not approved, nothing is built.** Measured with the first rule for filling gaps, where at least 3 men went on.
+> The Game Designer's report and proposal for step 1 of the order in NEXT.md, from 2026-12-27. **Approved by the user the same day, all three rules and all four questions, and built on the branch `battles-and-orders`.** How it works now is in SPEC.md. The text below is the proposal as it was. Measured with the first rule for filling gaps, where at least 3 men went on.
 
 # Battles and orders: what is wrong, and one proposal
 

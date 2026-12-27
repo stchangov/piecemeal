@@ -856,3 +856,32 @@ Done on 2026-12-26. The section below stayed in NEXT.md under "The order", with 
 
 #### The order up to the first map (2026-12-26, word for word)
 - [ ] Split this file as the user asks above, once the current work is done.
+
+## Battles and orders
+Built on 2026-12-27 on the branch `battles-and-orders`. The parts below stood in NEXT.md until then.
+
+#### Under "Running or unfinished right now"
+- [ ] The Game Designer's proposal for battles and orders is in docs/battles-and-orders.md, with his questions and the check on the newest rule for filling gaps, which holds. **Waiting for the user's yes**, build nothing before that. His code, moved onto the newest version, is in `/private/tmp/claude-501/s/177016694712/scratchpad/check` and may be gone. If it is built, the queue of waiting squads must be fixed too: 12 of 20 long battles had men or squads inside each other.
+- [x] The slow tests and the long battles of 10 minutes on the final rule for filling gaps: 16 of 16 without guns and 23 of 24 with guns passed, no squads inside each other. The one that failed is the first fault under "Open points", and has nothing to do with filling gaps.
+- [ ] Then tell the user what to look at when playing: men who join a wall, the squad behind a gun team, and the ducked loader who jogs on before he gets down.
+
+#### Under "The order"
+### 1. Battles and orders
+The user's words:
+> For that step, have the Game Designer look at why battles are decided after a minute and why orders don't matter, together. Compare at least: more machine guns among the enemy's squads, stronger and changing enemy attacks, an enemy that takes its walls back, and my men not being able to stand at the far edge and shoot everyone who comes in. What I want: a battle stays exciting for about 5 minutes, spamming one lane loses, good orders clearly beat no orders, and all three classes are needed. Show me the results and one recommendation, and wait for my yes.
+
+* Only about one grenade is thrown in a whole battle, because after a minute the player's men stand at the far edge and shoot whoever walks in. The user calls that a real problem.
+* Without enemy guns, 5 minutes, per battle: no orders 25 lost and 150 killed, spamming the middle 18 and 148.
+* With a gun in every enemy lane and in every second enemy squad, 12 battles, lost / killed. "3 go on" is the first rule for filling gaps:
+
+| Player | 3 go on | Fill completely (now) |
+|---|---|---|
+| Never orders | 309 / 1322 | 305 / 1330 |
+| Simple good orders | 293 / 1328 | 280 / 1326 |
+| Spams the middle lane | 1323 / 981 | 1954 / 755 |
+
+* So spamming fails, but good orders hardly beat no orders.
+* Still not built from step 5: guns among the enemy's squads, as many enemy squads as a player with all three cards, and 4d (gathered attacks, needs a new design first).
+
+#### Under "Open points", faults. NEXT.md has a newer note on it
+- [ ] Squads inside each other when one lane is spammed: 2 pairs in 12 battles of 5 minutes with guns, 5 with the first rule for filling gaps. An older cause: a squad takes a wall while friends fight in the middle of its line, and `roomBehindFriends` in `spacing.ts` ignores friends further back than the line. Making all of them wait piled them up in one spot.
