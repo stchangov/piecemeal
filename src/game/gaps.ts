@@ -1,3 +1,4 @@
+import { seesGrenade } from './grenades.ts'
 import { slotFor } from './line.ts'
 import { brakeRoom } from './pace.ts'
 import { frontOf } from './walls.ts'
@@ -26,12 +27,12 @@ function isComingPast({ map }: World, squad: Squad, { lane, direction, wall }: S
   return past >= -map.cover.reach && past < map.cover.climb.from
 }
 
-/** Moves men over to a squad on a wall, the front ones first, each to the free place closest to the middle. Whoever is too close to stop there without turning back goes on. */
+/** Moves men over to a squad on a wall, the front ones first, each to the free place closest to the middle. Whoever is too close to stop there without turning back goes on, and one with a grenade at his feet takes no place. */
 function join(world: World, squad: Squad, holder: Squad): void {
   const count = Math.min(holder.size - holder.men.length, squad.men.length - world.rules.goOn)
   for (let left = count; left > 0; left--) {
     const place = freePlace(holder)
-    const man = squad.men.find((one) => canStopAt(world, one, holder, place))
+    const man = squad.men.find((one) => !seesGrenade(world, one) && canStopAt(world, one, holder, place))
     if (!man) return
     squad.men.splice(squad.men.indexOf(man), 1)
     bringGrenades(man, squad, holder)
