@@ -53,9 +53,9 @@ describe('who stays', () => {
   it.each([
     ['5 come past 3', 3, 5, 5, 3],
     ['5 come past 4', 4, 5, 5, 4],
-    ['5 come past 1, and 3 always go on', 1, 5, 3, 3],
-    ['4 come past 3', 3, 4, 4, 3],
-    ['3 come past 1, and nobody stays', 1, 3, 1, 3],
+    ['5 come past 1, and one goes on alone', 1, 5, 5, 1],
+    ['4 come past 3', 3, 4, 5, 2],
+    ['3 come past 3, and one goes on alone', 3, 3, 5, 1],
     ['5 come past a full squad', 5, 5, 5, 5],
   ])('%s', (_, holding, coming, held, gone) => {
     const world = createQuiet()
@@ -66,6 +66,43 @@ describe('who stays', () => {
     expect(squad.men).toHaveLength(gone)
     expect(holder.men.map(({ place }) => place).sort()).toEqual([...Array(held).keys()])
     expect(holder.men.every((man) => isInPlace(world, man) && man.squad === holder)).toBe(true)
+  })
+
+  it.each([
+    ['3 come past 1', 1, 3, 4],
+    ['2 come past 3', 3, 2, 5],
+    ['1 comes past 4', 4, 1, 5],
+  ])('is everybody if all of them fit, and their squad is gone: %s', (_, holding, coming, held) => {
+    const world = createQuiet()
+    const holder = hold(world, rifleman, holding)
+    const squad = cut(world, addSquad(world, assaultTrooper, 0, 1), coming)
+    squad.ordered = true
+    until(world, () => holder.men.length === held && onTheWay(holder).length === 0)
+    expect(world.squads).toEqual([holder])
+    expect(world.soldiers.every((man) => man.squad === holder)).toBe(true)
+    expect(world.soldiers).toHaveLength(held)
+    run(world, 2)
+    expect(holder.men.every((man) => isInPlace(world, man))).toBe(true)
+    expect(orderAdvance(world, holder)).toBe(true)
+  })
+
+  it('is 4 of 5 assault men if a single rifleman is left on the wall', () => {
+    const world = createQuiet()
+    const holder = hold(world, rifleman, 1)
+    const squad = addSquad(world, assaultTrooper, 0, 1)
+    until(world, () => holder.men.length > 1 && onTheWay(holder).length === 0)
+    expect(unitsOf(holder)).toEqual(['rifleman', ...Array(4).fill('assault-trooper')])
+    expect(squad.men).toHaveLength(1)
+  })
+
+  it('is also whoever of them is still behind the wall when another man there dies', () => {
+    const world = createQuiet()
+    const holder = hold(world, rifleman, 4)
+    const squad = addSquad(world, rifleman, 0, 1)
+    until(world, () => holder.men.length === 5)
+    holder.men[0].health = 0
+    until(world, () => holder.men.length === 5 && onTheWay(holder).length === 0)
+    expect(squad.men).toHaveLength(3)
   })
 
   it('is the front men, in the free places closest to the middle, and nobody on the wall moves', () => {
@@ -125,11 +162,11 @@ describe('who stays', () => {
 
   it('is taken from the front squad first when two come at once', () => {
     const world = createQuiet()
-    const holder = hold(world, rifleman, 2)
-    const front = addSquad(world, rifleman, 0, 1)
+    const holder = hold(world, rifleman, 1)
+    const front = cut(world, addSquad(world, rifleman, 0, 1), 3)
     const back = addSquad(world, assaultTrooper, 0, 1)
     until(world, () => holder.men.length === 5 && onTheWay(holder).length === 0)
-    expect([front.men.length, back.men.length]).toEqual([3, 4])
+    expect([front.men.length, back.men.length]).toEqual([0, 4])
     expect(unitsOf(holder)).toEqual([...Array(4).fill('rifleman'), 'assault-trooper'])
   })
 })
@@ -209,8 +246,8 @@ describe('on the way into a gap', () => {
   it('the line closes up if one on the wall dies meanwhile', () => {
     const world = createQuiet()
     const holder = hold(world, rifleman, 3)
-    addSquad(world, rifleman, 0, 1)
-    until(world, () => onTheWay(holder).length > 0)
+    cut(world, addSquad(world, rifleman, 0, 1), 2)
+    until(world, () => onTheWay(holder).length === 2)
     holder.men[0].health = 0
     until(world, () => holder.men.length === 4 && onTheWay(holder).length === 0)
     run(world, 3)
@@ -295,8 +332,8 @@ describe('on the way into a gap', () => {
   it('they hold the wall alone if everybody there dies', () => {
     const world = createQuiet()
     const holder = hold(world, rifleman, 3)
-    addSquad(world, rifleman, 0, 1)
-    until(world, () => onTheWay(holder).length > 0)
+    cut(world, addSquad(world, rifleman, 0, 1), 2)
+    until(world, () => onTheWay(holder).length === 2)
     for (const man of holder.men.slice(0, 3)) man.health = 0
     until(world, () => onTheWay(holder).length === 0)
     expect(holder.men.map(({ place }) => place).sort()).toEqual([0, 1])
@@ -405,8 +442,8 @@ describe('a mixed squad', () => {
     for (const man of holder.men.slice(0, 3)) man.health = 0
     stepWorld(world, STEP)
     addSquad(world, rifleman, 0, 1)
-    until(world, () => holder.men.length === 4 && onTheWay(holder).length === 0)
-    expect(unitsOf(holder)).toEqual(['assault-trooper', 'assault-trooper', 'rifleman', 'rifleman'])
+    until(world, () => holder.men.length === 5 && onTheWay(holder).length === 0)
+    expect(unitsOf(holder)).toEqual(['assault-trooper', 'assault-trooper', 'rifleman', 'rifleman', 'rifleman'])
   })
 })
 

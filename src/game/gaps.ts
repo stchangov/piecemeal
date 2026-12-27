@@ -4,7 +4,7 @@ import { brakeRoom } from './pace.ts'
 import { frontOf } from './walls.ts'
 import { isFacing, type Soldier, type Squad, type World } from './world.ts'
 
-// Filling gaps: when a squad comes past friends on a wall who have lost men, its front men stay there and the rest goes on.
+// Filling gaps: when a squad comes past friends on a wall who have lost men, its front men stay there until it is full, and whoever doesn't fit goes on.
 // So a squad on a wall can be a mixed one. Everybody keeps his own weapon and speed.
 
 export const isMixed = ({ men }: Squad): boolean => men.some(({ unit }) => unit !== men[0].unit)
@@ -16,6 +16,8 @@ export function fillGaps(world: World): void {
     if (!holder || !holder.settled || holder.crew || isFacing(holder) || holder.men.length >= holder.size) continue
     const coming = world.squads.filter((squad) => isComingPast(world, squad, holder)).sort((a, b) => frontOf(b) - frontOf(a))
     for (const squad of coming) join(world, squad, holder)
+    // If all its men stay there, nothing is left of a squad.
+    world.squads = world.squads.filter(({ men }) => men.length > 0)
   }
 }
 
@@ -29,8 +31,7 @@ function isComingPast({ map }: World, squad: Squad, { lane, direction, wall }: S
 
 /** Moves men over to a squad on a wall, the front ones first, each to the free place closest to the middle. Whoever is too close to stop there without turning back goes on, and one with a grenade at his feet takes no place. */
 function join(world: World, squad: Squad, holder: Squad): void {
-  const count = Math.min(holder.size - holder.men.length, squad.men.length - world.rules.goOn)
-  for (let left = count; left > 0; left--) {
+  while (holder.men.length < holder.size) {
     const place = freePlace(holder)
     const man = squad.men.find((one) => !seesGrenade(world, one) && canStopAt(world, one, holder, place))
     if (!man) return
