@@ -7,7 +7,26 @@ Work goes on in the branch `battles-and-orders`, started from `assault-troops`, 
 Built on `assault-troops`, details in HISTORY.md and docs/SPEC.md: the assault squad with marching fire, bullet hits, heavy fire that never stops a squad, the light lane marks, stronger grenades and their blast, the gun team's ducked jog and swing, and filling gaps with mixed squads.
 
 ## Running or unfinished right now
-Battles and orders is built, as approved in docs/battles-and-orders.md. The rules are in SPEC.md under "Waiting for an order", "The enemy's attacks" and "Squads" (breaking through). **Now the user plays it. Don't start on the Thompson and the Garand before that.**
+Battles and orders is built, as approved in docs/battles-and-orders.md. The rules are in SPEC.md under "Waiting for an order", "The enemy's attacks" and "Squads" (breaking through). The user has played it. **What is left is the full lane, below. Don't start on the Thompson and the Garand yet.**
+#### The full lane
+- [ ] The Game Designer tests it against today's version, with one waiting squad and with two. **Show the user the numbers and his suggestion and wait for a yes**, then build it on this branch, have it reviewed, and update SPEC.md and this file. The user's words from 2026-12-27:
+> I played battles and orders. The problem that's left: you can still stack a lane. Squads pile up behind a wall, and it looks like a crowd.
+>
+> Rule for both sides: a lane holds one squad on the wall and at most ONE squad waiting behind it. Then the lane is full.
+> * Squads still on their way to that wall count too, so you can't get around it by sending cards quickly.
+> * If my lane is full, it takes no more cards. The card stays unspent and ready, and the lane clearly shows it is full while I choose a lane. No new buttons.
+> * As soon as a squad goes forward or dies, there is room again.
+> * Squads that have gone past the wall to attack don't count.
+> * Arriving squads still fill empty places on the wall first.
+> * The enemy follows the same rule. He gathers what fits, attacks with both squads together, and sends the rest to other lanes. Nobody waits in a line off the map either.
+>
+> Before you build it, have the Game Designer test it against today's version, with one waiting squad and with two. I want one if it works. Check that:
+> * good orders still win clearly, and no orders and spamming one lane still don't win
+> * the enemy stays dangerous with smaller attacks
+> * battles don't become a standoff
+> * nobody stands inside each other
+
+#### Before the full lane
 * Checked on the final code: all 850 tests, the build, and 40 of 40 long battles (`sims/orders/all.sh 1 40`) with nobody inside each other. The Code Reviewer's findings are fixed, except the two under "Open points".
 * 40 battles of 5 minutes per player with the trial morale, `run.ts now+m5`, seeds 3001 to 3040:
 
@@ -31,6 +50,7 @@ Decided by the user on 2026-12-26. This is the order that counts:
 7. [ ] New looks for the US troops, designed on the animation page first.
 8. [ ] The first playable version of the D-Day map, with its pillbox at the end.
 9. [ ] The mortar, then smoke, then the gun run.
+   * From the user on 2026-12-27: a full lane should be a good target for the mortar and artillery, for both sides. That is the price for bunching up. Shells need a clear warning, so there is a moment to send the men forward, and one shell should not wipe out both squads. **Put this in the Game Designer's brief** when he works on the mortar.
 
 For steps 5 to 7, from the user on 2026-12-26:
 > 1. The MG42 on the first D-Day map: besides suppression, assault troops and grenades, the bazooka team is there too, because it comes before the map. A rocket at a gun behind a wall should be a real answer to it. Tell the Game Designer to include that when he works out the enemy's weapons and the bazooka.
@@ -90,6 +110,7 @@ The user may use Codex when usage runs out. It reads the same rules, as AGENTS.m
 - [ ] List here the tunable numbers that still stand in `src/game` and `src/render` instead of `src/data`, with file and line. Move nothing.
 
 ## Decisions that still matter
+* Men who jog off the map run through enemies who are just coming in, and neither can shoot the other. The user leaves it like that.
 * Nobody falls back, nobody runs. Heavy fire never stops or turns a squad, and bad orders are punished. A squad may be sent off its wall under heavy fire.
 * `climbsPastFriends` is on and `limitsLanes` is off: the user can always send more squads. Advance is the only order, there are no extra buttons, and both sides follow the same rules.
 * Filling gaps: men who come past fill the wall completely, up to 5, and whoever doesn't fit goes on, even one man. No other exceptions, it should feel casual. A gun team takes no part. A rifleman or an assault man as its new loader comes later.
@@ -111,8 +132,6 @@ Main numbers to compare with after a rule change, fights won out of 100:
 
 ## Open points
 For the user to decide:
-- [ ] **Long queues.** A player who sends all cards and never orders has 4 or more squads waiting in a lane 39% of the time, at worst about 20. About 5 fit on the map behind the first wall, the rest wait off it unseen. Up to 3 look good, more look like a line at a bus stop. The suggestion: a lane with 3 waiting squads takes no more cards, the card stays unspent and the lane shows it is full. That goes against "the user can always send more squads", so it is the user's call.
-- [ ] Men who jog off the map run through enemies who are just coming in. Neither side can shoot the other there. The suggestion is to leave it.
 - [ ] Does it look right how a gunner who is alone sets his can down, and in the open shoves it forward to where he will lie? The page has no picture of it.
 - [ ] If a man on a wall dies while others are on their way to it, one of them can turn to another place (3 of 58). The suggestion is to leave it.
 - [ ] A mixed squad that stops in the open far from the enemy walks closer, weapons up, until its assault men can fire too (65 to 85 pixels in a test). The suggestion is to leave it.

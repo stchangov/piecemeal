@@ -458,7 +458,7 @@ Build in this order and stop after each step so it can be played:
      * Two rifle squads in one lane still win as easily as a proper attack under covering fire.
      * Players can't tell at a glance who is suppressed, or blame the soldiers for being stupid.
      * Fights drag on with everyone ducking.
-6. Mortar team.
+6. Mortar team. See the order below for what it is for.
    * Men close to a blast but not right under it get "Out of his boots". See How each weapon breaks a soldier.
 7. Gun run with section select and delay.
 8. Win and lose.
@@ -474,6 +474,8 @@ Decided by the user on 2026-12-26. It replaces the order of steps 6 to 8 above. 
 7. New looks for the US troops, see below.
 8. The first playable version of the D-Day map, with its pillbox at the end.
 9. The mortar team, then smoke, then the gun run.
+   * A full lane is a good target for the mortar and artillery, for both sides. That is the price for bunching up.
+   * Shells give a clear warning, so there is a moment to send the men forward. One shell does not wipe out both squads.
 
 ### The enemy's weapons
 Decided, not built. They are designed on the animation page first. The Game Designer works out the numbers, and the user sees them before anything is built.
