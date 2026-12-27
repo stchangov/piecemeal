@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { squadRules } from '../data/rules.ts'
 import { testUnit } from '../data/testUnit.ts'
 import { testMap } from '../data/ww2/maps/test.ts'
-import { enemyAssaultTrooper, rifleman } from '../data/ww2/units.ts'
+import type { UnitDef } from '../data/types.ts'
+import { enemyAssaultTrooper, enemyMachineGunner, rifleman } from '../data/ww2/units.ts'
 import { type Battle, createBattle, deploy, stepBattle } from './battle.ts'
 import { STEP } from './clock.ts'
 import { fakeMap, garrison, seeded, withoutWalls } from './testMap.ts'
@@ -74,26 +75,70 @@ describe('the enemy of the real map', () => {
     }
   })
 
-  it('gathers behind its wall, then all go at once with grenades among them, and another lane is next', () => {
-    const quiet = { ...testMap, enemyHolds: [], waves: { ...testMap.waves, first: Infinity } }
-    const battle = createBattle(quiet, seeded(2))
+  /** A quiet battle where the enemy's squads wait behind a wall in one lane, the first one in front. */
+  function gather(lane: number, units: UnitDef[]) {
+    const battle = createBattle({ ...testMap, enemyHolds: [], waves: { ...testMap.waves, first: Infinity } }, seeded(2))
     const { world } = battle
-    garrison(world, rifleman, 0, -1)
-    garrison(world, rifleman, 0, 1)
-    battle.focus = 0
-    const still = { ...rifleman, weapon: { ...rifleman.weapon, hitChance: 0 } }
+    const still = (unit: UnitDef) => ({ ...unit, weapon: { ...unit.weapon, hitChance: 0 } })
+    const holder = garrison(world, still(rifleman), lane, -1)
+    garrison(world, still(rifleman), lane, 1)
+    battle.focus = lane
+    const { wall } = holder
+    const squads = units.map((unit) => addSquad(world, still(unit), lane, -1))
+    /** When each squad set off, in steps. */
+    const sent = new Map<Squad, number>()
     const run = (seconds: number) => {
-      for (let i = 0; i < seconds / STEP; i++) stepBattle(battle, STEP)
+      for (let i = 0; i < seconds / STEP; i++) {
+        stepBattle(battle, STEP)
+        for (const squad of world.squads) if (squad.ordered && !sent.has(squad)) sent.set(squad, i)
+      }
     }
-    world.soldiers.forEach((man) => (man.unit = still))
-    const two = [addSquad(world, still, 0, -1), addSquad(world, still, 0, -1)]
+    return { battle, holder, wall, squads, sent, run, add: (unit: UnitDef) => addSquad(world, still(unit), lane, -1) }
+  }
+
+  it.each([0, 1, 2])('gathers behind its wall in lane %i, then all go at once with grenades among them, and another lane is next', (lane) => {
+    const { battle, holder, squads, sent, run, add } = gather(lane, [rifleman, rifleman])
     run(30)
-    expect(two.map(({ settled, ordered }) => [settled, ordered])).toEqual([[true, false], [true, false]])
-    const third = addSquad(world, { ...enemyAssaultTrooper, weapon: { ...enemyAssaultTrooper.weapon, hitChance: 0 } }, 0, -1)
-    for (let i = 0; i < 30 / STEP && !third.ordered; i++) stepBattle(battle, STEP)
-    run(2)
-    expect([...two, third].map(({ ordered }) => ordered)).toEqual([true, true, true])
-    expect(battle.focus).not.toBe(0)
+    expect(squads.map(({ settled, ordered }) => [settled, ordered])).toEqual([[true, false], [true, false]])
+    const third = add(enemyAssaultTrooper)
+    run(30)
+    const times = [...squads, third].map((squad) => sent.get(squad)!)
+    expect(Math.max(...times) - Math.min(...times)).toBeLessThanOrEqual(1)
+    expect(sent.has(holder)).toBe(false)
+    expect(battle.focus).not.toBe(lane)
+  })
+
+  it('needs five squads without grenades', () => {
+    const { squads, sent, run, add } = gather(0, Array(4).fill(rifleman))
+    run(40)
+    expect(sent.size).toBe(0)
+    const fifth = add(rifleman)
+    run(30)
+    const times = squads.map((squad) => sent.get(squad)!)
+    expect(Math.max(...times) - Math.min(...times)).toBeLessThanOrEqual(1)
+    // There is no room for all of it on the map, so it goes once it is in.
+    expect(sent.has(fifth)).toBe(true)
+  })
+
+  it.each([0, 1, 2, 3])('leaves the wall to a gun team that waits right behind it, with %i squads before the gun', (before) => {
+    const others = [rifleman, rifleman, enemyAssaultTrooper]
+    const { holder, wall, squads, sent, run } = gather(0, [...others.slice(0, before), enemyMachineGunner, ...others.slice(before)])
+    run(45)
+    const gun = squads[before]
+    expect(squads.filter((squad) => squad !== gun).every((squad) => sent.has(squad))).toBe(true)
+    // Further back it stays until the next attack, and nobody who attacks stops at that wall.
+    expect(sent.has(holder)).toBe(before === 0)
+    expect(wall!.holder).toBe(before === 0 ? gun : holder)
+  })
+
+  it('does not save up guns for which there is no lane', () => {
+    const battle = createBattle(testMap, seeded(4))
+    let most = 0
+    for (let i = 0; i < 240 / STEP; i++) {
+      stepBattle(battle, STEP)
+      most = Math.max(most, battle.pile.filter(({ weapon }) => weapon.team).length)
+    }
+    expect(most).toBeLessThanOrEqual(2)
   })
 })
 
