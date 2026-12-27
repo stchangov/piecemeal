@@ -45,7 +45,10 @@ And a new rule, tested with A and with B, each with and without it. **Not approv
 >
 > The gun should be worth its card, but a gun with men beside it must not be unbeatable: grenades, an attack while it reloads, and attacking together must still work against it. Put it in the same table and wait for my choice before you build it.
 
-If the user chooses it, it replaces "a gun team takes no part" in filling gaps, under "Decisions that still matter" and in SPEC.md.
+And a second new rule, in the same table and also waiting for the user's choice:
+> Assault troops at a wall in the top lane can't shoot at a machine gun on the enemy's wall in the middle lane, but it can shoot at them. The reason: marchTarget only looks in their own lane, and the Thompson's normal range is 120. New rule for both sides: assault troops who stand or hold a wall may fire their weak bursts into a neighboring lane too, within the same 360, with the usual lower chance to hit there. An enemy in their own lane comes first. On the move they still only fire in their own lane. Check with the Game Designer that this doesn't suppress a machine gun too easily. It should fit the coming step about the Thompson and the Garand by distance.
+
+If the user chooses the shared wall, it replaces "a gun team takes no part" in filling gaps, under "Decisions that still matter" and in SPEC.md.
 
 #### Today's version, to compare with
 * Checked on the final code: all 850 tests, the build, and 40 of 40 long battles (`sims/orders/all.sh 1 40`) with nobody inside each other. The Code Reviewer's findings are fixed, except the two under "Open points".
