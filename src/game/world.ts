@@ -102,6 +102,8 @@ export interface Squad {
   wall?: Wall
   /** In place on its wall, or waiting behind a friend's. */
   settled: boolean
+  /** Waits behind friends for an order. Stays so while it moves up in the queue. */
+  queued: boolean
   /** Told to advance, and not on a wall since. */
   ordered: boolean
   /** The wall it was told to leave, so it does not take the same one again. */
@@ -175,7 +177,7 @@ export function addSquad(world: World, unit: UnitDef, lane: number, direction: D
   }
   const squad: Squad = {
     lane, direction, men: [], size: unit.squadSize, suppression: createSuppression(),
-    halted: false, entering: true, settled: false, ordered: false, reached: -Infinity, stoodFor: 0, edged: 0, faced: new Set(), untilGrenade: 0,
+    halted: false, entering: true, settled: false, queued: false, ordered: false, reached: -Infinity, stoodFor: 0, edged: 0, faced: new Set(), untilGrenade: 0,
   }
   for (let rank = 0; rank < unit.squadSize; rank++) {
     const id = world.nextId++

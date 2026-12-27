@@ -101,6 +101,23 @@ describe.each([1, -1] as const)('without an order, moving %i', (direction) => {
     expect(squads.map(({ ordered }) => ordered)).toEqual([false, true, false])
   })
 
+  it.each([0, 1])('can all be sent one after another, the front one first, in lane %i', (lane) => {
+    const world = createQuiet()
+    garrison(world, rifles, lane, direction)
+    garrison(world, rifles, lane, foe)
+    const squads = [rifles, rifles, rifles].map((unit) => addSquad(world, unit, lane, direction))
+    run(world, 30)
+    for (const squad of squads) {
+      expect(orderAdvance(world, squad)).toBe(true)
+      run(world, 0.5)
+    }
+    let least = Infinity
+    run(world, 12, () => {
+      for (const squad of squads) squad.men.slice(1).forEach((man, index) => (least = Math.min(least, Math.hypot(squad.men[index].x - man.x, squad.men[index].across - man.across))))
+    })
+    expect(least).toBeGreaterThan(4)
+  })
+
   it('moves up when the one in front is sent on', () => {
     const world = createQuiet()
     const friends = garrison(world, rifles, 0, direction)

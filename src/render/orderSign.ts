@@ -50,9 +50,6 @@ function manAt(world: World, x: number, y: number): Soldier | undefined {
     .sort((a, b) => feet(b) - feet(a))[0]
 }
 
-/** Whether a squad stands behind its friends and does nothing until it gets an order. */
-const waitsForOrder = ({ settled, wall }: Squad): boolean => settled && !wall
-
 /** How far the sign of a waiting squad has moved forward. */
 export function nudgeAt(time: number): number {
   const { by, every, time: lasts } = orderSign.nudge
@@ -64,7 +61,7 @@ export function nudgeAt(time: number): number {
 export function signStrength(world: World, squad: Squad, hovered: boolean): number {
   if (!canOrder(world, squad)) return 0
   if (hovered) return orderSign.bright
-  if (waitsForOrder(squad)) return orderSign.waiting
+  if (squad.queued) return orderSign.waiting
   return readyFor(squad) === 'post' ? orderSign.dim : 0
 }
 
@@ -100,7 +97,7 @@ export function drawOrderSigns(ctx: CanvasRenderingContext2D, world: World, hove
     const { x, y } = signSpot(map, squad)
     const size = squad === hovered ? orderSign.grow : 1
     ctx.save()
-    ctx.translate(x + (waitsForOrder(squad) && squad !== hovered ? nudgeAt(time) : 0) - ((size - 1) * signWidth) / 2, y)
+    ctx.translate(x + (squad.queued && squad !== hovered ? nudgeAt(time) : 0) - ((size - 1) * signWidth) / 2, y)
     ctx.scale(size, size)
     ctx.globalAlpha = strength
     addArrow(ctx)

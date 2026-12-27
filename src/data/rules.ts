@@ -57,6 +57,10 @@ export interface SquadRules {
   attackNeedsOrder: boolean
   /** Whether a squad leaves the map once its front man gets to the far end of the lane. Turn it off to have it stay there. */
   breaksThrough: boolean
+  /** It heads for a spot this far past the end of the lane, so it doesn't brake for the end. */
+  runOut: number
+  /** A squad this little past its waiting spot still waits there. */
+  pastSpot: number
   /** Whether men of a squad that comes past friends on a wall stay there until it is full, if that squad has lost men. */
   fillsGaps: boolean
   /** Whether a lane is full once a side has squadsPerLane squads in it that are not under an order. Only counts with climbsPastFriends. */
@@ -113,6 +117,8 @@ export const squadRules: SquadRules = {
   climbsPastFriends: true,
   attackNeedsOrder: true,
   breaksThrough: true,
+  runOut: 40,
+  pastSpot: 4,
   fillsGaps: true,
   limitsLanes: false,
   squadsPerLane: 2,

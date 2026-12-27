@@ -5,13 +5,13 @@ import { firstWall, frontOf, wallsAhead } from './walls.ts'
 import { isFacing, type Direction, type Squad, type World } from './world.ts'
 
 /**
- * Whether a squad can be told to advance, and from where: its post at or behind a wall, or a
- * fight in the open. Squads on the move, under orders, face to face with an enemy
+ * Whether a squad can be told to advance, and from where: its post at or behind a wall, also while it moves up there, or a
+ * fight in the open. Other squads on the move, under orders, face to face with an enemy
  * or fighting over a wall cannot.
  */
-export function readyFor({ ordered, entering, passingTo, settled, halted, wall }: Squad): 'post' | 'open' | undefined {
+export function readyFor({ ordered, entering, passingTo, settled, queued, halted, wall }: Squad): 'post' | 'open' | undefined {
   if (ordered || entering || passingTo !== undefined) return undefined
-  if (settled) return 'post'
+  if (settled || queued) return 'post'
   return halted && !wall ? 'open' : undefined
 }
 
@@ -35,7 +35,7 @@ export function orderAdvance(world: World, squad: Squad): boolean {
   squad.leaving = squad.wall
   squad.wall = undefined
   squad.ordered = true
-  squad.settled = false
+  squad.settled = squad.queued = false
   return true
 }
 
@@ -84,7 +84,7 @@ export function squadsToSend(world: World, direction: Direction): Squad[] {
       .filter((squad) => squad.lane === lane && squad.direction === direction)
       .sort((a, b) => (b.men[0].x - a.men[0].x) * direction)
     const isReady = (squad: Squad) => canOrder(world, squad)
-    const behindWall = mine.filter((squad) => squad.settled && !squad.wall)
+    const behindWall = mine.filter((squad) => squad.queued)
     if (behindWall.length > 0) return behindWall.filter(isReady)
     // Once friends hold the first wall there is nothing to win back, so squads fighting past it change nothing.
     const isHeld = firstWall(world, lane, direction)?.holder?.direction === direction

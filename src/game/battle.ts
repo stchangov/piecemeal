@@ -1,7 +1,7 @@
 import type { MapDef, UnitDef } from '../data/types.ts'
 import { garrison } from './garrison.ts'
 import { isLaneFull, orderAdvance, squadsToSend } from './orders.ts'
-import { waitsBehind } from './walls.ts'
+import { frontOf, waitsBehind } from './walls.ts'
 import { addSquad, createWorld, stepWorld, type Squad, type World } from './world.ts'
 
 /** One unit on the player's bar. */
@@ -65,13 +65,13 @@ export function stepBattle(battle: Battle, dt: number): void {
 function sendWave(battle: Battle): void {
   const { world } = battle
   const { interval, intervalSpread, focus } = world.map.waves
-  const usual = nextLane(battle)
-  if (usual === undefined) {
+  const isForAttack = focus !== undefined && battle.wavesSent % focus === 0 && !isLaneFull(world, battle.focus, -1)
+  const next = isForAttack ? battle.focus : nextLane(battle)
+  if (next === undefined) {
     battle.untilWave = 0
     return
   }
-  const isForAttack = focus !== undefined && battle.wavesSent % focus === 0 && !isLaneFull(world, battle.focus, -1)
-  const { unit, lane } = drawSquad(battle, isForAttack ? battle.focus : usual)
+  const { unit, lane } = drawSquad(battle, next)
   addSquad(world, unit, lane, -1)
   battle.wavesSent++
   battle.untilWave += interval + (world.random() * 2 - 1) * intervalSpread
@@ -86,7 +86,11 @@ function drawSquad({ world, pile }: Battle, lane: number): { unit: UnitDef; lane
   // With nothing but heavy weapons there is nobody else to send.
   const mayGo = (unit: UnitDef) => !isHeavy(unit) || without.length > 0 || all.every(isHeavy)
   for (;;) {
-    if (pile.length === 0) pile.push(...all)
+    if (pile.length === 0) {
+      // Those that found no lane are in the new pile again, so they don't add up.
+      pile.push(...all)
+      back.length = 0
+    }
     const [unit] = pile.splice(Math.floor(world.random() * pile.length), 1)
     if (mayGo(unit)) {
       pile.push(...back)
@@ -130,19 +134,21 @@ const isGathering = (world: World, squad: Squad): boolean =>
 
 /**
  * Sends all squads that wait in a lane at once, as soon as there are enough. Whoever has no room to go yet goes once he
- * has. If a heavy weapon waits there too, the squad on the wall goes with them and leaves it the wall.
+ * has. If a heavy weapon is the first in the queue, the squad on the wall goes with them and leaves it the wall.
+ * Further back it would not get it, as one of the others would take the wall on the way.
  */
 function attackTogether(battle: Battle, { squads, withoutGrenades }: NonNullable<MapDef['waves']['gathers']>): void {
   const { world, attacking } = battle
   for (const squad of attacking) if (!world.squads.includes(squad) || squad.ordered || orderAdvance(world, squad)) attacking.delete(squad)
   for (const lane of world.map.lanes.keys()) {
     const here = world.squads.filter((squad) => squad.lane === lane && squad.direction === -1 && !attacking.has(squad))
-    const waiting = here.filter((squad) => squad.settled && !squad.wall)
+    const waiting = here.filter((squad) => squad.queued)
     const fighters = waiting.filter((squad) => !squad.crew && isGathering(world, squad))
     const hasGrenades = fighters.some(({ men }) => men.some(({ unit }) => unit.grenade))
     if (fighters.length < (hasGrenades ? squads : withoutGrenades)) continue
     for (const squad of fighters) attacking.add(squad)
-    if (waiting.some(({ crew }) => crew)) for (const squad of here) if (squad.wall && squad.settled && !squad.crew) attacking.add(squad)
+    const [first] = waiting.sort((a, b) => frontOf(b) - frontOf(a))
+    if (first.crew) for (const squad of here) if (squad.wall && squad.settled && !squad.crew) attacking.add(squad)
     if (lane === battle.focus) battle.focus = pick([...world.map.lanes.keys()].filter((other) => other !== lane), world.random) ?? lane
   }
 }

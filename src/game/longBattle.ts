@@ -5,7 +5,7 @@ import { STEP } from './clock.ts'
 import { isBehindOldWall } from './line.ts'
 import { canOrder, orderAdvance } from './orders.ts'
 import { seeded } from './testMap.ts'
-import { frontOf, PAST_SPOT } from './walls.ts'
+import { frontOf } from './walls.ts'
 import type { Soldier, Squad, World } from './world.ts'
 
 /** Much faster than expect, which matters when it runs a million times. */
@@ -95,7 +95,7 @@ export function playLongBattle(map: MapDef, seed: number, rules: Partial<SquadRu
           meeting.get(squad)!.set(other, now)
           if (now * every * STEP > 6) throw new Error(`squads moving inside each other until ${(step * STEP).toFixed(1)} s in lane ${squad.lane}: ${describe(squad)} and ${describe(other)}`)
           // Close behind a wall it can be a little less, as lines and gun teams are not equally deep.
-          if (closest <= squadRules.gap - 1 - ([squad, other].some(({ wall, leaving }) => wall ?? leaving) ? PAST_SPOT : 0)) throw new Error(`squads inside each other after ${(step * STEP).toFixed(1)} s in lane ${squad.lane}: ${describe(squad)} and ${describe(other)}`)
+          if (closest <= squadRules.gap - 1 - ([squad, other].some(({ wall, leaving }) => wall ?? leaving) ? squadRules.pastSpot : 0)) throw new Error(`squads inside each other after ${(step * STEP).toFixed(1)} s in lane ${squad.lane}: ${describe(squad)} and ${describe(other)}`)
         }
       }
       const last = stuck.get(squad)

@@ -172,20 +172,22 @@ export function friendsAhead(world: World, squad: Squad, distance: number): { sp
 
 /**
  * Whether a squad on a wall, or waiting behind one, would have room to land on the far side if it
- * were sent on. A friend who is walking on ahead is soon out of the way, so he does not count, but
- * one who only stands there does.
+ * were sent on. A friend who is walking on ahead, or has just been sent on himself, is soon out of the way, so he
+ * does not count, but one who only stands there does.
  */
 export function hasRoomOver(world: World, squad: Squad): boolean {
   const wall = squad.wall ?? wallsAhead(world, squad)[0]
   if (!wall) return true
   const sent: Squad = { ...squad, wall: undefined, leaving: squad.wall, ordered: true }
-  const others = { ...world, squads: world.squads.filter((other) => other !== squad) }
+  const friends = friendsOf(world, squad)
+  const isGoing = (other: Squad) => other.ordered && !other.halted && other.stoodFor < world.rules.patience && friends.includes(other)
+  const others = { ...world, squads: world.squads.filter((other) => other !== squad && !isGoing(other)) }
   const front = frontOf(squad)
   const landing = wall.x * squad.direction + landingOf(world.map)
   const ahead = lookAhead(others, sent, landing - front)
   if (ahead !== 'wait') return ahead !== 'blocked'
   const stretch = { rear: front, front: landing }
-  return !friendsOf(world, squad).some((other) => other.stoodFor >= world.rules.patience && overlaps(world, stretch, spanOf(other)))
+  return !friends.some((other) => other.stoodFor >= world.rules.patience && overlaps(world, stretch, spanOf(other)))
 }
 
 /** How far the front man's next step takes him, if it is this long. He only starts climbing a wall if there is room for his squad to get down on the far side. */

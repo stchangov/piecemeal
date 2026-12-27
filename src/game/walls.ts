@@ -51,9 +51,6 @@ export const isNew = ({ ordered, wall }: Squad): boolean => !ordered && !wall
 
 const heldByFriend = ({ holder }: Wall, { direction }: Squad): boolean => holder?.direction === direction
 
-/** A squad this little past its waiting spot still waits there. */
-export const PAST_SPOT = 4
-
 /** Where a squad without an order waits: behind which of its friends' walls, and where its front man stops. */
 interface Wait {
   wall: Wall
@@ -104,7 +101,7 @@ export function stepsBackTo(world: World, squad: Squad): number | undefined {
   if (!squad.settled || squad.wall) return undefined
   const spot = waitOf(world, squad)?.spot
   // Once he has started, he goes all the way.
-  const give = squad.men[0].state === 'walking' ? TINY : PAST_SPOT
+  const give = squad.men[0].state === 'walking' ? TINY : world.rules.pastSpot
   return spot !== undefined && frontOf(squad) > spot + give ? spot : undefined
 }
 
@@ -119,7 +116,7 @@ function spotBehindLeaving(world: World, wall: Wall, direction: Direction): numb
 }
 
 /** Whether a squad comes to a stop at a spot, or close enough to it, if it brakes now. */
-const canStopBy = (world: World, squad: Squad, spot: number): boolean => frontOf(squad) + brakeRoom(world, squad.men[0]) <= spot + PAST_SPOT
+const canStopBy = (world: World, squad: Squad, spot: number): boolean => frontOf(squad) + brakeRoom(world, squad.men[0]) <= spot + world.rules.pastSpot
 
 /** Whether friends who were sent off the wall a squad has just taken are still behind it. It stays back until they climb. */
 export const keepsBack = (world: World, { wall, settled, direction }: Squad): boolean =>
@@ -139,14 +136,11 @@ export function goalOf(world: World, squad: Squad): number {
       if (canStopBy(world, squad, spot)) return spot
     }
   }
-  return laneEnd(world, squad.direction) + (world.rules.breaksThrough ? NO_BRAKING : 0)
+  return laneEnd(world, squad.direction) + (world.rules.breaksThrough ? world.rules.runOut : 0)
 }
 
 /** Where a side's lanes end. */
 export const laneEnd = ({ map }: World, direction: Direction): number => (direction === 1 ? map.player.stop : map.enemy.stop) * direction
-
-/** A squad that breaks through heads for a spot this far past the end of the lane, so it doesn't brake for the end. */
-const NO_BRAKING = 40
 
 /** Whether a squad is waiting behind friends, or on its way there with no wall left to climb before that. */
 export function isWaiting(world: World, squad: Squad): boolean {
@@ -240,7 +234,7 @@ function take(wall: Wall, squad: Squad): void {
   wall.holder = squad
   squad.wall = wall
   squad.ordered = false
-  squad.settled = false
+  squad.settled = squad.queued = false
   squad.leaving = undefined
   squad.passingTo = undefined
   formLine(squad)
@@ -253,7 +247,11 @@ export function settle(world: World, squad: Squad): void {
   const inPlace = frontOf(squad) >= goalOf(world, squad) - TINY
   if (squad.wall) squad.settled = !keepsBack(world, squad) && (inPlace || squad.men.some((man) => man.inLine))
   // If an enemy stopped it a little short of the waiting spot, or friends hold it up, it waits there instead.
-  else squad.settled = isWaiting(world, squad) && (squad.halted || inPlace || squad.stoodFor > world.rules.patience)
+  else {
+    const waits = isWaiting(world, squad)
+    squad.settled = waits && (squad.halted || inPlace || squad.stoodFor > world.rules.patience)
+    squad.queued = waits && (squad.queued || squad.settled)
+  }
 }
 
 /** The front of a squad, or of the line it holds even if the men in front are dead. Enemies stop short of that. */

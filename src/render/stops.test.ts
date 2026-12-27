@@ -44,7 +44,8 @@ it.each([
       let brakes = before?.brakes ?? 0
       if (before) {
         const isSeen = man.x > 0 && man.x < testMap.width
-        if (isSeen && before.jogs && before.speed > walkSpeed + 1 && before.speed - speed > 4) found.push(`${at(man)} stops dead`)
+        // A blast stops him at once on purpose.
+        if (isSeen && man.shaken === 0 && before.jogs && before.speed > walkSpeed + 1 && before.speed - speed > 4) found.push(`${at(man)} stops dead`)
         if (before.stopping && !man.stopping && speed > walkSpeed / 2) movedOn++
         if (!before.stopping && man.stopping && speed > 0 && ++brakes > 1) brakedAgain++
         if (speed === 0) brakes = 0
