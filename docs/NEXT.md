@@ -31,6 +31,22 @@ Battles and orders is built, as approved in docs/battles-and-orders.md. The rule
 >
 > If good orders don't matter enough in B, he may suggest one simple change that fixes it, with no new buttons and no waiting. If neither is good, say that too.
 
+Also in the same test, from the user on 2026-12-27: are two assault squads sent together from one wall too strong? Compared with rifles + assault and with a machine gun + assault, in one lane and in changing lanes. It should be a strong attack, but mixing has to be at least as good. If it is too strong, one simple fix.
+
+And a new rule, tested with A and with B, each with and without it. **Not approved for building yet, the user chooses after seeing the table:**
+> Something I saw while playing, please include it in the test of A and B: a gun team, even with only one man left, takes the whole wall. An assault squad then stood behind him without cover and fired from the hip. I want them to join him at the wall.
+>
+> New rule for both sides:
+> * A gun team takes two of the five places at a wall. Other men fill the free ones, as in "Filling gaps". It also works the other way round: a gun team that arrives can take two free places next to a squad.
+> * If only one gunner is left, he still keeps his two places.
+> * When I click that wall, the other men go and the gun stays and covers them. If only the gun is there, the click sends the gun, like now.
+> * Whoever doesn't fit follows the rule of A or B.
+> * Men who still wait behind a wall stay down and don't fire from the hip.
+>
+> The gun should be worth its card, but a gun with men beside it must not be unbeatable: grenades, an attack while it reloads, and attacking together must still work against it. Put it in the same table and wait for my choice before you build it.
+
+If the user chooses it, it replaces "a gun team takes no part" in filling gaps, under "Decisions that still matter" and in SPEC.md.
+
 #### Today's version, to compare with
 * Checked on the final code: all 850 tests, the build, and 40 of 40 long battles (`sims/orders/all.sh 1 40`) with nobody inside each other. The Code Reviewer's findings are fixed, except the two under "Open points".
 * 40 battles of 5 minutes per player with the trial morale, `run.ts now+m5`, seeds 3001 to 3040:
