@@ -78,6 +78,7 @@ Decided by the user on 2026-12-26. This is the order that counts:
 1. [x] Battles and orders together. Built, the user plays it next.
 2. [ ] The Thompson and the Garand by distance, **and a stronger machine gun**, see below. Then wait for a yes.
 3. [ ] The user plays it, then `assault-troops` and `battles-and-orders` are merged into main.
+   * [ ] Before win and lose, once A or B is chosen: the Game Designer's job "How do I get new men?", see below. Nothing gets built before the user's yes.
 4. [ ] Win and lose. Squads that break through cost morale, in place of the zones. **Playing without orders must not be a safe way to hold out forever**, the user says: today it mostly ends in a standoff. Its numbers get their last tuning on the D-Day map.
 5. [ ] The enemy's own weapons.
 6. [ ] The bazooka team with the strongpoint.
@@ -116,6 +117,25 @@ And later that day, on where the rest fits:
 > Order: yes to win and lose right after the merge. But mortar, smoke and the gun run come after the first playable version of the D-Day map, not before it. I want one real map to play as soon as possible.
 >
 > So: battles and orders, the Thompson and the Garand, I play it, merge, win and lose, the enemy's weapons, the bazooka with the strongpoint, D-Day, then mortar, smoke and the gun run. Update the notes and the spec, and don't interrupt what is running.
+
+### How do I get new men? A job for the Game Designer
+After A or B is chosen and before win and lose. **For the main session: he has to come up with his own ideas before he sees the list in point 2.** So send him point 1 and "What matters" first, and tell him not to read this section or the git history of this file. Send point 2 only once his ideas are in.
+
+The user's words from 2026-12-27:
+> How do I get new men? Today it's only cooldowns, and that feels a bit plain. A card is ready, so I play it, and I almost never have to give anything up.
+>
+> 1. First, the Game Designer comes up with at least three ideas of his own, before he looks at the list below. They should be really different from each other, and at least one should be bold and unusual. He may look at how other games do it, but nothing is copied just because it's common.
+> 2. Then he adds these to the comparison:
+>    * Boats: a transport arrives about every 20 seconds with two places, and I choose which squads are on it. Stronger units may take both places. Trucks on other maps.
+>    * Supply: the more walls I hold, the faster my cards come back.
+>    * Limited men: each side has a fixed number of men for the whole battle.
+>
+>    Mixing ideas is allowed.
+> 3. He throws out the weak ones with one sentence each on why, and tests the best two or three in battles against today's cooldowns.
+>
+> What matters: every choice costs me something, it's casual and readable at a glance, few clicks, no money and no big numbers on the screen. It has to work on D-Day and on later maps, and fit "at most one squad waiting behind a wall" if we choose that. Whoever is ahead must not win automatically. The enemy follows the same rule. The spec says no points and no transports today, that is open again.
+>
+> Show me for each good idea: how it works in two sentences, what I have to decide, and what is bad about it. Then his recommendation. Nothing gets built before my yes.
 
 ### 2. The Thompson and the Garand by distance, and the machine gun
 The user on 2026-12-27: the machine gun gets stronger in this step, together with the Thompson and the Garand. **It has to be worth its card.** In the Game Designer's battles the good player did as well without it, and a rifle squad on the gun card, with the same 30 second wait, won 98%. Put that in his brief, and docs/battles-and-orders.md.
