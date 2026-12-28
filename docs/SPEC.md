@@ -64,9 +64,9 @@ Built in steps 4a, 4c and 4e. All of it is (proposed).
 * When men die, the rest close up toward the middle. They hold their fire while they move.
 * A new squad keeps walking to its first wall if that wall is free, even with an enemy in range, so it is not stopped just short of it in the open.
 * A squad on a wall fights whenever any man has an enemy within 360. It never steps forward off the wall to reach someone.
-* A squad waiting behind a wall holds its fire unless an enemy is within 150 of one of its men, and then only shoots at enemies that close. This is for both sides. It is one on/off setting, `waitingHoldsFire` in the rules data. When it is off, waiting squads fight like the one on the wall.
+* A squad waiting behind a wall stays down and does not fire from the hip. It can still take aimed shots at an enemy within 150 of one of its men. This is for both sides. It is one on/off setting, `waitingHoldsFire` in the rules data. When it is off, waiting squads fight like the one on the wall.
 * Waiting men crouch low with their guns pointing at the ground, and now and then one looks up over his friends. It must look different from kneeling to fire (gun level) and from being suppressed (lower than usual, but still fighting).
-* One unit fits behind a wall, whatever its size. There is one wall size, about 32 thick at the bottom, 54 long and 16 tall, and two walls per lane. Each is a pile of straight blocks, three bags high and piled differently from its own fixed number, so a wall looks the same every time.
+* One infantry squad can hold a wall. A machine gun team can share it with up to three infantry from one squad. The team keeps the middle and its existing cover. The infantry take the side positions and are the ones who advance when ordered. A depleted infantry squad can make room for an arriving team. If either group is wiped out, the other keeps the wall. There is one wall size, about 32 thick at the bottom, 54 long and 16 tall, and two walls per lane. Each is a pile of straight blocks, three bags high and piled differently from its own fixed number, so a wall looks the same every time.
 * When the squad on the wall is sent on, its men climb over one after another, middle man first: one hand on top of the bags, gun held up in the other, legs tucked over. Each man starts slowly from his place, so he climbs up onto the bags first and then across. Then they go back to a row. A squad that comes up to a friend's wall from behind climbs over in the same pose, but doesn't stop first: it goes over at its climbing speed.
 * A man climbing over is not in cover and can't shoot. Nobody stops on top of a wall: a man only starts to climb if there is room on the far side. If the squad is stopped right after the wall, men who come down too close to each other stand side by side.
 * A squad takes no order to go over a wall when an enemy or a friend leaves no room to land on the far side. Its arrow goes away. This is for both sides.
@@ -79,13 +79,12 @@ Built in steps 4a, 4c and 4e. All of it is (proposed).
 * Waiting for an order, approved by the user on 2026-12-27, for both sides. It is one on/off setting, `attackNeedsOrder` in the rules data.
   * A squad without an order waits behind the last wall its friends hold before the enemy's. If no friends hold a wall before the enemy's, it attacks by itself, and once the enemy has lost the wall it goes on by itself.
   * Waiting squads queue 14 pixels behind each other, crouched, in the order they came, never inside each other and never across a wall. When one goes, the others move up. One that comes in too fast walks back to its place.
-  * There is no limit to how many wait. Those with no room on the map wait off it.
   * The player can send any of them, not only the front one. It walks past the others. Several can be sent one right after another, in any order: a squad keeps its arrow and takes orders while it moves up in the queue.
   * They fill empty places on the wall in front of them right away, the front squad first, also past a gun team that waits before them. See Filling gaps.
   * If the wall itself is freed, whoever already waits there takes it, before anyone who only passes through under an order.
-  * When friends are sent off a wall, the next squad stays a gap behind them until the last of them climbs, and only then takes its places.
+  * When friends are sent off a wall, their positions stay reserved until the last living soldier clears the wall. This also applies to the side positions next to a machine gun.
 * Squads never stand inside each other, however many are in a lane. A squad that passes friends first needs a free spot on the far side, past the wall if they hold one. If there is no room in the lane at all, a squad waits off the map.
-* Lane limit: a lane is full when a side has two squads in it that are not under an order. A squad sent forward does not count until it holds a wall. It is its own on/off setting, `limitsLanes`, and it is off. Spamming squads should fail because they get killed in the open, not because a rule blocks the card.
+* Lane limit (Option A, approved 2026-12-28). A side can send a new squad if its destination wall has fewer than two squads holding it, waiting behind it, or coming to it. A shared wall counts as one position. An ordered squad stops counting when sent forward and counts again once it takes a wall. The check happens on deployment. If a destination changes on the way, squads still follow the usual movement and wait for orders. The limit is `squadsPerWall` in the rules data.
 * The old waiting rule, only when `climbsPastFriends` is off. When a friend already has the wall, a new squad waits behind it. The player can order it past while the front squad stays. If the wall frees up, the waiting squad takes it by itself: it fires about 2 seconds after the squad in front has died, or about 3.5 seconds after that squad is sent on, because its men have to climb out first. A squad that was ordered forward never waits behind another friend's wall.
 * Filling gaps: when a squad on a wall has lost men, a friendly squad that comes past fills the empty places. This is for both sides, and it can be turned off with `fillsGaps` in the rules data. The user said yes to it.
   * It starts when the front man of the passing squad is 64 from the wall. If a place opens later, whoever is still far enough behind the wall to stop there takes it, even if the men in front of him are already climbing over. New squads do it, squads the player sent forward, and squads that are held up there.
@@ -102,7 +101,7 @@ Built in steps 4a, 4c and 4e. All of it is (proposed).
   * Later: a rifleman or an assault man takes over as loader for a gun that lost its loader.
 * A waiting squad gets no protection from the wall in front of it.
 * With the waiting rule, only one squad can wait in a lane, behind its side's first wall. The lane is full when two of its side's squads are at or short of that wall, standing or still on their way. This limit is also what stops a huge reserve.
-* When a lane is full, clicking it does nothing and the card stays picked and unspent. With the rules as they are no lane is ever full, so it has no look.
+* When the player points a selected card at a full lane, a small “Lane full” label replaces the route marks. Clicking keeps the card picked and ready to use in another lane.
 * Giving the order: the player clicks the squad itself. Its click area is its whole patch of lane, at least 44 wide and the full lane height. On a wall it includes the wall. Clicking on a man always means his squad, even where his head reaches into the lane above. If two overlap, the nearest one that can go wins.
 * An arrow above the squad is only a sign. It is small and dim above a squad on a wall. Above a squad that waits for an order it is solid, and nudges forward every 1.6 seconds, so it shows at a glance. Under the mouse it is bright and a quarter bigger. Squads fighting in the open show it only under the mouse. Moving squads show nothing and ignore clicks, except those that move up in the queue. Heavy fire changes nothing about this: a squad under it can be sent off its wall like any other.
 * While a card is picked, a click on a lane always deploys. Otherwise a click on a squad is an order.
@@ -131,7 +130,6 @@ These are for standing men. Kneeling men hit about 9 percent more often, so 55 b
 * An ordered squad stuck behind friends shoots from there while it waits. If the friend is only standing there, it waits half a second first. It follows a friend who moves up with guns up for 30 pixels at most, then lowers them and walks.
 * A squad stopped by an enemy a little short of its waiting spot counts as waiting there.
 * Squads face to face with an enemy, or fighting over a wall both touched at once, take no orders.
-* A squad sent past the wall counts toward that limit until its front man is over the wall. A squad sent forward from the wall itself stops counting at once.
 * The enemy waits 2 seconds before each order. When the player holds the enemy's first wall and two enemy squads are held up in front of it, the front one is sent and the other stays and fires. Nobody else in that lane is sent until the first one has the wall or is dead. After that it takes two held up squads again. If the front one can't take an order, nobody is sent.
 * To test: squads at walls may get free fire at attackers walking up. Walls should be strong but not unbeatable.
 * Flanking from a wall is the better way to break suppressed men in cover.
@@ -140,7 +138,6 @@ These are for standing men. Kneeling men hit about 9 percent more often, so 55 b
 ### The enemy's side
 From the Game Designer, tested with an early version of the climbing rule. All of it is (proposed).
 * Never giving an order no longer beats the enemy, but it mostly ends in a standoff. **Playing without orders must not be a safe way to hold out forever.** The user wants that kept in mind for win and lose.
-* With the lane limit on, what the enemy does when its own lane is full is still open. Sending its front squad on was tried and played badly, because it left its walls too early.
 * Holding walls alone kills enough men to win on morale. Kills should be worth less at the win and lose step, so a player has to take ground.
 
 ## The enemy's attacks
@@ -149,7 +146,7 @@ Built, approved by the user on 2026-12-27. The numbers are in the map's data and
 * It draws them from a shuffled pile of 11: 6 rifle squads, 3 assault squads and 2 gun teams. Once the pile is empty it is shuffled again. A gun team goes to a lane where the enemy has none, or back on the pile.
 * Its assault squads have the same numbers and grenades as the player's, and the Thompson until the MP40 is ready.
 * Every second squad goes to one lane, the next one to be attacked. The others spread over all lanes.
-* Where the player holds a wall in that lane, its squads wait behind their friends until there are 3 with grenades among them, or 5 without. Then all of them go at once, and another lane is next. A squad that isn't fully on the map yet follows once it is. Gun teams don't count and stay. If a gun team is the first in the queue, the squad on the wall goes along and leaves it the wall.
+* Where the player holds a wall, the enemy gathers a wall group and a waiting squad for an attack. The waiting infantry goes first and the infantry on the wall follows as soon as the way is clear. Gun teams stay or take the spot the attack frees. Further deployments go to lanes with room. If all lanes are full, the next deployment is held until a lane opens.
 * The gathering is the warning. No arrow, text or glow.
 
 ## Gathered attacks, the older design
@@ -245,6 +242,7 @@ The user has picked all these numbers, unless it says (proposed).
 * 2 percent of their hits are headshots, against 5 with a rifle. Each man starts with 11 to 20 rounds, and waits up to 0.6 seconds before his first burst, so they don't fire all together. (proposed)
 * They never kneel. Behind a wall they all stand in one line, as far back as the riflemen who stand there, and bend their knees under heavy fire.
 * Marching fire: on the move they fire short bursts of 3 at the nearest enemy ahead in their own lane within 360, every 0.9 to 1.3 seconds, without slowing down. That includes waiting for their turn to climb off a wall, but not climbing, coming onto the map or throwing. These rounds hit 30 percent as often. They spoil the enemy's aim (24 rounds suppress a squad as far as they can), but only up to 0.6, so they alone never make anybody duck, and they don't keep men ducked that a machine gun made duck. After a halt the gun goes down before they set off, as for everybody. The look is "Firing on the jog", B, on the animation page: the gun held level at his hip, stock under his arm, leaning in. It comes up in half a second, and goes to the usual firing pose as he stops. Flash, trail and casings start at the gun where he holds it.
+* Stationary assault troops can also use their weak bursts in either neighboring lane, with enemies in their own lane taking priority for weak bursts. Sideways bursts deal damage and add no suppression or extra time before existing suppression eases.
 * Grenades: any man can throw, but only one per squad every 10 seconds. It is the first man who isn't shaken or reloading and has no grenade at his feet. If he dies first, the next one can start at once. Nobody starts while the squad comes onto the map or climbs a wall. Ducked men may throw. It leaves his hand after 0.62 seconds, flies 0.55 seconds and 0.004 more for every pixel, and lies there for 0.8 seconds.
   * Whom at: enemies ahead in his own lane, at least 45 away from the front man. Behind a wall up to 160 away. In the open up to 130, but a squad under an order saves it until they are within 70.
   * He aims at the man with the most others within 18 of him, and needs at least 2 men, except for a gunner. He leads men on the move. In the open he leaves them to his friends if at least twice as many of those can already shoot there. Nobody throws where a friend's grenade is about to land.
@@ -265,7 +263,7 @@ The user has picked all these numbers, unless it says (proposed).
 * If not, the marks get fainter slowly, over about 100 pixels after the last wall friends hold. With no friends to climb over, they are at their faintest by the first wall. (the last one is our own choice, the page does not show it)
 * Friends already on their way count as getting to a wall first. The squad decides again when it arrives, so this can change.
 * Nothing is marked on the walls themselves. The marks lie under men, bags and dirt. After a click everything is gone within 0.8 seconds.
-* There is no full lane: the player can always send more squads.
+* The deployment marks show whether a lane is full for the selected card. See Lane limit in Cover and orders.
 * There are no points and no transports. Each unit card has its own cooldown, 20 for the assault squad, picked by the user, 10 seconds for the rifle squad and 30 for the machine gun. (the last two proposed)
 * Enemy squads arrive about every 5.5 seconds, the first at 6 seconds. See The enemy's attacks.
 * The enemy starts the map with one machine gun on its middle wall.

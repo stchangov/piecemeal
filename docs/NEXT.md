@@ -1,96 +1,17 @@
 # Where things stand
 
-For a new session: read this first, then docs/SPEC.md. Keep it current and short: once something is finished, move it to docs/HISTORY.md word for word. Read HISTORY.md only when something old is needed. Last updated 2026-12-27.
+For a new session: read this first, then docs/SPEC.md. Keep it current and short: once something is finished, move it to docs/HISTORY.md word for word. Read HISTORY.md only when something old is needed. Last updated 2026-12-28.
 
-Work goes on in the branch `battles-and-orders`, started from `assault-troops`, which started from main at 4647ce3. **Don't merge either before the user has played it and likes it.** Main has the jog, the knees, the deaths, the machine gun and suppression.
+The gameplay branch `wall-capacity` starts from `battles-and-orders`, which starts from `assault-troops`. Main has the jog, the knees, the deaths, the machine gun and suppression.
 
 Built on `assault-troops`, details in HISTORY.md and docs/SPEC.md: the assault squad with marching fire, bullet hits, heavy fire that never stops a squad, the light lane marks, stronger grenades and their blast, the gun team's ducked jog and swing, and filling gaps with mixed squads.
 
 ## Running or unfinished right now
-Battles and orders is built, as approved in docs/battles-and-orders.md. The rules are in SPEC.md under "Waiting for an order", "The enemy's attacks" and "Squads" (breaking through). The user has played it. **What is left are the crowds behind a wall, below. Don't start on the Thompson and the Garand yet.**
-#### Crowds behind a wall: A or B
-**The test was stopped on 2026-12-27, because the user's usage was almost gone. It is not finished, and there is no recommendation yet.** Go on only when the user says so. Code and results are in `sims/orders/ab`. The game's own rules are unchanged.
+Battles and orders is built and has been played. Option A and the three extra wall and combat rules are built on `wall-capacity`. **Play this branch on the existing test map before any merge or weapon changes.** Try two deployments into the middle lane, then try a third card. Move that card to an open lane. Bring infantry up alongside a machine gun, order the infantry off, and watch the replacement wait until the departing men clear the wall.
 
-**Finished:** the main table, 40 battles of 5 minutes per box on the same new seeds (6001 to 6040), and 60 more for some boxes of A. "New" is the three new rules below together: sharing a wall with a gun, waiting men stay down, assault troops fire into the next lane. Good orders is the player fitted to the rules (`k25`).
+The completed A/B results are preserved on `wall-comparison` at `3440b9b`. Read its final findings with `git show wall-comparison:docs/NEXT.md` and the reproduction instructions with `git show wall-comparison:sims/orders/ab/results/finish/README.md`. The saved failures are in `sims/orders/ab/results/finish/checks.txt` on that branch. There is no playable balance experiment in those files.
 
-| | Today | A | B | A + new | B + new |
-|---|---|---|---|---|---|
-| Good orders: clear wins / losses | 48 / 10% | 85 / 2% (100 battles) | 98 / 3% | 73 / 13% (100 battles) | 98 / 3% |
-| Same cards, no orders: clear wins | 0% | 0% | **100%** | 0% | **98%** |
-| Spam top, middle, bottom: clear wins | 0, 0, 0% | 0, 0, 0% | **57, 90, 68%** | 0, 0, 0% | **73, 75, 65%** |
-| Standoff without orders | 63% | 10% | 0% | 48% | 0% |
-| My men standing around without cover, on average | 14.0 | 3.1 | 3.0 | 2.7 | 3.0 |
-| Cards whose first lane was full (good orders) | 0% | 46% | 0% | 47% | 0% |
-| All three lanes full, share of the time (good orders / no orders) | 0% | 41 / 74% | 0% | 45 / 69% | 0% |
-| Good orders without guns: clear wins | 45% | 93% (100 battles) | 98% | 61% (100 battles) | 80% |
-| Rifles on the gun card: clear wins | 93% | 100% | 100% | 87% (100 battles) | 100% |
-
-What it says so far:
-* **B as written fails:** orders don't matter and spamming wins. Of the changes tried for it (20 battles each), only `one` made orders count, and there 75 to 80% of the battles stayed undecided. It brings orders back for attacking, with one squad per wall, so it is hardly B anymore.
-* **A does what it should,** and the crowd is gone. Its price: almost half the cards don't fit the lane the player wants first, and the enemy gets weaker (attacks of 3 men instead of 5 or 6, hardly any losses).
-* **The new rules make A harder,** and there are more standoffs without orders. That comes mostly from the shared wall (57% with it alone). Firing into the next lane changes little.
-* The gun is only worth something with the new rules, and a rifle squad on its card is still better.
-
-**Not done:** men inside each other in A and B (nothing was checked), battles of 10 minutes, a gun with men beside it in single fights, how much fire from the next lane suppresses a gun, two assault squads together, and the real choices. The scripts for these are written, but only tried with 6 to 60 fights: `results/single-fights-first-tries.txt` is no evidence.
-
-**How to run it,** from `sims/orders/ab`:
-* The table: `node sims/orders/show.ts results/main/*.jsonl`. The definitions, written before the results, are in `results/DEFINITIONS.txt`.
-* More battles: `node sims/orders/batch.ts results/<folder> 6101-6140 A/good/k25 B/noorders`, 6 at once. Versions are `now`, `A`, `B`, plus `+S` (shared wall), `+W` (waiting men stay down), `+C` (into the next lane) or `+new` (all three).
-* What was still to come is in `sims/orders/main3.sh`: its first line is done except for the two `A+S` boxes. Single fights: `pair.ts`, `side.ts` and `grid.ts`, explained at the top of each file.
-* `older-full-lane` is a second test that was still running, of the user's earlier version. **There B means one waiting squad and C two.** Good orders won 85% and 95% (20 battles each), today 50% (40), and no orders 0% in all three. `src.patch` has its rule changes.
-
-- [ ] **Show the user one table and a recommendation, then wait for the choice. Don't build anything before that.** Then build it on this branch, have it reviewed, and update SPEC.md and this file. This replaces the user's earlier version of the full lane, which is in the git history of this file. The user's words from 2026-12-27:
-> I played battles and orders. The problem that's left: you can still stack a lane. Squads pile up behind a wall, and it looks like a crowd. I have two ideas and want to know which one is better. Don't build anything yet.
->
-> A. At most two squads at a wall: one on it and one waiting behind it. Then the lane is full.
-> * Squads still on their way to that wall count too.
-> * A full lane takes no more cards. The card stays unspent and ready, and the lane clearly shows it is full. No new buttons.
-> * As soon as a squad goes forward or dies, there is room again. Squads that have gone past the wall don't count.
-> * The enemy follows the same rule: he attacks with both squads together and sends the rest to other lanes. Nobody waits in a line off the map.
->
-> B. Nobody waits. Arriving men fill the empty places on the wall, and whoever doesn't fit climbs over and goes on, also when the other side holds the next wall. The enemy's group attacks come in together from the edge of the map and don't stop on the way. There is no limit on cards.
->
-> In both, arriving squads fill empty places on the wall first.
->
-> Compare:
-> * how much good orders matter: good orders, no orders, and spamming one lane
-> * how often it ends in a standoff
-> * how dangerous the enemy is
-> * how many men stand around without cover, and whether anyone stands inside each other
-> * how often I can't play a card in the lane I want
->
-> If good orders don't matter enough in B, he may suggest one simple change that fixes it, with no new buttons and no waiting. If neither is good, say that too.
-
-Also in the same test, from the user on 2026-12-27: are two assault squads sent together from one wall too strong? Compared with rifles + assault and with a machine gun + assault, in one lane and in changing lanes. It should be a strong attack, but mixing has to be at least as good. If it is too strong, one simple fix.
-
-And for A and for B, from the user the same day:
-> Does it give me real choices? Compare a few simple plans in the same battles:
-> * always send a squad on as soon as it can go
-> * always wait until two squads are together, then attack
-> * wait for a good moment, for example while the gun reloads or after a grenade
-> * put two squads in one lane, or spread them over all three
-> * different pairs: two rifle squads, two assault squads, rifles and assault, a machine gun and assault
->
-> Show which plan wins in which situation. Good is when no single plan is always the best and the right one depends on what the enemy does. Bad is when one plan always wins, or when it doesn't matter what I do. Say in simple words which of the two ideas gives me more real choices.
-
-And a new rule, tested with A and with B, each with and without it. **Not approved for building yet, the user chooses after seeing the table:**
-> Something I saw while playing, please include it in the test of A and B: a gun team, even with only one man left, takes the whole wall. An assault squad then stood behind him without cover and fired from the hip. I want them to join him at the wall.
->
-> New rule for both sides:
-> * A gun team takes two of the five places at a wall. Other men fill the free ones, as in "Filling gaps". It also works the other way round: a gun team that arrives can take two free places next to a squad.
-> * If only one gunner is left, he still keeps his two places.
-> * When I click that wall, the other men go and the gun stays and covers them. If only the gun is there, the click sends the gun, like now.
-> * Whoever doesn't fit follows the rule of A or B.
-> * Men who still wait behind a wall stay down and don't fire from the hip.
->
-> The gun should be worth its card, but a gun with men beside it must not be unbeatable: grenades, an attack while it reloads, and attacking together must still work against it. Put it in the same table and wait for my choice before you build it.
-
-And a second new rule, in the same table and also waiting for the user's choice:
-> Assault troops at a wall in the top lane can't shoot at a machine gun on the enemy's wall in the middle lane, but it can shoot at them. The reason: marchTarget only looks in their own lane, and the Thompson's normal range is 120. New rule for both sides: assault troops who stand or hold a wall may fire their weak bursts into a neighboring lane too, within the same 360, with the usual lower chance to hit there. An enemy in their own lane comes first. On the move they still only fire in their own lane. Check with the Game Designer that this doesn't suppress a machine gun too easily. It should fit the coming step about the Thompson and the Garand by distance.
-
-If the user chooses the shared wall, it replaces "a gun team takes no part" in filling gaps, under "Decisions that still matter" and in SPEC.md.
-
-#### Today's version, to compare with
+#### Before Option A, for comparison
 * Checked on the final code: all 850 tests, the build, and 40 of 40 long battles (`sims/orders/all.sh 1 40`) with nobody inside each other. The Code Reviewer's findings are fixed, except the two under "Open points".
 * 40 battles of 5 minutes per player with the trial morale, `run.ts now+m5`, seeds 3001 to 3040:
 
@@ -197,8 +118,8 @@ The user may use Codex when usage runs out. It reads the same rules, as AGENTS.m
 ## Decisions that still matter
 * Men who jog off the map run through enemies who are just coming in, and neither can shoot the other. The user leaves it like that.
 * Nobody falls back, nobody runs. Heavy fire never stops or turns a squad, and bad orders are punished. A squad may be sent off its wall under heavy fire.
-* `climbsPastFriends` is on and `limitsLanes` is off: the user can always send more squads. Advance is the only order, there are no extra buttons, and both sides follow the same rules.
-* Filling gaps: men who come past fill the wall completely, up to 5, and whoever doesn't fit goes on, even one man. No other exceptions, it should feel casual. A gun team takes no part. A rifleman or an assault man as its new loader comes later.
+* Option A caps deployments at two squads per side at the destination wall, including incoming squads. Advance remains the only order.
+* Filling gaps: men who come past fill the wall completely, up to 5, and whoever doesn't fit goes on, even one man. No other exceptions, it should feel casual. A gun team can share a wall with up to three infantry. A rifleman or an assault man as its new loader comes later.
 * At most about 75% hits per round in the open, so that rounds are still seen to miss.
 * Grenades: goals are up to about 55% alone against a rifle wall, about 40% straight into a loaded gun, 50 to 60% in the open against rifles. **Don't raise the 70 for throws under an order to 75**, see the rule in HISTORY.md.
 * "Out of his boots" is only for explosions, never for bullets.
