@@ -1,7 +1,7 @@
 import type { MapDef, UnitDef } from '../data/types.ts'
 import { garrison } from './garrison.ts'
 import { isLaneFull, orderAdvance, squadsToSend } from './orders.ts'
-import { frontOf, waitsBehind } from './walls.ts'
+import { frontOf, tenantsOf, waitsBehind, wallsAhead } from './walls.ts'
 import { addSquad, createWorld, stepWorld, type Squad, type World } from './world.ts'
 
 /** One unit on the player's bar. */
@@ -61,7 +61,7 @@ export function stepBattle(battle: Battle, dt: number): void {
   stepWorld(world, dt)
 }
 
-/** Sends in the next enemy squad. If every lane is full it waits off the map, and the ones after it wait too. */
+/** Sends in the next enemy squad when a lane has room. */
 function sendWave(battle: Battle): void {
   const { world } = battle
   const { interval, intervalSpread, focus } = world.map.waves
@@ -125,12 +125,44 @@ function orderEnemy(battle: Battle, dt: number): void {
     waited.set(squad, time)
     if (time >= orderDelay) orderAdvance(world, squad)
   }
-  if (gathers) attackTogether(battle, gathers)
+  if (gathers && world.rules.squadsPerWall > 0) attackAsPair(battle)
+  else if (gathers) attackTogether(battle, gathers)
 }
 
 /** Whether a squad waits behind its friends in a lane where the player holds a wall. */
 const isGathering = (world: World, squad: Squad): boolean =>
   waitsBehind(world, squad) !== undefined && world.walls.some(({ lane, holder }) => lane === squad.lane && holder?.direction === -squad.direction)
+
+/** The waiting squad goes first so that it passes the holder before the holder leaves the wall. */
+function attackAsPair(battle: Battle): void {
+  const { world, attacking } = battle
+  for (const squad of attacking) {
+    if (!world.squads.includes(squad) || squad.ordered) {
+      attacking.delete(squad)
+      continue
+    }
+    const { wall } = squad
+    if (wall && world.squads.some((other) =>
+      other !== squad && other.direction === squad.direction && other.lane === squad.lane &&
+      ((attacking.has(other) && !other.wall) || (other.ordered && wallsAhead(world, other).includes(wall))),
+    )) continue
+    if (orderAdvance(world, squad)) attacking.delete(squad)
+  }
+  for (const lane of world.map.lanes.keys()) {
+    if ([...attacking].some((squad) => squad.lane === lane)) continue
+    const waiting = world.squads.find((squad) => squad.lane === lane && squad.direction === -1 && squad.queued && isGathering(world, squad))
+    if (!waiting) continue
+    const wall = waitsBehind(world, waiting)
+    if (!wall) continue
+    const settled = tenantsOf(wall).filter((squad) => squad.settled)
+    if (settled.length === 0) continue
+    const holder = settled.find((squad) => !squad.crew)
+    const group = [waiting, holder].filter((squad): squad is Squad => !!squad && !squad.crew)
+    if (group.length === 0) continue
+    for (const squad of group) attacking.add(squad)
+    if (lane === battle.focus) battle.focus = pick([...world.map.lanes.keys()].filter((other) => other !== lane), world.random) ?? lane
+  }
+}
 
 /**
  * Sends all squads that wait in a lane at once, as soon as there are enough. Whoever has no room to go yet goes once he

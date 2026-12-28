@@ -1,7 +1,7 @@
 import { unload } from './crew.ts'
 import { breakLine, TINY } from './line.ts'
 import { hasRoomOver } from './spacing.ts'
-import { firstWall, frontOf, wallsAhead } from './walls.ts'
+import { besideOf, firstWall, frontOf, leaveWall, wallsAhead } from './walls.ts'
 import { isFacing, type Direction, type Squad, type World } from './world.ts'
 
 /**
@@ -21,6 +21,7 @@ export function canOrder(world: World, squad: Squad): boolean {
   if (!ready || isFacing(squad) || squad.contesting) return false
   // Whoever comes to fill its gaps first gets to his place.
   if (squad.men.some((man) => man.filling)) return false
+  if (squad.crew && besideOf(squad)) return false
   return ready === 'open' || hasRoomOver(world, squad)
 }
 
@@ -28,7 +29,7 @@ export function canOrder(world: World, squad: Squad): boolean {
 export function orderAdvance(world: World, squad: Squad): boolean {
   if (!canOrder(world, squad)) return false
   if (squad.wall) {
-    squad.wall.holder = undefined
+    leaveWall(squad.wall, squad)
     breakLine(world, squad)
     unload(squad)
   }
@@ -45,10 +46,21 @@ export function orderAdvance(world: World, squad: Squad): boolean {
  * only a limit when it is turned on, and squads sent forward do not count until they hold a wall.
  */
 export function isLaneFull(world: World, lane: number, direction: Direction): boolean {
-  const { climbsPastFriends, limitsLanes, squadsPerLane } = world.rules
+  const { climbsPastFriends, limitsLanes, squadsPerLane, squadsPerWall } = world.rules
   if (!climbsPastFriends) return isCrowded(world, lane, direction)
   const here = world.squads.filter((squad) => squad.lane === lane && squad.direction === direction && !squad.ordered)
-  return limitsLanes && here.length >= squadsPerLane
+  if (limitsLanes) return here.length >= squadsPerLane
+  if (squadsPerWall === 0) return false
+  const walls = world.walls.filter((wall) => wall.lane === lane).sort((a, b) => (a.x - b.x) * direction)
+  const next = walls.findIndex((wall) => wall.holder?.direction !== direction)
+  const ahead = walls[next]
+  const destination = next === -1 ? walls.at(-1) :
+    !ahead.holder && !ahead.rivals ? ahead : walls[Math.max(0, next - 1)]
+  if (!destination) return false
+  const atDestination = here.filter((squad) => squad.wall
+    ? squad.wall === destination && squad !== destination.guest
+    : frontOf(squad) < destination.x * direction)
+  return atDestination.length >= squadsPerWall
 }
 
 /** Whether as many squads as fit are at or in front of a side's first wall. */

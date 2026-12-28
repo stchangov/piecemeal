@@ -264,6 +264,9 @@ export function stepWorld(world: World, dt: number): void {
   const advancing = world.squads.map((squad, index) => moving[index] && mayAdvance(world, squad, speeds[index] * dt))
   const staysBack = world.squads.map((squad) => keepsBack(world, squad))
   const backTo = world.squads.map((squad) => stepsBackTo(world, squad))
+  const queueBrakes = world.squads.map((squad, index) =>
+    world.rules.squadsPerWall > 0 && backTo[index] !== undefined && squad.men.some((man) => man.jogs && man.speed > 0),
+  )
   const shots: Shot[] = []
   world.squads.forEach((squad, index) => {
     squad.men.forEach((man, place) => {
@@ -276,16 +279,25 @@ export function stepWorld(world: World, dt: number): void {
       const lining = isLining(man, advancing[index]) && !staysBack[index]
       let room = 0
       if (lining) room = slotFor(world, squad.wall!, man) - man.x * man.direction
-      else if (backTo[index] !== undefined) room = Math.min(0, backTo[index] - place * world.rules.gap - man.x * man.direction)
+      else if (backTo[index] !== undefined) {
+        if (!queueBrakes[index]) {
+          const behind = squad.men[place + 1]
+          const clear = world.rules.squadsPerWall > 0 && behind ? Math.max(0, (man.x - behind.x) * man.direction - world.rules.gap) : Infinity
+          room = Math.max(-clear, Math.min(0, backTo[index] - place * world.rules.gap - man.x * man.direction))
+        }
+      }
       else if (moving[index]) room = roomAhead(world, squad, place, advancing[index], dt)
       // He gets down from a wall even if there is no room for him in the row yet.
       if (climb) room = Math.max(climb.left, room)
       if (Math.abs(room) < TINY) room = 0
       // On top of a wall, or still on the way to his place behind one, he walks on whatever the others do.
-      // In a mixed squad one with nobody in reach can still fire the way he does on the move.
-      const firesFar = squad.halted && !man.target && isMixed(squad) && marchTarget(world, man) !== undefined
-      if (!squad.halted || climb || (lining && !man.inLine) || firesFar) {
-        const target = marchTarget(world, man)
+      const advances = !squad.halted || climb || (lining && !man.inLine)
+      // Stationary assault troops can use weak fire when nobody is in normal range.
+      const stationary = room === 0 && !man.shift && !climb && (!man.jogs || man.speed === 0)
+      const mixed = !advances && !man.target && isMixed(squad)
+      const weakFire = advances || (!man.target && (stationary || mixed))
+      const target = weakFire ? marchTarget(world, man, stationary) : undefined
+      if (advances || (target && (target.lane !== man.lane || mixed))) {
         advance(world, man, room, lining, speeds[index], dt, target !== undefined)
         if (target && man.state !== 'lowering' && fireOnTheMove(world, man, dt)) shots.push({ shooter: man, target, marching: true })
       } else {

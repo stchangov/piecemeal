@@ -1,5 +1,5 @@
 import type { MapDef } from '../data/types.ts'
-import { climbing, formLine, isBehindOldWall, landingOf, lineDepth, lineSpan, slotFor, TINY } from './line.ts'
+import { climbing, formLine, isBehindOldWall, landingOf, lineDepth, lineSpan, nextClimb, placeOf, slotFor, TINY } from './line.ts'
 import { brakeRoom } from './pace.ts'
 import type { Direction, Soldier, Squad, World } from './world.ts'
 
@@ -11,6 +11,8 @@ export interface Wall {
   /** How far back from it a full line starts and ends. */
   depth: { nearest: number; furthest: number }
   holder?: Squad
+  /** The second occupant when infantry share the wall with a heavy weapon team. */
+  guest?: Squad
   /** Two enemy squads who reached it in the same moment. Neither gets it until one is dead. */
   rivals?: [Squad, Squad]
 }
@@ -29,9 +31,23 @@ export const frontOf = ({ men, direction }: Squad): number =>
 /** Where a squad coming from its own side is close enough to have a wall. */
 const reachOf = ({ map }: World, wall: Wall, direction: Direction): number => wall.x * direction - map.cover.reach
 
+export const tenantsOf = ({ holder, guest }: Wall): Squad[] =>
+  [holder, guest].filter((squad) => squad !== undefined)
+
+export const besideOf = (squad: Squad): Squad | undefined =>
+  squad.wall && (squad.wall.guest === squad ? squad.wall.holder : squad.wall.guest)
+
+/** The other occupant keeps the wall after a departure or a loss. */
+export function leaveWall(wall: Wall, squad: Squad): void {
+  if (wall.holder === squad) {
+    wall.holder = wall.guest
+    wall.guest = undefined
+  } else if (wall.guest === squad) wall.guest = undefined
+}
+
 /** Where the front man of a waiting squad stops, one gap behind his friends' line, or a helper further back. */
 const waitingSpot = (world: World, wall: Wall, direction: Direction): number =>
-  Math.min(lineSpan(wall, direction).rear, ...(wall.holder?.men.map((man) => slotFor(world, wall, man)) ?? [])) - world.rules.gap
+  Math.min(lineSpan(wall, direction).rear, ...tenantsOf(wall).flatMap(({ men }) => men.map((man) => slotFor(world, wall, man)))) - world.rules.gap
 
 /** The first wall a side comes to in a lane. */
 export function firstWall({ walls }: World, lane: number, direction: Direction): Wall | undefined {
@@ -62,15 +78,19 @@ interface Wait {
  * fights for, or the last one of all. It goes on by itself to a free wall, and wherever no friends hold a wall before the enemy's.
  */
 export function waitsBehind(world: World, squad: Squad): Wall | undefined {
-  const { climbsPastFriends, attackNeedsOrder } = world.rules
+  const { climbsPastFriends, attackNeedsOrder, squadsPerWall } = world.rules
   if (!isNew(squad) || squad.contesting || (climbsPastFriends && !attackNeedsOrder)) return undefined
   const ahead = wallsAhead(world, squad)
   if (!climbsPastFriends) return ahead[0] && heldByFriend(ahead[0], squad) ? ahead[0] : undefined
+  // An incoming squad can brake and step back into the queue if the next wall fell just before it reached its friends.
+  // A squad already climbing must clear the wall.
+  const climb = squadsPerWall > 0 ? nextClimb(world, squad.men[0]) : undefined
+  if (climb && !ahead.includes(climb.wall) && heldByFriend(climb.wall, squad)) ahead.unshift(climb.wall)
   const next = ahead.findIndex((wall) => !heldByFriend(wall, squad))
   if (next !== -1 && !ahead[next].holder && !ahead[next].rivals) return undefined
   const wall = next === -1 ? ahead.at(-1) : ahead[next - 1]
-  // If friends got to that wall just before it, it can be too late to stop behind them. Then it goes on.
-  return wall && canStopBy(world, squad, waitingSpot(world, wall, squad.direction)) ? wall : undefined
+  // A late arrival can still queue in capacity mode if it has yet to start climbing.
+  return wall && (climb?.wall === wall || canStopBy(world, squad, waitingSpot(world, wall, squad.direction))) ? wall : undefined
 }
 
 /** Where a squad waits, if it does. Squads queue one gap behind each other, the front one first, and never across a wall. */
@@ -100,9 +120,13 @@ function waitOf(world: World, squad: Squad): Wait | undefined {
 export function stepsBackTo(world: World, squad: Squad): number | undefined {
   if (!squad.settled || squad.wall) return undefined
   const spot = waitOf(world, squad)?.spot
+  if (spot === undefined) return undefined
   // Once he has started, he goes all the way.
   const give = squad.men[0].state === 'walking' ? TINY : world.rules.pastSpot
-  return spot !== undefined && frontOf(squad) > spot + give ? spot : undefined
+  if (world.rules.squadsPerWall === 0) return frontOf(squad) > spot + give ? spot : undefined
+  return squad.men.some((man, index) =>
+    man.x * squad.direction > spot - index * world.rules.gap + give,
+  ) ? spot : undefined
 }
 
 /** Where a squad stops behind friends who were sent off a wall and still stand behind it. Undefined once the last of them climbs. */
@@ -115,16 +139,39 @@ function spotBehindLeaving(world: World, wall: Wall, direction: Direction): numb
   return last === Infinity ? undefined : last - world.rules.gap
 }
 
+/** Departing soldiers keep the line reserved until they have physically crossed the wall. */
+export const hasDepartures = (world: World, wall: Wall, direction: Direction): boolean =>
+  world.squads.some((squad) => squad.leaving === wall && squad.direction === direction && squad.men.some((man) => isBehindOldWall(world, man)))
+
+/** A guest gun team waits behind the infantry while they move out of its center positions. */
+function spotBehindCenter(world: World, squad: Squad, wall: Wall): number | undefined {
+  if (!squad.crew) return undefined
+  const infantry = besideOf(squad)
+  if (!infantry) return undefined
+  const center = placeOf(world, squad.men[0]).across
+  const clearing = infantry.men.filter((man) => Math.abs(man.across - center) < world.rules.sideBySide)
+  if (clearing.length === 0) return undefined
+  return Math.min(lineSpan(wall, squad.direction).rear, ...clearing.map((man) => man.x * squad.direction)) - world.rules.gap
+}
+
 /** Whether a squad comes to a stop at a spot, or close enough to it, if it brakes now. */
 const canStopBy = (world: World, squad: Squad, spot: number): boolean => frontOf(squad) + brakeRoom(world, squad.men[0]) <= spot + world.rules.pastSpot
 
 /** Whether friends who were sent off the wall a squad has just taken are still behind it. It stays back until they climb. */
-export const keepsBack = (world: World, { wall, settled, direction }: Squad): boolean =>
-  wall !== undefined && !settled && spotBehindLeaving(world, wall, direction) !== undefined
+export const keepsBack = (world: World, squad: Squad): boolean => {
+  const { wall, settled, direction } = squad
+  return !!wall && !settled && (hasDepartures(world, wall, direction) || spotBehindCenter(world, squad, wall) !== undefined)
+}
 
 /** How far a squad wants to go: into place at a wall, to a waiting spot behind one, or to the end of the lane. */
 export function goalOf(world: World, squad: Squad): number {
-  if (squad.wall) return Math.min(slotFor(world, squad.wall, squad.men[0]), (squad.settled ? undefined : spotBehindLeaving(world, squad.wall, squad.direction)) ?? Infinity)
+  if (squad.wall) {
+    const { wall, direction } = squad
+    const behind = keepsBack(world, squad)
+      ? Math.min(spotBehindLeaving(world, wall, direction) ?? waitingSpot(world, wall, direction), spotBehindCenter(world, squad, wall) ?? Infinity)
+      : Infinity
+    return Math.min(slotFor(world, wall, squad.men[0]), behind)
+  }
   const waits = waitOf(world, squad)
   if (waits) return waits.spot
   for (const wall of wallsAhead(world, squad)) {
@@ -147,7 +194,7 @@ export function isWaiting(world: World, squad: Squad): boolean {
   const wall = waitsBehind(world, squad)
   if (!wall) return false
   const [next] = wallsAhead(world, squad)
-  return next === wall || waitOf(world, squad)!.spot < next.x * squad.direction
+  return !next || next === wall || waitOf(world, squad)!.spot < next.x * squad.direction
 }
 
 /** Where a squad sent in now would go, as things stand. It decides again when it gets there. */
@@ -215,6 +262,7 @@ export function claimWalls(world: World): void {
       const spot = spotBehindLeaving(world, wall, direction)
       return world.squads
         .filter((squad) => squad.direction === direction && !squad.wall && wallsAhead(world, squad).includes(wall))
+        .filter((squad) => !squad.leaving || !squad.men.some((man) => isBehindOldWall(world, man)))
         .filter((squad) => frontOf(squad) >= reachOf(world, wall, direction))
         .filter((squad) => spot === undefined || canStopBy(world, squad, spot))
         // Whoever already stands there comes before others who only pass.
@@ -230,8 +278,9 @@ export function claimWalls(world: World): void {
   }
 }
 
-function take(wall: Wall, squad: Squad): void {
-  wall.holder = squad
+export function take(wall: Wall, squad: Squad, beside = false): void {
+  if (beside) wall.guest = squad
+  else wall.holder = squad
   squad.wall = wall
   squad.ordered = false
   squad.settled = squad.queued = false
@@ -289,7 +338,7 @@ export function coverShare({ map, rules }: World, shooter: Soldier, target: Sold
 /** Frees the walls of squads that are gone. */
 export function freeWalls({ walls }: World): void {
   for (const wall of walls) {
-    if (wall.holder?.men.length === 0) wall.holder = undefined
+    for (const squad of tenantsOf(wall)) if (squad.men.length === 0) leaveWall(wall, squad)
     if (wall.rivals?.some(({ men }) => men.length === 0)) {
       for (const squad of wall.rivals) squad.contesting = undefined
       wall.rivals = undefined

@@ -40,6 +40,8 @@ export function press(world: World, shots: readonly Shot[]): void {
     const { weapon } = shooter.unit
     const suppresses = marching ? weapon.marching!.suppresses : weapon.suppresses
     if (!suppresses) continue
+    const share = shooter.lane === target.lane ? 1 : suppresses.sideShare
+    if (share === 0) continue
     const most = suppresses.most ?? 1
     for (const { lane, direction, entering, men, suppression } of world.squads) {
       if (entering || lane !== target.lane || direction !== target.direction) continue
@@ -48,7 +50,7 @@ export function press(world: World, shots: readonly Shot[]): void {
       // Light fire does nothing to a squad under heavier fire than it can add up to.
       if (suppression.level > most) continue
       suppression.quiet = 0
-      const more = suppression.level + (lane === shooter.lane ? 1 : suppresses.sideShare) / suppresses.rounds
+      const more = suppression.level + share / suppresses.rounds
       suppression.level = Math.min(most, more)
     }
   }

@@ -4,8 +4,9 @@ import { createBattle, deploy, stepBattle } from './battle.ts'
 import { STEP } from './clock.ts'
 import { isBehindOldWall } from './line.ts'
 import { canOrder, orderAdvance } from './orders.ts'
+import { sharesLine } from './spacing.ts'
 import { seeded } from './testMap.ts'
-import { frontOf } from './walls.ts'
+import { frontOf, stepsBackTo } from './walls.ts'
 import type { Soldier, Squad, World } from './world.ts'
 
 /** Much faster than expect, which matters when it runs a million times. */
@@ -66,8 +67,9 @@ export function playLongBattle(map: MapDef, seed: number, rules: Partial<SquadRu
     check(world.squads.length < 200, 'too many squads')
     watch?.(world, step * STEP)
     for (const man of world.soldiers) {
-      const crowded = man.squad.men.some(
-        (mate) => mate !== man && Math.abs(mate.x - man.x) < 5 && Math.abs(mate.across - man.across) < 5,
+      const crowded = world.soldiers.some(
+        (mate) => mate !== man && mate.lane === man.lane && mate.direction === man.direction &&
+          Math.abs(mate.x - man.x) < 5 && Math.abs(mate.across - man.across) < 5,
       )
       inside.set(man, crowded ? (inside.get(man) ?? 0) + 1 : 0)
       if (inside.get(man)! * every * STEP >= 3) throw new Error(`men inside each other after ${(step * STEP).toFixed(1)} s in lane ${man.lane}: ${world.squads.filter(({ lane }) => lane === man.lane).map(describe).join(' ; ')}`)
@@ -83,7 +85,7 @@ export function playLongBattle(map: MapDef, seed: number, rules: Partial<SquadRu
         if (other.direction !== squad.direction) {
           const apart = -frontOf(other) - frontOf(squad)
           check(apart >= squadRules.closestEntering - 0.01, 'enemies too close')
-        } else if (isStanding(squad) && isStanding(other)) {
+        } else if (isStanding(squad) && isStanding(other) && !sharesLine(squad, other) && !sharesLine(other, squad)) {
           // Whoever is still moving to his own place may go past others, but not for long.
           const isStill = (man: Soldier) => Math.abs(man.x - (was.get(man) ?? Infinity)) <= 0.5
           const apart = (mine: Soldier[], theirs: Soldier[]) => Math.min(...mine.flatMap((a) => theirs.map((b) => Math.abs(a.x - b.x))))
@@ -95,7 +97,9 @@ export function playLongBattle(map: MapDef, seed: number, rules: Partial<SquadRu
           meeting.get(squad)!.set(other, now)
           if (now * every * STEP > 6) throw new Error(`squads moving inside each other until ${(step * STEP).toFixed(1)} s in lane ${squad.lane}: ${describe(squad)} and ${describe(other)}`)
           // Close behind a wall it can be a little less, as lines and gun teams are not equally deep.
-          if (closest <= squadRules.gap - 1 - ([squad, other].some(({ wall, leaving }) => wall ?? leaving) ? squadRules.pastSpot : 0)) throw new Error(`squads inside each other after ${(step * STEP).toFixed(1)} s in lane ${squad.lane}: ${describe(squad)} and ${describe(other)}`)
+          // A squad deliberately backing into its queue is still checked for sustained or physical overlap above.
+          const retracting = stepsBackTo(world, squad) !== undefined || stepsBackTo(world, other) !== undefined
+          if (!retracting && closest <= squadRules.gap - 1 - ([squad, other].some(({ wall, leaving }) => wall ?? leaving) ? squadRules.pastSpot : 0)) throw new Error(`squads inside each other after ${(step * STEP).toFixed(1)} s in lane ${squad.lane}: ${describe(squad)} and ${describe(other)}`)
         }
       }
       const last = stuck.get(squad)

@@ -144,14 +144,15 @@ describe('who stays', () => {
     expect(holder.wall?.x).toBe(far)
   })
 
-  it('is nobody if either squad is a gun team', () => {
-    const world = createQuiet()
+  it('is nobody if either squad is a gun team and wall sharing is off', () => {
+    const noSharing = { ...squadRules, infantryBesideTeam: 0 }
+    const world = createQuiet(noSharing)
     const team = hold(world, machineGunner, 1)
     const passing = addSquad(world, rifleman, 0, 1)
     until(world, () => passing.wall?.x === far)
     expect([team.men.length, passing.men.length]).toEqual([1, 5])
 
-    const other = createQuiet()
+    const other = createQuiet(noSharing)
     const holder = hold(other, rifleman, 3)
     const guns = addSquad(other, machineGunner, 0, 1)
     until(other, () => guns.wall?.x === far)

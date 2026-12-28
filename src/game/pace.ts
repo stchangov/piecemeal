@@ -162,15 +162,32 @@ export function canBrake(world: World, man: Soldier, lining: boolean, dt: number
   // somebody fell and he has to stop sooner than he could know.
   if (man.setOff > 0 || lining) return true
   const { step } = coastOf(world, man, dt)
+  // A new queue can appear inside the braking distance. Coast before stepping back if the wall and soldiers are clear.
+  if (world.rules.squadsPerWall > 0 && man.squad.queued && !wall) {
+    const climb = nextClimb(world, man)
+    const clear = world.soldiers.every((other) => {
+      if (other === man || other.lane !== man.lane) return true
+      const ahead = (other.x - man.x) * man.direction
+      const gap = other.squad === man.squad ? world.rules.gap / 2 : world.rules.gap - world.rules.pastSpot
+      return ahead < 0 || ahead - step >= gap
+    })
+    if (clear && (!climb || climb.start >= step)) return true
+  }
   if (wall && man.place !== undefined) return Math.min(slotFor(world, wall, man) - man.x * man.direction, roomBehindFriends(world, man)) >= step || isRoomFor(world, man.squad, step)
   const before = men[men.indexOf(man) - 1]
-  return before ? (before.x - man.x) * man.direction - step >= world.rules.gap - TINY : isRoomFor(world, man.squad, step)
+  if (!before) return isRoomFor(world, man.squad, step)
+  // A grenade can stop the lead soldier in one frame. The rest can brake into the spare space in their row.
+  const checksBlast = before.shaken > 0 || (before.stopping && men.some((mate) => mate.shaken > 0))
+  const gap = checksBlast ? world.rules.gap / 2 : world.rules.gap
+  return (before.x - man.x) * man.direction - step >= gap - TINY
 }
 
 /** Brakes a jogging man whose squad has stopped to fight or has no way on. Returns how far he still moves in this step. */
 export function brake(world: World, man: Soldier, lining: boolean, dt: number): number {
   // Somebody got in the way too late to brake for him.
   const { step, speed } = canBrake(world, man, lining, dt) ? coastOf(world, man, dt) : { step: 0, speed: 0 }
+  const before = man.squad.men[man.squad.men.indexOf(man) - 1]
+  if (!lining && step > 0 && before && (before.x - man.x) * man.direction - step < world.rules.gap - TINY) man.fallingIn = true
   man.speed = speed
   man.jogs = speed > 0
   return step

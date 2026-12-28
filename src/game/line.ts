@@ -1,6 +1,6 @@
 import { lineUp } from '../data/rules.ts'
 import type { CoverDef, LinePlace, UnitDef } from '../data/types.ts'
-import type { Wall } from './walls.ts'
+import { besideOf, type Wall } from './walls.ts'
 import type { Soldier, Squad, World } from './world.ts'
 
 // How a squad spreads out into a line behind a wall, closes up, climbs over and goes back to a row.
@@ -77,12 +77,19 @@ export function formLine({ men }: Squad): void {
  * Closes up toward the middle after a loss. Everybody keeps his side of the men next to him, and
  * with an even number the line leans to whichever side means less walking.
  */
-export function closeUp(world: World, { men, wall }: Squad): void {
+export function closeUp(world: World, squad: Squad): void {
+  const { men, wall, crew } = squad
   if (!wall || men.length === 0) return
+  if (crew) {
+    formLine(squad)
+    return
+  }
   const across = (place: number) => placeIn(world, place).across
   const downward = (a: number, b: number) => across(a) - across(b)
-  const middle = Array.from({ length: men.length - 1 }, (_, index) => index)
-  const ends = men.length % 2 === 0 && men.length < placesOf(world).length ? [men.length - 1, men.length] : [men.length - 1]
+  const first = besideOf(squad)?.crew ? 1 : 0
+  const last = first + men.length - 1
+  const middle = Array.from({ length: men.length - 1 }, (_, index) => index + first)
+  const ends = men.length % 2 === 0 && last + 1 < placesOf(world).length ? [last, last + 1] : [last]
   const standing = men.toSorted((a, b) => downward(a.place!, b.place!))
   const walked = (places: number[]) =>
     places.reduce((sum, place, index) => sum + Math.abs(across(place) - across(standing[index].place!)), 0)

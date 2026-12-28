@@ -112,9 +112,15 @@ const SLACK = 0.5
 const overlaps = (world: World, a: Span, b: Span): boolean =>
   a.rear - b.front < world.rules.gap - SLACK && b.rear - a.front < world.rules.gap - SLACK
 
+/** Side positions on the same wall are independent of the crew's center positions. */
+export const sharesLine = (one: Squad, other: Squad): boolean =>
+  !!one.wall && one.wall === other.wall ||
+  !!other.crew && !!other.wall && other.wall === one.leaving ||
+  !!one.crew && !!one.wall && one.wall === other.leaving && !other.halted
+
 const friendsOf = (world: World, squad: Squad): Squad[] =>
   world.squads.filter(
-    (other) => other !== squad && other.lane === squad.lane && other.direction === squad.direction,
+    (other) => other !== squad && other.lane === squad.lane && other.direction === squad.direction && !sharesLine(squad, other),
   )
 
 /** Ends a squad's way past its friends once it is clear of them all. */

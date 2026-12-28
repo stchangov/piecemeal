@@ -172,7 +172,7 @@ describe.each([1, -1] as const)('without an order, moving %i', (direction) => {
     two.men.slice(1).forEach((man, index) => expect((two.men[index].x - man.x) * direction).toBeCloseTo(gap, 0))
   })
 
-  it('fills a gap in the wall right away, from the front squad, past a gun team', () => {
+  it('fills gaps as they clear, from the front squad, past a gun team', () => {
     const world = createQuiet()
     const friends = garrison(world, rifles, 0, direction)
     holdWall(world, second, foe)
@@ -181,8 +181,9 @@ describe.each([1, -1] as const)('without an order, moving %i', (direction) => {
     run(world, 30)
     friends.men[1].health = friends.men[3].health = 0
     run(world, 2 * STEP)
-    expect([friends, gun, one, two].map(({ men }) => men.length)).toEqual([5, 2, 3, 5])
+    expect([friends, gun, one, two].map(({ men }) => men.length)).toEqual([4, 2, 4, 5])
     run(world, 6)
+    expect([friends, gun, one, two].map(({ men }) => men.length)).toEqual([5, 2, 3, 5])
     expect(friends.men.every(({ inLine }) => inLine)).toBe(true)
     expect(rearOf(one) - frontOf(two)).toBeCloseTo(gap)
   })

@@ -63,6 +63,10 @@ export interface SquadRules {
   pastSpot: number
   /** Whether men of a squad that comes past friends on a wall stay there until it is full, if that squad has lost men. */
   fillsGaps: boolean
+  /** Infantry positions alongside a heavy weapon team. Zero disables wall sharing. */
+  infantryBesideTeam: number
+  /** Deployment capacity at the destination wall. Zero disables this limit. */
+  squadsPerWall: number
   /** Whether a lane is full once a side has squadsPerLane squads in it that are not under an order. Only counts with climbsPastFriends. */
   limitsLanes: boolean
   squadsPerLane: number
@@ -120,6 +124,8 @@ export const squadRules: SquadRules = {
   runOut: 40,
   pastSpot: 4,
   fillsGaps: true,
+  infantryBesideTeam: 3,
+  squadsPerWall: 2,
   limitsLanes: false,
   squadsPerLane: 2,
   waitingHoldsFire: true,

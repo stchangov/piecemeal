@@ -15,7 +15,7 @@ const [near, far] = testMap.lanes[0].walls
 const harmless = { ...rifleman, weapon: { ...rifleman.weapon, hitChance: 0 } }
 
 function newWorld(rules: Partial<SquadRules> = {}): World {
-  return createWorld(testMap, () => 0.5, { ...squadRules, climbsPastFriends: true, attackNeedsOrder: false, limitsLanes: false, ...rules })
+  return createWorld(testMap, () => 0.5, { ...squadRules, climbsPastFriends: true, attackNeedsOrder: false, limitsLanes: false, squadsPerWall: 0, ...rules })
 }
 
 function run(world: World, seconds: number, check?: () => void): void {
@@ -287,7 +287,7 @@ it('never puts squads inside each other, even when many are sent into one lane',
   let seed = 7
   const battle = createBattle(onlyRifles(testMap), () => (seed = (seed * 16807) % 2147483647) / 2147483647)
   const { world } = battle
-  world.rules = { ...squadRules, climbsPastFriends: true, limitsLanes: false }
+  world.rules = { ...squadRules, climbsPastFriends: true, limitsLanes: false, squadsPerWall: 0, infantryBesideTeam: 0 }
   for (let step = 0; step < 150 / STEP; step++) {
     if (step % 180 === 0) {
       battle.cards[0].wait = 0

@@ -56,6 +56,7 @@ describe('the enemy of the real map', () => {
     for (const seed of [1, 2, 3]) {
       const battle = createBattle(testMap, seeded(seed))
       const { world } = battle
+      world.rules = { ...world.rules, squadsPerWall: 0, infantryBesideTeam: 0 }
       const seen = new Set<Squad>(world.squads)
       const kinds: string[] = []
       while (kinds.length < pile.length) {
@@ -76,9 +77,10 @@ describe('the enemy of the real map', () => {
   })
 
   /** A quiet battle where the enemy's squads wait behind a wall in one lane, the first one in front. */
-  function gather(lane: number, units: UnitDef[]) {
+  function gather(lane: number, units: UnitDef[], usePairs = false) {
     const battle = createBattle({ ...testMap, enemyHolds: [], waves: { ...testMap.waves, first: Infinity } }, seeded(2))
     const { world } = battle
+    if (!usePairs) world.rules = { ...world.rules, squadsPerWall: 0, infantryBesideTeam: 0 }
     const still = (unit: UnitDef) => ({ ...unit, weapon: { ...unit.weapon, hitChance: 0 } })
     const holder = garrison(world, still(rifleman), lane, -1)
     garrison(world, still(rifleman), lane, 1)
@@ -95,6 +97,15 @@ describe('the enemy of the real map', () => {
     }
     return { battle, holder, wall, squads, sent, run, add: (unit: UnitDef) => addSquad(world, still(unit), lane, -1) }
   }
+
+  it.each([0, 1, 2])('orders its waiting squad and wall holder to attack in lane %i', (lane) => {
+    const { battle, holder, squads: [waiting], sent, run } = gather(lane, [rifleman], true)
+    run(35)
+    expect(sent.has(waiting)).toBe(true)
+    expect(sent.has(holder)).toBe(true)
+    expect(sent.get(waiting)!).toBeLessThan(sent.get(holder)!)
+    expect(battle.focus).not.toBe(lane)
+  })
 
   it.each([0, 1, 2])('gathers behind its wall in lane %i, then all go at once with grenades among them, and another lane is next', (lane) => {
     const { battle, holder, squads, sent, run, add } = gather(lane, [rifleman, rifleman])

@@ -1,19 +1,26 @@
-import { climbing } from './line.ts'
+import { climbing, isBehindOldWall } from './line.ts'
 import { isDucked } from './suppression.ts'
 import { canReach } from './targets.ts'
 import { countBurst, type Soldier, type World } from './world.ts'
 
-// Some weapons can be fired on the move: short bursts that hit little, but keep the enemy's heads down.
+// Some weapons can fire short, weak bursts on the move or when the enemy is too far for aimed fire.
 
-/** The nearest enemy down his own lane that a man on the move fires at, if he can. */
-export function marchTarget(world: World, man: Soldier): Soldier | undefined {
+/** Weak bursts favor enemies ahead in the same lane. Only stationary men can use them from the side. */
+export function marchTarget(world: World, man: Soldier, stationary: boolean): Soldier | undefined {
   const { marching } = man.unit.weapon
-  const { entering, throwing } = man.squad
+  const { entering, queued, settled, throwing, wall } = man.squad
   // With his head down he only goes on.
   if (!marching || isDucked(man) || entering || throwing?.man === man || climbing(world, man)) return undefined
+  if (world.rules.waitingHoldsFire && !wall && (settled || queued)) return undefined
+  const sideways = stationary && !isBehindOldWall(world, man) && (!wall || (settled && man.inLine))
   let nearest: Soldier | undefined
   for (const other of world.soldiers) {
-    if (other.lane !== man.lane || !canReach(man, other, marching.range)) continue
+    const sameLane = other.lane === man.lane
+    if ((!sideways && !sameLane) || !canReach(man, other, marching.range)) continue
+    if (nearest && sameLane !== (nearest.lane === man.lane)) {
+      if (sameLane) nearest = other
+      continue
+    }
     if (!nearest || Math.abs(other.x - man.x) < Math.abs(nearest.x - man.x)) nearest = other
   }
   return nearest
