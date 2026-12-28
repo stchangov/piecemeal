@@ -17,3 +17,9 @@ export const deploying = {
   fade: 0.2,
   click: [0.4, 0.8] as Range,
 } as const
+export const fullLaneMark = {
+  x: 22,
+  below: 15,
+  color: '#f1d6ad',
+  font: '600 12px system-ui, sans-serif',
+} as const

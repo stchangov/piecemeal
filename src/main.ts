@@ -2,7 +2,7 @@ import './style.css'
 import { testMap } from './data/ww2/maps/test.ts'
 import { createBattle, deploy, stepBattle, type Card } from './game/battle.ts'
 import { createClock } from './game/clock.ts'
-import { orderAdvance } from './game/orders.ts'
+import { isLaneFull, orderAdvance } from './game/orders.ts'
 import { routeOf, willStop } from './game/walls.ts'
 import type { Squad } from './game/world.ts'
 import { cardAt, drawCards } from './render/bar.ts'
@@ -81,7 +81,7 @@ window.addEventListener('keydown', (event) => {
 function markedLane(lane: number) {
   const { world } = battle
   const route = routeOf(world, lane, 1)
-  return { lane, goal: goalOf(map, lane, route, willStop(world, route, 1)) }
+  return { lane, goal: { ...goalOf(map, lane, route, willStop(world, route, 1)), full: isLaneFull(world, lane, 1) } }
 }
 
 let last = performance.now()

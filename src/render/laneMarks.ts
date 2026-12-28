@@ -1,4 +1,4 @@
-import { deploying as look } from '../data/deploying.ts'
+import { deploying as look, fullLaneMark } from '../data/deploying.ts'
 import type { MapDef } from '../data/types.ts'
 import type { Route } from '../game/walls.ts'
 import { ease } from './random.ts'
@@ -10,6 +10,7 @@ export interface Goal {
   /** From here on the marks are fainter: the front of the wall it stops at, the line of the friends it waits behind, or the last wall it climbs over. */
   x: number
   stops: boolean
+  full?: boolean
 }
 
 /** The part of the map in view. */
@@ -75,7 +76,16 @@ export function createLaneMarks() {
   function draw(ctx: CanvasRenderingContext2D, map: MapDef, view: View): void {
     lanes.forEach((state, lane) => {
       const strength = strengthOf(state)
-      if (strength > 0 && state.goal) drawMarks(ctx, map, map.lanes[lane].groundY, state.goal, view, state.time, strength)
+      if (!state.goal || strength === 0) return
+      const { groundY } = map.lanes[lane]
+      if (state.goal.full) {
+        ctx.save()
+        ctx.globalAlpha *= strength
+        ctx.fillStyle = fullLaneMark.color
+        ctx.font = fullLaneMark.font
+        ctx.fillText('Lane full', view.left + fullLaneMark.x, groundY + fullLaneMark.below)
+        ctx.restore()
+      } else drawMarks(ctx, map, groundY, state.goal, view, state.time, strength)
     })
   }
 
