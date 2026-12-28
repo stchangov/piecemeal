@@ -1,0 +1,846 @@
+--- check-A-1
+{"shares":0,"worst":{"same":3,"shared":0,"other":2}}
+1 ok (9 s)
+--- check-A-2
+{"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+2 ok (7 s)
+--- check-A-3
+{"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+3 ok (8 s)
+--- check-A-4
+{"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+4 ok (9 s)
+--- check-A-5
+{"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+5 ok (8 s)
+--- check-A-6
+{"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+6 ok (9 s)
+--- check-A-7
+{"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+7 ok (9 s)
+--- check-A-8
+{"shares":0,"worst":{"same":5,"shared":0,"other":2}}
+8 ok (10 s)
+--- check-A-9
+{"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+9 ok (9 s)
+--- check-A-10
+{"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+10 ok (7 s)
+--- check-A-11
+{"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+11 ok (8 s)
+--- check-A-12
+{"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+12 ok (10 s)
+--- check-A-13
+{"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+13 ok (8 s)
+--- check-A-14
+{"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+14 ok (10 s)
+--- check-A-15
+{"shares":0,"worst":{"same":2,"shared":0,"other":4}}
+15 ok (9 s)
+--- check-A-16
+{"shares":0,"worst":{"same":4,"shared":0,"other":4}}
+16 ok (11 s)
+--- check-A-17
+{"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+17 ok (11 s)
+--- check-A-18
+{"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+18 ok (10 s)
+--- check-A-19
+{"shares":0,"worst":{"same":4,"shared":0,"other":2}}
+19 ok (11 s)
+--- check-A-20
+{"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+20 ok (12 s)
+--- inside-A-spam-2
+2 {"shares":0,"worst":{"same":1,"shared":0,"other":4}}
+{"rules":"A","mode":"spam","battles":1,"events":0,"secs":0,"max":15}
+--- inside-A-spam-3
+3 {"shares":0,"worst":{"same":3,"shared":0,"other":2}}
+{"rules":"A","mode":"spam","battles":1,"events":0,"secs":0,"max":14}
+--- inside-A-spam-4
+4 {"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+{"rules":"A","mode":"spam","battles":1,"events":0,"secs":0,"max":14}
+--- inside-A-random-2
+2 {"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+{"rules":"A","mode":"random","battles":1,"events":0,"secs":0,"max":16}
+--- inside-A-random-3
+3 {"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+{"rules":"A","mode":"random","battles":1,"events":0,"secs":0,"max":15}
+--- inside-A-random-4
+4 {"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+{"rules":"A","mode":"random","battles":1,"events":0,"secs":0,"max":16}
+--- check-B-1
+{"shares":0,"worst":{"same":3,"shared":0,"other":2}}
+1 ok (17 s)
+--- check-B-2
+{"shares":0,"worst":{"same":2,"shared":0,"other":3}}
+2 ok (14 s)
+--- check-B-3
+{"shares":0,"worst":{"same":3,"shared":0,"other":2}}
+3 ok (13 s)
+--- check-B-4
+{"shares":0,"worst":{"same":6,"shared":0,"other":4}}
+4 ok (13 s)
+--- check-B-5
+{"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+5 ok (13 s)
+--- check-B-6
+{"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+6 ok (13 s)
+--- check-B-7
+{"shares":0,"worst":{"same":0,"shared":0,"other":2}}
+7 squad stuck after 54.0 s in lane 2: [left: 876 890 904 918 932] of [right, halted, ordered, leaving 320: 462 448 434 420 406] ; [right, halted, ordered, leaving 640: 622 622 618 624 617] ; [right, gun, passing to 816: 671 657] ; [right, halted, ordered: 532 518 504 490 476] ; [right, wall 640, halted: 603 589 575 561 547] ; [right, halted, ordered: 680 666 658 656] ; [right, wall 320, settled: 300| 310| 306| 304| 296|] ; [left: 876 890 904 918 932] (1 s)
+--- check-B-8
+{"shares":0,"worst":{"same":1,"shared":0,"other":3}}
+8 ok (12 s)
+--- check-B-9
+{"shares":0,"worst":{"same":2,"shared":0,"other":3}}
+9 ok (11 s)
+--- check-B-10
+{"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+10 ok (13 s)
+--- check-B-11
+{"shares":0,"worst":{"same":1,"shared":0,"other":3}}
+11 ok (11 s)
+--- check-B-12
+{"shares":0,"worst":{"same":4,"shared":0,"other":4}}
+12 ok (10 s)
+--- check-B-13
+{"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+13 ok (14 s)
+--- check-B-14
+{"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+14 ok (14 s)
+--- check-B-15
+{"shares":0,"worst":{"same":2,"shared":0,"other":3}}
+15 ok (13 s)
+--- check-B-16
+{"shares":0,"worst":{"same":3,"shared":0,"other":3}}
+16 ok (11 s)
+--- check-B-17
+{"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+17 ok (13 s)
+--- check-B-18
+{"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+18 ok (12 s)
+--- check-B-19
+{"shares":0,"worst":{"same":4,"shared":0,"other":3}}
+19 ok (12 s)
+--- check-B-20
+{"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+20 ok (12 s)
+--- inside-B-spam-2
+2 474.3 lane 2 4.2 [1 n5 H x:575,561,547,533,519] [1 n5 HSW640 x:620,630,624,626,579j30]
+2 474.3 lane 2 9.3 [1 n5 HSW640 x:620,630,624,626,579j30] [1 n2 H x:602,588]
+2 490.7 lane 2 11.6 [1 n5 H x:575,561,547,533,519] [1 n5 HSW640 x:630,624,620,626,586j30]
+2 490.7 lane 2 1.9 [1 n5 HSW640 x:630,624,620,626,586j30] [1 n2 H x:602,588]
+2 {"shares":0,"worst":{"same":1,"shared":0,"other":8}}
+{"rules":"B","mode":"spam","battles":1,"events":4,"secs":3.3,"max":31}
+--- inside-B-spam-3
+3 {"shares":0,"worst":{"same":1,"shared":0,"other":7}}
+{"rules":"B","mode":"spam","battles":1,"events":0,"secs":0,"max":33}
+--- inside-B-spam-4
+4 {"shares":0,"worst":{"same":2,"shared":0,"other":4}}
+{"rules":"B","mode":"spam","battles":1,"events":0,"secs":0,"max":33}
+--- inside-B-random-1
+1 {"shares":0,"worst":{"same":3,"shared":0,"other":2}}
+{"rules":"B","mode":"random","battles":1,"events":0,"secs":0,"max":23}
+--- inside-B-random-2
+2 {"shares":0,"worst":{"same":2,"shared":0,"other":3}}
+{"rules":"B","mode":"random","battles":1,"events":0,"secs":0,"max":22}
+--- inside-B-random-3
+3 272.3 lane 2 12.6 [1 n5 HSW640 x:626,622,602,588j0,574j5] [1 n2 H x:562,548]
+3 {"shares":0,"worst":{"same":3,"shared":0,"other":2}}
+{"rules":"B","mode":"random","battles":1,"events":1,"secs":1,"max":19}
+--- inside-B-random-4
+4 372.3 lane 0 12.2 [1 n5 H x:730,716,702,688,672] [1 n5 HOL640 x:658,660,646,627,617f]
+4 373.0 lane 0 12.2 [1 n4 H x:716,702,688,672] [1 n5 HOL640 x:658,660,655,627,617f]
+4 374.3 lane 0 12.2 [1 n3 H x:702,688,672] [1 n5 HOL640 x:658,660,655,627,617f]
+4 377.7 lane 0 12.2 [1 n1 H x:672] [1 n5 HOL640 x:658,660,655,627,617f]
+4 {"shares":0,"worst":{"same":6,"shared":0,"other":4}}
+{"rules":"B","mode":"random","battles":1,"events":4,"secs":12.7,"max":20}
+--- inside-B-random-5
+5 {"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+{"rules":"B","mode":"random","battles":1,"events":0,"secs":0,"max":20}
+--- inside-B-random-6
+6 {"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+{"rules":"B","mode":"random","battles":1,"events":0,"secs":0,"max":20}
+--- inside-B-random-7
+7 164.3 lane 0 10.4 [1 n5 HSW640 x:626,622,602,588j0,577j19] [1 n2 HOL320 x:566,552]
+7 256.7 lane 1 11.2 [1 n5 H x:476,462,448,434,420] [1 n5 HW580 x:543,529,515,501,487]
+7 {"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+{"rules":"B","mode":"random","battles":1,"events":2,"secs":2.7,"max":19}
+--- inside-B-random-8
+8 {"shares":0,"worst":{"same":1,"shared":0,"other":3}}
+{"rules":"B","mode":"random","battles":1,"events":0,"secs":0,"max":19}
+--- inside-B-random-9
+9 {"shares":0,"worst":{"same":2,"shared":0,"other":3}}
+{"rules":"B","mode":"random","battles":1,"events":0,"secs":0,"max":20}
+--- inside-B-random-10
+10 {"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+{"rules":"B","mode":"random","battles":1,"events":0,"secs":0,"max":22}
+--- inside-B-random-11
+11 413.3 lane 2 9.9 [1 n4 HSW640 x:620,626,630,612] [1 n3 H x:602,588,574]
+11 {"shares":0,"worst":{"same":1,"shared":0,"other":3}}
+{"rules":"B","mode":"random","battles":1,"events":1,"secs":0.7,"max":19}
+--- inside-B-random-12
+12 {"shares":0,"worst":{"same":4,"shared":0,"other":4}}
+{"rules":"B","mode":"random","battles":1,"events":0,"secs":0,"max":20}
+--- inside-B-random-13
+13 {"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+{"rules":"B","mode":"random","battles":1,"events":0,"secs":0,"max":22}
+--- inside-B-random-14
+14 82.3 lane 2 11.6 [1 n2 HSW320 x:300,277] [1 n5 H x:265,251,237,223,209]
+14 127.3 lane 0 11.6 [-1 n5 HSW320 x:338,340,342,354j25,368j25] [-1 n3 HO x:379,393,407]
+14 {"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+{"rules":"B","mode":"random","battles":1,"events":2,"secs":1.3,"max":21}
+--- inside-B-random-15
+15 {"shares":0,"worst":{"same":2,"shared":0,"other":3}}
+{"rules":"B","mode":"random","battles":1,"events":0,"secs":0,"max":21}
+--- inside-B-random-16
+16 {"shares":0,"worst":{"same":3,"shared":0,"other":3}}
+{"rules":"B","mode":"random","battles":1,"events":0,"secs":0,"max":18}
+--- inside-B-random-17
+17 {"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+{"rules":"B","mode":"random","battles":1,"events":0,"secs":0,"max":20}
+--- inside-B-random-18
+18 {"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+{"rules":"B","mode":"random","battles":1,"events":0,"secs":0,"max":20}
+--- inside-B-random-19
+19 {"shares":0,"worst":{"same":4,"shared":0,"other":3}}
+{"rules":"B","mode":"random","battles":1,"events":0,"secs":0,"max":19}
+--- inside-B-random-20
+20 {"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+{"rules":"B","mode":"random","battles":1,"events":0,"secs":0,"max":20}
+--- check-A+new-1
+overlap 233.3 0 other 320/270 664.3200000001535 663.8400000487809 -27 -27
+overlap 242.3 0 other 324/320 664.3200000002813 664.0260000001535 -27 -27
+{"shares":1610,"worst":{"same":3,"shared":1,"other":13}}
+1 ok (14 s)
+--- check-A+new-2
+{"shares":201,"worst":{"same":1,"shared":1,"other":2}}
+2 squads inside each other after 127.7 s in lane 0: [right, wall 640, settled, halted, gun: 620| 597|] and [right, halted, ordered, leaving 640: 625] (3 s)
+--- check-A+new-3
+{"shares":95,"worst":{"same":1,"shared":1,"other":4}}
+3 squads inside each other after 54.7 s in lane 1: [left, wall 580, settled, halted, gun: 600| 623|] and [left, halted, ordered, leaving 580: 594 590 604] (2 s)
+--- check-A+new-4
+{"shares":27,"worst":{"same":1,"shared":1,"other":2}}
+4 squads inside each other after 39.3 s in lane 0: [left, wall 640, settled, halted, gun: 660|] and [left, halted, ordered, leaving 640: 662 658 664] (2 s)
+--- check-A+new-5
+overlap 60.3 0 other 80/50 654.1600000119495 654.1600000119495 -13.5 -13.5
+overlap 61.0 0 other 81/51 649.840000000167 649.840000000167 13.5 13.5
+overlap 61.0 0 other 82/79 664.3200000002813 663.840000000167 -27 -27
+{"shares":91,"worst":{"same":1,"shared":1,"other":12}}
+5 squads inside each other after 67.7 s in lane 0: [left, wall 640, settled, halted, gun: 660| 683|] and [left, halted, ordered, leaving 640: 654 650 664] (2 s)
+--- check-A+new-6
+{"shares":552,"worst":{"same":1,"shared":1,"other":2}}
+6 squads inside each other after 276.7 s in lane 0: [right, wall 640, settled, halted, gun: 620| 597|] and [right, halted, ordered, leaving 640: 630 618 624] (6 s)
+--- check-A+new-7
+{"shares":1577,"worst":{"same":5,"shared":1,"other":5}}
+7 ok (12 s)
+--- check-A+new-8
+{"shares":188,"worst":{"same":1,"shared":1,"other":6}}
+8 squads inside each other after 87.3 s in lane 2: [left, wall 640, settled, halted, gun: 660| 683|] and [left, halted, ordered, leaving 640: 654 650 664] (2 s)
+--- check-A+new-9
+{"shares":1271,"worst":{"same":2,"shared":1,"other":7}}
+9 squads inside each other after 522.3 s in lane 0: [right, halted, ordered, leaving 640: 630 626 624] and [right, wall 640, settled, halted, gun: 620| 597|] (11 s)
+--- check-A+new-10
+{"shares":660,"worst":{"same":1,"shared":1,"other":2}}
+10 squads inside each other after 296.0 s in lane 0: [right, wall 640, settled, halted, gun: 620|] and [right, halted, ordered, leaving 640: 630 626 624] (6 s)
+--- check-A+new-11
+{"shares":1753,"worst":{"same":2,"shared":1,"other":2}}
+11 ok (14 s)
+--- check-A+new-12
+{"shares":550,"worst":{"same":2,"shared":2,"other":4}}
+12 squads inside each other after 210.7 s in lane 0: [right, wall 640, settled, halted, gun: 620| 597|] and [right, halted, ordered, leaving 640: 630 626 624] (5 s)
+--- check-A+new-13
+{"shares":1720,"worst":{"same":2,"shared":1,"other":3}}
+13 ok (15 s)
+--- check-A+new-14
+{"shares":33,"worst":{"same":0,"shared":1,"other":3}}
+14 squads inside each other after 28.0 s in lane 1: [left, wall 580, settled, halted, gun: 600| 623|] and [left, halted, ordered, leaving 580: 594 590] (0 s)
+--- check-A+new-15
+overlap 188.3 2 other 286/213 664.3200000012625 663.8400000487809 -27 -27
+{"shares":1499,"worst":{"same":2,"shared":1,"other":14}}
+15 ok (15 s)
+--- check-A+new-16
+{"shares":22,"worst":{"same":0,"shared":1,"other":2}}
+16 squads inside each other after 26.7 s in lane 2: [right, wall 320, settled, halted, gun: 300| 277|] and [right, halted, ordered, leaving 320: 310 306 304] (0 s)
+--- check-A+new-17
+{"shares":98,"worst":{"same":0,"shared":1,"other":6}}
+17 squads inside each other after 75.7 s in lane 2: [right, wall 320, settled, halted, gun: 300| 277|] and [right, halted, ordered, leaving 320: 310 306 304] (2 s)
+--- check-A+new-18
+{"shares":210,"worst":{"same":2,"shared":1,"other":2}}
+18 squads inside each other after 89.0 s in lane 2: [right, halted, ordered, leaving 640: 622 626 624] and [right, wall 640, settled, halted, gun: 620| 597|] (2 s)
+--- check-A+new-19
+{"shares":1281,"worst":{"same":1,"shared":1,"other":3}}
+19 ok (16 s)
+--- check-A+new-20
+{"shares":79,"worst":{"same":1,"shared":1,"other":4}}
+20 squads inside each other after 111.3 s in lane 2: [left, wall 640, settled, halted, gun: 660| 683|] and [left, halted, ordered, leaving 640: 654 650 664] (3 s)
+--- inside-A+new-spam-2
+2 112.0 lane 0 11.3 [-1 n5 HSW320 x:340,342,338,344,384j18] [-1 n2 S x:358,372]
+2 389.0 lane 2 12.2 [-1 n3 HSW320 x:332,334,365j30] [-1 n3 S x:377,391,405]
+2 435.3 lane 2 11.7 [-1 n3 HSW320 x:334,333j23,365] [-1 n3 S x:377,391,405]
+2 {"shares":1654,"worst":{"same":2,"shared":1,"other":2}}
+{"rules":"A+new","mode":"spam","battles":1,"events":3,"secs":2,"max":17}
+--- inside-A+new-spam-3
+3 {"shares":1507,"worst":{"same":2,"shared":1,"other":5}}
+{"rules":"A+new","mode":"spam","battles":1,"events":0,"secs":0,"max":15}
+--- inside-A+new-spam-4
+4 {"shares":1664,"worst":{"same":2,"shared":1,"other":5}}
+{"rules":"A+new","mode":"spam","battles":1,"events":0,"secs":0,"max":17}
+--- inside-A+new-random-1
+overlap 233.3 0 other 320/270 664.3200000001535 663.8400000487809 -27 -27
+overlap 242.3 0 other 324/320 664.3200000002813 664.0260000001535 -27 -27
+1 {"shares":1610,"worst":{"same":3,"shared":1,"other":13}}
+{"rules":"A+new","mode":"random","battles":1,"events":0,"secs":0,"max":21}
+--- inside-A+new-random-2
+2 127.7 lane 0 4.5 [1 n2 HSW640 x:620,597] [1 n1 HOL640 x:625f]
+2 127.7 lane 0 4.7 [1 n1 HOL640 x:625f] [1 n3 HSW640 x:630j7,620j30,606j30]
+overlap 131.0 0 other 160/145 624.5486666666667 624.3199999996153 -27 -27
+2 485.3 lane 2 4.3 [1 n2 HSW640 x:620,597] [1 n3 HOL640 x:630,626f,624f]
+2 549.3 lane 2 12.3 [1 n5 SW640 x:620,622,618,616,575j17] [1 n2 S x:602,588]
+2 {"shares":1498,"worst":{"same":2,"shared":1,"other":12}}
+{"rules":"A+new","mode":"random","battles":1,"events":4,"secs":9,"max":20}
+--- inside-A+new-random-3
+3 54.7 lane 1 3.8 [-1 n2 HSW580 x:600,623] [-1 n3 HOL580 x:594,590f,604]
+3 54.7 lane 1 0.0 [-1 n3 HOL580 x:594,590f,604] [-1 n3 HSW580 x:594,590,604]
+overlap 56.3 1 other 62/24 594.1600000119495 594.16 -13.5 -13.5
+overlap 57.0 1 other 63/22 589.840000000167 589.84 13.5 13.5
+overlap 57.0 1 other 64/61 604.3200000002813 603.84 -27 -27
+overlap 65.0 0 other 86/56 654.1600000119495 654.1600009952963 -13.5 -13.5
+overlap 65.3 0 other 87/57 649.840000000167 649.8400000487809 13.5 13.5
+overlap 65.7 0 other 88/58 664.3200000002813 663.8400000487809 -27 -27
+3 {"shares":1730,"worst":{"same":2,"shared":1,"other":14}}
+{"rules":"A+new","mode":"random","battles":1,"events":2,"secs":5.3,"max":19}
+--- inside-A+new-random-4
+4 39.3 lane 0 2.2 [-1 n1 HSW640 x:660] [-1 n3 HOL640 x:662,658f,664f]
+4 39.3 lane 0 3.3 [-1 n3 HOL640 x:662,658f,664f] [-1 n1 HSW640 x:668j31]
+4 375.3 lane 0 0.9 [1 n5 HSW640 x:620,618,630,616,587j36] [1 n2 S x:602,588]
+4 {"shares":1593,"worst":{"same":3,"shared":1,"other":7}}
+{"rules":"A+new","mode":"random","battles":1,"events":3,"secs":5,"max":19}
+--- inside-A+new-random-5
+overlap 60.3 0 other 80/50 654.1600000119495 654.1600000119495 -13.5 -13.5
+overlap 61.0 0 other 81/51 649.840000000167 649.840000000167 13.5 13.5
+overlap 61.0 0 other 82/79 664.3200000002813 663.840000000167 -27 -27
+5 67.7 lane 0 3.8 [-1 n2 HSW640 x:660,683] [-1 n3 HOL640 x:654,650f,664]
+5 67.7 lane 0 8.6 [-1 n3 HOL640 x:654,650f,664] [-1 n3 SW640 x:672j36,686j36,700j36]
+overlap 71.3 0 other 97/82 664.3200000135994 663.840000000167 -27 -27
+5 {"shares":1687,"worst":{"same":2,"shared":1,"other":15}}
+{"rules":"A+new","mode":"random","battles":1,"events":2,"secs":8.7,"max":18}
+--- inside-A+new-random-6
+6 146.3 lane 0 6.1 [1 n2 S x:583,569] [1 n3 HSW640 x:577j30,563j30,549j30]
+6 236.7 lane 0 5.2 [1 n3 HSW640 x:630,578j36,564j36] [1 n2 S x:583,569]
+6 276.7 lane 0 2.2 [1 n2 HSW640 x:620,597] [1 n3 HOL640 x:630,618f,624f]
+6 276.7 lane 0 2.6 [1 n3 HOL640 x:630,618f,624f] [1 n3 HSW640 x:627,613,599]
+overlap 279.7 0 other 331/212 630.16 630.16 -13.5 -13.5
+overlap 280.3 0 other 333/280 624.32 624.3199999997105 -27 -27
+6 559.7 lane 2 1.1 [1 n2 S x:583,569] [1 n3 HSW640 x:612j30,598j30,584j30]
+6 {"shares":1521,"worst":{"same":1,"shared":1,"other":14}}
+{"rules":"A+new","mode":"random","battles":1,"events":5,"secs":10.7,"max":20}
+--- inside-A+new-random-7
+7 163.7 lane 0 2.2 [1 n3 SW640 x:622,581j36,567j36] [1 n2 S x:583,569]
+7 164.3 lane 0 6.2 [1 n3 SW640 x:605j36,591j36,577j36] [1 n2 S x:583,569]
+7 355.3 lane 2 3.9 [1 n5 HSW640 x:620,616,628,606j30,592j30] [1 n2 S x:602,588]
+7 {"shares":1577,"worst":{"same":5,"shared":1,"other":5}}
+{"rules":"A+new","mode":"random","battles":1,"events":3,"secs":2.3,"max":19}
+--- inside-A+new-random-8
+8 87.3 lane 2 4.3 [-1 n2 HSW640 x:660,683] [-1 n3 HOL640 x:654,650f,664]
+8 87.3 lane 2 9.8 [-1 n3 HOL640 x:654,650f,664] [-1 n3 SW640 x:674j36,688j36,702j36]
+overlap 91.0 2 other 132/128 664.3200000012625 660.4290555557227 -27 -27
+8 95.7 lane 1 11.5 [1 n2 HO x:336,322] [1 n5 HSW380 x:362,360,364,361j27,347j28]
+overlap 102.7 2 other 150/132 664.3200000002813 663.209333334596 -27 -27
+8 110.0 lane 0 4.3 [-1 n2 HSW640 x:660,683] [-1 n3 HOL640 x:654,650f,664]
+8 110.0 lane 0 0.6 [-1 n3 HOL640 x:654,650f,664] [-1 n3 SW640 x:664j30,678j30,692j30]
+overlap 113.0 0 other 165/123 654.1600000119495 654.1600009952963 -13.5 -13.5
+overlap 113.7 0 other 166/124 649.840000000167 649.8400000487809 13.5 13.5
+overlap 113.7 0 other 167/125 664.3200000002813 663.8400000487809 -27 -27
+overlap 118.7 2 other 180/148 654.1600000119495 654.1600000119495 -13.5 -13.5
+overlap 119.3 2 other 181/149 649.840000000167 649.840000000167 13.5 13.5
+overlap 119.3 2 other 182/150 664.3200000002813 663.840000000167 -27 -27
+8 {"shares":1725,"worst":{"same":2,"shared":1,"other":16}}
+{"rules":"A+new","mode":"random","battles":1,"events":5,"secs":7.7,"max":19}
+--- inside-A+new-random-9
+9 329.7 lane 0 3.4 [1 n2 S x:583,569] [1 n3 SW640 x:614j36,600j36,586j36]
+9 413.0 lane 1 1.1 [1 n2 S x:523,509] [1 n3 SW580P565 x:522j30,508j30,494j30]
+9 522.3 lane 0 4.3 [1 n3 HOL640 x:630,626f,624f] [1 n2 HSW640 x:620,597]
+9 523.7 lane 0 5.6 [1 n3 HOL640 x:630,626f,624f] [1 n2 HSW640 x:619j30,605j30]
+9 577.0 lane 1 8.7 [1 n2 S x:523,509] [1 n3 SW580 x:500j30,486j30,472j30]
+9 582.7 lane 1 7.7 [1 n2 S x:523,509] [1 n2 SW580 x:501j33,487j33]
+9 {"shares":1503,"worst":{"same":2,"shared":1,"other":7}}
+{"rules":"A+new","mode":"random","battles":1,"events":6,"secs":8.3,"max":20}
+--- inside-A+new-random-10
+10 151.3 lane 0 2.2 [1 n2 S x:583,569] [1 n3 HSW640 x:626,630,581j36]
+10 296.0 lane 0 4.3 [1 n1 HSW640 x:620] [1 n3 HOL640 x:630,626f,624f]
+10 297.3 lane 0 0.0 [1 n3 HOL640 x:630,626f,624f] [1 n3 HSW640 x:630,622j24,624]
+overlap 299.7 0 other 380/238 624.3199999981944 624.3199999996293 -27 -27
+overlap 299.7 0 other 381/378 630.16 630.1599999999715 -13.5 -13.5
+overlap 300.0 0 other 382/379 625.839999999833 625.8399999971039 13.5 13.5
+10 579.0 lane 0 12.4 [1 n2 S x:602,588] [1 n3 SW640 x:575j15,561j15,547j15]
+10 {"shares":1571,"worst":{"same":1,"shared":1,"other":19}}
+{"rules":"A+new","mode":"random","battles":1,"events":4,"secs":11.3,"max":20}
+--- inside-A+new-random-11
+11 {"shares":1753,"worst":{"same":2,"shared":1,"other":2}}
+{"rules":"A+new","mode":"random","battles":1,"events":0,"secs":0,"max":20}
+--- inside-A+new-random-12
+12 189.7 lane 1 0.1 [1 n2 S x:523,509] [1 n3 SW580P565 x:523j30,509j30,495j30]
+12 210.7 lane 0 4.3 [1 n2 HSW640 x:620,597] [1 n3 HOL640 x:630,626f,624f]
+12 293.7 lane 0 12.7 [1 n1 S x:583] [1 n3 HSW640 x:627,630,596j30]
+12 337.0 lane 1 4.3 [1 n2 HSW580 x:560,537] [1 n3 HOL580 x:570,566f,564f]
+12 446.3 lane 2 3.1 [1 n2 S x:583,569] [1 n3 HSW640 x:580j30,566j30,552j30]
+12 471.7 lane 2 0.1 [1 n2 S x:583,569] [1 n3 HSW640 x:583j30,569j30,555j30]
+12 471.7 lane 2 0.1 [1 n2 S x:555,541] [1 n3 HSW640 x:583j30,569j30,555j30]
+12 484.0 lane 2 11.7 [1 n2 S x:555,541] [1 n3 HSW640 x:626,630,529j20]
+12 485.0 lane 2 5.1 [1 n2 S x:583,569] [1 n3 HSW640 x:626,630,564j36]
+12 552.3 lane 2 6.8 [1 n2 S x:602,588] [1 n3 HSW640 x:581j30,567j30,553j30]
+12 556.0 lane 2 4.3 [1 n1 HSW640 x:620] [1 n3 HOL640 x:630,626f,624f]
+12 566.0 lane 2 4.3 [1 n2 S x:602,588] [1 n3 HSW640 x:583j30,569j30,555j30]
+12 589.7 lane 0 2.2 [1 n3 HOL640 x:622,626f,624f] [1 n2 HSW640 x:620,597]
+12 589.7 lane 0 0.9 [1 n3 HOL640 x:622,626f,624f] [1 n2 HSW640 x:623,609]
+12 {"shares":1717,"worst":{"same":2,"shared":2,"other":6}}
+{"rules":"A+new","mode":"random","battles":1,"events":14,"secs":18.3,"max":21}
+--- inside-A+new-random-13
+13 {"shares":1720,"worst":{"same":2,"shared":1,"other":3}}
+{"rules":"A+new","mode":"random","battles":1,"events":0,"secs":0,"max":19}
+--- inside-A+new-random-14
+14 28.0 lane 1 5.8 [-1 n2 HSW580 x:600,623] [-1 n2 HOL580 x:594,590f]
+14 44.0 lane 0 4.3 [1 n2 HSW320 x:300,277] [1 n3 HOL320 x:310,306f,304f]
+14 598.0 lane 0 5.8 [1 n2 HSW640 x:620,597] [1 n2 HOL640 x:630,626f]
+14 598.7 lane 0 1.4 [1 n2 S x:583,569] [1 n3 HSW640 x:584j30,570j30,556j30]
+14 599.7 lane 0 11.5 [1 n2 HOL640 x:630,626f] [1 n3 HSW640 x:614j30,600j30,586j30]
+14 {"shares":1330,"worst":{"same":2,"shared":1,"other":3}}
+{"rules":"A+new","mode":"random","battles":1,"events":5,"secs":5,"max":19}
+--- inside-A+new-random-15
+overlap 188.3 2 other 286/213 664.3200000012625 663.8400000487809 -27 -27
+15 {"shares":1499,"worst":{"same":2,"shared":1,"other":14}}
+{"rules":"A+new","mode":"random","battles":1,"events":0,"secs":0,"max":18}
+--- inside-A+new-random-16
+16 26.7 lane 2 4.3 [1 n2 HSW320 x:300,277] [1 n3 HOL320 x:310,306f,304f]
+16 550.0 lane 0 4.3 [1 n2 HSW640 x:620,597] [1 n3 HOL640 x:630,626f,624f]
+16 550.0 lane 0 0.2 [1 n3 HOL640 x:630,626f,624f] [1 n3 HSW640 x:624j30,610j30,596j30]
+16 552.7 lane 1 4.3 [1 n2 HSW580 x:560,537] [1 n3 HOL580 x:570,566f,564f]
+16 552.7 lane 1 3.4 [1 n3 HOL580 x:570,566f,564f] [1 n2 SW580 x:561,547]
+16 553.0 lane 0 4.3 [1 n2 HSW640 x:620,597] [1 n2 HOL640 x:626f,624f]
+16 553.0 lane 0 0.0 [1 n2 HOL640 x:626f,624f] [1 n3 HSW640 x:630,626,624]
+overlap 553.3 0 other 718/552 625.839999999925 625.8399999227975 13.5 13.5
+overlap 553.7 0 other 719/553 624.3199999999572 624.3199999468511 -27 -27
+16 555.0 lane 0 0.0 [1 n2 HOL640 x:626f,624f] [1 n3 HSW640 x:626,630,608j30]
+overlap 558.3 0 other 720/719 624.3199999496458 624.3199999999572 -27 -27
+16 {"shares":1645,"worst":{"same":2,"shared":1,"other":26}}
+{"rules":"A+new","mode":"random","battles":1,"events":8,"secs":18.7,"max":20}
+--- inside-A+new-random-17
+17 75.7 lane 2 4.3 [1 n2 HSW320 x:300,277] [1 n3 HOL320 x:310,306f,304f]
+17 378.7 lane 2 6.2 [1 n2 S x:583,569] [1 n3 HSW640 x:563j30,549j30,535j30]
+17 {"shares":1442,"worst":{"same":2,"shared":1,"other":6}}
+{"rules":"A+new","mode":"random","battles":1,"events":2,"secs":4,"max":19}
+--- inside-A+new-random-18
+18 89.0 lane 2 2.2 [1 n3 HOL640 x:622,626f,624f] [1 n2 HSW640 x:620,597]
+18 387.7 lane 1 4.3 [1 n2 HSW580 x:560,537] [1 n3 HOL580 x:570,566f,564f]
+18 {"shares":1742,"worst":{"same":2,"shared":1,"other":3}}
+{"rules":"A+new","mode":"random","battles":1,"events":2,"secs":6.3,"max":22}
+--- inside-A+new-random-19
+19 {"shares":1281,"worst":{"same":1,"shared":1,"other":3}}
+{"rules":"A+new","mode":"random","battles":1,"events":0,"secs":0,"max":18}
+--- inside-A+new-random-20
+20 111.3 lane 2 3.8 [-1 n2 HSW640 x:660,683] [-1 n3 HOL640 x:654,650f,664]
+20 111.3 lane 2 0.0 [-1 n3 HOL640 x:654,650f,664] [-1 n3 HSW640 x:654,650,664]
+overlap 113.0 2 other 150/138 654.1600000119495 654.1600000119495 -13.5 -13.5
+overlap 113.7 2 other 152/149 664.3200000002813 663.840000000167 -27 -27
+overlap 128.0 2 other 174/150 654.1600000119495 654.1600000119495 -13.5 -13.5
+20 128.0 lane 2 3.8 [-1 n2 HSW640 x:660,683] [-1 n3 HOL640 x:654,650f,664]
+20 128.0 lane 2 0.0 [-1 n3 HOL640 x:654,650f,664] [-1 n3 HSW640 x:654,650,664]
+overlap 128.7 2 other 175/151 649.840000000167 649.840000000167 13.5 13.5
+overlap 128.7 2 other 176/152 664.3200000002813 663.840000000167 -27 -27
+overlap 143.7 1 other 198/188 604.3200001250405 604.1975000012626 -27 -27
+20 148.7 lane 2 4.0 [-1 n2 HSW640 x:660,683] [-1 n3 HOL640 x:654,650f,664]
+20 148.7 lane 2 0.0 [-1 n3 HOL640 x:654,650f,664] [-1 n3 HSW640 x:654,650j4,664j3]
+overlap 150.7 2 other 211/174 654.1600000119495 654.1600000119495 -13.5 -13.5
+overlap 151.3 2 other 212/175 649.840000000167 649.840000000167 13.5 13.5
+overlap 151.3 2 other 213/176 664.3200000002813 663.840000000167 -27 -27
+overlap 184.0 2 other 265/211 654.1600000119495 654.1600000119495 -13.5 -13.5
+overlap 184.3 2 other 266/212 649.840000000167 649.840000000167 13.5 13.5
+overlap 184.3 2 other 267/213 664.3200000002813 663.840000000167 -27 -27
+20 {"shares":1544,"worst":{"same":2,"shared":1,"other":16}}
+{"rules":"A+new","mode":"random","battles":1,"events":6,"secs":14.7,"max":19}
+--- check-B+new-1
+{"shares":1707,"worst":{"same":2,"shared":1,"other":7}}
+1 ok (19 s)
+--- check-B+new-2
+overlap 256.3 1 other 391/380 370.16 370.1599999512191 -13.5 -13.5
+overlap 256.7 1 other 392/381 365.84 365.8399990047037 13.5 13.5
+overlap 257.0 1 other 393/382 364.3199999977458 364.31999926058074 -27 -27
+{"shares":1351,"worst":{"same":2,"shared":1,"other":20}}
+2 ok (14 s)
+--- check-B+new-3
+overlap 165.7 1 other 236/184 564.31999999977 564.3199999997959 -27 -27
+{"shares":229,"worst":{"same":2,"shared":1,"other":18}}
+3 squads inside each other after 168.7 s in lane 1: [right, wall 580, settled, halted, gun: 560| 537|] and [right, halted, ordered, leaving 580: 570 566 564] (4 s)
+--- check-B+new-4
+overlap 276.7 1 other 428/342 370.16 370.1599999512191 -13.5 -13.5
+overlap 276.7 1 other 429/343 365.84 365.8399990047037 13.5 13.5
+overlap 277.0 1 other 430/368 364.31999999642846 364.31999998230964 -27 -27
+{"shares":938,"worst":{"same":3,"shared":1,"other":13}}
+4 squads inside each other after 385.7 s in lane 1: [right, wall 580, settled, halted, gun: 560| 537|] and [right, halted, ordered, leaving 580: 570 566 564] (9 s)
+--- check-B+new-5
+{"shares":1188,"worst":{"same":1,"shared":1,"other":4}}
+5 squads inside each other after 441.0 s in lane 2: [right, wall 640, settled, halted, gun: 620|] and [right, halted, ordered, leaving 640: 630 626 624] (14 s)
+--- check-B+new-6
+{"shares":113,"worst":{"same":1,"shared":1,"other":2}}
+6 squads inside each other after 75.3 s in lane 0: [right, wall 640, settled, halted, gun: 620| 597|] and [right, halted, ordered, leaving 640: 630 626 624] (1 s)
+--- check-B+new-7
+{"shares":1594,"worst":{"same":2,"shared":1,"other":2}}
+7 ok (18 s)
+--- check-B+new-8
+overlap 324.0 2 other 490/419 310.1599999512191 310.1599999512191 -13.5 -13.5
+overlap 324.3 2 other 491/420 305.8399990047037 305.8399990047037 13.5 13.5
+overlap 324.7 2 other 492/421 304.31999926058074 304.31999926058074 -27 -27
+{"shares":832,"worst":{"same":4,"shared":1,"other":13}}
+8 squads inside each other after 360.0 s in lane 1: [right, wall 580, settled, halted, gun: 560| 537|] and [right, halted, ordered, leaving 580: 570 566 564] (11 s)
+--- check-B+new-9
+{"shares":1224,"worst":{"same":1,"shared":2,"other":6}}
+9 ok (18 s)
+--- check-B+new-10
+{"shares":7,"worst":{"same":0,"shared":0,"other":1}}
+10 squads inside each other after 29.7 s in lane 0: [right, wall 640, settled, halted, gun: 620| 597|] and [right, halted, ordered, leaving 640: 622 618 624] (1 s)
+--- check-B+new-11
+{"shares":44,"worst":{"same":2,"shared":0,"other":4}}
+11 squads inside each other after 243.7 s in lane 2: [right, wall 640, settled, halted, gun: 620|] and [right, halted, ordered, leaving 640: 622 618] (7 s)
+--- check-B+new-12
+overlap 244.7 1 other 360/343 564.3199999997015 564.3199999385406 -27 -27
+{"shares":1132,"worst":{"same":3,"shared":1,"other":11}}
+12 squads inside each other after 487.3 s in lane 0: [right, wall 640, settled, halted, gun: 620| 597|] and [right, halted, ordered, leaving 640: 630 626 624] (14 s)
+--- check-B+new-13
+overlap 258.0 2 other 379/359 297.84 297.8399999999386 13.5 13.5
+overlap 258.7 2 other 378/358 302.16 304.2424993465841 -13.5 -13.5
+overlap 263.7 2 other 412/360 304.31999926058074 304.3199999996324 -27 -27
+{"shares":866,"worst":{"same":3,"shared":2,"other":43}}
+13 squads inside each other after 371.3 s in lane 0: [right, wall 640, settled, halted, gun: 620| 597|] and [right, halted, ordered, leaving 640: 630 626 624] (11 s)
+--- check-B+new-14
+{"shares":1677,"worst":{"same":2,"shared":1,"other":3}}
+14 ok (18 s)
+--- check-B+new-15
+overlap 337.3 0 other 533/527 304.31999999748234 304.31999926058074 -27 -27
+{"shares":1343,"worst":{"same":1,"shared":3,"other":16}}
+15 ok (15 s)
+--- check-B+new-16
+{"shares":1657,"worst":{"same":1,"shared":1,"other":3}}
+16 ok (16 s)
+--- check-B+new-17
+{"shares":15,"worst":{"same":0,"shared":1,"other":2}}
+17 squads inside each other after 38.0 s in lane 1: [right, wall 580, settled, halted, gun: 560| 537|] and [right, halted, ordered, leaving 580: 570 566 564] (1 s)
+--- check-B+new-18
+{"shares":1458,"worst":{"same":2,"shared":1,"other":2}}
+18 squads inside each other after 515.0 s in lane 0: [right, wall 640, settled, halted, gun: 620| 597|] and [right, halted, ordered, leaving 640: 630 626 624] (14 s)
+--- check-B+new-19
+overlap 372.7 1 other 554/532 364.3199999889502 364.319999971772 -27 -27
+overlap 505.7 1 other 684/385 570.1599999997824 570.1599997474664 -13.5 -13.5
+overlap 506.0 1 other 685/386 565.8399999852293 565.8399999999666 13.5 13.5
+overlap 506.3 1 other 686/387 564.3199999903251 564.3199991184385 -27 -27
+{"shares":975,"worst":{"same":2,"shared":1,"other":41}}
+19 squads inside each other after 512.0 s in lane 1: [right, wall 580, settled, halted, gun: 560| 537|] and [right, halted, ordered, leaving 580: 570 566 564] (17 s)
+--- check-B+new-20
+{"shares":242,"worst":{"same":0,"shared":1,"other":2}}
+20 squads inside each other after 102.3 s in lane 2: [right, halted, ordered, leaving 640: 623 618 624] and [right, wall 640, settled, halted, gun: 620| 597|] (2 s)
+--- inside-B+new-spam-2
+2 459.7 lane 2 12.9 [-1 n3 HSW640 x:658,662,697j4] [-1 n4 H x:709,723,737,751]
+2 {"shares":1522,"worst":{"same":1,"shared":1,"other":2}}
+{"rules":"B+new","mode":"spam","battles":1,"events":1,"secs":0.7,"max":34}
+--- inside-B+new-spam-3
+3 {"shares":1512,"worst":{"same":1,"shared":1,"other":8}}
+{"rules":"B+new","mode":"spam","battles":1,"events":0,"secs":0,"max":36}
+--- inside-B+new-spam-4
+4 {"shares":1607,"worst":{"same":1,"shared":1,"other":8}}
+{"rules":"B+new","mode":"spam","battles":1,"events":0,"secs":0,"max":35}
+--- inside-B+new-random-1
+1 {"shares":1707,"worst":{"same":2,"shared":1,"other":7}}
+{"rules":"B+new","mode":"random","battles":1,"events":0,"secs":0,"max":23}
+--- inside-B+new-random-2
+overlap 256.3 1 other 391/380 370.16 370.1599999512191 -13.5 -13.5
+overlap 256.7 1 other 392/381 365.84 365.8399990047037 13.5 13.5
+overlap 257.0 1 other 393/382 364.3199999977458 364.31999926058074 -27 -27
+2 {"shares":1351,"worst":{"same":2,"shared":1,"other":20}}
+{"rules":"B+new","mode":"random","battles":1,"events":0,"secs":0,"max":22}
+--- inside-B+new-random-3
+overlap 165.7 1 other 236/184 564.31999999977 564.3199999997959 -27 -27
+3 168.7 lane 1 4.3 [1 n2 HSW580 x:560,537] [1 n3 HOL580 x:570,566f,564f]
+3 168.7 lane 1 0.0 [1 n3 HOL580 x:570,566f,564f] [1 n3 SW580 x:562,558,564]
+3 {"shares":1156,"worst":{"same":2,"shared":1,"other":31}}
+{"rules":"B+new","mode":"random","battles":1,"events":2,"secs":5.3,"max":27}
+--- inside-B+new-random-4
+4 157.0 lane 0 11.9 [1 n5 HOL640 x:658,660,647,624,617f] [1 n2 H x:686,672]
+overlap 276.7 1 other 428/342 370.16 370.1599999512191 -13.5 -13.5
+overlap 276.7 1 other 429/343 365.84 365.8399990047037 13.5 13.5
+overlap 277.0 1 other 430/368 364.31999999642846 364.31999998230964 -27 -27
+4 385.7 lane 1 4.3 [1 n2 HSW580 x:560,537] [1 n3 HOL580 x:570,566f,564f]
+4 385.7 lane 1 10.4 [1 n3 HOL580 x:570,566f,564f] [1 n3 HSW580 x:554,540,526j30]
+overlap 389.3 1 other 583/339 570.16 570.1599999994821 -13.5 -13.5
+overlap 389.3 1 other 584/340 565.84 565.8399999223212 13.5 13.5
+overlap 389.7 1 other 585/341 564.3199990444378 564.3199999015825 -27 -27
+4 {"shares":1580,"worst":{"same":3,"shared":1,"other":62}}
+{"rules":"B+new","mode":"random","battles":1,"events":3,"secs":13.7,"max":25}
+--- inside-B+new-random-5
+5 441.0 lane 2 4.3 [1 n1 HSW640 x:620] [1 n3 HOL640 x:630,626f,624f]
+overlap 488.7 0 other 715/657 624.3199990974309 624.3199999886316 -27 -27
+5 {"shares":1659,"worst":{"same":1,"shared":2,"other":13}}
+{"rules":"B+new","mode":"random","battles":1,"events":1,"secs":1,"max":24}
+--- inside-B+new-random-6
+6 75.3 lane 0 4.3 [1 n2 HSW640 x:620,597] [1 n3 HOL640 x:630,626f,624f]
+overlap 86.0 0 other 112/108 310.16 310.1599999512191 -13.5 -13.5
+overlap 122.0 0 other 137/98 624.3199999900637 624.3199999719614 -27 -27
+6 123.0 lane 0 4.3 [1 n2 HSW640 x:620,597] [1 n3 HOL640 x:630,626f,624f]
+6 123.0 lane 0 0.0 [1 n3 HOL640 x:630,626f,624f] [1 n3 HSW640 x:630,625j10,614j30]
+overlap 125.3 0 other 135/108 630.1599999997752 630.1599999997428 -13.5 -13.5
+overlap 125.7 0 other 136/109 625.839999984842 625.8399999831224 13.5 13.5
+overlap 126.0 0 other 110/98 624.3199999889005 624.3199999719614 -27 -27
+overlap 126.0 0 other 137/110 624.3199999900637 624.3199999889005 -27 -27
+overlap 230.7 0 other 321/259 624.3199999586475 624.3199999207526 -27 -27
+6 {"shares":1662,"worst":{"same":1,"shared":1,"other":33}}
+{"rules":"B+new","mode":"random","battles":1,"events":3,"secs":7,"max":25}
+--- inside-B+new-random-7
+7 {"shares":1594,"worst":{"same":2,"shared":1,"other":2}}
+{"rules":"B+new","mode":"random","battles":1,"events":0,"secs":0,"max":22}
+--- inside-B+new-random-8
+overlap 324.0 2 other 490/419 310.1599999512191 310.1599999512191 -13.5 -13.5
+overlap 324.3 2 other 491/420 305.8399990047037 305.8399990047037 13.5 13.5
+overlap 324.7 2 other 492/421 304.31999926058074 304.31999926058074 -27 -27
+8 360.0 lane 1 4.3 [1 n2 HSW580 x:560,537] [1 n3 HOL580 x:570,566f,564f]
+overlap 404.0 2 other 625/490 310.1599999117809 310.1599999512191 -13.5 -13.5
+overlap 404.3 2 other 626/491 305.8399999999409 305.8399990047037 13.5 13.5
+overlap 404.7 2 other 627/492 304.3199999999665 304.31999926058074 -27 -27
+8 457.0 lane 1 4.3 [1 n2 SW580 x:560,537] [1 n3 HOL580 x:570,566f,564f]
+8 457.0 lane 1 7.9 [1 n3 HOL580 x:570,566f,564f] [1 n3 SW580 x:556,545j36,531j36]
+overlap 460.7 1 other 710/654 570.16 570.1599998765121 -13.5 -13.5
+overlap 460.7 1 other 722/656 564.3199999575065 564.319999999943 -27 -27
+overlap 502.3 1 other 722/598 566.72 564.3199999681566 -27 -27
+8 {"shares":1551,"worst":{"same":4,"shared":1,"other":15}}
+{"rules":"B+new","mode":"random","battles":1,"events":3,"secs":2.3,"max":25}
+--- inside-B+new-random-9
+9 {"shares":1224,"worst":{"same":1,"shared":2,"other":6}}
+{"rules":"B+new","mode":"random","battles":1,"events":0,"secs":0,"max":24}
+--- inside-B+new-random-10
+10 29.7 lane 0 2.2 [1 n2 HSW640 x:620,597] [1 n3 HOL640 x:622,618f,624f]
+10 51.7 lane 0 4.3 [1 n2 HSW640 x:620,597] [1 n3 HOL640 x:630,626f,624f]
+overlap 428.0 2 other 661/543 630.16 630.1599998459556 -13.5 -13.5
+overlap 428.0 2 other 665/581 624.32 624.3199998379852 -27 -27
+10 432.3 lane 2 10.9 [1 n3 HOL640 x:668,655,641] [1 n3 HSW640 x:630,618,624]
+10 487.3 lane 2 2.2 [1 n2 HSW640 x:620,597] [1 n3 HOL640 x:630,618f,624f]
+10 487.3 lane 2 0.0 [1 n3 HOL640 x:630,618f,624f] [1 n3 HSW640 x:630,626,624]
+overlap 488.0 2 other 661/618 630.16 630.1599999998122 -13.5 -13.5
+overlap 488.7 2 other 665/620 624.32 624.3199999914308 -27 -27
+overlap 593.3 0 other 947/847 304.32 304.6874999996324 -27 -27
+10 {"shares":1603,"worst":{"same":4,"shared":2,"other":104}}
+{"rules":"B+new","mode":"random","battles":1,"events":5,"secs":31.7,"max":25}
+--- inside-B+new-random-11
+11 243.7 lane 2 2.2 [1 n1 HSW640 x:620] [1 n2 HOL640 x:622,618f]
+11 273.0 lane 1 4.3 [1 n3 HOL580 x:570,566f,564f] [1 n2 HSW580 x:560,537]
+overlap 404.0 0 other 615/603 576.08 571.7968710281776 4.279999999999973 1.6159999999999854
+overlap 404.0 0 other 617/605 548.08 543.7968710281473 8.223999999999933 7.559999999999945
+11 {"shares":569,"worst":{"same":2,"shared":1,"other":9}}
+{"rules":"B+new","mode":"random","battles":1,"events":2,"secs":2.3,"max":25}
+--- inside-B+new-random-12
+overlap 244.7 1 other 360/343 564.3199999997015 564.3199999385406 -27 -27
+12 487.3 lane 0 4.3 [1 n2 HSW640 x:620,597] [1 n3 HOL640 x:630,626f,624f]
+12 487.3 lane 0 10.1 [1 n3 HOL640 x:630,626f,624f] [1 n2 HSW640 x:614j30,600j30]
+overlap 490.7 0 other 758/755 630.1599999997352 630.159999999973 -13.5 -13.5
+overlap 491.0 0 other 759/756 625.839999982725 625.839999997225 13.5 13.5
+overlap 494.0 0 other 757/743 624.3199999982722 624.3199999995668 -27 -27
+12 {"shares":1469,"worst":{"same":3,"shared":1,"other":23}}
+{"rules":"B+new","mode":"random","battles":1,"events":2,"secs":11.3,"max":22}
+--- inside-B+new-random-13
+overlap 258.0 2 other 379/359 297.84 297.8399999999386 13.5 13.5
+overlap 258.7 2 other 378/358 302.16 304.2424993465841 -13.5 -13.5
+overlap 263.7 2 other 412/360 304.31999926058074 304.3199999996324 -27 -27
+13 371.3 lane 0 4.3 [1 n2 HSW640 x:620,597] [1 n3 HOL640 x:630,626f,624f]
+13 371.3 lane 0 8.7 [1 n3 HOL640 x:630,626f,624f] [1 n3 HSW640 x:616,602,588j30]
+overlap 375.0 0 other 436/423 630.1599999943758 630.16 -13.5 -13.5
+overlap 375.0 0 other 437/424 625.8399998101315 625.84 13.5 13.5
+overlap 375.3 0 other 438/425 624.3199998657207 624.3199999994351 -27 -27
+13 {"shares":1480,"worst":{"same":3,"shared":2,"other":43}}
+{"rules":"B+new","mode":"random","battles":1,"events":2,"secs":8.7,"max":25}
+--- inside-B+new-random-14
+14 {"shares":1677,"worst":{"same":2,"shared":1,"other":3}}
+{"rules":"B+new","mode":"random","battles":1,"events":0,"secs":0,"max":24}
+--- inside-B+new-random-15
+overlap 337.3 0 other 533/527 304.31999999748234 304.31999926058074 -27 -27
+15 {"shares":1343,"worst":{"same":1,"shared":3,"other":16}}
+{"rules":"B+new","mode":"random","battles":1,"events":0,"secs":0,"max":21}
+--- inside-B+new-random-16
+16 {"shares":1657,"worst":{"same":1,"shared":1,"other":3}}
+{"rules":"B+new","mode":"random","battles":1,"events":0,"secs":0,"max":24}
+--- inside-B+new-random-17
+17 38.0 lane 1 4.3 [1 n2 HSW580 x:560,537] [1 n3 HOL580 x:570,566f,564f]
+overlap 496.0 2 other 775/755 310.16 310.1599999512191 -13.5 -13.5
+overlap 496.0 2 other 776/756 305.84 305.8399990047037 13.5 13.5
+17 {"shares":1613,"worst":{"same":2,"shared":2,"other":16}}
+{"rules":"B+new","mode":"random","battles":1,"events":1,"secs":1,"max":24}
+--- inside-B+new-random-18
+18 515.0 lane 0 4.3 [1 n2 HSW640 x:620,597] [1 n3 HOL640 x:630,626f,624f]
+overlap 556.3 1 other 876/841 370.16 370.1599999512191 -13.5 -13.5
+overlap 556.7 1 other 877/842 365.84 365.8399990047037 13.5 13.5
+overlap 557.0 1 other 878/843 364.3199998399462 364.31999926058074 -27 -27
+18 {"shares":1712,"worst":{"same":2,"shared":1,"other":16}}
+{"rules":"B+new","mode":"random","battles":1,"events":1,"secs":1.3,"max":24}
+--- inside-B+new-random-19
+overlap 372.7 1 other 554/532 364.3199999889502 364.319999971772 -27 -27
+overlap 505.7 1 other 684/385 570.1599999997824 570.1599997474664 -13.5 -13.5
+overlap 506.0 1 other 685/386 565.8399999852293 565.8399999999666 13.5 13.5
+overlap 506.3 1 other 686/387 564.3199999903251 564.3199991184385 -27 -27
+19 512.0 lane 1 4.3 [1 n2 HSW580 x:560,537] [1 n3 HOL580 x:570,566f,564f]
+19 512.0 lane 1 0.0 [1 n3 HOL580 x:570,566f,564f] [1 n3 HSW580 x:570,566,564]
+19 {"shares":1238,"worst":{"same":2,"shared":1,"other":64}}
+{"rules":"B+new","mode":"random","battles":1,"events":2,"secs":13.3,"max":26}
+--- inside-B+new-random-20
+20 21.0 lane 2 12.3 [-1 n1 H x:708] [-1 n3 HSW640 x:660,669j36,696j8]
+20 102.3 lane 2 2.2 [1 n3 HOL640 x:623,618f,624f] [1 n2 HSW640 x:620,597]
+20 321.3 lane 0 4.3 [1 n2 HSW640 x:620,597] [1 n3 HOL640 x:630,626f,624f]
+20 {"shares":1421,"worst":{"same":2,"shared":1,"other":6}}
+{"rules":"B+new","mode":"random","battles":1,"events":3,"secs":5,"max":23}
+--- check-now-1
+{"shares":0,"worst":{"same":3,"shared":0,"other":2}}
+1 ok (19 s)
+--- check-now-2
+{"shares":0,"worst":{"same":1,"shared":0,"other":3}}
+2 ok (22 s)
+--- check-now-3
+{"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+3 ok (25 s)
+--- check-now-4
+{"shares":0,"worst":{"same":1,"shared":0,"other":3}}
+4 ok (31 s)
+--- check-now-5
+{"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+5 ok (30 s)
+--- check-now-6
+{"shares":0,"worst":{"same":3,"shared":0,"other":4}}
+6 ok (18 s)
+--- check-now-7
+{"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+7 ok (21 s)
+--- check-now-8
+{"shares":0,"worst":{"same":2,"shared":0,"other":6}}
+8 ok (53 s)
+--- check-now-9
+{"shares":0,"worst":{"same":2,"shared":0,"other":6}}
+9 ok (50 s)
+--- check-now-10
+{"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+10 ok (45 s)
+--- check-now-11
+{"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+11 ok (17 s)
+--- check-now-12
+{"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+12 ok (42 s)
+--- check-now-13
+overlap 421.3 2 other 530/491 674.2726645338471 671.881729675406 1.1600000000000819 -3.2480000000000473
+{"shares":0,"worst":{"same":1,"shared":0,"other":9}}
+13 ok (27 s)
+--- check-now-14
+{"shares":0,"worst":{"same":1,"shared":0,"other":3}}
+14 ok (19 s)
+--- check-now-15
+{"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+15 ok (17 s)
+--- check-now-16
+{"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+16 ok (25 s)
+--- check-now-17
+{"shares":0,"worst":{"same":3,"shared":0,"other":2}}
+17 ok (37 s)
+--- check-now-18
+{"shares":0,"worst":{"same":1,"shared":0,"other":8}}
+18 ok (17 s)
+--- check-now-19
+{"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+19 ok (22 s)
+--- check-now-20
+{"shares":0,"worst":{"same":2,"shared":0,"other":2}}
+20 ok (42 s)
+--- inside-now-spam-2
+2 77.7 lane 0 6.2 [1 n5 HSW320 x:300,306,310,261j30,247j30] [1 n2 S x:282,268]
+2 85.7 lane 0 11.4 [1 n4 HSW320 x:300,310,256j30,241j11] [1 n2 HS x:282,268]
+2 90.7 lane 0 7.1 [1 n5 HSW320 x:306,310,298,304,261j35] [1 n2 HS x:282,268]
+2 93.7 lane 0 8.7 [1 n5 HSW320 x:310,300,304,298,259j30] [1 n2 HS x:282,268]
+2 96.7 lane 0 4.1 [1 n5 HSW320 x:300,302,298,296,264j36] [1 n2 HS x:282,268]
+2 105.3 lane 0 12.4 [1 n5 HSW320 x:300,298,296,310,253j30] [1 n3 HS x:240,226,212]
+2 121.7 lane 0 5.2 [1 n4 HSW320 x:300,298,310j6,262j30] [1 n2 S x:282,268]
+2 137.0 lane 0 3.9 [1 n4 HSW320 x:299,297,278j30,242j19] [1 n2 HS x:282,268]
+2 139.0 lane 0 10.9 [1 n5 HSW320 x:306,310,301j22,293j31,256j18] [1 n2 HS x:282,268]
+2 240.7 lane 2 10.9 [-1 n5 HSW320 x:340,342,338,344,347] [-1 n2 S x:358,372]
+2 248.3 lane 0 6.3 [1 n5 HSW320 x:310,300,304,306,257j30] [1 n2 HS x:277,263]
+2 250.0 lane 0 7.9 [1 n5 HSW320 x:300,310,306,296,255j29] [1 n2 HS x:277,263]
+2 250.0 lane 0 11.2 [1 n5 HSW320 x:300,310,306,296,255j29] [1 n3 HS x:244,230,216]
+2 252.7 lane 0 8.9 [1 n5 HSW320 x:310,300,304,254j30,243j30] [1 n2 HS x:277,263]
+2 255.0 lane 0 12.8 [1 n5 HSW320 x:300,310,306,296,250j30] [1 n2 HS x:277,263]
+2 256.3 lane 2 11.8 [-1 n4 HSW320 x:342,340,344,384j18] [-1 n2 HS x:358,372]
+2 258.3 lane 2 4.2 [-1 n5 HSW320 x:342,330j4,345j6,354j30,368j30] [-1 n2 HS x:358,372]
+2 262.7 lane 2 3.9 [-1 n5 HSW320 x:334,340,367j30,381j30,395j30] [-1 n1 HS x:363]
+2 263.3 lane 0 5.1 [1 n4 HSW320 x:300,310,304,268j36] [1 n2 HS x:277,263]
+2 266.3 lane 2 11.6 [-1 n3 HSW320 x:340,375j30,389j30] [-1 n1 HS x:363]
+2 266.7 lane 2 1.6 [-1 n2 HSW320 x:365j30,379j30] [-1 n1 HS x:363]
+2 267.0 lane 0 12.6 [1 n4 HSW320 x:300,298,301j15,290j33] [1 n2 HS x:277,263]
+2 273.3 lane 0 12.4 [-1 n5 HSW640 x:660,654,658,664,705j15] [-1 n2 S x:678,692]
+2 276.0 lane 0 7.8 [1 n5 HSW320 x:300,302,298,304,260j30] [1 n2 S x:282,268]
+2 276.3 lane 0 2.3 [1 n5 HSW320 x:302,300,270j30,256j18,242j18] [1 n2 S x:282,268]
+2 280.0 lane 0 8.7 [1 n5 HSW320 x:300,306,310,296,259j28] [1 n2 HS x:282,268]
+2 294.0 lane 0 6.8 [1 n5 HSW320 x:306,310,306,304,261j30] [1 n2 S x:282,268]
+2 319.7 lane 0 12.3 [1 n5 HSW320 x:300,306,296,310,266j30] [1 n5 S x:254,240,226,212,198]
+2 332.7 lane 0 12.3 [-1 n5 HSW640 x:660,662,664,650,694j30] [-1 n5 S x:706,720,734,748,762]
+2 334.3 lane 0 11.7 [1 n5 HSW320 x:306,298,302,304,256j20] [1 n2 S x:282,268]
+2 339.0 lane 0 8.2 [1 n5 SW320 x:300,302,304,298,259j32] [1 n2 S x:282,268]
+2 344.7 lane 0 11.5 [1 n5 SW320 x:300,302,298,296,228j19] [1 n2 S x:254,240]
+2 346.7 lane 1 9.3 [1 n5 HSW380 x:360,358,356,361j30,321j30] [1 n2 H x:312,298]
+2 347.0 lane 1 5.3 [1 n5 HSW380 x:360,363,369j12,331j30,317j30] [1 n2 H x:312,298]
+2 370.0 lane 2 9.1 [-1 n5 HSW320 x:340,330,344,336,376j30] [-1 n3 HO x:385,399,413]
+2 376.0 lane 0 12.8 [1 n5 HSW320 x:300,298,296,310,238j30] [1 n1 S x:226]
+2 418.0 lane 2 4.2 [-1 n5 HSW320 x:340,334,344,333,354j30] [-1 n2 S x:358,372]
+2 {"shares":0,"worst":{"same":2,"shared":0,"other":4}}
+{"rules":"now","mode":"spam","battles":1,"events":37,"secs":86.7,"max":35}
+--- inside-now-spam-3
+3 347.3 lane 0 11.7 [1 n4 HSW640 x:630,626,618,576j20] [1 n2 S x:602,588]
+3 423.7 lane 2 12.4 [-1 n5 HSW320 x:340,342,344,338,385j15] [-1 n2 S x:358,372]
+3 451.3 lane 2 6.2 [-1 n5 HSW320 x:342,344,331,330,379j30] [-1 n2 HS x:358,372]
+3 465.3 lane 0 7.7 [1 n4 HSW640 x:620,626,616,580j33] [1 n2 S x:602,588]
+3 525.0 lane 0 10.8 [1 n5 HSW640 x:620,630,577j21,563j21,549j21] [1 n2 HS x:602,588]
+3 525.3 lane 0 1.3 [1 n3 HSW640 x:586j30,572j30,558j30] [1 n2 HS x:602,588]
+3 527.0 lane 0 6.8 [1 n4 HSW640 x:620,622j30,608j30,593j30] [1 n1 S x:602]
+3 560.0 lane 2 12.2 [1 n2 HS x:276,262] [1 n5 HSW320 x:300,306,296,310,250j14]
+3 {"shares":0,"worst":{"same":3,"shared":0,"other":2}}
+{"rules":"now","mode":"spam","battles":1,"events":8,"secs":29.7,"max":58}
+--- inside-now-spam-4
+4 327.0 lane 0 12.6 [1 n5 HSW640 x:620,618,616,622,575j14] [1 n2 S x:602,588]
+4 333.7 lane 0 3.3 [1 n5 HSW640 x:619,616,630,605j30,574j3] [1 n2 S x:602,588]
+4 389.3 lane 0 10.0 [1 n5 HSW640 x:620,564j24,550j24,536j24,522j24] [1 n2 HS x:588,574]
+4 415.7 lane 0 11.4 [1 n3 SW640 x:619,617,576j21] [1 n2 S x:602,588]
+4 460.7 lane 0 12.4 [1 n5 HSW640 x:618,622,621,624,575j15] [1 n2 S x:602,588]
+4 563.0 lane 1 12.9 [1 n5 HSW580 x:560,566,556,562,515j13] [1 n2 S x:542,528]
+4 565.0 lane 2 8.7 [1 n5 HSW640 x:620,618,616,630,579j28] [1 n2 S x:602,588]
+4 570.0 lane 0 9.6 [1 n5 SW640 x:620,618,622,616,550j25] [1 n2 S x:574,560]
+4 {"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+{"rules":"now","mode":"spam","battles":1,"events":8,"secs":47.7,"max":76}
+--- inside-now-random-2
+2 {"shares":0,"worst":{"same":1,"shared":0,"other":3}}
+{"rules":"now","mode":"random","battles":1,"events":0,"secs":0,"max":22}
+--- inside-now-random-3
+3 139.3 lane 1 12.5 [-1 n5 HSW380 x:400,431j30,445j30,459j30,473j30] [-1 n1 S x:418]
+3 225.3 lane 2 4.7 [-1 n5 HSW320 x:330,340,334,377j36,391j36] [-1 n2 S x:358,372]
+3 446.3 lane 2 12.4 [-1 n5 HSW320 x:340,334,344,338,385j15] [-1 n2 S x:358,372]
+3 {"shares":0,"worst":{"same":1,"shared":0,"other":2}}
+{"rules":"now","mode":"random","battles":1,"events":3,"secs":5.3,"max":24}
+--- inside-now-random-4
+4 98.0 lane 0 7.1 [1 n5 HSW640 x:620,618,622,616,581j30] [1 n2 S x:602,588]
+4 280.7 lane 0 3.7 [1 n5 HSW640 x:620,622,618,616,605j30] [1 n5 S x:602,588,574,560,546]
+4 411.0 lane 2 10.8 [1 n5 HSW640 x:620,630,626,616,577j21] [1 n2 S x:602,588]
+4 411.3 lane 2 12.8 [1 n5 HSW640 x:620,630,626,616,586j30] [1 n4 S x:574,560,546,532]
+4 478.0 lane 0 11.8 [1 n5 HSW640 x:620,576j18,562j18,548j18,534j18] [1 n2 S x:602,588]
+4 501.3 lane 2 5.2 [1 n5 HSW640 x:620,618,622,624,607j30] [1 n2 S x:602,588]
+4 {"shares":0,"worst":{"same":1,"shared":0,"other":3}}
+{"rules":"now","mode":"random","battles":1,"events":6,"secs":25,"max":32}

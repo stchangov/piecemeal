@@ -1,0 +1,337 @@
+--- a/sims/orders/checks.ts
++++ b/sims/orders/checks.ts
+@@ -1,3 +1,4 @@
++import { monitor } from './overlap.ts'
+ // node sims/orders/checks.ts <seeds from-to> [option]: the long battle check of the tests on the real map (10 minutes, random orders: nobody stuck, crossed or inside another). An option from options.ts plays with other rules.
+ import { testMap } from '../../src/data/ww2/maps/test.ts'
+ import { playLongBattle } from '../../src/game/longBattle.ts'
+@@ -5,7 +6,9 @@
+ const [,, seeds, option = 'now'] = process.argv, [a, b] = seeds.split('-').map(Number)
+ for (let s = a; s <= (b || a); s++) {
+   const { map, rules } = setUp(option, testMap), start = Date.now()
++  const check = monitor()
+   let says = 'ok'
+-  try { playLongBattle(map, s, rules) } catch (e: any) { says = e.message }
++  try { playLongBattle(map, s, rules, check.look) } catch (e: any) { says = e.message }
++  console.log(JSON.stringify(check.report()))
+   console.log(s, says, `(${((Date.now() - start) / 1000).toFixed(0)} s)`)
+ }
+--- a/sims/orders/grid.ts
++++ b/sims/orders/grid.ts
+@@ -3,13 +3,13 @@
+ // Both sides get another rifle squad from the edge at 25 s, as in a battle. It gets no order. Who runs off the map at his edge is not lost.
+ // WHEN: rifles on my wall, an assault squad comes in from the edge at 0 s (in place after about 9 s). now, two, moment as in players.ts. stay: nobody gets an order.
+ // WHOM: both in place at 0 s and sent at once: first the one behind, then the one on the wall. A gun stays.
+-import { canOrder, orderAdvance } from '../../src/game/orders.ts'
+-import { frontOf } from '../../src/game/walls.ts'
++import { isLaneFull, canOrder, orderAdvance } from '../../src/game/orders.ts'
++import { frontOf, wallsAhead } from '../../src/game/walls.ts'
+ import { addSquad, stepWorld, takeEvents, type Squad } from '../../src/game/world.ts'
+ import { behind, hold, makeWorld, S, U } from './scene.ts'
+ import { isGoodMoment } from './players.ts'
+ const [,, version, count, from = '1'] = process.argv, N = +count
+-const rules = { ...(version === 'B' ? { attackNeedsOrder: false } : {}), ...(process.env.RULES ? JSON.parse(process.env.RULES) : {}) }
++const rules = { ...(version === 'B' ? { attackNeedsOrder: false } : { squadsPerWall: 2 }), ...(process.env.RULES ? JSON.parse(process.env.RULES) : {}) }
+ const places = ['gun', 'reload', 'rifles', 'rifles+1', 'few', 'attack']
+ const plans = (process.env.PLANS ?? 'now,two,moment,stay,RR,AA,RA,GA').split(',')
+ for (const place of (process.env.PLACES ?? places.join(',')).split(',')) for (const plan of plans) {
+@@ -19,7 +19,7 @@
+     const foes = hold(w, place === 'gun' || place === 'reload' ? 'G' : place === 'few' ? 'R2' : 'R', lane, -1), comes: Squad[] = []
+     if (place === 'reload') Object.assign(foes[0].crew!.gunner, { reload: 0, rounds: 0 })
+     if (place === 'rifles+1' || (place === 'attack' && version !== 'B')) foes.push(behind(w, place === 'attack' ? 'A' : 'R', lane, -1))
+-    if (place === 'attack' && version === 'B') for (const c of 'RAR') { const q = addSquad(w, U[c], lane, -1); q.ordered = true; comes.push(q) }
++    if (place === 'attack' && version === 'B') for (const c of 'RAR') { const q = addSquad(w, U[c], lane, -1); q.ordered = q.skipHome = true; comes.push(q) }
+     const shares = rules.sharesWalls && plan === 'GA'
+     const mine = isPair ? [...hold(w, shares ? 'G3A' : plan[0], lane, 1), behind(w, shares ? 'A2' : plan[1], lane, 1)] : [...hold(w, 'R', lane, 1), addSquad(w, U.A, lane, 1)]
+     const near = w.walls.filter((x) => x.lane === lane)[0], far = w.walls.filter((x) => x.lane === lane)[1]
+@@ -27,11 +27,14 @@
+     for (let t = 0; t < 60; t += S) {
+       stepWorld(w, S)
+       for (const e of takeEvents(w)) if (e.type === 'died') e.soldier.direction === 1 ? lost++ : killed++
+-      if (!more && t >= 25) { more = true; addSquad(w, U.R, lane, 1); addSquad(w, U.R, lane, -1) }
+-      if (place === 'attack' && version !== 'B' && t > 5) for (const q of [...foes].reverse()) if (!q.ordered && q.men.length && t < 20 && (q !== foes[0] || foes[1].ordered || !foes[1].men.length)) orderAdvance(w, q)
++      if (!more && t >= 25) {
++        more = true
++        for (const d of [1, -1] as const) if (!isLaneFull(w, lane, d)) addSquad(w, U.R, lane, d)
++      }
++      if (place === 'attack' && version !== 'B' && t > 5) for (const q of [...foes].reverse()) if (!q.ordered && q.men.length && t < 20 && (q !== foes[0] || (foes[1].ordered && !wallsAhead(w, foes[1]).includes(far)) || !foes[1].men.length)) orderAdvance(w, q)
+       if (t < last + 1 || t < 0.5) continue
+       const alive = mine.filter((q) => q.men.length > 0 && !q.crew && !q.ordered && w.squads.includes(q))
+-      const isThere = (q: Squad) => (q.wall === near ? q.settled : q.queued || (version === 'B' && frontOf(q) > near.x - 100 && frontOf(q) < near.x + 60))
++      const isThere = (q: Squad) => (q.wall === near ? q.settled : q.queued || (version === 'B' && frontOf(q) > near.x - 10 && frontOf(q) < near.x + 60))
+       const can = alive.filter((q) => (!q.wall || q.wall === near) && canOrder(w, q)).sort((a, b) => Number(!!a.wall) - Number(!!b.wall))
+       const waits = alive.some((q) => !q.wall && frontOf(q) < near.x)
+       if (plan === 'stay') continue
+@@ -39,7 +42,7 @@
+       if (plan === 'moment') go = isGoodMoment(w, lane)
+       if (plan === 'now' || isPair || go) {
+         // Who waits goes before the one on the wall, and he only once the other has started over it.
+-        const q = can.find((one) => !one.wall || plan === 'now' || !waits || version === 'B')
++        const q = can.find((one) => !one.wall || plan === 'now' || plan === 'moment' || !waits || (version === 'B' && alive.every(isThere)))
+         if (q && orderAdvance(w, q)) last = t
+       }
+     }
+--- a/sims/orders/inside.ts
++++ b/sims/orders/inside.ts
+@@ -1,3 +1,4 @@
++import { monitor } from './overlap.ts'
+ // sims/inside.ts for the options of options.ts. Two squads who share a wall don't count.
+ // CARDS=0,1 before the command says which cards the player uses, 0 (rifles) if not set. JOG=30 gives the last of them that jog speed.
+ import { squadRules } from '../../src/data/rules.ts'
+@@ -14,6 +15,7 @@
+ let events=0,secs=0,battles=0,max=0
+ const show=(s:any)=>`[${s.direction} n${s.men.length} ${s.halted?'H':''}${s.settled?'S':''}${s.wall?'W'+s.wall.x:''}${s.ordered?'O':''}${s.leaving?'L'+s.leaving.x:''}${s.passingTo!==undefined?'P'+s.passingTo.toFixed(0):''} x:${s.men.map((m:any)=>m.x.toFixed(0)+(m.fallingIn?'f':'')+(m.jogs?'j'+m.speed.toFixed(0):'')).join(',')}]`
+ for(let seed=a;seed<=b;seed++){battles++
++ const check = monitor()
+  const r=seeded(seed),{map,rules}=setUp(opt,testMap),bt=createBattle(map,r),w=bt.world; w.rules=rules
+  const seen=new Map<string,number>()
+  for(let i=0;i<(mode==='flood'?300:600)/STEP;i++){
+@@ -23,11 +25,12 @@
+   if(mode==='random'){const ready=w.squads.filter(s=>s.direction===1&&canOrder(w,s)); if(ready.length&&r()<STEP/8)orderAdvance(w,ready[Math.floor(r()*ready.length)])}
+   stepBattle(bt,STEP); w.events.length=0
+   if(i%20)continue
++  check.look(w, i*STEP)
+   max=Math.max(max,w.squads.length)
+   w.squads.forEach((s,k)=>{for(const o of w.squads.slice(k+1)){ if(o.lane!==s.lane||o.direction!==s.direction||(s.wall&&s.wall===o.wall))continue
+    if(!((s.halted||s.settled)&&(o.halted||o.settled)))continue
+    if(mode==='flood'&&(s.entering&&o.entering))continue;const c=Math.min(...s.men.flatMap(p=>o.men.map(q=>Math.abs(p.x-q.x))))
+    if(c<=w.rules.gap-1){secs+=20*STEP;const id=s.men[0].id+':'+o.men[0].id; const n=(seen.get(id)??0)+1; seen.set(id,n); if(n===1){events++; if(verbose)console.log(seed,(i*STEP).toFixed(1),'lane',s.lane,c.toFixed(1),show(s),show(o))}}
+   }})
+- }}
++ } console.log(seed, JSON.stringify(check.report())) }
+ console.log(JSON.stringify({rules:opt,mode,battles,events,secs:+secs.toFixed(1),max}))
+--- /dev/null
++++ b/sims/orders/overlap.ts
+@@ -0,0 +1,27 @@
++// Use the long test's 5 px, 3 s criterion for any pair, including a shared wall.
++// Track pairs, not individual men passing a succession of other soldiers.
++import type { World } from '../../src/game/world.ts'
++export function monitor() {
++  let streak = new Map<string, number>()
++  const worst = { same: 0, shared: 0, other: 0 }
++  let shares = 0
++  return {
++    look(w: World, time: number) {
++      const next = new Map<string, number>()
++      if (w.walls.some(wall => wall.guest)) shares++
++      const men = w.soldiers.filter(m => m.x >= 0 && m.x <= w.map.width)
++      for (let i = 0; i < men.length; i++) for (let j = 0; j < i; j++) {
++        const a = men[i], b = men[j]
++        if (a.lane !== b.lane || Math.abs(a.x - b.x) >= 5 || Math.abs(a.across - b.across) >= 5) continue
++        const id = a.id + '/' + b.id
++        const n = (streak.get(id) ?? 0) + 1
++        next.set(id, n)
++        const k = a.squad === b.squad ? 'same' : a.squad.wall && a.squad.wall === b.squad.wall ? 'shared' : 'other'
++        worst[k] = Math.max(worst[k], n)
++        if (n === 9) console.log('overlap', time.toFixed(1), a.lane, k, id, a.x, b.x, a.across, b.across)
++      }
++      streak = next
++    },
++    report: () => ({ shares, worst })
++  }
++}
+--- a/sims/orders/pair.ts
++++ b/sims/orders/pair.ts
+@@ -1,33 +1,38 @@
+ // node sims/orders/pair.ts <lanes> <fights per lane and direction> [first seed]: one attack on a wall, everybody already in place.
+ // MINE (comma list): the first part holds the wall, after + waits behind it. "R+A": the one that waits goes at once, the other a second later. A gun stays ("G+A"), "G!+A" goes too. "A@": it goes when the gun on the wall opposite starts to reload.
+-// FOES: what holds the wall, and after + what waits behind it. See scene.ts. RULES: rules laid over the real ones.
+-// Won = every defender is dead before every man who was sent is (150 s at most).
++// FOES: @ starts in reload. what holds the wall, and after + what waits behind it. See scene.ts. RULES: rules laid over the real ones.
++// Won = every defender is dead with a surviving attacker (150 s at most).
+ import { orderAdvance, canOrder } from '../../src/game/orders.ts'
+ import { stepWorld, type Direction, type Soldier } from '../../src/game/world.ts'
+ import { behind, hold, makeWorld, S } from './scene.ts'
+ const [,, ls, count, from = '1'] = process.argv, lanes = ls.split(',').map(Number), N = +count, rules = process.env.RULES ? JSON.parse(process.env.RULES) : {}
+ const live = (m: Soldier) => m.health > 0
+ for (const foe of (process.env.FOES ?? 'R,R+R,G,A').split(',')) for (const mine of (process.env.MINE ?? 'A+A,R+A,A+R,R+R,G+A,G!+A,A,R').split(',')) {
+-  let won = 0, lost = 0, killed = 0; const each: number[] = []
++  let blasts = 0, won = 0, lost = 0, killed = 0; const each: number[] = []
+   for (const lane of lanes) {
+     let here = 0
+     for (const d of (process.env.WAYS ?? '1,-1').split(',').map(Number) as Direction[]) for (let s = +from; s < +from + N; s++) {
+       const w = makeWorld(s * 7919 + 31 * lane, rules), put = (what: string, d: Direction) => { const [on, back] = what.split('+'), a = hold(w, on, lane, d); return back ? [...a, behind(w, back, lane, d)] : a }
+-      const late = mine.includes('@'), foes = put(foe, -d as Direction), my = put(mine.replace('@', '').replace('!', ''), d), gun = foes.find((q) => q.crew)
++      const late = mine.includes('@'), foes = put(foe.replace("@", ""), -d as Direction), my = put(mine.replace('@', '').replace('!', ''), d), gun = foes.find((q) => q.crew)
++      if (foe.includes('@')) Object.assign(gun!.crew!.gunner, { reload: 0, rounds: 0 })
+       const goes = my.filter((q) => !q.crew || mine.includes('!')), sent = goes.flatMap((q) => q.men), his = foes.flatMap((q) => q.men), todo = [...goes].reverse()
++      if (process.env.NO_THROW) for (const q of goes) q.untilGrenade = 999
+       let last = -9, t = 0
+       for (; t < 150; t += S) {
+-        stepWorld(w, S); w.events.length = 0
++        stepWorld(w, S)
++        for (const event of w.events) if (event.type === 'blast' && event.soldier.direction === d) blasts++
++        w.events.length = 0
+         while (todo.length && todo[0].men.length === 0) todo.shift()
+         const may = !late || last > 0 || !gun?.men.length || gun.crew!.gunner.reload !== undefined
+         if (todo.length && may && t >= last + 1 && canOrder(w, todo[0]) && orderAdvance(w, todo[0])) { todo.shift(); last = t }
+         if (!his.some(live) || !sent.some(live)) break
+       }
+       lost += sent.length - sent.filter(live).length; killed += his.length - his.filter(live).length
+-      if (!his.some(live)) { won++; here++ }
++      if (!his.some(live) && sent.some(live)) { won++; here++ }
++
+     }
+     each.push(here)
+   }
+   const n = N * lanes.length * (process.env.WAYS ?? '1,-1').split(',').length, p = won / n
+-  console.log(JSON.stringify({ foe, mine, n, won: +(p * 100).toFixed(1), pm: +(196 * Math.sqrt(p * (1 - p) / n)).toFixed(1), lanes: each.map((x) => Math.round(x / n * lanes.length * 100)), lost: +(lost / n).toFixed(1), killed: +(killed / n).toFixed(1) }))
++  console.log(JSON.stringify({ foe, mine, n, blasts: +(blasts/n).toFixed(2), won: +(p * 100).toFixed(1), pm: +(196 * Math.sqrt(p * (1 - p) / n)).toFixed(1), lanes: each.map((x) => Math.round(x / n * lanes.length * 100)), lost: +(lost / n).toFixed(1), killed: +(killed / n).toFixed(1) }))
+ }
+--- a/sims/orders/players.ts
++++ b/sims/orders/players.ts
+@@ -273,6 +273,8 @@
+   let lane = lanes === 'changing' || lanes === 'spread' ? 1 : lanes
+   /** Squads still to be sent in this attack, by lane. */
+   const going: Squad[][] = [[], [], []]
++  const strict = process.env.STRICT_PAIR === '1'
++  const launched = new Set<Squad>()
+   const waitsFor = world.rules.attackNeedsOrder
+   const atNear = (l: number) => {
+     const near = look(world, l).near
+@@ -290,7 +292,7 @@
+     if (going[l].length === 0) {
+       const { lacks, extra, pair } = sort(l), near = look(world, l).near
+       // Where nobody waits, it counts as there once it comes up behind the wall.
+-      const isThere = (q: Squad) => (q.wall ? q.settled : q.queued || (!waitsFor && frontOf(q) > near.x - 100))
++      const isThere = (q: Squad) => (q.wall ? q.settled : q.queued || (!waitsFor && frontOf(q) > near.x - 10))
+       const when = plan.when === 'pick' ? picks[situation(world, l)] : plan.when
+       const here = [...pair, ...extra].filter((q) => !q.crew && isThere(q)), can = here.filter((q) => canOrder(world, q))
+       const fighters = pair.filter((q) => !q.crew)
+@@ -302,12 +304,15 @@
+       else if (when === 'two' && lacks.length > 0 && isLaneFull(world, l, 1)) {
+         // Somebody else takes up the room the pair needs, so he goes on ahead.
+         const one = extra.filter((q) => canOrder(world, q)).sort((a, b) => Number(!!b.wall) - Number(!!a.wall))[0]
+-        if (one) return one
++        if (!strict && one) return one
+       }
+       if (going[l].length > 0) { stats.attacks++; stats.attackMen += going[l].reduce((n, q) => n + q.men.length, 0) }
+     }
++    // In B the moving overflow is already attacking. Do not wait to give it an impossible order.
++    if (!waitsFor) going[l] = going[l].filter((q) => q.wall || canOrder(world, q))
+     const waits = going[l].filter((q) => !q.wall)
+     const next = (waits.length > 0 ? waits : going[l]).find((q) => canOrder(world, q))
++    if (strict && next) launched.add(next)
+     if (next && going[l].length === 1 && lanes === 'changing') {
+       const others = LANES.filter((o) => o !== l)
+       going[l] = []
+@@ -318,7 +323,8 @@
+   return {
+     order(): Squad | undefined {
+       for (const l of lanes === 'spread' ? [...LANES].sort((a, b) => foes(a) - foes(b)) : [lane]) { const q = orderIn(l); if (q) return q }
+-      return goodOrder(world, true)
++      const follow = goodOrder(world, true)
++      return !strict || (follow && launched.has(follow) && follow.lane === lane) ? follow : undefined
+     },
+     card(ready: Card[], refuse: (card: Card) => void): Action | undefined {
+       if (lanes === 'spread') {
+--- /dev/null
++++ b/sims/orders/verify.ts
+@@ -0,0 +1,65 @@
++// Deterministic proposal checks. Run only in the trial copy.
++import assert from 'node:assert/strict'
++import { testMap } from '../../src/data/ww2/maps/test.ts'
++import { createBattle, deploy, stepBattle } from '../../src/game/battle.ts'
++import { isLaneFull, orderAdvance, canOrder } from '../../src/game/orders.ts'
++import { seeded } from '../../src/game/testMap.ts'
++import { marchTarget } from '../../src/game/marching.ts'
++import { addSquad, stepWorld } from '../../src/game/world.ts'
++import { setUp } from './options.ts'
++import { hold, makeWorld, S, U } from './scene.ts'
++
++const { rules } = setUp('A+new', testMap)
++const b = createBattle(testMap, seeded(101))
++b.world.rules = rules
++assert(deploy(b,b.cards[0],0) && deploy(b,b.cards[1],0))
++assert(isLaneFull(b.world,0,1))
++assert(!deploy(b,b.cards[2],0) && b.cards[2].wait === 0)
++for (const d of [1,-1] as const) {
++  const opp = -d as 1|-1
++  for (const wall of ['G','g','R3']) {
++    const w = makeWorld(1,rules)
++    const [first] = hold(w,wall,0,d)
++    for (const m of hold(w,'R',0,opp)[0].men) m.cooldown = 999
++    addSquad(w,wall === 'R3' ? U.G : U.A,0,d)
++    for (let i=0;i<22*60;i++) stepWorld(w,S)
++    const line = first.wall!
++    assert(line.guest)
++    const [gun,men] = first.crew ? [first,line.guest] : [line.guest,first]
++    assert(gun.crew && men.men.length === 3)
++    assert(!canOrder(w,gun))
++    assert(orderAdvance(w,men))
++    assert.equal(line.holder,gun)
++    assert.equal(isLaneFull(w,0,d),wall !== "R3")
++  }
++  const w = makeWorld(1,rules)
++  const [a] = hold(w,'A',0,d)
++  const [g] = hold(w,'G',1,opp)
++  const m = a.men[0]
++  assert.equal(marchTarget(w,m)?.squad,g)
++  const [r] = hold(w,'R',0,opp)
++  assert.equal(marchTarget(w,m)?.squad,r)
++  m.squad.wall = undefined
++  m.squad.queued = true
++  assert.equal(marchTarget(w,m),undefined)
++  m.squad.queued = m.squad.settled = false
++  m.state = 'walking'
++  w.soldiers = w.soldiers.filter(x => x.squad !== r)
++  assert.equal(marchTarget(w,m),undefined)
++}
++
++const {map, rules: rb} = setUp('B',testMap)
++const rush = createBattle({...map,enemyHolds:[]},seeded(2))
++rush.world.rules = rb
++rush.focus = 1
++rush.pile = [U.A]
++rush.kept.push(U.R,U.R)
++rush.untilWave = 0
++stepBattle(rush,S)
++assert.equal(rush.trial.attacks[0].length,3)
++for (let i=0;i<60*40;i++) {
++  stepWorld(rush.world,S)
++  for (const q of rush.trial.attacks[0]) assert(q.wall?.x !== 580)
++}
++assert(rush.trial.attacks[0].every(q => q.men[0].x < 580), JSON.stringify(rush.trial.attacks[0].map(q => q.men[0].x)))
++console.log('ok')
+--- a/src/game/battle.ts
++++ b/src/game/battle.ts
+@@ -93,7 +93,10 @@
+   kept.push(unit)
+   if (kept.length < (kept.some(({ grenade }) => grenade) ? squads : withoutGrenades)) return
+   const group = kept.splice(0).map((one) => addSquad(world, one, focus, -1))
+-  for (const squad of group) squad.ordered = true
++  for (const squad of group) {
++    squad.ordered = true
++    squad.skipHome = true
++  }
+   battle.trial.attacks.push(group)
+   battle.focus = pick([...world.map.lanes.keys()].filter((other) => other !== focus), world.random) ?? focus
+ }
+--- a/src/game/walls.ts
++++ b/src/game/walls.ts
+@@ -144,6 +144,7 @@
+   for (const wall of wallsAhead(world, squad)) {
+     if (wall.rivals) return reachOf(world, wall, squad.direction)
+     if (!wall.holder) {
++      if (squad.skipHome && firstWall(world, squad.lane, squad.direction) === wall) continue
+       const spot = spotBehindLeaving(world, wall, squad.direction)
+       if (spot === undefined) return lineSpan(wall, squad.direction).rear
+       // If it is too late to stop behind them, it goes on over the wall.
+@@ -230,6 +231,7 @@
+       const spot = spotBehindLeaving(world, wall, direction)
+       return world.squads
+         .filter((squad) => squad.direction === direction && !squad.wall && wallsAhead(world, squad).includes(wall))
++        .filter((squad) => !squad.skipHome || firstWall(world, squad.lane, direction) !== wall)
+         .filter((squad) => frontOf(squad) >= reachOf(world, wall, direction))
+         .filter((squad) => spot === undefined || canStopBy(world, squad, spot))
+         // Whoever already stands there comes before others who only pass.
+--- a/src/game/world.ts
++++ b/src/game/world.ts
+@@ -85,6 +85,7 @@
+
+ /** Soldiers sent in together. They stop and move on as one. */
+ export interface Squad {
++  skipHome?: boolean
+   lane: number
+   direction: Direction
+   /** Living men, front to back when they walk in a row. */
