@@ -9,37 +9,30 @@ Built on `assault-troops`, details in HISTORY.md and docs/SPEC.md: the assault s
 ## Running or unfinished right now
 Battles and orders is built, as approved in docs/battles-and-orders.md. The rules are in SPEC.md under "Waiting for an order", "The enemy's attacks" and "Squads" (breaking through). The user has played it. **What is left are the crowds behind a wall, below. Don't start on the Thompson and the Garand yet.**
 #### Crowds behind a wall: A or B
-**The test was stopped on 2026-12-27, because the user's usage was almost gone. It is not finished, and there is no recommendation yet.** Go on only when the user says so. Code and results are in `sims/orders/ab`. The game's own rules are unchanged.
+**Comparison complete, awaiting the user's decision.** Research branch `wall-comparison` off `battles-and-orders`. No gameplay changes. The earlier partial report is in HISTORY.md. See [reproduction notes and data](../sims/orders/ab/results/finish/README.md) and `results/DEFINITIONS.txt` under `sims/orders/ab`. The game still uses the test map and has no win condition.
 
-**Finished:** the main table, 40 battles of 5 minutes per box on the same new seeds (6001 to 6040), and 60 more for some boxes of A. "New" is the three new rules below together: sharing a wall with a gun, waiting men stay down, assault troops fire into the next lane. Good orders is the player fitted to the rules (`k25`).
+The same card policy (k25) with and without orders, five minutes unless marked. Clear means a 25 point lead with trial morale. Standoff also requires at most one wall change in the last two minutes. Extras are sharing, no waiting hip fire, and stationary side bursts with zero side suppression. B below corrects the original trial where grouped attackers could stop at a vacant home wall. The saved B trials also gave 39–40 passive wins in 40. The scratch patch leaves the original simulations intact.
 
-| | Today | A | B | A + new | B + new |
-|---|---|---|---|---|---|
-| Good orders: clear wins / losses | 48 / 10% | 85 / 2% (100 battles) | 98 / 3% | 73 / 13% (100 battles) | 98 / 3% |
-| Same cards, no orders: clear wins | 0% | 0% | **100%** | 0% | **98%** |
-| Spam top, middle, bottom: clear wins | 0, 0, 0% | 0, 0, 0% | **57, 90, 68%** | 0, 0, 0% | **73, 75, 65%** |
-| Standoff without orders | 63% | 10% | 0% | 48% | 0% |
-| My men standing around without cover, on average | 14.0 | 3.1 | 3.0 | 2.7 | 3.0 |
-| Cards whose first lane was full (good orders) | 0% | 46% | 0% | 47% | 0% |
-| All three lanes full, share of the time (good orders / no orders) | 0% | 41 / 74% | 0% | 45 / 69% | 0% |
-| Good orders without guns: clear wins | 45% | 93% (100 battles) | 98% | 61% (100 battles) | 80% |
-| Rifles on the gun card: clear wins | 93% | 100% | 100% | 87% (100 battles) | 100% |
+| Measure | Today | A | A + extras | B | B + extras |
+|---|---:|---:|---:|---:|---:|
+| Good orders, wins / losses | 19/4 of 40 | 85/2 of 100 | 73/13 of 100 | 20/0 of 20 | 20/0 of 20 |
+| No orders, wins / standoffs | 0/27 of 40 | 0/6 of 40 | 0/19 of 40 | 20/0 of 20 | 19/0 of 20 |
+| Spam wins %, top / middle / bottom | 0/0/0 | 0/0/0 | 0/0/0 | 45/100/85 | 80/85/55 |
+| Ten minutes, wins with / without orders out of 20 | 15/10 | 20/20 | 17/16 | 20/20 | 20/19 |
+| Average idle uncovered / enemy men per attack, good orders | 14.0/5.5 | 3.5/3.4 | 2.8/3.2 | 3.0/6.3 | 2.8/5.7 |
+| First lane refused / all lanes full by time %, good orders | 0/0 | 48/46 | 46/43 | 0/0 | 0/0 |
+| Sustained overlap in 20 random ten-minute runs | 1 | 0 | 10 | 0 | 14 |
+| Wins %, no gun / rifles on its 30 s card | 45/93 | 93/100 | 61/87 | 100/100 | 85/100 |
 
-What it says so far:
-* **B as written fails:** orders don't matter and spamming wins. Of the changes tried for it (20 battles each), only `one` made orders count, and there 75 to 80% of the battles stayed undecided. It brings orders back for attacking, with one squad per wall, so it is hardly B anymore.
-* **A does what it should,** and the crowd is gone. Its price: almost half the cards don't fit the lane the player wants first, and the enemy gets weaker (attacks of 3 men instead of 5 or 6, hardly any losses).
-* **The new rules make A harder,** and there are more standoffs without orders. That comes mostly from the shared wall (57% with it alone). Firing into the next lane changes little.
-* The gun is only worth something with the new rules, and a rifle squad on its card is still better.
+**Recommendation, not approved.** Choose A as the basis. B rewards ignoring orders and spamming, with about 26 idle men under spam. No tested simple B fix preserved the intended freedom and gave meaningful orders. A checks capacity at deployment, counting gun plus guests as one wall position. Destinations can change and exceed two later (1.2% of lane-side samples with good orders). Enemy attacks are smaller. At ten minutes all 20 passive wins in A came without a breakthrough. Revisit that at win and lose. Do not treat the five-minute result as proof passive defense fails.
 
-**Not done:** men inside each other in A and B (nothing was checked), battles of 10 minutes, a gun with men beside it in single fights, how much fire from the next lane suppresses a gun, two assault squads together, and the real choices. The scripts for these are written, but only tried with 6 to 60 fights: `results/single-fights-first-tries.txt` is no evidence.
+* Timing and lanes matter in A, but neither adaptive player reliably beat every fixed plan. Switching lanes, immediate / two / opportunity / adaptive won 4/10/2/8 of 20 in A, 10/13/14/15 with extras, 19/18/20/19 in B and 20/20/20/20 with extras. In A against rifle-heavy waves adaptive won 10/15, immediate 1/15. None of those four switching plans won against three starting guns. In A against an incoming attack, waiting for two took the wall 59% versus 2% chasing an opening.
+* Two rifles / two assault / rifles + assault / gun + assault won 29/28/52/38 of 60 fixed-lane A battles and 7/4/17/13 of 20 switching. With extras 35/45/52/44 and 9/13/13/14. Double assault tripped the fixed-lane warning (11/20 top, 14/20 bottom in A), but these plans also order other troops. With orders restricted to the planned pair and its follow-through, just 9/120 versus mixed 10/120. No case for weakening assault alone. The designer suggests testing a redeployment toward repeat attacks if needed.
+* Don't accept sharing as simulated. Incoming men can stand exactly on departing ones (A+new random seed 3, middle at 56 s). Long assertions failed 14/20 A+new and 13/20 B+new. Plain B had a stuck squad seed 7. See checks.txt for exact messages. No sustained overlaps in the three spam seeds per version. Keep slots occupied until clear if sharing is approved.
+* Sharing alone improved the gun's average lead over omitting it by 21 points but replacing it with rifles still gained 29. A gun + three rifles lost 0% to lone assault loaded, 68% at fresh reload (7% without grenades), 34% waiting under fire, 83% to double assault, 79% to gun + assault, 32% to assault first with rifles following and 63% in reverse. With one gunner + three rifles, fresh reload lost 86%. A gun + three assault lost 49% at reload and 66% to double assault.
+* The designer favors side bursts without side suppression. In 60 s a lone gun averaged 34.3 hits with side bursts off, 26.3 on, 15.7 at 70% suppression weight. The latter fails the halving test despite never reaching 0.7. With a frontal assault, a side assault squad took the wall 80% versus rifles 95%. Waiting hip fire off alone gave 31/40 good wins and side bursts alone 39/40 versus 37/40 base A. No new rules are approved.
 
-**How to run it,** from `sims/orders/ab`:
-* The table: `node sims/orders/show.ts results/main/*.jsonl`. The definitions, written before the results, are in `results/DEFINITIONS.txt`.
-* More battles: `node sims/orders/batch.ts results/<folder> 6101-6140 A/good/k25 B/noorders`, 6 at once. Versions are `now`, `A`, `B`, plus `+S` (shared wall), `+W` (waiting men stay down), `+C` (into the next lane) or `+new` (all three).
-* What was still to come is in `sims/orders/main3.sh`: its first line is done except for the two `A+S` boxes. Single fights: `pair.ts`, `side.ts` and `grid.ts`, explained at the top of each file.
-* `older-full-lane` is a second test that was still running, of the user's earlier version. **There B means one waiting squad and C two.** Good orders won 85% and 95% (20 battles each), today 50% (40), and no orders 0% in all three. `src.patch` has its rule changes.
-
-- [ ] **Show the user one table and a recommendation, then wait for the choice. Don't build anything before that.** Then build it on this branch, have it reviewed, and update SPEC.md and this file. This replaces the user's earlier version of the full lane, which is in the git history of this file. The user's words from 2026-12-27:
+- [ ] **Wait for the user’s choice. Do not build anything before approval.** Then build the approved version on `battles-and-orders`, have it reviewed, and update SPEC.md and this file. This replaces the user's earlier version of the full lane, which is in the git history of this file. The user's words from 2026-12-27:
 > I played battles and orders. The problem that's left: you can still stack a lane. Squads pile up behind a wall, and it looks like a crowd. I have two ideas and want to know which one is better. Don't build anything yet.
 >
 > A. At most two squads at a wall: one on it and one waiting behind it. Then the lane is full.
