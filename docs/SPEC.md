@@ -462,7 +462,7 @@ Build in this order and stop after each step so it can be played:
 8. Win and lose.
 
 ### The order from here on
-Decided by the user on 2026-12-26. It replaces the order of steps 6 to 8 above. The goal is one real map to play as soon as possible.
+Decided by the user on 2026-12-26. It replaces the order of steps 6 to 8 above. The goal is one real map to play as soon as possible, and designing and building the first playable version of the D-Day map (step 8) has been brought forward as the current next step before steps 2 to 7.
 1. Battles and orders: a battle stays exciting for about 5 minutes, and good orders matter. Built, not merged yet.
 2. The Thompson and the Garand by distance. The machine gun gets stronger in the same step: it has to be worth its card.
 3. The user plays it, then it is merged into main.

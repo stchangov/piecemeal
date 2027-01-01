@@ -1,13 +1,15 @@
 # Where things stand
 
-For a new session: read this first, then docs/SPEC.md. Keep it current and short: once something is finished, move it to docs/HISTORY.md word for word. Read HISTORY.md only when something old is needed. Last updated 2026-12-28.
+For a new session: read this first, then docs/SPEC.md. Keep it current and short: once something is finished, move it to docs/HISTORY.md word for word. Read HISTORY.md only when something old is needed. Last updated 2026-12-31.
 
-The gameplay branch `wall-capacity` starts from `battles-and-orders`, which starts from `assault-troops`. Main has the jog, the knees, the deaths, the machine gun and suppression.
+The branch `before-dday` starts from `wall-capacity`, which starts from `battles-and-orders` and `assault-troops`. Main has the jog, the knees, the deaths, the machine gun and suppression.
 
 Built on `assault-troops`, details in HISTORY.md and docs/SPEC.md: the assault squad with marching fire, bullet hits, heavy fire that never stops a squad, the light lane marks, stronger grenades and their blast, the gun team's ducked jog and swing, and filling gaps with mixed squads.
 
 ## Running or unfinished right now
-Battles and orders is built and has been played. Option A and the three extra wall and combat rules are built on `wall-capacity`. **Play this branch on the existing test map before any merge or weapon changes.** Try two deployments into the middle lane, then try a third card. Move that card to an open lane. Bring infantry up alongside a machine gun, order the infantry off, and watch the replacement wait until the departing men clear the wall.
+**Next step right now:** design and build the first playable version of the D-Day map (brought forward ahead of steps 2 to 7).
+
+Battles and orders is built and has been played. Option A and the three extra wall and combat rules are built on `wall-capacity`. Try two deployments into the middle lane, then try a third card. Move that card to an open lane. Bring infantry up alongside a machine gun, order the infantry off, and watch the replacement wait until the departing men clear the wall.
 
 The completed A/B results are preserved on `wall-comparison` at `3440b9b`. Read its final findings with `git show wall-comparison:docs/NEXT.md` and the reproduction instructions with `git show wall-comparison:sims/orders/ab/results/finish/README.md`. The saved failures are in `sims/orders/ab/results/finish/checks.txt` on that branch. There is no playable balance experiment in those files.
 
@@ -25,7 +27,7 @@ The completed A/B results are preserved on `wall-comparison` at `3440b9b`. Read 
 
 
 ## The order
-Decided by the user on 2026-12-26. This is the order that counts:
+Decided by the user on 2026-12-26. The user brought forward designing and building the first playable version of the D-Day map (step 8) as the current next step; steps 2 to 7 and 9 follow after it:
 1. [x] Battles and orders together. Built, the user plays it next.
 2. [ ] The Thompson and the Garand by distance, **and a stronger machine gun**, see below. Then wait for a yes.
 3. [ ] The user plays it, then `assault-troops` and `battles-and-orders` are merged into main.
