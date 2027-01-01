@@ -110,7 +110,7 @@ The user's words:
 Until this is decided, assault squads **keep firing their weak bursts from their own wall too**, up to 360 away: otherwise a rifle squad on the opposite wall kills all five for free. Don't adjust the grenade's scatter for its own sake before this.
 
 ## Small jobs another tool can do by itself
-The user may use Codex when usage runs out. It reads the same rules, as AGENTS.md is a link to CLAUDE.md. Do one job at a time, run the tests and the build, and commit it by itself. Leave alone: rules, movement, balance numbers, looks nobody approved, and everything under "Running or unfinished right now".
+The user may use Codex when usage runs out. Tell it to read CLAUDE.md first, as there is no AGENTS.md any more. Do one job at a time, run the tests and the build, and commit it by itself. Leave alone: rules, movement, balance numbers, looks nobody approved, and everything under "Running or unfinished right now".
 - [ ] A test in `src/render/team/swing.test.ts`: a loader who is killed while he still jogs on after his gunner stopped (`goOn` in `soldiers.ts`) falls where he is drawn, without a jump, in both directions. If it fails, write down what happens instead of changing the drawing.
 - [ ] More long battles: `GUNS=1 node sims/gaps/checks.ts 25-25` up to `48-48`, at most 6 at once. Write each failure down here exactly as printed. Fix nothing.
 - [ ] Time the drawing: `node sims/review/view.ts`, three times with nothing else running. Write the numbers down here, to compare with when figures get more parts.
